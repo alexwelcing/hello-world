@@ -8,7 +8,7 @@ import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 process.chdir(fileURLToPath(new URL('.',import.meta.url)));
-const bundle=await build({entryPoints:['host.mjs'],bundle:true,write:false,format:'iife',globalName:'reactor'});
+const bundle=await build({absWorkingDir:process.cwd(),entryPoints:['host.mjs'],bundle:true,write:false,format:'iife',globalName:'reactor'});
 const files=['garden.wasm','journey.fixture','journey.bin'].map(file=>readFileSync('build/'+file));
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium'});
 try {

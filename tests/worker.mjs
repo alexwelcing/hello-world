@@ -54,7 +54,7 @@ try {
     }
     const main = client()
     const start = await main.send({ type: 'init' })
-    check(start.s.length === 64 && start.morph.every(m => m.length === 30), 'T49 • pose and recipe')
+    check(start.s.length === 128 && start.morph.every(m => m.length === 30), 'T49 • pose and recipe')
     const db = await new Promise((resolve, reject) => {
       const req = indexedDB.open('ftlc-garden')
       req.onsuccess = () => resolve(req.result)
@@ -116,7 +116,7 @@ try {
       head.trace.at(-2) === 1, 'WEB-08 • one acknowledged offer, pending operation and prior revision')
     await main.paused(false)
     const stale = await main.send({ type: 'input', intent: 3 }, error)
-    check(!stale.retryable && (await read()).id === head.id, 'P04 • competing writer cannot overwrite a newer head')
+    check(stale.stale && !stale.retryable && (await read()).id === head.id, 'P04 • competing writer cannot overwrite a newer head')
     main.stop()
     const reload = client()
     const next = await reload.send({ type: 'init', hidden: true })

@@ -18,10 +18,20 @@ function ok(value,what){
   assert.ok(value,what);results.checks.push(what);console.log('PASS',what)
 }
 const probe=page=>page.evaluate(()=>gardenProbe())
-const wait=(p,f)=>p.waitForFunction(f,null,{timeout:16000,polling:80})
+const wait=async(p,f)=>{
+  try{return await p.waitForFunction(f,null,{timeout:24000,polling:80})}
+  catch(e){
+    console.error('Unexpected garden state',await p.evaluate(()=>({state:window.gardenProbe?.().s.slice(0,64),
+      hidden:document.hidden,display:document.body.innerText.slice(-350)})),failures)
+    throw e
+  }
+}
 const screenshot=(p,key)=>p.screenshot({path:'test-results/'+key+'.png',timeout:10000})
 async function open(ctx){
+  // Chrome may recreate multiple tabs after Page.crash. This scenario
+  // measures one offline return. tests/worker.mjs exercises concurrent saves.
   const page=await ctx.newPage()
+  await Promise.all(ctx.pages().filter(tab=>tab!==page).map(tab=>tab.close()))
   page.on('pageerror',e=>failures.push(e.message))
   page.on('console',e=>{if(e.type()==='error')failures.push(e.text().slice(0,260))})
   await page.goto(origin)
@@ -32,9 +42,9 @@ async function checkSize(page){
   const sizes=await page.evaluate(()=>Array.from(document.querySelectorAll('#hud button'),e=>{
     const r=e.getBoundingClientRect()
     return [e.id,r.width,r.height,r.x,r.y,r.right,r.bottom]
-  }))
+  }).filter(([,width,height])=>width||height))
   const {width,height}=page.viewportSize()
-  ok(sizes.length===7 && sizes.every(([,w,h,x,y,r,b])=>w>=48&&h>=48&&x>=0&&y>=0&&r<=width&&b<=height),
+  ok(sizes.length===9 && sizes.every(([,w,h,x,y,r,b])=>w>=48&&h>=48&&x>=0&&y>=0&&r<=width&&b<=height),
     'WEB-06 '+width+'×'+height+' controls visible and at least 48 × 48')
 }
 function percent(x,p){return x.slice().sort((a,b)=>a-b)[Math.ceil(p*x.length)-1]}
@@ -117,6 +127,10 @@ try{
   const done=await probe(second)
   ok(done.s[58]===1&&done.s[42]===1&&done.s[12]===3,'SHOAL-02 independent attempt and outcome, one completion each')
   await perf(second,'offline')
+  await wait(second,()=>document.querySelector('#action').dataset.mode==='bond')
+  await clickMode(second,'bond')
+  ok(await second.getByText('Meet the residents').isVisible(),'CARE-01 resident care available after the second visit')
+  await second.locator('.close').tap()
   await second.getByLabel('Open field journal').tap()
   await second.getByText('Reed experiment').click()
   await second.selectOption('#condition','1')

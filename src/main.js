@@ -1,3 +1,5 @@
+import {createWorld} from './world.js'
+import {portrait} from './atlas.js'
 import {makeScene} from './scene.js'
 import {bindIntent} from './intent.js'
 import {toggleSound,call} from './audio.js'
@@ -11,6 +13,7 @@ const session={revision:0,rehearsal:false,flags:0,offline:false}
 let s,view,hidden=false,lost=false,paused=false,fatal=false,ready=false,muted=true,oldMode,oldCaption
 let reduced=matchMedia('(prefers-reduced-motion:reduce)').matches
 let showNames=true,descriptions=true,frameTime=0,showUntil=0
+let sampleScene=-1,measured=0,slow=0
 const samples={frames:[],stalls:[],renderer:'WebGL 2',webgpu:'unavailable'}
 function send(type,values={}){worker.postMessage({type,...values})}
 function start(flags=0,rehearsal=false){
@@ -19,7 +22,15 @@ function start(flags=0,rehearsal=false){
 function message(text,ms=2200){
   $('#notice').textContent=text;$('#notice').hidden=false;showUntil=performance.now()+ms
 }
-function modal(title,body){
+function dismiss(){
+  if(sheet.open){sheet.close();syncPause()}
+  if(paused){paused=false;syncPause()}
+}
+const world=createWorld({canvas,modal,close:dismiss,send,message,view:()=>view,watch,session,
+  resume:()=>{paused=false;syncPause();update()}})
+function modal(title,body,page=''){
+  sheet.className=page
+  sheet.scrollTop=0
   $('#sheet h2').textContent=title
   contents.innerHTML=body
   if(!sheet.open){sheet.showModal();syncPause()}
@@ -29,7 +40,7 @@ function btn(label,id,primary=false){
 }
 const row=(...b)=>'<div class="row">'+b.join('')+'</div>'
 function pet(i){
-  if(!ready||paused||lost)return
+  if(!ready||paused||lost||s?.[64]||s?.[78])return
   send('input',{intent:i+3})
   const el=$('#'+keys[i])
   el.classList.add('loved')
@@ -50,7 +61,8 @@ function journal(){
   const story=held?'Pip held the seed in place. '+(seen?(s[11]?'Brin watched the reed touch the seed and saw the current slow.':'Brin saw the brace. Memory is off for this trial.'):'The reeds hid the contact from Brin.'):
     s[3]===4?'No reed was offered to Pip.':'A seed keeps slipping past the bend. Pip can reach it with a reed.'
   const returnNote=s[2]===1?'':s[13]&2?'Brin steadied the seed with a new green reed.':s[12]&2?(s[4]===10?'Brin tried a new reed. The seed slipped past.':'Brin is trying a new reed.'):(s[22]?'Brin left the new reed alone.':'A green reed lies on Brin’s bank. The first reed is gone.')
-  modal('Field journal','<small>'+conditions[s[3]]+' · '+(session.rehearsal?'Practice':'Home garden')+'</small>'+
+  modal('Field journal',row(btn(portrait(0)+'Pip','friend0'),btn(portrait(1)+'Brin','friend1'))+
+    row(btn('Explore','atlas',true),btn('Star collection','discoveries'))+'<small>'+conditions[s[3]]+' · '+(session.rehearsal?'Practice':'Home garden')+'</small>'+
     '<h3>First visit</h3><p>'+story+'</p>'+(returnNote?'<h3>Return visit</h3><p>'+returnNote+'</p>':'')+
     '<div class="entry"><h3>Say hello</h3><p>Pip likes to explore. Brin takes a little longer to approach.</p>'+
     row(btn('Greet Pip','pip'),btn('Greet Brin','brin'))+'</div>'+
@@ -93,11 +105,13 @@ function watch(value){
   $('#hud').hidden=value;$('#wake').hidden=!value
   $('#notice').hidden=true
 }
-function error(text,retryable=false){
-  modal('Garden paused','<p id="problem"></p>'+row(...(retryable?[btn('Retry','retry',true)]:[]),btn('Export save','export'))+row(btn('Close','close')))
+function error(text,retryable=false,stale=false){
+  modal('Garden paused','<p id="problem"></p>'+row(...(retryable?[btn('Retry','retry',true)]:stale?[btn('Reopen latest','reload',true)]:[]),btn('Export save','export'))+row(btn('Close','close')))
   $('#problem').textContent=text
 }
 function accept(id){
+  if(id==='reload')return location.reload()
+  if(world.route(id))return
   if(id==='experiments')return experiments()
   if(id==='trial')start(Number($('#condition').value),true)
   if(id==='home')start()
@@ -148,10 +162,11 @@ action.onclick=()=>{
   if(mode==='offer')offer()
   if(mode==='recall')send('input',{intent:2})
   if(mode==='visit')send('visit')
+  if(mode==='bond')world.route('friends')
   if(mode==='cue'){send('input',{intent:5});message('You pointed to the seed.')}
   if(mode==='resume'){paused=false;syncPause();update()}
 }
-bindIntent({canvas,reedButton:action,hit(x,y){
+bindIntent({canvas,reedButton:action,enabled:()=>!s?.[64]&&!s?.[78],hit(x,y){
   if(!view||lost||paused)return []
   return Object.keys(view.points).filter(key=>{
     const p=view.points[key]
@@ -164,6 +179,8 @@ bindIntent({canvas,reedButton:action,hit(x,y){
 },select(id){if(id)accept(id)},choose,offer,cancel(){ $('#ghost').hidden=true }})
 function update(){
   if(!s)return
+  world.update(s,paused)
+  if(s[64])return
   const phase=s[4],who=names[s[2]-1]
   let mode='cue',title='Point to seed',glyph='eye',caption=''
   if(s[23]){mode='offer';title='Offer reed';glyph='reed'}
@@ -179,6 +196,8 @@ function update(){
     if(s[2]===1&&s[13]&&(phase!==8||s[5]<120))caption=s[10]===3?'Brin saw Pip catch the seed.':'The screen blocked Brin’s view.'
     else if(s[2]===2&&(phase===7||s[5]<70))caption=s[13]&2?'Brin caught it with a different reed!':s[12]&2?'The seed slipped past Brin.':'Brin left the reed alone.'
   }
+  if(s[2]===2&&phase===8&&!session.rehearsal){mode='bond';title='Care & play';glyph='book'}
+  if(s[78]){mode='wait';glyph='sun';title=world.progress();caption=names[s[69]]+' · '+Math.ceil((s[107]-s[79])/20)+'s'}
   if(paused){mode='resume';glyph='resume';title='Resume';caption='Visit paused'}
   if(mode!==oldMode||action.dataset.mode!==mode||action.querySelector('span').textContent!==title){
     oldMode=mode;action.dataset.mode=mode;action.disabled=mode==='wait'
@@ -198,13 +217,25 @@ function frame(now){
   frameTime=now
   if(ms>0){
     samples.frames.push(ms)
-    if(samples.frames.length===80&&samples.frames.filter(n=>n>36).length>24)view.lower()
+    // Reassess each destination independently. The cached home shore can
+    // be smooth on devices that struggle with a moving camera on a course.
+    const scene=s[64]*4+s[65]
+    if(scene!==sampleScene){sampleScene=scene;measured=slow=0}
+    else if(!view.low){
+      if(ms>36)slow++
+      if(++measured===80){
+        if(slow>24)view.lower()
+        measured=slow=0
+      }
+    }
     if(samples.frames.length>1800)samples.frames.splice(0,900)
   }
   view.render(s,Math.min(.1,ms/1000),reduced)
   for(const k of keys){
-    const p=view.points[k],label=$('#'+k)
-    label.hidden=!showNames
+    const label=$('#'+k)
+    if(s[64]){label.hidden=true;continue}
+    const p=view.points[k]
+    label.hidden=!showNames||!!s[64]
     const y=Math.max(32,p.y-p.r*1.38-20)
     const a=s[(k==='pip'?32:48)+2]
     label.classList.toggle('resting',a===3)
@@ -218,7 +249,7 @@ function frame(now){
   }
 }
 worker.onmessage=({data})=>{
-  if(data.type==='error')return error(data.message,data.retryable)
+  if(data.type==='error')return error(data.message,data.retryable,data.stale)
   if(data.type==='lag'){samples.stalls.push(data.ms);return}
   if(data.type==='export'){
     const link=document.createElement('a')
@@ -229,6 +260,7 @@ worker.onmessage=({data})=>{
   if(data.type!=='state')return
   s=data.s
   Object.assign(session,{revision:data.revision,rehearsal:data.rehearsal,flags:data.flags})
+  if(view&&data.morph)view.setRecipe(data.morph)
   if(!view&&!fatal){
     try{
       view=makeScene(canvas,data.morph,down=>{
@@ -241,8 +273,8 @@ worker.onmessage=({data})=>{
       error('This garden needs WebGL 2. Enable hardware acceleration or try a WebGL 2 browser.');return
     }
   }
-  if(data.events&8&&s[4]===6)call(0,true)
-  if(data.events&16)call(s[2]-1)
+  if(!s[64]&&data.events&8&&s[4]===6)call(0,true)
+  if(!s[64]&&data.events&16&&s[4]===7)call(s[2]-1)
   update()
 }
 worker.onerror=e=>error(e.message||'The local engine did not load.')

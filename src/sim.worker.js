@@ -5,6 +5,7 @@ import { commitHead, readHead, StaleHead } from './journal.js'
 const TICK = 0, SUBSTEP = 1, VISIT = 2, FLAGS = 3, REED = 6, OWNER = 7
 const SUCCESSES = 13, CAN_VISIT = 14, EVENTS = 21
 const COMMIT = 1, ACCEPT = 4, CHANGE = 8, AWARD = 16, RESOLVED = 32
+const MODE = 64
 const snapshotSize = 512 + 2 * 65536
 const motorMs = 1000 / 60
 const inputs = []
@@ -40,7 +41,7 @@ function restore(core, bytes, flags) {
 
 function publish(events = 0, recipe = false) {
   const { core, flags, rehearsal, revision } = current
-  const s = new Int32Array(64)
+  const s = new Int32Array(128)
   for (let i = 0; i < s.length; i++) s[i] = core.garden_get(i)
   s[EVENTS] = events // never reissue a prior award on restore or resume
   const state = { type: 'state', s, events, flags, rehearsal, revision, paused: hidden }
@@ -102,7 +103,7 @@ async function init(msg) {
     restore(core, prior.bytes, flags)
     blocked = null
     current = session
-    session.returning = Boolean(core.garden_get(CAN_VISIT))
+    session.returning = !core.garden_get(MODE) && Boolean(core.garden_get(CAN_VISIT))
     if (session.returning && !hidden) {
       session.returning = false
       await visit(true)
@@ -129,7 +130,8 @@ async function frame() {
     if (events & (ACCEPT | CHANGE | AWARD | RESOLVED)) {
       await persist(current, 'event', events)
     } else if (events & COMMIT) {
-      if (core.garden_get(TICK) % 100 === 0) await persist(current, 'checkpoint', events)
+      const clock = core.garden_get(TICK)
+      if (clock % 100 === 0) await persist(current, 'checkpoint', events)
       else publish(events)
     }
   }
@@ -172,7 +174,7 @@ async function command(msg) {
   if (hidden) return
   if (msg.type === 'visit') return visit()
   if (msg.type === 'input' && Number.isInteger(msg.intent) &&
-      msg.intent >= 1 && msg.intent <= 5 && inputs.length < 16) inputs.push(msg.intent)
+      ((msg.intent >= 1 && msg.intent <= 5) || (msg.intent >= 10 && msg.intent <= 48)) && inputs.length < 16) inputs.push(msg.intent)
 }
 
 // One serialized command stream, one outstanding timer. A visibility message
@@ -184,7 +186,7 @@ function enqueue(work) {
     const message = blocked?.session && !stale
       ? 'Unsaved on this device. Retry or export your garden. ' + (error.name ?? '')
       : error.message
-    self.postMessage({ type: 'error', message, retryable: Boolean(blocked) && !stale })
+    self.postMessage({ type: 'error', message, stale, retryable: Boolean(blocked) && !stale })
   }).then(() => {
     if (!hidden && current && !blocked && !timer) {
       timer = setTimeout(() => {

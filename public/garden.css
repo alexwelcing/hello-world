@@ -83,3 +83,127 @@ small{font-size:13px;color:#536c58}
 #action,.name{touch-action:none}
 .name.resting span:before{content:"z";line-height:.4;position:relative;top:-2px;background:none!important;color:#bbebea}
 .name.happy span:before{content:"♥";line-height:.6;background:none!important;color:#ff9a79;width:auto}
+
+/* The chart, resident book and activities share the same touch sizing. */
+#worldbar,#commands,#race,.inventory,.eventhero,.spoils,.readings,.chartline{
+  display:flex;align-items:center;justify-content:center;gap:10px
+}
+#worldbar{position:absolute;z-index:2;top:calc(var(--gap) + 62px + env(safe-area-inset-top));left:max(var(--gap),env(safe-area-inset-left));right:max(var(--gap),env(safe-area-inset-right));justify-content:space-between;pointer-events:none}
+#worldbar button,#commands button,#race,#commands .rule{
+  pointer-events:auto;display:flex;align-items:center;justify-content:center;gap:7px;
+  color:#fff9dd;background:#123831e0;border-radius:34px;padding:0 16px;
+  border:1px solid #fffde272;box-shadow:0 3px 9px #0730273d,inset 0 1px 0 #fff8cb21
+}
+#worldbar #explore,#commands .primary,#commands .chosen{color:#49391f;background:linear-gradient(#fff7d0,#ffdb86);border-color:#9a7539;box-shadow:inset 0 0 0 2px #fff6cb,0 3px 0 #a2773e,0 5px 12px #0d302f47}
+#worldbar #explore{font-size:17px}
+#worldbar #pack{padding:0 13px}
+#worldbar #pack svg:last-child{width:21px}
+#hud.away .logo{display:none}
+#hud.away h1{font-size:clamp(20px,5.6vw,28px)}
+#commands{position:absolute;bottom:max(calc(env(safe-area-inset-bottom) + 14px),4.6vh);left:50%;transform:translateX(-50%);width:min(95%,440px);pointer-events:none}
+#commands .primary{font:600 clamp(17px,4.6vw,21px)/1.1 Garden,Georgia,serif;height:60px;min-width:min(47vw,202px);padding:0 14px;white-space:nowrap}
+#commands .primary:disabled{background:linear-gradient(to right,#efbe5f var(--done,0%),#ffecb8 var(--done,0%));opacity:1}
+#commands .smallface{position:relative;padding:1px;min-width:59px;height:59px}
+#commands .smallface span{position:absolute;bottom:-5px;font-size:12px;padding:1px 8px;border-radius:18px;background:#133f3a}
+#commands .focus{width:54px;height:54px;padding:0}
+#commands .watch{position:absolute;bottom:73px;right:3%;font-size:14px}
+svg.portrait{width:53px;height:48px;stroke:none}
+#commands .lane{width:29%;height:54px}
+#commands .rule{position:absolute;bottom:calc(100% + 14px);font-size:15px;white-space:nowrap;padding:7px 14px;pointer-events:none}
+#race:not(:empty){position:absolute;top:calc(var(--gap) + 66px + env(safe-area-inset-top));right:max(var(--gap),env(safe-area-inset-right));padding:9px 16px;font-size:14px;pointer-events:none}
+#race span+span{padding-left:10px;border-left:1px solid #fff6}
+#race svg{height:20px;width:20px}
+#notice{top:24%;z-index:4}
+#sheet{overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#39766155 transparent}
+#sheet .head{gap:8px}
+#sheet h2{letter-spacing:-.65px}
+#sheet .close{flex-shrink:0}
+#sheet.atlas{width:min(452px,95vw);padding:0;overflow-x:hidden;background:#fff9e5}
+.atlas .head{margin:0;padding:9px 14px 8px 22px}
+.atlas h2{font-size:clamp(21px,6vw,26px)}
+.atlas .close{color:#174438;background:#e5eed8}
+.chart{position:relative;aspect-ratio:346/448;overflow:hidden;background:
+  radial-gradient(ellipse at left top,#a3e7be 0,transparent 45%),
+  radial-gradient(ellipse at 97% 54%,#907cb8 0,transparent 43%),
+  linear-gradient(140deg,#35b4b1,#42c8ce 53%,#3485ae)}
+.chart>svg{position:absolute;inset:0;width:100%;height:100%;stroke:none}
+#contents .chart button{position:absolute;transform:translate(-50%,-73%);display:flex;align-items:end;justify-content:center;width:46%;height:26%;background:none;padding:0 0 5%;border:0;min-height:0}
+.chart button span{color:#fffbe5;background:#123d3af5;box-shadow:0 2px 0 #09283366;border:1px solid #fffedcbc;line-height:1.2;padding:6px 12px;border-radius:24px;white-space:nowrap;font-size:clamp(13px,3.8vw,16px)}
+.chart button[aria-current=true] span,.chart button:hover span{color:#553c19;background:#ffe09a;border-color:#fff2cc}
+.chartline{padding:8px 14px 10px;background:#fff9e5;font-size:14px;gap:6px}
+.chartline>svg{width:19px}
+#contents .chartline button{display:flex;gap:5px;align-items:center;margin-left:auto;background:none;border:none;padding:0 2px}
+#contents .chartline button svg{width:18px}
+#sheet.guide{padding:14px 19px 18px}
+#sheet .tip{font-size:15px;margin:10px 0 12px}
+.inventory{justify-content:space-between;border-radius:20px;background:#f2ebd1;padding:12px;gap:4px}
+.inventory div{display:grid;place-items:center;gap:2px;flex:1}
+.inventory strong{font-size:18px}
+.inventory small{font-size:12px}
+.inventory svg,.spoils svg{height:28px;width:28px}
+#contents .sale,#contents .stage,.friend,.care,#contents button:has(.portrait){display:flex;align-items:center;justify-content:center;gap:7px}
+#contents .sale,#contents .stage{width:100%;margin:7px 0;font-size:15px;padding:10px 14px}
+#contents button:disabled{opacity:.63;cursor:default}
+#contents .sale>span,#contents .stage>span{text-align:left;margin-right:auto}
+#contents .stage{font-size:18px;gap:12px;background:#f3edd4;border:1px solid #e4d7aa}
+#contents .stage b{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#fff9e5;color:#775722}
+#contents .stage.won{background:#dbead0;border:1px solid #bfd4b3}
+#contents .stage small{display:block;font-size:13px}
+#contents .friend.active{background:#265748;color:#fff8dc}
+#contents .care{gap:6px;background:#f7ebc9;border-color:#dec996}
+.skills{display:flex;gap:14px;padding:14px 0 3px}
+.skills>div{flex:1;font-size:14px}
+.skills strong{display:block;font-size:17px}
+.meter,.meter i{display:block;border-radius:5px;height:7px;background:#e2e5cb;margin-top:5px}
+.meter i{background:#57a97a}
+.eventhero{height:88px;border-radius:18px;color:white;background:linear-gradient(132deg,#6c56a9,#292e61);font-size:17px}
+.eventhero.run{background:linear-gradient(135deg,#42875b,#166a78)}
+.eventhero svg{width:36px;height:36px;color:#ffe280}
+.spoils{margin-top:15px;font-size:21px}
+@media(max-height:690px){
+  #worldbar{top:calc(70px + env(safe-area-inset-top))}
+  #notice{top:26%}
+  #sheet{max-height:93dvh}
+  .atlas .head{padding:5px 12px 5px 17px}
+}
+@media(max-height:520px) and (orientation:landscape){
+  #worldbar{top:calc(66px + env(safe-area-inset-top))}
+  #commands{bottom:calc(10px + env(safe-area-inset-bottom))}
+  #commands .watch{position:static}
+  #commands .primary,#commands .smallface,#commands .focus{height:51px}
+  #race:not(:empty){top:18px;right:auto;left:50%;transform:translateX(-40%);white-space:nowrap}
+  #commands .rule{bottom:4px;left:0;transform:translateX(-86%);font-size:13px}
+  #sheet.atlas{width:min(780px,96vw)}
+  .chart{aspect-ratio:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:9px}
+  .chart>svg{opacity:.56}
+  #contents .chart button{position:static;width:100%;height:clamp(80px,24dvh,108px);transform:none;align-items:center;padding:0;z-index:1}
+  .chartline{padding:1px 14px}
+  #notice{top:20%}
+}
+@media(max-width:360px){
+  .sale,.readings,.tip,.care{font-size:13px!important}
+  #contents .care{padding:5px}
+  #commands{gap:6px}
+  #commands .primary{padding:0 11px}
+  #race:not(:empty){gap:6px;padding:10px 9px}
+  .friend{flex-direction:column}
+}
+#commands .starhint{position:absolute;left:3%;bottom:73px;gap:4px;font-size:14px;padding:0 13px}
+.chartline{justify-content:space-between;gap:4px}
+#contents .chartline button{margin-left:0;padding:0 7px;gap:6px}
+#contents .chartline button[data-do=discoveries]{background:#ffedbb;border-radius:25px;padding:0 14px;margin:auto}
+#contents .chartline button svg{width:22px}
+@media(max-height:520px) and (orientation:landscape){
+  #commands .starhint{position:static}
+  #commands .watch{order:5}
+  #commands .smallface{order:1}
+  #commands .primary{order:2}
+  #commands .focus{order:3}
+  #commands .rule{top:auto;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);padding:4px 11px}
+}
+@media(max-width:375px){
+  .course #worldbar #explore{font-size:14px;padding:0 9px;gap:4px}
+  .course #race:not(:empty){font-size:12px;padding:9px 10px}
+  #commands .primary:disabled{font-size:16px}
+  #commands .starhint{bottom:67px}
+}

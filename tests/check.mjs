@@ -6,11 +6,13 @@ import {readFileSync} from 'node:fs'
 process.chdir(fileURLToPath(new URL('../',import.meta.url)))
 const node=(...args)=>execFileSync(process.execPath,args,{stdio:'inherit'})
 const benchmark=process.argv.includes('--measure')
-if(!benchmark){
+const explore=process.argv.includes('--world')
+if(!benchmark&&!explore){
   execFileSync('make',['-C','engine','versions','test','gcc','stress'],{stdio:'inherit'})
   node('--test','tests/intent.mjs')
   node('tests/growth.mjs')
   node('tests/browser-parity.mjs')
+  node('engine/browser-journey.mjs')
 }
 node('tools/build.mjs')
 const port=process.env.TEST_PORT||'4198'
@@ -21,7 +23,11 @@ try{
   const served=await (await fetch(process.env.BASE_URL+'/garden.wasm')).arrayBuffer()
   assert.deepEqual(Buffer.from(served),readFileSync('engine/build/garden.wasm'))
   if(benchmark)node('tests/measure.mjs')
-  else {
+  else if(explore){
+    node('tests/upgrade.mjs')
+    node('tests/estuary.mjs')
+    node('tests/discoveries.mjs')
+  } else {
     node('tests/worker.mjs')
     node('tests/play.mjs')
   }

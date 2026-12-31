@@ -1,7 +1,10 @@
 import * as T from 'three'
 import {createResident} from './residents.js'
 import {landscape,ground,edge} from './landscape.js'
-import {twig,pod,shade,barrier,life,berries} from './props.js'
+import {createHabitat} from './habitats.js'
+import {createRituals} from './rituals.js'
+import {createCourses} from './courses.js'
+import {twig,pod,shade,barrier,life,berries,improvements,playball} from './props.js'
 const {min,max,exp,sin,abs}=Math
 const clamp=x=>min(1,max(0,x))
 const V=(...args)=>new T.Vector3(...args)
@@ -50,25 +53,70 @@ export function makeScene(canvas,recipe,notify){
   coast.background=new T.Color(0x255c49)
   coast.add(scene.children[0])
   const bake=coastCache(renderer,coast,camera,scene)
-  const animateLife=life(scene)
+  const animateLife=life(scene),decorate=improvements(scene,edge)
   const light=new T.DirectionalLight(0xfff6dc,2.15)
   light.position.set(-3,7,4)
   scene.add(light,new T.HemisphereLight(0xfffbe6,0xffdab1,1.84))
-  const residents=[0,1].map(i=>{
-    const r=createResident(i,recipe[i])
+  function homeResident(i,raw){
+    const r=createResident(i,raw)
     r.shadow=shade()
     r.food=berries()
     scene.add(r.food)
     scene.add(r.root,r.shadow)
     r.look=V()
     r.motion={walk:0,rest:0,curious:0,grip:0,joy:0,shy:0,pet:0}
+    if(low)r.setLowDetail(true)
     return r
-  })
+  }
+  let low=false
+  const residents=recipe.map((raw,i)=>homeResident(i,raw))
+  let away,location=-1,appearance='',homeAppearance='0:0:0:0'
+  // Growth is visualized from completed projects. Keep the born palette, eye
+  // marks and ear sockets intact when a working mantle settles.
+  function travel(s){
+    const mode=s[64], total=i=>Math.min(12,s[80+i*8]+s[81+i*8])
+    const key=total(0)+':'+s[85]+':'+total(1)+':'+s[93]
+    if(location===mode && key===appearance)return
+    const forms=recipe.map((raw,i)=>{
+      const traits=raw.slice()
+      traits[1]=Math.min(1000,traits[1]+55*total(i))
+      if(s[85+i*8])traits[26]=[0,2,1,3][s[85+i*8]]
+      return traits
+    })
+    // A destination owns only its live scene and GPU allocations.
+    if(location!==mode){
+      away?.dispose()
+      away=mode>=4?createCourses(renderer,forms):mode?createHabitat(renderer,forms,mode):null
+      first=true
+    }else if(mode&&appearance!==key)away?.setForms?.(forms)
+    if(low)away?.lower()
+    if(!mode && homeAppearance!==key){
+      homeAppearance=key
+      residents.forEach((r,i)=>{
+        scene.remove(r.root,r.shadow,r.food)
+        r.dispose()
+        for(const o of [r.food,r.shadow]){o.geometry.dispose();o.material.dispose()}
+        residents[i]=homeResident(i,forms[i])
+      })
+    }
+    location=mode;appearance=key
+  }
+  function setRecipe(next){
+    if(next.every((form,i)=>form.every((v,j)=>v===recipe[i][j])))return
+    recipe=next
+    // Imports and condition changes may replace both rigs, even if their
+    // maturity counters happen to match the previous garden.
+    homeAppearance=''
+    location=-1
+  }
+  const celebrate=createRituals(scene)
+  const toy=playball()
+  scene.add(toy)
   const reeds=[twig(false),twig(true)],seed=pod(),spare=seed.clone(),screen=barrier()
   scene.add(seed,spare,screen,...reeds)
   const points={pip:{},brin:{},bend:{},reed:{}}
   const p=V(),grip=V(),end=V(),dir=V()
-  let width,height,span,low=false,lost=false,first=true,visit=0,active=0,flow=0
+  let width,height,span,lost=false,first=true,visit=0,active=0,flow=0
   function resize(){
     width=canvas.clientWidth;height=canvas.clientHeight
     const aspect=width/height
@@ -85,12 +133,13 @@ export function makeScene(canvas,recipe,notify){
   function lower(){
     if(low)return
     low=true
+    away?.lower()
     residents.forEach(r=>r.setLowDetail(true))
     resize()
   }
   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;fence=null;notify(true)})
   canvas.addEventListener('webglcontextrestored',()=>{
-    lost=false;low=true
+    lost=false;low=true;away?.lower()
     residents.forEach(r=>r.setLowDetail(true));resize();notify(false)
   })
   window.addEventListener('resize',resize)
@@ -113,11 +162,27 @@ export function makeScene(canvas,recipe,notify){
   }
   function render(s,dt,reduced){
     if(lost)return
+    travel(s)
+    if(away){
+      away.render(s,dt,reduced)
+      fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)
+      gl.flush()
+      return
+    }
     if(visit!==s[2]){visit=s[2];first=true}
     active+=dt*(reduced?.16:1)
     flow+=dt*(reduced?.18:1)*s[9]/1000
     time.value=active;water.flow.value=flow
     animateLife(active)
+    decorate(s,active)
+    celebrate(s,canvas.width/span,reduced)
+    toy.visible=s[78]===23
+    if(toy.visible){
+      const step=s[79]/20
+      const v=.5-.5*Math.cos(step*3.77)
+      toy.position.set((s[32]*(1-v)+s[48]*v)/1000,.62+abs(sin(step*3.77))*.89,(s[33]*(1-v)+s[49]*v)/1000+.51)
+      toy.rotation.z=step*4
+    }
     const phase=s[4],age=s[5]/20,actor=visit-1,side=actor?1:-1
     const z=s[8]/1000
     const sub=first?1:1-exp(-dt*27)
@@ -140,10 +205,14 @@ export function makeScene(canvas,recipe,notify){
       }
       const face=a===4||a===10||a===6||busy
       const gazeX=s[off+4]/1000,gazeZ=s[off+5]/1000
-      const y=ground(x,z)
+      const ritual=s[78]>=46
+      const beat=s[79]*.28+i*Math.PI
+      const dance=s[78]===46&&!reduced
+      const y=ground(x,z)+(dance?.29*max(0,sin(beat)):0)
+      r.root.rotation.z=dance?.16*sin(beat):0
       const shift=first?1:1-exp(-dt*20)
       r.root.position.lerp(p.set(x,y,z),shift)
-      r.shadow.position.copy(r.root.position);r.shadow.position.y+=.018
+      r.shadow.position.copy(r.root.position);r.shadow.position.y=ground(x,z)+.018
       r.shadow.position.x+=.06
       // Keep some of the face visible during a side glance. The wrist and
       // the free end of the reed are driven from the same joint chain.
@@ -157,6 +226,11 @@ export function makeScene(canvas,recipe,notify){
         grip:+busy,joy:a===9?.76+.24*sin(active*3):a===4&&phase===7?.62:a===5?.04:0,
         pet:0,shy:a===3?.42:phase===10&&i===actor?.82:0
       }
+      if(ritual){
+        target.joy=s[78]===46?.92:.38+.17*sin(beat)
+        target.curious=.8
+        target.grip=s[78]===47?.5+.5*sin(beat):0
+      }
       if(eating){
         const nibble=.5+.5*sin(active*7)
         target.shy=.24+.64*nibble
@@ -166,6 +240,7 @@ export function makeScene(canvas,recipe,notify){
       if(a===5 && phase!==7)target.joy=target.pet*.68
       for(const key in m)m[key]=damp(m[key],target[key],key==='pet'?14:7,first?1:dt)
       r.look.set(gazeX,a===4&&phase===7?1.07:face?.53:a===2?.15:1.95,gazeZ)
+      if(ritual)r.look.set(.7*sin(beat*.42),s[78]===48?3:.9+.42*sin(beat),1.6)
       r.animate({t:active,dt,look:r.look,...m,reduced})
       const rp=r.root.position
       place(points[i?'brin':'pip'],rp.x,rp.y+.76,rp.z,.59)
@@ -197,5 +272,5 @@ export function makeScene(canvas,recipe,notify){
     gl.flush()
     first=false
   }
-  return {render,points,available,lower,renderer,get low(){return low}}
+  return {render,points,available,lower,setRecipe,renderer,get away(){return away},get low(){return low}}
 }

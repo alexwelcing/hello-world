@@ -112,7 +112,7 @@ export class PadAnchors {
 // WEB-02/03. Pointer capture is presentation only. No simulation command is
 // emitted until release, and a tap on overlapping targets requires a choice.
 export function bindIntent({ canvas, reedButton, hit, preview, select, choose, offer, cancel,
-  ring = new TouchRing(), anchors = new PadAnchors() }) {
+  enabled = () => true, ring = new TouchRing(), anchors = new PadAnchors() }) {
   const doc = canvas.ownerDocument, win = doc.defaultView
   const listeners = new AbortController()
   const capture = { capture: true, signal: listeners.signal }
@@ -147,7 +147,7 @@ export function bindIntent({ canvas, reedButton, hit, preview, select, choose, o
   function down(e) {
     // A second contact anywhere, including on an overlay, voids the drag.
     if (active) return abort()
-    if (!e.isPrimary || e.button !== 0) return
+    if (!enabled() || !e.isPrimary || e.button !== 0) return
     const fromButton = reedButton?.contains(e.target)
     if (fromButton) {
       suppressClick = false

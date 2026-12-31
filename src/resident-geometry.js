@@ -27,7 +27,7 @@ export function measurements(index, raw) {
     pad:.074+(z[22]-.5)*.025, girth:.195+.04*(z[14]-.5),
     shoulder:.161+.025*(z[15]-.5),
     neck:trunk+.123, cheek:(pip ? .352 : .335) - .024*age,
-    crown:trunk+.645, fan:sockets[2]===2,
+    crown:trunk+.645, split:sockets[2]===3, fan:sockets[2]===2,
     mantle:(.94+age*.16) * (.94+.10*z[23]),
     crest:.95+.09*z[17], tail:.94+.12*z[18],
   }
@@ -163,9 +163,9 @@ export function buildResidentGeometry(m, low=false) {
     } else {
       blade(J.ear[i],s,.295,.091,.054,.49,.04,0x5563b1,0xb0fff9,'inner')
     }
-    const k=m.mantle
+    const k=m.mantle*(m.split?1.12:1)
     for(let b=0;b<3;b++) {
-      if(m.fan) {
+      if(m.fan || (m.split && b<2)) {
         blade(J.mantle[i],s,(.323+.019*b)*k,.097,.026,.80+.44*b,.035,dark,light,'rib')
       } else {
         blade(J.mantle[i],s,(.223+.064*b)*k,.107,.095,1.44+.49*b,.014,dark,light,'pleat')
