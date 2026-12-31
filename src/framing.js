@@ -9,11 +9,12 @@ const smooth=t=>t*t*(3-2*t)
 // the projection of animated objects, even in front of overlapping foliage.
 // The backdrop gets a softer focus on portrait shots, never the active rig.
 export function createFraming(renderer,shore,camera,scene){
+  // The cached pass already encodes display RGB. Keep the bytes in RGBA8
+  // and avoid a decode and re-encode for every pixel on every frame.
   const target=new T.WebGLRenderTarget(1,1,{
     depthTexture:new T.DepthTexture(1,1),samples:2,
-    minFilter:T.LinearMipmapLinearFilter,generateMipmaps:true
+    minFilter:T.LinearMipmapNearestFilter,generateMipmaps:true
   })
-  target.texture.colorSpace=T.SRGBColorSpace
   const crop=new T.Vector4(.5,.5,1,0)
   const mat=new T.ShaderMaterial({
     uniforms:{rgb:{value:target.texture},z:{value:target.depthTexture},crop:{value:crop}},
@@ -28,8 +29,8 @@ export function createFraming(renderer,shore,camera,scene){
       uniform vec4 crop;
       void main(){
         gl_FragDepth=texture2D(z,st).r;
-        gl_FragColor=textureLod(rgb,st,crop.w);
-        #include <colorspace_fragment>
+        gl_FragColor=textureLod(rgb,st,0.);
+        if(crop.w>0.)gl_FragColor=mix(gl_FragColor,textureLod(rgb,st,1.),crop.w*.42);
       }`
   })
   const quad=new T.Mesh(new T.PlaneGeometry(2,2),mat)
@@ -97,7 +98,7 @@ export function createFraming(renderer,shore,camera,scene){
     const snap=prevMode<0||reduced||prevMode&&!watching
     const k=snap?1:1-exp(-dt*(busy?8:5))
     set(x+(cx-x)*k,y+(cy-y)*k,viewWidth+(w-viewWidth)*k)
-    crop.w=1.16*max(0,1.0-(viewWidth/width)*1.61)
+    crop.w=smooth(min(1,max(0,(.72-viewWidth/width)*4)))
     prevMode=watching?1:0
     return viewWidth
   }

@@ -29,7 +29,7 @@ export function makeScene(canvas,recipe,notify){
   const scene=new T.Scene(),coast=new T.Scene(),camera=new T.OrthographicCamera(-3,3,3,-3,.1,70)
   const time={value:0}
   const water=landscape(scene,time)
-  coast.background=new T.Color(0x255c49)
+  coast.background=new T.Color(0x255c49).convertLinearToSRGB()
   coast.add(scene.children[0])
   const framing=createFraming(renderer,coast,camera,scene)
   const animateLife=life(scene),decorate=improvements(scene,edge)
@@ -37,7 +37,7 @@ export function makeScene(canvas,recipe,notify){
   light.position.set(-3,7,4)
   scene.add(light,new T.HemisphereLight(0xfffbe6,0xffdab1,1.84))
   function homeResident(i,raw){
-    const r=createResident(i,raw,0,low)
+    const r=createResident(i,raw,0,low||far)
     r.shadow=shade()
     r.food=berries()
     scene.add(r.food)
@@ -46,7 +46,10 @@ export function makeScene(canvas,recipe,notify){
     r.motion={walk:0,rest:0,curious:0,grip:0,joy:0,shy:0,pet:0}
     return r
   }
-  let low=false
+  // Estimate the first projection before allocating geometry. Hysteresis
+  // below keeps a camera tracking two restless residents from swapping
+  // buffers each time the distance between them changes a little.
+  let low=false,far=min(devicePixelRatio,2)*min(canvas.clientWidth/4.55,canvas.clientHeight/4.76)<105
   const residents=recipe.map((raw,i)=>homeResident(i,raw))
   let away,location=-1,appearance='',homeAppearance='0:0:0:0'
   // Growth is visualized from completed projects. Keep the born palette, eye
@@ -156,7 +159,13 @@ export function makeScene(canvas,recipe,notify){
       r.root.position.lerp(p.set(x,y,z),first?1:1-exp(-dt*20))
     }
     span=framing.update(s,residents,dt,reduced)
-    celebrate(s,canvas.width/span,reduced)
+    const density=canvas.width/span
+    const simplify=density<(far?114:94)
+    if(far!==simplify){
+      far=simplify
+      residents.forEach(r=>r.setLowDetail(low||far))
+    }
+    celebrate(s,density,reduced)
     toy.visible=s[78]===23
     if(toy.visible){
       const step=s[79]/20

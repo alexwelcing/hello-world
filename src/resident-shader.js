@@ -218,7 +218,6 @@ void main(){
     if(q.x<.36&&p.y<.04)face=snout(face,p,ink,aa);
     rgb=mix(rgb,face,onFace);
   }
-  gl_FragColor=sRGBTransferEOTF(vec4(clamp(rgb,0.,1.),1.));
-  #include <colorspace_fragment>
+  gl_FragColor=vec4(clamp(rgb,0.,1.),1.);
 }
 `

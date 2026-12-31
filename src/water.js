@@ -41,7 +41,7 @@ function ribbon(scene,section,n,columns,code,uniforms){
     return 1.-smoothstep(w,w+max(.004,fwidth(d)),abs(d));
   }
   float waterShadow(vec3 p){
-    float height=textureLod(atlas,projected(p),2.1).r*5.;
+    float height=texture2D(atlas,projected(p)).r*5.;
     return smoothstep(.02,.41,height-p.y);
   }
   vec3 crest(float x){

@@ -47,8 +47,10 @@ export function shade(p,c,faces) {
     }
   }
   const atlas=new T.DataTexture(rgba,n,n)
-  atlas.generateMipmaps=true
-  atlas.minFilter=T.LinearMipmapLinearFilter
+  // Linear filtering keeps the current moving smoothly. Mip selection
+  // here previously repeated derivative work at each warped noise sample.
+  atlas.generateMipmaps=false
+  atlas.minFilter=T.LinearFilter
   atlas.magFilter=T.LinearFilter
   atlas.wrapS=atlas.wrapT=T.RepeatWrapping
   atlas.needsUpdate=true
@@ -121,6 +123,5 @@ export const shoreFragment=`
     color+=vec3(.009,.022,.025)*shade+vec3(.04,.027,.004)*fleck*(1.-shade);
     float haze=smoothstep(3.4,10.8,-loc.z);
     color=mix(color,vec3(.15,.42,.37),haze*.54);
-    gl_FragColor=vec4(color,1.);
-    #include <colorspace_fragment>
+    gl_FragColor=sRGBTransferOETF(vec4(color,1.));
   }`

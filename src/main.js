@@ -13,6 +13,7 @@ const session={revision:0,rehearsal:false,flags:0,offline:false}
 let s,view,hidden=false,lost=false,paused=false,fatal=false,ready=false,muted=true,oldMode,oldCaption
 let reduced=matchMedia('(prefers-reduced-motion:reduce)').matches
 let showNames=true,descriptions=true,frameTime=0,showUntil=0
+let submitted=false,paceUntil=0
 let sampleScene=-1,measured=0,slow=0
 const samples={frames:[],stalls:[],renderer:'WebGL 2',webgpu:'unavailable'}
 function send(type,values={}){worker.postMessage({type,...values})}
@@ -214,8 +215,24 @@ function frame(now){
   requestAnimationFrame(frame)
   if(showUntil<now)$('#notice').hidden=true
   if(!view||document.hidden||lost||(paused||sheet.open)&&frameTime)return
-  if(!view.available())return
+  // When a draw is still in flight, or the callback has already lost
+  // half a 60 Hz frame, give input and compositing more time. Retry the
+  // native refresh rate after a second of headroom. The worker runs on
+  // its own fixed clocks throughout.
+  if(!view.available()){paceUntil=now+1000;return}
+  // The first draw may still be compiling shaders. Keep the loader until
+  // the corresponding WebGL fence signals, so the visible controls work
+  // as soon as they appear and the readiness metric includes GPU startup.
+  if(!ready&&submitted){
+    ready=true;$('#loading').hidden=true;$('#hud').hidden=false
+    samples.firstReady=performance.now()
+    frameTime=0
+    update()
+    return
+  }
   const ms=frameTime?now-frameTime:0
+  if(performance.now()-now>8)paceUntil=now+1000
+  if(ms>0&&ms<31&&now<paceUntil)return
   frameTime=now
   if(ms>0){
     samples.frames.push(ms)
@@ -244,11 +261,7 @@ function frame(now){
     label.classList.toggle('happy',a===9)
     label.style.translate=Math.round(p.x)+'px '+Math.round(y)+'px'
   }
-  if(!ready){
-    ready=true;$('#loading').hidden=true;$('#hud').hidden=false
-    samples.firstReady=performance.now()
-    update()
-  }
+  submitted=true
 }
 worker.onmessage=({data})=>{
   if(data.type==='error')return error(data.message,data.retryable,data.stale)
