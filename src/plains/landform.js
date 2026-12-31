@@ -2,6 +2,14 @@
 // from a nearby cell origin are ever sent to the GPU. A district is a band
 // of watershed, not a tile. Nothing about the seed depends on the camera.
 export const SIZE=32
+// One local frame for the occupied farmhouse, its graded yard and the
+// timber crossing. Distances along the approach start at the front sill.
+export const site=Object.freeze({
+  x:4.61,z:-22.3,rotation:-.36,scale:.96,front:2.23,floor:.444,
+  width:1.56,height:2.12,porch:1.82,tread:.35,steps:3,stairWidth:2.12,
+  deck:.94,begin:5.45,end:9.25,span:3.32
+})
+const sin=Math.sin(site.rotation),cos=Math.cos(site.rotation)
 export const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x))
 export function ramp(a,b,x){
   const u=clamp((x-a)/(b-a))
@@ -30,8 +38,16 @@ export function landform(seed=42){
     const k=seed+net*257,u=net===0?ramp(1.55,15,Math.abs(z)):1
     const bend=32*noise(.009*z,3,k)+11*noise(.033*z,7,k)+1.9*noise(z*.116,11,k)
     const lock=net===0?1-ramp(14,39,Math.abs(z)):0
-    const c=net*228+(1-lock)*bend+lock*(u*3.25*Math.sin(z*.41)+.064*Math.sin(2.42*z))
-    const w=.657+.04*Math.cos(z*4.1)+u*(1.12+.88*noise(.072*z,9,k))*(1-.72*lock)
+    let c=net*228+(1-lock)*bend+lock*(u*3.25*Math.sin(z*.41)+.064*Math.sin(2.42*z))
+    let w=.657+.04*Math.cos(z*4.1)+u*(1.12+.88*noise(.072*z,9,k))*(1-.72*lock)
+    if(!net&&z>-46&&z< -6){
+      // Keep the surveyed crossing in place across terrain seeds. Using
+      // the common channel sampler moves the water and both banks together.
+      const survey=ramp(-46,-28,z)*(1-ramp(-10,-6,z))
+      const course=-5.1-5.7*ramp(22,29,-z)+9.8*ramp(-17.65,-10.85,z)
+      c+=(course-c)*survey
+      w+=(1.02-w)*survey
+    }
     return [c,w]
   }
   const row=(x,z)=>channel(z,Math.round(x/228))
@@ -40,7 +56,7 @@ export function landform(seed=42){
   function exposure(x,z){
     return ramp(-.36,.6,noise(x*.004,z*.006,seed+401)+.37*noise(x*.014,z*.013,seed+431))
   }
-  function surface(x,z,r=row(x,z)){
+  function natural(x,z,r=row(x,z)){
     const d=Math.abs(x-r[0])-r[1],k=seed
     const home=ramp(2.4,15,Math.max(Math.abs(x),Math.abs(z)))
     const foothills=ramp(24,95,Math.abs(x)+Math.abs(z))
@@ -58,6 +74,22 @@ export function landform(seed=42){
     const wash=.15+ramp(.5,width,d)*(.24+home*terrace)
     const b=ramp(-.14,.38,d)
     return b*(wash+rough*(.41+.68*home)+.027*Math.sin(x*4+1.2*z))-(1-b)*.074
+  }
+  const lot=clamp(natural(site.x,site.z),1.09,1.72)
+  function surface(x,z,r=row(x,z)){
+    const h=natural(x,z,r)
+    if(x< -6||x>14||z< -34||z> -6)return h
+    const dx=(x-site.x)/site.scale,dz=(z-site.z)/site.scale
+    const u=Math.abs(cos*dx-sin*dz),v=sin*dx+cos*dz-site.front
+    const width=4.83-2.95*ramp(1.7,5.1,v)
+    const mask=(1-ramp(width,width+2.61,u))*ramp(-9.3,-6.58,v)*(1-ramp(10.7,13.3,v))
+    if(!mask)return h
+    const lip=site.porch+site.steps*site.tread
+    const slope=ramp(lip,site.begin,v)
+    const under=ramp(site.begin,site.begin+1,v)*(1-ramp(site.end-1,site.end,v))
+    const grade=lot+(site.deck-lot)*slope-.55*ramp(site.end,11.9,v)-.58*under
+    const d=Math.abs(x-r[0])-r[1]
+    return h+(grade-h)*mask*ramp(.04,.72,d)
   }
   // Cells have independent random streams per layer, including scenery.
   function random(i,j,layer){return stream(hash(i,j,seed+layer))}

@@ -229,7 +229,7 @@ static void migration(void) {
     enum { START=32+4*(0 WORLD_FIELDS(WORD)), END=START+4*(0 PROGRESS_FIELDS(WORD)) };
 #undef WORD
     uint8_t *bytes=garden_buffer();
-    REQUIRE(garden_save()==SNAPSHOT && START==172 && END==364);
+    REQUIRE(garden_save()==SNAPSHOT && START==172 && END==376);
     for (int i=START;i<ENVELOPE;++i) REQUIRE(!bytes[i]);
     reload();
     REQUIRE(GET(FRUIT)==5 && GET(REEDS)==3 && GET(SHELLS)==4);
@@ -238,7 +238,7 @@ static void migration(void) {
     static uint8_t valid[SNAPSHOT];
     REQUIRE(garden_save()==SNAPSHOT);
     memcpy(valid,bytes,SNAPSHOT);
-    const int offsets[]={START,START+4,START+7*4,START+14*4,START+21*4,END-8,END-4};
+    const int offsets[]={START,START+4,START+7*4,START+14*4,START+21*4,END-20,END-16,END-12,END-8,END-4};
     for (unsigned n=0;n<sizeof(offsets)/sizeof(*offsets);++n) {
         put32(bytes+offsets[n],0xffffffffu);
         put32(bytes+12,digest(bytes+16,SNAPSHOT-16));
@@ -311,6 +311,148 @@ static void stamps(void) {
     puts("Exploration PASS nine once-only stamps, selected-resident bonuses, three shared rituals, reloads and course isolation");
 }
 
+// Exercise every interruption point, transaction boundary and input gate.
+static void den_checks(void) {
+    garden_init(42,0);
+    REQUIRE(GET(DEN_AVAILABLE) && !GET(DEN_CLAIMED));
+    ignore(OPEN_DOOR,1);
+    ignore(MOVE_IN,1);
+    ignore(LEAVE_DEN,1);
+    ignore(BACK_TO_BEND,1);
+    REQUIRE(!g.progress.version);
+    accept(REST,1);
+    ignore(FIND_HOUSE,119);
+    REQUIRE(GET(DEN_AVAILABLE));
+    accept(ORCHARD,1);
+    ignore(FIND_HOUSE,1);
+    accept(HOME,1);
+    accept(OFFER,1);
+    ignore(FIND_HOUSE,244);
+    REQUIRE(GET(MEMORY)>0 && GET(CAN_VISIT));
+    int keys[]={VISIT_AGE,AGE,SEED_Z,TRAIL_Z,RUSH_TICKS,MEMORY,PIP+HUNGER,
+                PIP+FATIGUE,BRIN+HUNGER,BRIN+FATIGUE,REEDS,SHELLS,CREW,PIP+X,BRIN+X};
+    int snapshot[sizeof(keys)/sizeof(int)];
+    for (unsigned i=0;i<sizeof(keys)/sizeof(int);++i) snapshot[i]=GET(keys[i]);
+    accept(FIND_HOUSE,1);
+    REQUIRE(!GET(DEN_AVAILABLE) && !GET(CAN_VISIT) && !GET(ACTIONS_ALLOWED));
+    ignore(FIND_HOUSE,1);
+    ignore(OPEN_DOOR,1);
+    ignore(MOVE_IN,1);
+    ignore(PET_BRIN,1);
+    ignore(CUE,1);
+    ignore(LEAVE_DEN,1);
+    ignore(BASKET_1,1);
+    ignore(SELECT_BRIN,1);
+    ignore(SELL,1);
+    span(NONE,169);
+    REQUIRE(GET(DEN_PHASE)==APPROACH && GET(DEN_DURATION)==180 && GET(DEN_AGE)==179);
+    span(NONE,1);
+    REQUIRE(GET(DEN_PHASE)==AT_DOOR && !GET(DEN_DURATION) && !GET(DEN_AGE));
+    ignore(MOVE_IN,700);
+    REQUIRE(GET(DEN_AGE)==700 && !garden_visit());
+    accept(OPEN_DOOR,1);
+    ignore(OPEN_DOOR,43);
+    ignore(MOVE_IN,1);
+    REQUIRE(GET(DEN_PHASE)==OPENING && GET(DEN_DURATION)==46 && GET(DEN_AGE)==45);
+    span(NONE,1);
+    REQUIRE(GET(DEN_PHASE)==DOOR_OPEN && !GET(DEN_DURATION) && !GET(DEN_AGE));
+    ignore(OPEN_DOOR,1);
+    accept(MOVE_IN,17);
+    reload();
+    ignore(MOVE_IN,120);
+    REQUIRE(GET(DEN_PHASE)==ENTERING_DEN && GET(DEN_DURATION)==138 && GET(DEN_AGE)==137);
+    REQUIRE(!GET(DEN_CLAIMED));
+    span(NONE,1);
+    REQUIRE(GET(DEN_PHASE)==IN_DEN && !GET(DEN_DURATION) && !GET(DEN_AGE) && GET(DEN_CLAIMED));
+    REQUIRE(!garden_visit() && GET(BRIN+TRUST)==500);
+    ignore(BACK_TO_BEND,1);
+    ignore(ORCHARD,1);
+    ignore(FEED,1);
+    ignore(OFFER,1);
+    int priorTrust=GET(PIP+TRUST);
+    accept(PET_PIP,1);
+    int trusted=GET(PIP+TRUST);
+    REQUIRE(GET(PIP+ACTION)==GREET && trusted>priorTrust && GET(BRIN+TRUST)==500);
+    accept(PET_PIP,30);
+    REQUIRE(GET(PIP+ACTION)!=GREET && GET(PIP+TRUST)==trusted);
+    accept(PET_BRIN,1);
+    REQUIRE(GET(BRIN+ACTION)==GREET && GET(BRIN+TRUST)==531);
+    span(NONE,300);
+    reload();
+    accept(LEAVE_DEN,1);
+    ignore(BACK_TO_BEND,88);
+    REQUIRE(GET(DEN_PHASE)==LEAVING_DEN && GET(DEN_AGE)==89 && GET(DEN_DURATION)==90);
+    span(NONE,1);
+    REQUIRE(GET(DEN_PHASE)==AT_BEND && !GET(DEN_AGE) && GET(DEN_AVAILABLE) && GET(CAN_VISIT));
+    for (unsigned i=0;i<sizeof(keys)/sizeof(int);++i) REQUIRE(GET(keys[i])==snapshot[i]);
+    REQUIRE(GET(DEN_CLAIMED) && garden_visit());
+    reload();
+    REQUIRE(GET(VISIT)==2 && GET(DEN_CLAIMED) && GET(MEMORY)>0);
+    span(NONE,270);
+    REQUIRE(GET(DEN_AVAILABLE));
+    accept(FIND_HOUSE,1);
+    accept(BACK_TO_BEND,1);
+    REQUIRE(GET(DEN_CLAIMED));
+
+    for (int phase=APPROACH;phase<=ENTERING_DEN;++phase) {
+        garden_init(42,NO_DEMO);
+        accept(FIND_HOUSE,phase==APPROACH ? 179 : 180);
+        if (phase>=OPENING) accept(OPEN_DOOR,phase==OPENING ? 45 : 46);
+        if (phase==ENTERING_DEN) accept(MOVE_IN,137);
+        REQUIRE(GET(DEN_PHASE)==phase && !GET(DEN_CLAIMED));
+        accept(BACK_TO_BEND,1);
+        REQUIRE(!GET(DEN_PHASE) && !GET(DEN_CLAIMED) && !GET(CAN_VISIT));
+        span(NONE,179);
+        REQUIRE(GET(CAN_VISIT) && GET(VISIT_AGE)==180);
+    }
+    puts("Den PASS timed approach, door and move, five aborts, greetings, frozen creek and saved return");
+}
+
+static void den_rejections(void) {
+    // Even with valid checksums the decoder must reject an impossible
+    // combination of phase, start tick and claim, preserving the old head.
+    garden_init(42,0);
+    accept(FIND_HOUSE,180);
+    accept(OPEN_DOOR,35);
+    uint8_t *bytes=garden_buffer();
+    static uint8_t valid[SNAPSHOT];
+    REQUIRE(garden_save()==SNAPSHOT);
+    memcpy(valid,bytes,SNAPSHOT);
+    enum { PH=364, SINCE=368, CLAIMED=372 };
+    const int changes[][2]={{PH,AT_BEND},{PH,IN_DEN},{PH,8},{SINCE,216},{SINCE,169},
+                            {CLAIMED,1},{CLAIMED,2},{176,GROVE},{228,PLAY}};
+    for (unsigned i=0;i<sizeof(changes)/sizeof(changes[0]);++i) {
+        put32(bytes+changes[i][0],changes[i][1]);
+        put32(bytes+12,digest(bytes+16,SNAPSHOT-16));
+        REQUIRE(!garden_load(SNAPSHOT));
+        REQUIRE(garden_save()==SNAPSHOT && !memcmp(valid,bytes,SNAPSHOT));
+    }
+    garden_init(42,0);
+    REQUIRE(garden_step(FIND_HOUSE)&ACCEPT);
+    uint32_t record=garden_record();
+    garden_init(42,0);
+    REQUIRE(garden_replay(FIND_HOUSE,record^(1u<<10))<0);
+    puts("Den PASS staged rejection of invalid saves and divergent recorded phase");
+}
+
+// Checkpoints at ticks 100, 200, ... exercise every moving stage as well
+// as closed and open waits, a pet response, and a return with the claim.
+static void den_reference(void) {
+    trace=fopen("build/den.fixture","wb");
+    expected=fopen("build/den.bin","wb");
+    REQUIRE(trace && expected);
+    motors=0;
+    garden_init(42,0);
+    accept(FIND_HOUSE,275);
+    accept(OPEN_DOOR,157);
+    accept(MOVE_IN,193);
+    accept(PET_PIP,55);
+    accept(PET_BRIN,69);
+    accept(LEAVE_DEN,151);
+    REQUIRE(motors==2700 && GET(DEN_CLAIMED) && GET(DEN_PHASE)==AT_BEND);
+    REQUIRE(fclose(trace)==0 && fclose(expected)==0);
+}
+
 static void reference(void) {
     trace=fopen("build/journey.fixture","wb");
     expected=fopen("build/journey.bin","wb");
@@ -343,6 +485,8 @@ int main(int argc,char **argv) {
     courses();
     visits();
     stamps();
-    if (argc==1) reference();
+    den_checks();
+    den_rejections();
+    if (argc==1) { reference(); den_reference(); }
     return 0;
 }

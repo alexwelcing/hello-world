@@ -29,7 +29,7 @@ Motor substeps run at 60 Hz. Every third substep commits one world tick and ever
 
 `build/native.bin` contains ten snapshot images, one per hundred world ticks. The comparison reports the first differing payload field, falling back to the checksum field if only that differs. Run `engine/build/garden field 40` from the repository root to see an example field lookup.
 
-In the reference run, the 73,927-byte Wasm reactor imported 28 WASI symbols. [host.mjs](host.mjs) permits four host functions to handle startup. FTLC queries preopened descriptors once, checks for arguments and environment strings, then requests entropy twice. The host supplies no files, descriptors, arguments or environment. Simulation uses its own seeded draws. Unexpected host calls throw. The replay invoked no host functions. Linear memory stayed at 160 pages (10 MiB) with a 256-page maximum.
+In the reference run, the 77,026-byte Wasm reactor imported 28 WASI symbols. [host.mjs](host.mjs) permits four host functions to handle startup. FTLC queries preopened descriptors once, checks for arguments and environment strings, then requests entropy twice. The host supplies no files, descriptors, arguments or environment. Simulation uses its own seeded draws. Unexpected host calls throw. The replay invoked no host functions. Linear memory stayed at 160 pages (10 MiB) with a 256-page maximum.
 
 ## Portable resident schema 1
 
@@ -49,7 +49,7 @@ V1 reserves six fixed keeper slots, one peer and empty slots. No active relation
 
 The selected rank-four adapter fixture covers widths 72, 200, 160, 98 and 20. Four pairs of low-rank matrices require 4 × (272 + 360 + 258 + 118) = 4,032 bytes, with one scale per layer per rank. The 72 inputs reserve 68 active values and four padding values. The 20 outputs include 18 joint channels. This is a footprint and persistence test. Weights are dormant and there is no tensor inference or learning update.
 
-The 131,584-byte garden snapshot starts with a 512-byte envelope, then Pip and Brin in that order. Its header holds GRDN, version, byte length and FNV-1a over the bytes from offset 16 onward. Policy, motor model, basis and material version IDs occupy bytes 16 through 31. The original 35 ordered world fields fill bytes 32–171. Bytes 172–363 carry an optional progress extension. Bytes 364–511 must be zero. Ownership, the witnessed contact and outcome, bend, choice and milestone IDs are independent of the resident's rolling record. The local browser journal separately stores parent revision, operation ID, command trace and the prior complete generation.
+The 131,584-byte garden snapshot starts with a 512-byte envelope, then Pip and Brin in that order. Its header holds GRDN, version, byte length and FNV-1a over the bytes from offset 16 onward. Policy, motor model, basis and material version IDs occupy bytes 16 through 31. The original 35 ordered world fields fill bytes 32–171. Bytes 172–375 carry an optional progress extension. Bytes 376–511 must be zero. Ownership, the witnessed contact and outcome, bend, choice and milestone IDs are independent of the resident's rolling record. The local browser journal separately stores parent revision, operation ID, command trace and the prior complete generation.
 
 The decoder validates lengths, versions, checksums, dimensions, exact IDs, ranges and event consistency in staging. Only a successful import replaces the current instance. Checksums detect accidental damage. They do not authenticate a client save.
 
@@ -82,9 +82,28 @@ Visible minus screened was +72 percentage points. A 10,000-resample percentile b
 
 [progress.c](progress.c) owns activity timing, transfers, prices, growth and both types of course. [api.h](api.h) defines numeric inputs and published fields. These match the same 60/20/4 Hz reactor and event journal as the reed experiment.
 
-The progress extension uses the original snapshot's reserved space. All 48 words are little-endian and appear in the order of `PROGRESS_FIELDS` in [internal.h](internal.h). The first word is the extension version. An all-zero extension denotes an original visit, including those saved partway through a brace. Its inventory is derived on read and written when the first new action is accepted. Version 1 records location, the selected resident, inventory, stage wins, decorations, both residents' projects and XP, course state, in-flight actions and their tick origins. The two resident records keep their exact sizes. A legacy reader will reject a nonzero extension. Export before changing to an earlier release.
+The progress extension uses the original snapshot's reserved space. All 51 words are little-endian and appear in the order of `PROGRESS_FIELDS` in [internal.h](internal.h). The first word is the extension version. An all-zero extension denotes an original visit, including those saved partway through a brace. Its inventory is derived on read and written when the first new action is accepted. Version 1 records location, the selected resident, inventory, stage wins, decorations, both residents' projects and XP, course state, in-flight actions and their tick origins. The two resident records keep their exact sizes. A legacy reader will reject a nonzero extension. Export before changing to an earlier release.
 
 The home reed stops moving while the pair is away. Global ticks continue and the home elapsed counter excludes those visits. A player can leave an unfinished course without collecting rewards. The game locks travel during an active reed sequence or short craft task. Reopening a partial task resumes its original deadline. Rewards, costs and the clearing of the pending task happen in a single commit.
+
+### Farmhouse and den
+
+[den.c](den.c) owns the approach, door, move and return. No camera or renderer input advances a timed phase. Every accepted transition sets CHANGE, which the worker journals before publishing to the page. A held shot keeps ticking until the next gesture. Fields 115–119 give phase, age in 20 Hz ticks, persistent claim, availability from the creek and duration in ticks (zero while waiting).
+
+| Phase | Transition |
+| --- | --- |
+| 0, Reed Bend | Find house (49) starts the approach when the creek is free or settled and no task is pending |
+| 1, approaching | After 180 ticks, wait at the porch |
+| 2, on porch | Open door (50) starts the hinge swing |
+| 3, opening | After 46 ticks, hold the door open |
+| 4, open | Move in (51) starts entry |
+| 5, entering | After 138 ticks, mark the house claimed |
+| 6, inside | Pet Pip (3) or Brin (4) with the usual individual cooldown, or leave (52) |
+| 7, leaving | After 90 ticks, resume the creek with the claim intact |
+
+Return to bend (53) cancels phases 1–5. Cancellation preserves any earlier claim. The mode remains GARDEN. While inside or travelling to the door, the seed, reed, active creek time, resident world positions, needs and regrowth stay fixed. This also pauses the no-demonstration control's 180-tick visit timer. The global clock continues and the pair follows separate idle rhythms inside. A saved den scene suppresses automatic advancement to visit two. Replay words encode both den poses in bits 0–9 and the phase in bits 10–12 during den phases 1–7, when there is no tool choice.
+
+Bytes 364–375 store three little-endian words for den phase, the tick at the start of the phase and whether the house was ever claimed. Earlier releases wrote these bytes as zeroes. They load at the creek or their existing destination with no claim. A reader predating the den rejects nonzero values in its old padding. The den state belongs to the garden, and neither resident file grows.
 
 ### Costs and rewards
 
@@ -105,7 +124,7 @@ The market exchanges one glow plus one fiber for three shells, or two shells for
 
 ### Habitat stamps and rituals
 
-Each habitat holds three stamps. The nine-bit mask in field 114 occupies the final four bytes of the progress extension. A first find gives one shell and one skill point to the selected resident. The engine accepts it only in the matching habitat and outside any pending task. A duplicate input or restored stamp cannot pay twice.
+Each habitat holds three stamps. The nine-bit mask in field 114 occupies bytes 360–363 of the garden snapshot. A first find gives one shell and one skill point to the selected resident. The engine accepts it only in the matching habitat and outside any pending task. A duplicate input or restored stamp cannot pay twice.
 
 | Habitat | Find inputs | Skill | Home ritual |
 | --- | --- | --- | --- |
@@ -142,5 +161,7 @@ A completed run always grants Pip 1 craft XP and Brin 1 agility XP, including ne
 `make -C engine test gcc` exercises the extra native [journey fixtures](journey.c) on FTLC and GCC. Tests cover reloading partway through activities, rejecting damaged progress, retaining a refused meal, notifying a blocked gate, preserving purchases, unlocking tiers, repeated lane selection, seed-bed regrowth and the 8-to-4 versus 9-to-3 boundary. The native 5,400-step journey crosses all three habitats, a basket run, a crossing and both reed visits. Wasm on Node matches all 18 complete five-second checkpoints both during live choices and with recorded decisions. Each run restores state 74 times. The ten original native checkpoints are required to retain their original combined SHA-256 value, including when the new progression tests run.
 
 After `make -C engine test` and the root npm install, run `node engine/browser-journey.mjs`. The [Chromium run](journey-browser.json) repeated the extended journey in live and recorded modes. At all 18 checkpoints per run it transferred the entire garden into a fresh Wasm reactor and verified the exact bytes again, for 36 successful fresh-instance restores. A further browser check collects all nine stamps, rejects duplicate rewards and restores each shared ritual halfway through. These checks isolate reactor portability from IndexedDB and renderer behavior.
+
+The 2,700-step den fixture samples 9 more five-second checkpoints in both live and recorded mode. Node Wasm restores 25 times per run. Chromium copies each checkpoint to a fresh instance for 18 additional restores. The native suite exercises departures, all five cancellation windows, malformed phase and timestamp rejection, interrupted greetings, a paused experiment and a return with memory and claim intact.
 
 These checks cover the implemented rules. They do not verify all social scenarios. There are still two residents. A nonparticipant harvesting at a seed bed, an independently navigable model of a missed gate, fostering, molt and remote guests remain outside this build.

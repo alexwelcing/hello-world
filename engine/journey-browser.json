@@ -47,6 +47,40 @@
       ]
     }
   ],
+  "den": {
+    "runs": [
+      {
+        "mode": "live",
+        "restoredAtTicks": [
+          100,
+          200,
+          300,
+          400,
+          500,
+          600,
+          700,
+          800,
+          900
+        ]
+      },
+      {
+        "mode": "recorded",
+        "restoredAtTicks": [
+          100,
+          200,
+          300,
+          400,
+          500,
+          600,
+          700,
+          800,
+          900
+        ]
+      }
+    ],
+    "fixture": "acacf112f25ec6bda682862e5d3b86611b1376ab2f3710346c1e46002a18117f",
+    "snapshots": "2b3947bbaf71e27fcfaeb2e1583deb6c436246ea3539cf87613cead6643c056f"
+  },
   "exploration": {
     "stamps": 9,
     "ritualsRestoredAtHalfway": [
@@ -55,7 +89,7 @@
       48
     ]
   },
-  "wasm": "b360253a62febe1f0dadb0e154a1dc7f12a69f51677a3c343ec6502c83d056d4",
+  "wasm": "225a29238f0513a04f06759e54d3f496302409787c22d6dc8833aba5ee52c7df",
   "fixture": "65b7e4a777d14b288d92f2f55b0daf0b5e0721510e79b4ced63bcd39c3167c03",
   "snapshots": "3fdd02bed573da73441e3d76a0b5c7867549c5b9da607a194c331327a35fe4eb",
   "chromium": "156.0.8078.79"

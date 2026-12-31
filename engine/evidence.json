@@ -11,12 +11,12 @@
   "basis": 1,
   "material": 1,
   "assets": {
-    "garden.wasm": "b360253a62febe1f0dadb0e154a1dc7f12a69f51677a3c343ec6502c83d056d4",
+    "garden.wasm": "225a29238f0513a04f06759e54d3f496302409787c22d6dc8833aba5ee52c7df",
     "fixture.bin": "71c6b524dfb558770a4ffaf3c481f3cd4b912abaded5f320130348890bfb2bd0",
     "native.bin": "97d96dda73cca5256fd8050522738097d440cd93a92d31faeab649fe4d192c97",
     "trials.csv": "26743065311ccbe18a59b70c711dfdc7b13ff98947c33d6068837d23dd1e0eda"
   },
-  "wasmBytes": 73927,
+  "wasmBytes": 77026,
   "imports": [
     "wasi_snapshot_preview1.fd_prestat_get",
     "wasi_snapshot_preview1.fd_prestat_dir_name",
@@ -284,5 +284,12 @@
     "motors": 5400,
     "checkpoints": 18,
     "restoresPerRun": 74
+  },
+  "den": {
+    "fixture": "acacf112f25ec6bda682862e5d3b86611b1376ab2f3710346c1e46002a18117f",
+    "snapshots": "2b3947bbaf71e27fcfaeb2e1583deb6c436246ea3539cf87613cead6643c056f",
+    "motors": 2700,
+    "checkpoints": 9,
+    "restoresPerRun": 25
   }
 }

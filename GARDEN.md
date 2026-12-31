@@ -8,11 +8,17 @@ Pip and Brin live on opposite banks of Reed Bend. Raise them together, travel al
 
 For local play, the packaged build only needs Node 24. From its extracted folder run `node tools/serve.mjs` and open [the garden](http://127.0.0.1:4173/). Keep the same browser profile, hostname and port for both visits. IndexedDB and the service worker are origin-specific. A current WebGL 2 browser with site storage enabled is required.
 
+### Moving in
+
+At Reed Bend, tap **Small house** above the roof while the pair are free. Follow them over the creek. Tap **Open door**, then **Move in**. You can also tap the doorway itself. They wait for you at both steps. The curved arrow brings you back to the creek before they settle.
+
+After they settle, tap a monster for a greeting or tap the **eye** and drag to walk around the den. Tap once to return to the pair. **Step outside** takes them back across the yard. The house is now **Our den**, even on a later visit. The game saves the active scene locally, including a visit interrupted on the porch. Sound is optional. The speaker enables the creek, footfalls, latch and calls. Reduced motion replaces camera moves with still views.
+
 ### Free camera at Reed Bend
 
 Tap the **eye**. Leave the screen alone for close-ups. Drag up or down and hold to travel forward or back. Drag sideways to turn. While holding the first finger, slide a second finger up or down to change altitude. Release to stop. Tap to return to the pair. On a keyboard use W/S to travel, A/D to strafe, left/right arrows to turn, E/Q to rise or descend, left Shift for speed, and Escape to return.
 
-The land streams as the camera travels. Pip and Brin stay home and their simulation keeps running. Roaming is a renderer feature. It does not move residents, issue a reward or change the saved location. The three existing habitats and six course stages still have authored bounds.
+The land streams as the camera travels. Near a farmhouse, tap **Look inside** to cross its threshold. Drag to turn and walk through open passages. Tap to return to the spot where you entered, then tap again to leave Watch. Pip and Brin continue their day at the creek during these tours. Roaming is a renderer feature. It does not move residents, issue a reward or change the saved location. The three existing habitats and six course stages still have authored bounds.
 
 ### Explore
 
@@ -79,6 +85,16 @@ On localhost with Reed Bend open, inspect the renderer from developer tools. The
 gardenView({x: 63.6, z: 1, yaw: 0, height: 1, seed: 42, dust: 1, breeze: 1, exposure: 1})
 gardenProbe().plains
 ```
+
+## Buildings and camera
+
+- The [survey](src/plains/settlement.js) supplies a terrain pad and a world transform for each house. The local origin is the centre of the front sill. The porch extends along positive Z. All lengths are in metres. The graded home site includes the steps and a plank bridge.
+- A [plan](src/buildings/plan.js) contains the shell, rooms, walls, openings, furniture bounds and portal graph. The home has one open room. Distant houses have two or three rooms with traversable partitions. The walker uses bounded collision substeps and slides along obstacles. The room graph supports routes between rooms. The [streaming runtime](src/buildings/runtime.js) keeps nearby hinged leaves, loads at most one interior, and releases buffers and lighting textures on exit or eviction. Distant layouts regenerate from parcel coordinates and the world seed.
+- The [interior](src/den/room.js) combines batched joinery, woven surfaces, local light sources, directional shadow maps, contact shading, window light and airborne dust. Stationary interior shots reuse the landscape colour and depth target. The static furniture illumination holds between camera changes. Actors, moving particles and lamp glows keep rendering over its depth.
+- The [director](src/camera/director.js) evaluates camera and target rails on a supplied clock. A shot declares a cut time, framing width and height, and a reduced-motion pose. [The storyboard](src/den/storyboard.js) can track an actor, cut across the route, hold on a gesture, or move between the pair and a greeting. [Native FTLC](engine/den.c) saves the phase, time and claim. [Staging](src/den/blocking.js) uses those marks to place the existing rigs. The crossing is choreographed and compresses travel time. The creek simulation resumes at the positions it saved.
+- Scope is single-storey farmhouses with a swinging entrance, fixed furniture, shaded windows and open internal passages. Barns and other landmarks remain exterior scenery. Outdoor free travel and room inspection are camera modes. Only the house at Reed Bend can become the saved den. Layout editing, physics-driven object handling and autonomous navigation through arbitrary buildings remain open.
+
+Run `npm test` to exercise [door geometry](tests/porch.mjs), [plans and streaming](tests/buildings.mjs), [camera and clearance](tests/director.mjs), [interior rendering](tests/room.mjs), [the full visit](tests/den.mjs) and [distant traversal](tests/interiors.mjs). The native 2,700-step den fixture adds nine checkpoints in live and recorded playback. Local browser evidence is in `test-results/room`, `test-results/den-story` and `test-results/den-tour`.
 
 ## Creature rendering
 

@@ -37,7 +37,7 @@ static int crew(const Progress *p) {
     return xp;
 }
 static int permitted(void) {
-    return (g.phase==FREE || g.phase==SETTLED) && !g.progress.activity;
+    return (g.phase==FREE || g.phase==SETTLED) && !g.progress.activity && !g.progress.den_phase;
 }
 
 // Old saves and untouched replay fixtures have only zeroes in the extension.
@@ -89,6 +89,11 @@ int progress_get(int field) {
         case ACTIONS_ALLOWED: return permitted();
         case ARMED: return p->armed;
         case STAMPS: return p->stamps;
+        case DEN_PHASE: return p->den_phase;
+        case DEN_AGE: return p->den_phase ? g.tick-p->den_since : 0;
+        case DEN_CLAIMED: return p->den_claimed;
+        case DEN_AVAILABLE: return !p->mode && permitted();
+        case DEN_DURATION: return den_duration(p->den_phase);
         default: return -1;
     }
 }
@@ -158,6 +163,14 @@ static void begin(Progress *p,int task) {
 }
 
 void progress_intent(int intent) {
+    if (intent>=FIND_HOUSE && intent<=BACK_TO_BEND) {
+        if (intent==FIND_HOUSE) {
+            if (g.progress.mode || !permitted()) return;
+            if (!g.progress.version) g.progress=starter();
+        }
+        den_intent(intent);
+        return;
+    }
     if (!permitted() || intent>STARS) return;
     Progress next=g.progress.version ? g.progress : starter();
     Progress *p=&next;
@@ -362,7 +375,7 @@ int progress_valid(const Garden *s) {
 #undef CLEAR
         return 1;
     }
-    if (p->version!=1 || !bounded(p->stamps,511) || !bounded(p->mode,CROSSING) || !bounded(p->tier,2) ||
+    if (p->version!=1 || !den_valid(s) || !bounded(p->stamps,511) || !bounded(p->mode,CROSSING) || !bounded(p->tier,2) ||
         !bounded(p->result,2) || !bounded(p->entered,s->tick) || !bounded(p->selected,1) ||
         !bounded(p->started,s->tick) || !bounded(p->refused,max(1,s->tick)) ||
         !bounded(p->rush_ticks,REGROW-1) || !bounded(p->departure,p->entered) ||

@@ -71,13 +71,13 @@ function drafting(mesh,point){
   return {point,tri,quad,rod,box}
 }
 
-export function homestead({mesh,random,ground,x,z,type,rotation=0,scale=1,far=false,seed,fanMesh}){
+export function homestead({mesh,random,ground,x,z,type,rotation=0,scale=1,far=false,seed,fanMesh,base,home=false}){
   const key=seed??(random?random()*4294967296:0)
   const rand=stream(key>>>0),wear=stream((key^0x315731fd)>>>0)
-  const y=ground(x,z),sa=sin(rotation)*scale,ca=cos(rotation)*scale
+  const y=base??ground(x,z),sa=sin(rotation)*scale,ca=cos(rotation)*scale
   const point=([u,v,w])=>[x+ca*u+sa*w,y+scale*v,z+ca*w-sa*u]
   const soil=(u,w)=>(ground(x+ca*u+sa*w,z+ca*w-sa*u)-y)/scale
-  const pen={...drafting(mesh,point),far,soil,rand,wear,fade,rotation,scale}
+  const pen={...drafting(mesh,point),far,soil,rand,wear,fade,rotation,scale,home,base:y}
   if(type==='mill'&&fanMesh)pen.fan=drafting(fanMesh,p=>p)
   return plots[type][2](pen)
 }

@@ -1,3 +1,5 @@
+import {ensemble} from './den/ensemble.js'
+import {doorstep} from './plains/settlement.js'
 import * as T from 'three'
 import {framing as createFraming} from './framing.js'
 import {createResident} from './residents.js'
@@ -32,6 +34,7 @@ export function makeScene(canvas,recipe,notify){
   const framing=createFraming(camera,document.querySelector('#wake'))
   const plains=landscape(renderer,stage,framing,time)
   const {water,edge,ground}=plains
+  const den=ensemble(stage,scene,plains)
   const decorate=improvements(scene,edge)
   const light=new T.DirectionalLight(0xffde9b,2.43)
   light.position.set(7.4,5.9,-2.9)
@@ -74,7 +77,7 @@ export function makeScene(canvas,recipe,notify){
     if(!mode && homeAppearance!==key){
       homeAppearance=key
       residents.forEach((r,i)=>{
-        scene.remove(r.root,r.shadow,r.food)
+        r.root.removeFromParent();r.shadow.removeFromParent();scene.remove(r.food)
         r.dispose()
         for(const o of [r.food,r.shadow]){o.geometry.dispose();o.material.dispose()}
         residents[i]=homeResident(i,forms[i])
@@ -95,7 +98,7 @@ export function makeScene(canvas,recipe,notify){
   scene.add(toy)
   const reeds=[twig(false),twig(true)],seed=pod(),spare=seed.clone(),screen=barrier()
   scene.add(seed,spare,screen,...reeds)
-  const points={pip:{},brin:{},bend:{},reed:{}}
+  const points={pip:{},brin:{},bend:{},reed:{}},doorPoint={}
   const p=V(),grip=V(),end=V(),dir=V()
   let width,height,span,lost=false,first=true,visit=0,active=0,flow=0
   function resize(){
@@ -137,6 +140,7 @@ export function makeScene(canvas,recipe,notify){
   }
   function render(s,dt,reduced){
     if(lost)return
+    if(!s[115]&&den.active){den.release(residents);first=true}
     travel(s)
     if(away){
       away.render(s,dt,reduced)
@@ -146,6 +150,18 @@ export function makeScene(canvas,recipe,notify){
     }
     if(visit!==s[2]){visit=s[2];first=true}
     active+=dt*(reduced?.16:1)
+    const sill=doorstep(plains.world)
+    if(s[115]){
+      time.value=active
+      const story=den.stageActors(s,residents,active,dt,reduced)
+      span=plains.draw(s,residents,dt,reduced,story)
+      den.project(place,points,residents)
+      place(doorPoint,sill.x,sill.y+1.03,sill.z,.79)
+      renderer.render(stage,camera)
+      fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)
+      gl.flush()
+      return
+    }
     flow+=dt*(reduced?.18:1)*s[9]/1000
     time.value=active;water.flow.value=flow
     decorate(s,active)
@@ -159,6 +175,7 @@ export function makeScene(canvas,recipe,notify){
     }
     span=plains.draw(s,residents,dt,reduced)
     plains.position(scene)
+    place(doorPoint,sill.x,sill.y+4.66,sill.z,.7)
     const density=canvas.width/span
     const simplify=density<(far?114:94)
     if(far!==simplify){
@@ -258,5 +275,5 @@ export function makeScene(canvas,recipe,notify){
     gl.flush()
     first=false
   }
-  return {render,points,available,lower,setRecipe,renderer,framing,plains,get away(){return away},get low(){return low}}
+  return {render,points,den,doorPoint,available,lower,setRecipe,renderer,framing,plains,get away(){return away},get low(){return low}}
 }

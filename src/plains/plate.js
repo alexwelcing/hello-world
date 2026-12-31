@@ -7,8 +7,9 @@ export function plate(renderer,stage,{grain,base,breezeTime}){
   const target=new T.WebGLRenderTarget(1,1,{
     depthTexture:new T.DepthTexture(1,1),samples:2,minFilter:T.LinearFilter
   })
+  const interior={value:false}
   const crop=new T.Vector4(),pixel=new T.Vector2()
-  const mat=new T.ShaderMaterial({uniforms:{grain,base,breezeTime,rgb:{value:target.texture},z:{value:target.depthTexture},
+  const mat=new T.ShaderMaterial({uniforms:{interior,grain,base,breezeTime,rgb:{value:target.texture},z:{value:target.depthTexture},
     crop:{value:crop},pixel:{value:pixel}},vertexShader:`
     varying vec2 st;
     varying vec3 ray;
@@ -20,6 +21,7 @@ export function plate(renderer,stage,{grain,base,breezeTime}){
     }`,fragmentShader:`
       varying vec2 st;
     varying vec3 ray;
+      uniform bool interior;
       uniform vec2 pixel,base;
       uniform float breezeTime;
       uniform sampler2D grain;
@@ -29,6 +31,7 @@ export function plate(renderer,stage,{grain,base,breezeTime}){
       void main(){
         gl_FragDepth=texture2D(z,st).r;
         vec4 c=texture2D(rgb,st);
+        if(interior){gl_FragColor=c;return;}
         if(crop.w>0.){
           vec2 d=pixel*vec2(1.2,.6);
           vec4 soft=texture2D(rgb,st+d)+texture2D(rgb,st-d);
@@ -50,14 +53,20 @@ export function plate(renderer,stage,{grain,base,breezeTime}){
   quad.frustumCulled=false;quad.renderOrder=-1000
   stage.add(quad)
   let moving,low=false,width=1,height=1,dirty=true,bakes=0
-  const last=new T.Matrix4()
+  const last=new T.Matrix4(),lens=new T.Matrix4()
   function resize(w,h,tier){
     width=w;height=h;low=tier;moving=null
   }
   // Motion has its own quality budget. Recover the high resolution,
   // multisampled plate on release even after expensive travelling frames.
   let pressured=false,over=0
-  function bake(background,view,dt){
+  let source
+  function bake(background,view,dt,indoors=false){
+    if(background!==source){
+      source=background
+      interior.value=indoors
+      dirty=true
+    }
     if(view.moving&&!pressured){
       over=dt>.043?over+1:Math.max(0,over-1)
       if(over>=4){pressured=true;moving=null}
@@ -74,11 +83,12 @@ export function plate(renderer,stage,{grain,base,breezeTime}){
       pixel.set(1/w,1/h)
       dirty=true
     }
-    if(dirty||!last.equals(camera.matrixWorld)){
+    if(dirty||!last.equals(camera.matrixWorld)||!lens.equals(camera.projectionMatrix)){
       renderer.setRenderTarget(target)
       renderer.render(background,camera)
       renderer.setRenderTarget(null)
       last.copy(camera.matrixWorld)
+      lens.copy(camera.projectionMatrix)
       bakes++;dirty=false
     }
     view.crop(crop)

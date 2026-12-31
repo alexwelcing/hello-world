@@ -1,3 +1,4 @@
+import {buildings} from './buildings/runtime.js'
 import * as T from 'three'
 import {seedHeads,breezeMaterial} from './plains/brome.js'
 import {windLayer} from './plains/wind.js'
@@ -11,13 +12,16 @@ import {lines} from './plains/lines.js'
 import {plate} from './plains/plate.js'
 import {creek} from './water.js'
 
-export function landscape(renderer,stage,view,time){
+export function landscape(renderer,parent,view,time){
+  const stage=new T.Group()
+  parent.add(stage)
+  const houses=buildings(parent)
   let world=landform(),wind=1,dirtyLight=true
   const staticScene=new T.Scene()
   const uniforms={front:{value:new T.Vector2()},breezeTime:{value:0},grain:{value:pigment(world.seed)},base:{value:new T.Vector2()},time,
     sun:{value:new T.Vector3(.74,.59,-.29).normalize()},climate:{value:new T.Vector2(1,1)},
     solar:{value:new T.Matrix4()},occluder:{value:null}}
-  const cache=plate(renderer,stage,uniforms)
+  const cache=plate(renderer,parent,uniforms)
   const mat=earthPaint(uniforms),living=breezeMaterial(uniforms)
   const sky=storm(uniforms)
   staticScene.add(sky)
@@ -50,9 +54,10 @@ export function landscape(renderer,stage,view,time){
     const bytes=vertexBytes([node,...rotors,grass].filter(Boolean))
     residentBytes+=bytes
     if(lod<=1)dirtyLight=true
-    return {node,rotors,bytes,grass}
+    return {node,rotors,bytes,grass,handles:houses.register(world,i,j,lod)}
   }
-  const grid=streamGrid({build,retire({node,rotors,bytes,grass}){
+  const grid=streamGrid({build,retire({node,rotors,bytes,grass,handles}){
+    houses.retire(handles)
     for(const m of [node,...rotors,grass].filter(Boolean)){
       m.removeFromParent()
       m.traverse(obj=>obj.geometry?.dispose())
@@ -77,8 +82,9 @@ export function landscape(renderer,stage,view,time){
     if(Number.isFinite(breeze))wind=clamp(breeze,0,3)
     cache.invalidate()
   }
-  function draw(s,actors,dt,reduced){
-    view.move(dt)
+  function draw(s,actors,dt,reduced,story=null){
+    const shot=houses.explore(view.axes(),dt,reduced,story?.cast)||story?.shot
+    if(!shot)view.move(dt)
     // Broad, continuous weather fronts. Zero the field at the original
     // camera so that changing the terrain seed preserves home framing.
     const {x,z}=view,far=ramp(12,83,Math.hypot(x,z))
@@ -94,8 +100,11 @@ export function landscape(renderer,stage,view,time){
       sky.visible=false;depth();sky.visible=true
       dirtyLight=false
     }
-    const span=view.orient(world,grid.x,grid.z,s,actors,dt,reduced)
-    cache.bake(staticScene,view,dt)
+    const span=view.orient(world,grid.x,grid.z,s,actors,dt,reduced,shot)
+    const room=houses.draw(view,grid.x,grid.z,time.value,reduced,story,shot?.enclosed)
+    stage.visible=!room
+    cache.bake(room||staticScene,view,dt,!!room)
+    if(room)return span
     const breeze=wind*(reduced?.12:1)
     air(dt,breeze)
     uniforms.breezeTime.value+=dt*breeze
@@ -112,7 +121,7 @@ export function landscape(renderer,stage,view,time){
     cache.resize(w,h,low)
     dirtyLight=true
   }
-  return {draw,resize,tune,water,
+  return {draw,resize,tune,water,houses,get world(){return world},
     ground:(x,z)=>world.surface(x,z),edge:z=>world.channel(z),
     position(obj){obj.position.set(-grid.x,0,-grid.z);obj.visible=Math.hypot(view.x,view.z)<48},
     ripple(x,z){water.pod.value.set(x-grid.x,z-grid.z)},

@@ -9,9 +9,10 @@ const benchmark=process.argv.includes('--measure')
 const explore=process.argv.includes('--world')
 if(!benchmark&&!explore){
   execFileSync('make',['-C','engine','versions','test','gcc','stress'],{stdio:'inherit'})
-  node('--test','tests/intent.mjs','tests/plains.mjs','tests/lines.mjs')
+  node('--test','tests/intent.mjs','tests/plains.mjs','tests/lines.mjs','tests/porch.mjs','tests/buildings.mjs','tests/director.mjs')
   node('tests/growth.mjs')
   node('tests/fidelity.mjs')
+  node('tests/room.mjs')
   node('tests/browser-parity.mjs')
   node('engine/browser-journey.mjs')
 }
@@ -32,5 +33,7 @@ try{
     node('tests/worker.mjs')
     node('tests/play.mjs')
     node('tests/survey.mjs')
+    node('tests/den.mjs')
+    node('tests/interiors.mjs')
   }
 }finally{server.kill()}

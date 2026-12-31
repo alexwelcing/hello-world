@@ -174,7 +174,7 @@ async function command(msg) {
   if (hidden) return
   if (msg.type === 'visit') return visit()
   if (msg.type === 'input' && Number.isInteger(msg.intent) &&
-      ((msg.intent >= 1 && msg.intent <= 5) || (msg.intent >= 10 && msg.intent <= 48)) && inputs.length < 16) inputs.push(msg.intent)
+      ((msg.intent >= 1 && msg.intent <= 5) || (msg.intent >= 10 && msg.intent <= 53)) && inputs.length < 16) inputs.push(msg.intent)
 }
 
 // One serialized command stream, one outstanding timer. A visibility message

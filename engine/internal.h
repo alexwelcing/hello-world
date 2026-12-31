@@ -27,12 +27,14 @@
     GROWTH_FIELDS(F,0) GROWTH_FIELDS(F,1) \
     F(progress.x) F(progress.lane) F(progress.pickups) F(progress.gates) F(progress.signal) \
     F(progress.noticed) F(progress.best) F(progress.tries) F(progress.bed) F(progress.blocked) \
-    F(progress.refused) F(progress.rush_ticks) F(progress.departure) F(progress.away_ticks) F(progress.armed) F(progress.stamps)
+    F(progress.refused) F(progress.rush_ticks) F(progress.departure) F(progress.away_ticks) F(progress.armed) F(progress.stamps) \
+    F(progress.den_phase) F(progress.den_since) F(progress.den_claimed)
 typedef struct {
     int32_t version, mode, tier, entered, result, selected, bag[5], wins[2], decor;
     int32_t activity, started, stats[2][8];
     int32_t x, lane, pickups, gates, signal, noticed, best, tries, bed, blocked;
     int32_t refused, rush_ticks, departure, away_ticks, armed, stamps;
+    int32_t den_phase, den_since, den_claimed;
 } Progress;
 #define DECLARE(field) int32_t field;
 typedef struct {
@@ -75,3 +77,7 @@ int progress_valid(const Garden *s);
 void progress_intent(int intent);
 void progress_tick(void);
 int progress_pose(int i);
+int den_duration(int phase);
+int den_valid(const Garden *s);
+void den_intent(int intent);
+void den_tick(void);

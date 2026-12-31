@@ -9,52 +9,59 @@ import { fileURLToPath } from 'node:url';
 
 process.chdir(fileURLToPath(new URL('.',import.meta.url)));
 const bundle=await build({absWorkingDir:process.cwd(),entryPoints:['host.mjs'],bundle:true,write:false,format:'iife',globalName:'reactor'});
-const files=['garden.wasm','journey.fixture','journey.bin'].map(file=>readFileSync('build/'+file));
+const files=['garden.wasm','journey.fixture','journey.bin','den.fixture','den.bin'].map(file=>readFileSync('build/'+file));
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium'});
 try {
   const page=await browser.newPage();
   await page.addScriptTag({content:bundle.outputFiles[0].text});
   const report=await page.evaluate(async array=>{
-    const [moduleBytes,fixture,expected]=array.map(str=>Uint8Array.from(atob(str),c=>c.charCodeAt(0)));
+    const [moduleBytes,journey,stages,den,rooms]=array.map(str=>Uint8Array.from(atob(str),c=>c.charCodeAt(0)));
     const module=await WebAssembly.compile(moduleBytes);
-    const records=new DataView(fixture.buffer);
     const size=512+65536*2;
-    if (fixture.length!==5400*8 || expected.length!==size*18) throw Error('Truncated journey fixtures');
-    const runs=[];
-    for(const replay of [false,true]) {
-      let core=await reactor.instantiate(module);
-      core.garden_init(42,0);
-      const run={mode:replay?'recorded':'live',restoredAtTicks:[]};
-      runs.push(run);
-      for(let n=0;n<5400;n++){
-        const command=records.getUint32(n*8,true);
-        const word=records.getUint32(n*8+4,true);
-        if(command===6 && !core.garden_visit())throw Error('Rejected visit at motor '+n);
-        const intent=command===6 ? 0 : command;
-        const event=replay ? core.garden_replay(intent,word) : core.garden_step(intent);
-        if(event<0 || core.garden_record()>>>0!==word)throw Error('Decision divergence at motor '+n);
-        if((n+1)%300!==0)continue;
-        const base=Math.floor(n/300)*size;
-        for (let generation=0;generation<2;generation++) {
-          if (core.garden_save()!==size)throw Error('Invalid snapshot size');
-          const state=new Uint8Array(core.memory.buffer,core.garden_buffer(),size);
-          let checksum=-1;
-          for(let i=0;i<size;i++) {
-            if (state[i]===expected[base+i]) continue;
-            const local=i<512 ? i : (i-512)%65536;
-            if(local>=12 && local<16) {checksum=i; continue;}
-            return {offset:i,replay,motor:n,generation};
-          }
-          if(checksum>=0)return {offset:checksum,replay,motor:n,generation};
-          if(generation===0){
-            core=await reactor.instantiate(module);
-            new Uint8Array(core.memory.buffer,core.garden_buffer(),size).set(state);
-            if (!core.garden_load(size))throw Error('Fresh reactor rejected checkpoint at motor '+n);
-            run.restoredAtTicks.push(core.garden_get(0));
+    async function verify(fixture,expected,steps){
+      const records=new DataView(fixture.buffer);
+      if (fixture.length!==steps*8 || expected.length!==size*steps/300) throw Error('Truncated journey fixtures');
+      const runs=[];
+      for(const replay of [false,true]) {
+        let core=await reactor.instantiate(module);
+        core.garden_init(42,0);
+        const run={mode:replay?'recorded':'live',restoredAtTicks:[]};
+        runs.push(run);
+        for(let n=0;n<steps;n++){
+          const command=records.getUint32(n*8,true);
+          const word=records.getUint32(n*8+4,true);
+          if(command===6 && !core.garden_visit())throw Error('Rejected visit at motor '+n);
+          const intent=command===6 ? 0 : command;
+          const event=replay ? core.garden_replay(intent,word) : core.garden_step(intent);
+          if(event<0 || core.garden_record()>>>0!==word)throw Error('Decision divergence at motor '+n);
+          if((n+1)%300!==0)continue;
+          const base=Math.floor(n/300)*size;
+          for (let generation=0;generation<2;generation++) {
+            if (core.garden_save()!==size)throw Error('Invalid snapshot size');
+            const state=new Uint8Array(core.memory.buffer,core.garden_buffer(),size);
+            let checksum=-1;
+            for(let i=0;i<size;i++) {
+              if (state[i]===expected[base+i]) continue;
+              const local=i<512 ? i : (i-512)%65536;
+              if(local>=12 && local<16) {checksum=i; continue;}
+              return {offset:i,replay,motor:n,generation};
+            }
+            if(checksum>=0)return {offset:checksum,replay,motor:n,generation};
+            if(generation===0){
+              core=await reactor.instantiate(module);
+              new Uint8Array(core.memory.buffer,core.garden_buffer(),size).set(state);
+              if (!core.garden_load(size))throw Error('Fresh reactor rejected checkpoint at motor '+n);
+              run.restoredAtTicks.push(core.garden_get(0));
+            }
           }
         }
       }
+      return {runs};
     }
+    const main=await verify(journey,stages,5400);
+    if('offset' in main)return main;
+    const house=await verify(den,rooms,2700);
+    if('offset' in house)return {...house,fixture:'den'};
     // Independently interrupt each unlocked ritual in a fresh browser reactor.
     let current=await reactor.instantiate(module);
     current.garden_init(42,0);
@@ -91,18 +98,18 @@ try {
       rituals.push(46+i);
     }
     check(114,511);
-    return {runs,exploration:{stamps:9,ritualsRestoredAtHalfway:rituals}};
+    return {runs:main.runs,den:house,exploration:{stamps:9,ritualsRestoredAtHalfway:rituals}};
   },files.map(bytes=>bytes.toString('base64')));
   if ('offset' in report) {
     const field=execFileSync('build/garden',['field',String(report.offset)]).toString();
     throw Error('First divergent field '+field+' '+JSON.stringify(report));
   }
-  [report.wasm,report.fixture,report.snapshots]=files.map(bytes=>createHash('sha256').update(bytes).digest('hex'));
+  [report.wasm,report.fixture,report.snapshots,report.den.fixture,report.den.snapshots]=files.map(bytes=>createHash('sha256').update(bytes).digest('hex'));
   report.chromium=browser.version();
   const json=JSON.stringify(report,null,2)+'\n';
   writeFileSync('build/journey-browser.json',json);
   if (process.argv.includes('--record'))writeFileSync('journey-browser.json',json);
-  console.log('FTLC native and Chromium '+report.chromium+' matched 18 checkpoints live and recorded, 36 fresh Wasm restores, all 9 stamps and 3 additional ritual restores');
+  console.log('FTLC native and Chromium '+report.chromium+' matched 18 journey and 9 den checkpoints live and recorded, 54 fresh Wasm restores, all 9 stamps and 3 additional ritual restores');
 } finally {
   await browser.close();
 }

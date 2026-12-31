@@ -155,45 +155,59 @@ const evidence={
 // Keep the original ten reference images byte-for-byte compatible. This check
 // fails if new features advance mutable state on an untouched v1 timeline.
 assert.equal(hash(native),'97d96dda73cca5256fd8050522738097d440cd93a92d31faeab649fe4d192c97');
-const journey=read('journey.fixture');
-const stages=read('journey.bin');
-assert.equal(journey.length,5400*8);
-assert.equal(stages.length,18*bytes);
-assert.equal(hash(stages),'3fdd02bed573da73441e3d76a0b5c7867549c5b9da607a194c331327a35fe4eb');
-const journeyProof={fixture:hash(journey),snapshots:hash(stages),motors:5400,checkpoints:18};
-for (const replay of [false,true]) {
-  core.garden_init(42,0);
-  let resets=0;
-  for(let n=0;n<5400;n++) {
-    const command=journey.readUInt32LE(n*8),record=journey.readUInt32LE(n*8+4);
-    if(command===6)assert.equal(core.garden_visit(),1);
-    const intent=command===6?0:command;
-    const event=replay ? core.garden_replay(intent,record) : core.garden_step(intent);
-    assert.ok(event>=0,'journey event divergence at '+n);
-    assert.equal(core.garden_record()>>>0,record,'decision mismatch at '+n);
-    if ((n+1)%300===0) {
-      const base=Math.floor(n/300)*bytes;
-      const bad=difference(save(),stages.subarray(base,base+bytes));
-      if (bad>=0) {
-        const field=execFileSync('build/garden',['field',String(bad)]).toString();
-        throw Error('journey motor '+n+' event '+record+' diverged at '+field+' byte '+bad);
+function verify(name,motors,snapshots,check) {
+  const fixture=read(name+'.fixture');
+  const stages=read(name+'.bin');
+  assert.equal(fixture.length,motors*8);
+  assert.equal(stages.length,motors/300*bytes);
+  assert.equal(hash(stages),snapshots,name+' byte reference changed');
+  const proof={fixture:hash(fixture),snapshots,motors,checkpoints:motors/300};
+  for (const replay of [false,true]) {
+    core.garden_init(42,0);
+    let resets=0;
+    for(let n=0;n<motors;n++) {
+      const command=fixture.readUInt32LE(n*8),record=fixture.readUInt32LE(n*8+4);
+      if(command===6)assert.equal(core.garden_visit(),1);
+      const intent=command===6?0:command;
+      const event=replay ? core.garden_replay(intent,record) : core.garden_step(intent);
+      assert.ok(event>=0,name+' event divergence at '+n);
+      assert.equal(core.garden_record()>>>0,record,name+' decision mismatch at '+n);
+      if ((n+1)%300===0) {
+        const base=Math.floor(n/300)*bytes;
+        const bad=difference(save(),stages.subarray(base,base+bytes));
+        if (bad>=0) {
+          const field=execFileSync('build/garden',['field',String(bad)]).toString();
+          throw Error(name+' motor '+n+' event '+record+' diverged at '+field+' byte '+bad);
+        }
+        check(Math.floor(n/300));
+      }
+      if ((event&60) || n%173===0) {
+        save();
+        core.garden_init(777,1);
+        assert.equal(core.garden_load(bytes),1);
+        resets++;
       }
     }
-    if ((event&60) || n%173===0) {
-      save();
-      core.garden_init(777,1);
-      assert.equal(core.garden_load(bytes),1);
-      resets++;
-    }
+    if (replay) assert.equal(proof.restoresPerRun,resets);
+    proof.restoresPerRun=resets;
   }
-  assert.equal(core.garden_get(104),1);
-  assert.equal(core.garden_get(13),3);
-  journeyProof.restoresPerRun=resets;
+  assert.deepEqual(calls,[]);
+  console.log('Native/Wasm '+name+' matched '+proof.checkpoints+' checkpoints live and replay',proof);
+  return proof;
 }
-assert.deepEqual(calls,[]);
-console.log('Extended native/Wasm journey matched 18 checkpoints live and replay',journeyProof);
 
-evidence.journey=journeyProof;
+evidence.journey=verify('journey',5400,'3fdd02bed573da73441e3d76a0b5c7867549c5b9da607a194c331327a35fe4eb',index=>{
+  if(index===17) {
+    assert.equal(core.garden_get(104),1);
+    assert.equal(core.garden_get(13),3);
+  }
+});
+evidence.den=verify('den',2700,'2b3947bbaf71e27fcfaeb2e1583deb6c436246ea3539cf87613cead6643c056f',index=>{
+  assert.equal(core.garden_get(115),[1,2,3,4,5,6,6,7,0][index]);
+  assert.equal(core.garden_get(117),Number(index>=5));
+  if(index===6)assert.equal(core.garden_get(50),5);
+  if(index===8)assert.equal(core.garden_get(18),61);
+});
 const result=JSON.stringify(evidence,null,2)+'\n';
 writeFileSync('build/evidence.json',result);
 if (process.argv.includes('--record')) writeFileSync('evidence.json',result);

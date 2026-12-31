@@ -2,12 +2,15 @@ import * as T from 'three'
 import {SIZE,noise} from './landform.js'
 import {batch,blend} from './mesh.js'
 import {road} from './lines.js'
+import {clearings} from './settlement.js'
 
 // Thin seed heads and the first row of cordgrass move independently of the
 // cached field. The fourth byte stores the height of a point above its root.
 export function seedHeads(world,i,j){
   const X=i*SIZE,Z=j*SIZE,m=batch(X,Z),rnd=world.random(i,j,177)
+  const cleared=clearings(world,i,j)
   function clump(x,z,h,count,plume){
+    if(cleared(x,z))return
     const y=world.surface(x,z)-.048
     const shade=blend(0x4d3b21,0x957039,rnd()),gold=blend(0xab7e3e,0xe8c58a,rnd())
     for(let k=0;k<count;k++){

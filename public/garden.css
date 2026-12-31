@@ -94,7 +94,7 @@ small{font-size:13px;color:#615137}
   color:#f9ebca;background:#241f1ae0;border-radius:2px;padding:0 16px;
   border:1px solid #ebd1a678;box-shadow:0 3px 9px #1b16128d,inset 0 1px 0 #fff8cb1a
 }
-#action,#worldbar #explore,#commands .primary,#commands .chosen{color:#372b1f;background:linear-gradient(160deg,#f5e3b9,#d6ae71);border:1px solid #ffedc5;box-shadow:inset 0 0 0 2px #e4c790,inset 0 0 0 3px #75593191,0 3px 9px #2315076b}
+#action,#worldbar #explore,#commands .primary,#commands .chosen,.brass{color:#372b1f;background:linear-gradient(160deg,#f5e3b9,#d6ae71);border:1px solid #ffedc5;box-shadow:inset 0 0 0 2px #e4c790,inset 0 0 0 3px #75593191,0 3px 9px #2315076b}
 #worldbar #explore{font:600 16px Garden,Georgia,serif;letter-spacing:.2px}
 #worldbar #pack{padding:0 13px}
 #worldbar #pack svg:last-child{width:21px}
@@ -213,3 +213,25 @@ h1{font:600 clamp(17px,3vw,26px)/1.15 Garden,Georgia,serif;text-transform:upperc
 dialog{background:linear-gradient(150deg,#f7edd1,#ecdec1 60%,#dfcfac);outline:1px solid #a486546e;outline-offset:-5px}
 #notice,#caption{font:600 15px/1.32 Garden,Georgia,serif}
 @media(max-width:360px){h1{font-size:15px;letter-spacing:.5px}}
+
+/* The discovery label follows the roof in screen space. */
+#shelter{position:absolute;left:0;top:0;transform:translate(-50%,-50%);display:grid;place-content:center;min-height:49px}
+#shelter span{display:flex;align-items:center;gap:6px;background:#241d17d9;padding:5px 10px;box-shadow:0 2px 9px #200f0a70;border:1px solid #efcd90c7}
+#shelter svg{width:17px;height:17px;color:#f6cd83}
+#shelter b{font:600 14px/1.24 Garden,Georgia,serif}
+#shelter::after{content:"";position:absolute;top:calc(50% + 16px);left:50%;width:1px;height:14px;background:#f8d998}
+#shelter::before{content:"";position:absolute;top:calc(50% + 28px);left:calc(50% - 2px);width:5px;height:5px;background:#f3cd8a;rotate:45deg;box-shadow:0 0 5px #2e1e16}
+#shelter:hover span{background:#403224}
+#hud.den :is(#brand,#worldbar,footer,.name){display:none}
+#hud.den header{justify-content:flex-end}
+#denTitle{position:absolute;left:63px;right:117px;text-align:center;font:600 clamp(13px,3.7vw,19px) Garden,Georgia,serif;letter-spacing:1.6px;text-transform:uppercase;text-shadow:0 1px 5px #110d09,0 0 18px #130d06}
+#hud.den:has(#denBack[hidden]) #denTitle{left:0;text-align:left}
+#denBack{position:absolute;left:max(env(safe-area-inset-left),var(--gap));top:calc(env(safe-area-inset-top) + var(--gap))}
+#denDock,#doorTour{position:absolute;bottom:calc(max(3.8vh,var(--gap)) + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%)}
+#denDock{display:flex;align-items:center;gap:13px}
+.brass{display:flex;justify-content:center;align-items:center;gap:9px;min-height:56px;min-width:172px;padding:0 20px;font:600 18px Garden,Georgia,serif;white-space:nowrap}
+#doorTour{z-index:2}
+@media(max-height:520px){
+  #denDock,#doorTour{bottom:calc(10px + env(safe-area-inset-bottom))}
+  .brass{min-height:48px;font-size:16px}
+}

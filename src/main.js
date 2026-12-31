@@ -1,9 +1,10 @@
+import {denInterface} from './den/interface.js'
 import {paper} from './plains/paper.js'
 import {createWorld} from './world.js'
 import {portrait} from './atlas.js'
 import {makeScene} from './scene.js'
 import {bindIntent} from './intent.js'
-import {toggleSound,call} from './audio.js'
+import {toggleSound,call,acoustics} from './audio.js'
 const $=s=>document.querySelector(s)
 const worker=new Worker('/sim.js')
 paper($('.light'))
@@ -31,6 +32,8 @@ function dismiss(){
 }
 const world=createWorld({canvas,modal,close:dismiss,send,message,view:()=>view,watch,session,
   resume:()=>{paused=false;syncPause();update()}})
+const den=denInterface({view:()=>view,send,watch,message,pet,
+  resume:()=>{if(!lost){paused=false;syncPause();update()}}})
 function modal(title,body,page=''){
   sheet.className=page
   sheet.scrollTop=0
@@ -105,6 +108,7 @@ function syncPause(){
   frameTime=0
 }
 function watch(value){
+  if(!value)view?.plains.houses.stop()
   view?.framing.watch(value)
   hidden=value
   $('#hud').hidden=value;$('#wake').hidden=!value
@@ -160,9 +164,15 @@ $('#quiet').onclick=()=>{
   watch(true)
   message('Drag to travel. Slide a second finger up to rise. Tap to return.',2600)
 }
-$('#wake').onclick=()=>watch(false)
+function endWatch(){
+  if(view?.plains.houses.touring&&!s?.[115]){
+    view.plains.houses.stop()
+    $('#notice').hidden=true
+  }else watch(false)
+}
+$('#wake').onclick=endWatch
 for(let i=0;i<2;i++)$('#'+keys[i]).onclick=()=>pet(i)
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&hidden)watch(false)})
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&hidden)endWatch()})
 document.addEventListener('visibilitychange',syncPause)
 window.addEventListener('pagehide',()=>{suspended=true;send('pause',{hidden:true})})
 window.addEventListener('pageshow',e=>{if(e.persisted)syncPause()})
@@ -175,7 +185,7 @@ action.onclick=()=>{
   if(mode==='cue'){send('input',{intent:5});message('You pointed to the seed.')}
   if(mode==='resume'){paused=false;syncPause();update()}
 }
-bindIntent({canvas,reedButton:action,enabled:()=>!s?.[64]&&!s?.[78],hit(x,y){
+bindIntent({canvas,reedButton:action,enabled:()=>!s?.[64]&&!s?.[78]&&!s?.[115],hit(x,y){
   if(!view||lost||paused)return []
   return Object.keys(view.points).filter(key=>{
     const p=view.points[key]
@@ -189,6 +199,7 @@ bindIntent({canvas,reedButton:action,enabled:()=>!s?.[64]&&!s?.[78],hit(x,y){
 function update(){
   if(!s)return
   world.update(s,paused)
+  den.update(s,paused||lost)
   if(s[64])return
   const phase=s[4],who=names[s[2]-1]
   let mode='cue',title='Point to seed',glyph='eye',caption=''
@@ -256,9 +267,10 @@ function frame(now){
     if(samples.frames.length>1800)samples.frames.splice(0,900)
   }
   view.render(s,Math.min(.1,ms/1000),reduced)
+  den.draw(canvas.clientWidth,canvas.clientHeight)
   for(const k of keys){
     const label=$('#'+k)
-    if(s[64]){label.hidden=true;continue}
+    if(s[64]||s[115]){label.hidden=true;continue}
     const p=view.points[k]
     label.hidden=!showNames||!!s[64]
     const y=Math.max(32,p.y-p.r*1.47-21)
@@ -280,6 +292,7 @@ worker.onmessage=({data})=>{
   }
   if(data.type!=='state')return
   s=data.s
+  acoustics(s)
   Object.assign(session,{revision:data.revision,rehearsal:data.rehearsal,flags:data.flags})
   if(view&&data.morph)view.setRecipe(data.morph)
   if(!view&&!fatal){
@@ -309,14 +322,14 @@ if(navigator.gpu)navigator.gpu.requestAdapter().then(a=>a?.requestDevice()).then
   samples.webgpu=d?'device acquired':'no device';d?.destroy()
 }).catch(()=>samples.webgpu='device unavailable')
 if(location.hostname==='127.0.0.1'||location.hostname==='localhost')
-  window.gardenProbe=()=>({ready,s:Array.from(s||[]),session,samples,span:view?.framing.span,plains:view?.plains.stats(),
+  window.gardenProbe=()=>({ready,s:Array.from(s||[]),session,samples,span:view?.framing.span,plains:view?.plains.stats(),den:view?.den.stats(),
     calls:view?.renderer.info.render.calls,triangles:view?.renderer.info.render.triangles,low:view?.low})
 
 // Local renderer workbench. Replacing the visual world must never move
 // the native actors, dispatch an input, or write anything into a save.
 if(location.hostname==='127.0.0.1'||location.hostname==='localhost'){
   window.gardenView=({x,z,yaw=0,height=0,...options}={})=>{
-    if(!view||s[64])return
+    if(!view||s[64]||s[115])return
     view.plains.tune(options)
     if([x,z,yaw,height].every(Number.isFinite)&&Math.max(Math.abs(x),Math.abs(z))<1e10){
       watch(true)

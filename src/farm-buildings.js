@@ -1,7 +1,8 @@
 // Sun-bleached horizontal lap siding, vertical barn boards, and sheets of
 // standing-seam tin. Each surface has its own grain direction. Cast-offs and
 // spalls are strokes of geometry in that plane, not a repeating image.
-const {sin,cos,min,abs,ceil,floor}=Math
+import {site} from './plains/landform.js'
+const {sin,cos,min,max,abs,ceil,floor}=Math
 
 // Probe the edges as well as the corners, particularly on a bluff.
 function foundation(g,w,b,f,top){
@@ -13,10 +14,18 @@ function foundation(g,w,b,f,top){
   g.box(0,(top+bottom)*.5,(b+f)*.5,w*2-.056,top-bottom,f-b-.065,0x544638)
 }
 
-function face(g,x,z,nx,nz){
+function face(g,x,z,nx,nz,opening=false){
+  const edge=site.width/2,head=site.floor+site.height
   function at(u,v,d=0){return [x+u*nz+d*nx,v,z-u*nx+d*nz]}
-  function sheet(l,b,r,t,d,c){
+  function panel(l,b,r,t,d,c){
     g.quad(at(l,b,d),at(r,b,d),at(r,t,d),at(l,t,d),c)
+  }
+  function sheet(l,b,r,t,d,c){
+    if(!opening||r<=-edge||l>=edge||b>=head)return panel(l,b,r,t,d,c)
+    // Split every skin, including the backing boards and porch shadow.
+    if(l< -edge)panel(l,b,-edge,t,d,c)
+    if(r>edge)panel(edge,b,r,t,d,c)
+    if(t>head)panel(max(l,-edge),head,min(r,edge),t,d,c)
   }
   function trim(u,y,d,w,h,thick,c){
     g.box(...at(u,y,d),nz?w:thick,h,nz?thick:w,c)
@@ -24,6 +33,7 @@ function face(g,x,z,nx,nz){
   // A few dry, broken brushstrokes through the base paint.
   function chip(u,y,d,w,h,c){
     const q=g.wear(.23,.81)
+    if(opening&&abs(u)<edge+w*.5&&y-h*.5<head)return
     g.quad(at(u-w*.5,y-h*.3,d),at(u+w*q*.5,y-h*.48,d),
       at(u+w*.5,y+h*.4,d),at(u-w*q*.53,y+h*.17,d),c)
   }
@@ -150,15 +160,39 @@ function chimney(g,x,y,z,height){
   box(x,y+height+.14,z,.35,.025,.31,0x312922)
 }
 
+function portal(g,p,trim){
+  const edge=site.width*.5,h=site.height,head=site.floor+h
+  const {fade,far,wear}=g
+  p.trim(0,head+.075,-.04,site.width+.3,.15,.28,trim)
+  for(const s of [-1,1]){
+    p.trim(s*(edge+.075),site.floor+h*.5,-.04,.15,h,.28,trim)
+    if(far)continue
+    p.trim(s*(edge+.023),site.floor+h*.5,.11,.044,h,.042,fade(trim,1.18))
+    p.trim(s*(edge+.106),site.floor+.113,.088,.159,.226,.082,fade(trim,.76))
+    for(let i=0;i<17;i++){
+      p.chip(s*(edge+wear(.061,.121)),wear(.61,2.42),.102+i*.0005,wear(.009,.044),wear(.021,.164),
+        fade(trim,wear(.52,1.21)))
+    }
+  }
+  if(far){
+    g.quad(p.at(-edge,site.floor,-.132),p.at(edge,site.floor,-.132),
+      p.at(edge,head,-.132),p.at(-edge,head,-.132),0x47392c)
+    return
+  }
+  p.trim(0,head+.142,.094,site.width+.48,.066,.106,fade(trim,1.12))
+  p.trim(0,site.floor-.033,-.035,site.width,.066,.404,0x82664d)
+  for(let i=0;i<6;i++)p.trim(-.713+i*.285,site.floor-.016,.17,.011,.019,.012,0x463829)
+}
+
 function porch(g,front,door,wide,c){
   const {wear,fade,far,box,rod}=g
   const r=wide?3.93:2.73,l=wide?-3.93:-2.73,f=front+1.72
   const high=3.086,low=2.59
   const at=(u,v,h)=>[l-.17+(r-l+.34)*u, high+(low-high)*v+h,front-.09+v*1.995]
   roofing(g,at,r-l+.34,0x70564a,0x924b33)
-  box((l+r)*.5,.357,front+.87,r-l,.164,1.755,0x695342)
-  box((l+r)*.5,2.513,f,r-l+.14,.146,.15,fade(c,.6))
-  const poles=[l+.08,door-.91,door+.91,r-.08]
+  box((l+r)*.5,.357,front+site.porch*.5,r-l,.164,site.porch,0x695342)
+  box((l+r)*.5,2.565,f,r-l+.14,.146,.15,fade(c,.6))
+  const poles=[l+.08,door-1.13,door+1.13,r-.08]
   for(const x of poles){
     const lean=wear(-.052,.052),u=x+lean
     rod([u,.416,f-.043],[x,2.53,f],.103,.111,c,4)
@@ -190,13 +224,27 @@ function porch(g,front,door,wide,c){
       rod([x,.647+y,f-.05],[x+wear(-.08,.08),1.222+y,f-.05],.033,.033,fade(c,wear(.63,.91)))
     }
   }
-  const lower=min(.11,g.soil(door,f+.814))
-  const steps=ceil((.445-lower)/.153)
-  for(let j=0;j<steps;j++){
-    const h=.431-(j+1)*(.445-lower)/(steps+1)
-    box(door,h-.035,f+.155+j*.279,1.669,.083,.291,fade(0x998068,1-.093*j))
+  const edge=front+site.porch
+  let lower=0,steps=site.steps
+  if(!g.home){
+    // Follow the slope down from the raised foundation. Stop adding
+    // boards once the final rise can be covered by a single step.
+    for(steps=2;steps<=12;steps++){
+      lower=min(.12,g.soil(door,edge+steps*site.tread))
+      if(site.floor-lower<=.17*(steps+1)||steps===12)break
+    }
   }
-  for(const s of [-1,1])rod([door+s*.69,.334,f+.07],[door+s*.69,lower-.107,f+.12+steps*.279],.104,.104,0x523e2e)
+  const rise=(site.floor-lower)/(steps+1)
+  for(let j=0;j<steps;j++){
+    const h=site.floor-(j+1)*rise
+    const z=edge+(j+.5)*site.tread
+    box(door,h+rise*.42,z-site.tread*.5+.017,site.stairWidth-.083,rise*.89,.038,0x5d4836)
+    box(door,h-.041,z,site.stairWidth,.082,site.tread,fade(0x998068,wear(.79,1)))
+    box(door,h-.019,z+site.tread*.48,site.stairWidth+.021,.038,.043,0x99816a)
+    for(const s of [-1,1])box(door+s*.837,h-.005,z,.022,.014,.021,0x463a30)
+  }
+  for(const s of [-1,1])rod([door+s*.837,site.floor-rise-.101,edge],
+    [door+s*.837,lower-.101,edge+steps*site.tread],.104,.104,0x523e2e)
   // One rough chair pushed against the wall.
   const x=l+.66,z=front+.64
   for(const s of [-1,1]){
@@ -207,16 +255,47 @@ function porch(g,front,door,wide,c){
   for(let k=0;k<2;k++)box(x,1.163+k*.132,z-.26-k*.023,.493,.092,.032,0x725741)
 }
 
+// A farm cart crossing set on timber stringers above the creek. The deck
+// shares its start, end, width and height with the walkable surface.
+function crossing(g){
+  const {box,rod,far,fade,wear}=g
+  const {front,begin,end,span}=site
+  const y=(site.deck-g.base)/g.scale,z=front+(begin+end)*.5
+  const length=end-begin,n=far?4:21,run=length/n
+  for(let i=0;i<n;i++){
+    const v=front+begin+(i+.5)*run
+    const hue=fade(0x92765a,wear(.68,1.12))
+    box(0,y-.039,v,span+wear(.003,.085),.078,run-.003,hue)
+    if(far)continue
+    for(const s of [-1,1]){
+      box(s*1.34,y-.003,v,.026,.011,.026,0x3e3429)
+      for(let k=0;k<4;k++){
+        const h=y+.0005+k*.0004,u=wear(.22,1.333)*s,w=wear(-.059,.059)
+        g.tri([u,h,v+w],[u-s*wear(.13,.85),h,v+w+.009],[u,h,v+w+.018],fade(hue,wear(.56,1.32)))
+      }
+    }
+  }
+  for(const s of [-1,1]){
+    box(s*1.34,y-.185,z,.213,.23,length,0x5f4935)
+    box(s*(span*.5-.036),y+.062,z,.114,.124,length,0x725a46)
+    for(const t of [-1,1]){
+      const x=s*1.723,v=z+t*1.237
+      rod([x,g.soil(x,v)-.24,v],[x+s*.041,y+.393,v+.026],.163,.122,0x5a4434,far?4:7,true)
+      if(!far)box(x+s*.022,y+.169,v,.244,.053,.245,0x463d32)
+    }
+  }
+}
+
 export function frameHouse(g){
   const {box,tri,far,rand,wear,fade,rod}=g
-  const w=4.3,f=2.23,b=-3.91,z=(f+b)/2,high=3.49,peak=rand(5.04,5.53)
+  const w=4.3,f=site.front,b=-3.91,z=(f+b)/2,high=3.49,peak=rand(5.04,5.53)
   const white=rand()<.68?0xc3b697:0x98876c
   const trim=rand()<.59?0x7f7660:0xa09479
   const tin=rand()<.46?0x6d6260:0x784f3f
-  const door=rand(-.5,.5),wide=rand()<.65,loft=rand()<.54
+  const door=0,wide=rand()<.65||g.home,loft=rand()<.54
   const end=rand()<.49?-1:1
   foundation(g,w,b,f,.436)
-  const front=face(g,0,f,0,1),rear=face(g,0,b,0,-1)
+  const front=face(g,0,f,0,1,true),rear=face(g,0,b,0,-1)
   for(const p of [front,rear]){
     siding(g,p,w,.4,high,white)
     p.sheet(-w,high-.342,w,high,.018,fade(white,.51))
@@ -228,19 +307,7 @@ export function frameHouse(g){
         const y=1.026+k*.176
         p.sheet(-radius,y,radius,y+.017,.025,fade(white,.32))
       }
-      p.sheet(door-.622,.426,door+.622,2.698,.052,0x322b25)
-      p.sheet(door-.528,.43,door+.452,2.595,.063,0x504335)
-      if(!far){
-        p.trim(door-.607,1.54,.074,.116,2.24,.126,trim)
-        p.trim(door+.607,1.54,.074,.116,2.24,.126,trim)
-        p.trim(door,2.671,.084,1.377,.126,.144,trim)
-        for(const s of [-1,1])for(const k of [0,1]){
-          const l=door-.035+s*.196-.17,y=.579+k*.992
-          p.sheet(l,y,l+.331,y+.86,.074,k?0x2b2b27:0x443829)
-          p.sheet(l,y,l+.331,y+.042,.079,k?0x6f6250:0x665140)
-        }
-        p.trim(door+.421,1.326,.131,.069,.066,.066,0xb79254)
-      }
+      portal(g,p,trim)
       for(const s of [-1,1])windowFrame(g,p,s*2.047,1.736,1.028,1.482,trim)
       if(!far&&wide){
         p.sheet(-3.88,.415,3.88,.64,.039,0x413429)
@@ -289,6 +356,7 @@ export function frameHouse(g){
     windowFrame(g,p,0,y-.047,.72,.775,trim)
   }
   porch(g,f,door,wide,fade(white,.81))
+  if(g.home)crossing(g)
 }
 
 function barnDoor(g,p,y,w,h,color,closed){

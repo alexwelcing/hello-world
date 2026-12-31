@@ -1,6 +1,7 @@
 import {noise,clamp,ramp,SIZE} from './landform.js'
 import {blend} from './mesh.js'
 import {road} from './lines.js'
+import {clearings} from './settlement.js'
 
 export function soil(world,x,z,row,h){
   const bank=Math.abs(x-row[0])-row[1],s=world.seed
@@ -114,6 +115,8 @@ function reed(m,x,y,z,h,rnd){
 }
 
 export function flora(m,world,i,j,lod){
+  if(lod>2)return
+  const cleared=clearings(world,i,j)
   const X=i*SIZE,Z=j*SIZE
   const rnd=world.random(i,j,3),count=[3640,760,107,0][lod]
   const rng=world.random(i,j,105)
@@ -121,6 +124,7 @@ export function flora(m,world,i,j,lod){
   for(let n=0;n<count;n++){
     // Lower densities draw a prefix of the same planting plan.
     const x=X+(rng()-.5)*SIZE,z=Z+(rng()-.5)*SIZE
+    if(cleared(x,z))continue
     const row=world.row(x,z)
     const d=abs(x-row[0])-row[1]
     if(d<0||abs(road(world,x,z))<1.9||abs(x)<2.22&&abs(z)<1.74)continue
@@ -142,7 +146,7 @@ export function flora(m,world,i,j,lod){
     for(let n=0;n<samples;n++){
       const z=Z+SIZE*(rnd()-.5),row=world.row(X,z),s=rnd()>.5?1:-1
       const d=rnd()**2*3.6-.09,x=row[0]+s*(row[1]+d)
-      if(abs(x-X)>15.95)continue
+      if(abs(x-X)>15.95||cleared(x,z))continue
       const y=world.surface(x,z,row)
       const open=abs(x)<2.12&&abs(z)<1.48
       if(d<.24||rnd()<.26){

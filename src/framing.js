@@ -1,3 +1,4 @@
+import {gate} from './camera/director.js'
 import * as T from 'three'
 import {clamp,ramp} from './plains/landform.js'
 import {clearance} from './plains/settlement.js'
@@ -24,13 +25,17 @@ export function framing(camera,button){
     x=X;z=Z;yaw=heading;altitude=clamp(elevation,0,80)
     roam=true;cut=true;settle=.32
   }
-  function move(dt){
-    if(!watching)return
+  function axes(){
     const speed=walk+Number(keys.has('KeyW')||keys.has('ArrowUp'))-Number(keys.has('KeyS')||keys.has('ArrowDown'))
     const bearing=turn+Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft'))
     const sidestep=Number(keys.has('KeyD'))-Number(keys.has('KeyA'))
-    settle=Math.max(0,settle-dt)
     const lift=(rise?.speed||0)+Number(keys.has('KeyE'))-Number(keys.has('KeyQ'))
+    return {speed,bearing,sidestep,lift}
+  }
+  function move(dt){
+    if(!watching)return
+    const {speed,bearing,sidestep,lift}=axes()
+    settle=Math.max(0,settle-dt)
     if(speed||bearing||sidestep||lift){
       roam=true;settle=.32
       yaw+=bearing*dt*1.45
@@ -41,7 +46,23 @@ export function framing(camera,button){
     }
     if(!roam)elapsed+=dt
   }
-  function orient(world,ox,oz,s,actors,dt,reduced){
+  let tracking=false
+  function orient(world,ox,oz,s,actors,dt,reduced,shot){
+    tracking=!!shot?.moving
+    if(shot){
+      const {eye,aim}=shot
+      const lens=gate(eye,aim,shot.span,shot.height,aspect)
+      wide.position.set(eye[0]-ox,eye[1],eye[2]-oz)
+      wide.lookAt(aim[0]-ox,aim[1],aim[2]-oz)
+      wide.aspect=aspect;wide.fov=lens.fov
+      wide.updateProjectionMatrix()
+      wide.updateMatrixWorld()
+      camera.copy(wide)
+      camera.updateMatrixWorld()
+      zoom=1;u=v=0;cut=true
+      span=lens.span
+      return span
+    }
     const eye=roam?Math.max(.06,world.surface(x,z))+1.89+altitude+clearance(world,x,z):2.36
     const pitch=roam?.132+Math.min(.52,altitude*.018):Math.atan((eye-.99-.89*ramp(.66,1.24,aspect))/6.5)
     wide.position.set(x-ox,eye,z-oz)
@@ -120,7 +141,7 @@ export function framing(camera,button){
   })
   window.addEventListener('keyup',e=>keys.delete(e.code))
   window.addEventListener('blur',()=>{keys.clear();walk=turn=0;drag=rise=null})
-  return {wide,watch,resize,move,orient,survey,pick:i=>{favourite=i},
+  return {wide,watch,resize,move,orient,survey,axes,pick:i=>{favourite=i},
     get span(){return span},get x(){return x},get z(){return z},get yaw(){return yaw},
-    get roaming(){return roam},get moving(){return settle>0},get altitude(){return altitude},crop:out=>out.set(.5+u,.5-v,zoom,ramp(.7,.43,zoom))}
+    get roaming(){return roam},get moving(){return tracking||settle>0},get altitude(){return altitude},crop:out=>out.set(.5+u,.5-v,zoom,ramp(.7,.43,zoom))}
 }
