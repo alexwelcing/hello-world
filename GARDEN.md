@@ -1,19 +1,38 @@
 # FTLC Garden
 
-Two friends live on opposite banks of a stream. This first slice is a deterministic test of what a resident can see and remember. There is no trained controller, cloud inference or player account.
+Pip and Brin live on opposite banks of Reed Bend. Raise them together, travel along the estuary and watch what they remember when they return. All decisions run on the device using a deterministic policy. There is no trained controller, cloud inference or player account.
 
 ## Play
 
-[Play on your phone](https://ftlc-garden-dev.web.app/). The development build is public and requires no login. Open it in your regular browser to keep both visits in the same storage profile.
+[Play on your phone](https://ftlc-garden-dev.web.app/explore.html). The development site is public and requires no login. Use the same browser and profile for each visit. If upgrading, close any other garden tab first. The link checks the offline files and opens the garden at the same origin. You can begin exploring immediately.
 
 For local play, the packaged build only needs Node 24. From its extracted folder run `node tools/serve.mjs` and open [the garden](http://127.0.0.1:4173/). Keep the same browser profile, hostname and port for both visits. IndexedDB and the service worker are origin-specific. A current WebGL 2 browser with site storage enabled is required.
+
+### Explore
+
+Tap **Explore** at the upper left. If someone has a reed in their paws, give them a moment to finish. Pick any habitat, tap a path to walk together and drag to look around. Touch either resident to choose them. The target button recenters the camera. **Watch** hides the controls.
+
+| Stop | What to do |
+| --- | --- |
+| Honey Orchard | Pick fruit at the windmill. Take home three fruit and a reed. |
+| Lantern Shoals | Gather light by the palms. Gain two agility points, glow, a reed and a shell. |
+| Moonwood | Weave a shelter near the treehouse. Spend one reed to earn two craft points, fiber and a shell. |
+| Basket Run | Choose a lane for each drifting supply. A basket holds three. Tap again after each passing supply. Catch two on Willow Run and Coral Narrows, then three on Sunset Reach. |
+| Dusk Crossing | Pip steers while Brin sets the baffles. Call once early for six extra strength. Lantern Bend, Starfall Pass and Aurora Gate get progressively harder. Each attempt trains the pair. |
+| Reed Bend | Return for the reed experiment, shared celebrations and garden upgrades. |
+
+- **Care and growth**. Tap the bottom portrait in a habitat, or the book and a portrait at home. Feed, play or rest. Hunger, energy, trust and three skills belong to each resident. A full resident may decline food. Finish twelve projects with one friend to settle their mantle. Nine or more light projects yield a fan, nine or more shelters a hood, and a mix of four to eight of each a split mantle.
+- **Treasure and trade**. Find three gold stars in each habitat. The star button points the camera toward the next one. Tap a star to earn one shell and one skill point. Back at Reed Bend, tap the map's star count to start a Windmill dance, Bubble parade or Star show. Use the bag to trade supplies or buy garlands, wind chimes and lanterns.
+- **Progress**. Both events start with one open stage. Win to unlock the next. Team strength includes every skill point and three points for each successful reed brace. Win a crossing to grow a seed bed that produces fiber at home. Win all six stages to bring a pair of koi to the stream.
+
+### The reed experiment
 
 1. Watch the seed drift. Tap Pip or Brin to greet them. The eye hides the controls. Tap anywhere to bring them back. The top right controls enable water sounds and calls, toggle captions, adjust motion and pause the visit.
 2. Tap **Offer reed** or drag it to Pip. You can recall it before Pip takes interest. After about eight active seconds, look for the reed across the current and Brin watching from the other bank.
 3. After the catch, check **Ready offline** in Garden settings. Close the tab, go offline and reopen the same address. **Next visit** also works without leaving the page. The old reed is gone. Give Brin ten seconds to choose and try the green one.
 4. Open the book and choose **Reed experiment**. Start a screened, memory-disabled or no-demonstration trial. Use **Next visit** for practice. Reloading returns to the home garden. A practice restart replaces only that practice condition. The journal explains which events were visible.
 
-Export the garden before clearing site data or changing browsers. Import validates the 131,584-byte envelope, both residents and the current condition before replacing the active visit. Clearing the browser profile can lose local saves.
+Export the garden before clearing site data or changing browsers. Import validates the 131,584-byte envelope, both residents and the current condition before replacing the active visit. Clearing the browser profile can lose local saves. Earlier garden saves open in this release. Old builds cannot read saves containing the new progression fields. The home camera, habitat walking paths and poses are presentation state and can reset on reload. Inventory, projects, habitat, course progress, medals and memories persist.
 
 ## Build from the chao-garden branch
 
@@ -31,12 +50,17 @@ Run the checks from the same directory. Set `CHROMIUM` if the executable is outs
 
 ```sh
 npm test
+npm run test:world
 npm run measure
 ```
 
-The first command runs the FTLC, GCC sanitizer and Wasm tests, growth fixtures, touch adapter, worker failure checks, browser replay and two-visit UI test. It intentionally crashes a disposable Chromium renderer after an acknowledged award, then starts an offline browser on that test profile. The second command runs 30 cold browser contexts and 100 greeting taps. Logs, screenshots, and timings live under `test-results/`. With the local server running, `node tests/capture.mjs` records both visits using the on-screen Next visit control and system FFmpeg.
+The first command runs the FTLC, GCC sanitizer and Wasm tests, growth fixtures, touch adapter, worker failure checks, browser replay and two-visit UI test. It intentionally crashes a disposable Chromium renderer after an acknowledged award, then starts an offline browser on that test profile. The extended 5,400-step journey compares live and recorded decisions at 18 native checkpoints. The second command checks offline upgrades, travel, care, two courses, nine stars and three celebrations. Set BEFORE_DIST to an archived dist folder to exercise a real upgrade. The default simulates the earlier cache policy. The last command runs 30 cold browser contexts and 100 greeting taps. Logs, screenshots, and timings live under `test-results/`. With the local server running, `node tests/capture.mjs` records both visits using the on-screen Next visit control and system FFmpeg.
+
+With the local server running, use `node tests/six-stages.mjs` for a longer touch-only playthrough. It trains both residents, wins all six stages and checks the offline map after a reload. The test reads timing from the local probe and performs ordinary player actions.
 
 ## Implementation status
+
+- **SHOAL-04–12 and FORM-01–07, partial coverage**. [Native progression](engine/progress.c) owns rewards, needs, growth, course outcomes and discovery flags. [Rule details and fixtures](engine/README.md) document exact boundaries. Brin's reed response remains an authored control experiment. Two residents are available. The artifact investigation, miniature of a missed gate, nonparticipant harvest, guest visits, schools, hatching, generations and trained policies remain open.
 
 - **C02, C03, GCP-01, WEB-13/15–17**. Native FTLC and FTLC Wasm share [the simulation](engine/garden.c), [wire codec](engine/wire.c) and frozen replay input. [The evidence](engine/evidence.json) includes every import, ten canonical checkpoint digests, paired estimates and the seed-42 side-by-side trace. The corrected 60/20/4 Hz clocks govern active time. The Wasm worker owns all consequential state. No floating-point renderer result commits a reward.
 - **P03, SHOAL-01–03, MODEL-02/06/08**. The two 18-joint procedural rigs use 256-point body cages, dual-quaternion skinning, authored hand targets, gaze, blink, frond motion and distinct markings. Eleven maturity samples exercise both mesh tiers. The fixed-camera shore is built as 3D geometry, then cached with depth. The stream, butterflies, residents, grip and seed animate live. WebGPU is probed. WebGL 2 is the shipping renderer. Long-term growth, full native graphics libraries, human recognition studies, continuous physics and trained motion remain open.

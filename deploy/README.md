@@ -1,6 +1,6 @@
 # Garden delivery
 
-[Open the development garden](https://ftlc-garden-dev.web.app/). The site is public, runs without authentication and requests that search engines skip indexing. Anyone with the URL can download the game. Saves, simulation and the utility policy stay on the device. Avoid putting private data in the build.
+[Open the development garden](https://ftlc-garden-dev.web.app/explore.html). The site is public, runs without authentication and requests that search engines skip indexing. Anyone with the URL can download the game. Saves, simulation and the utility policy stay on the device. Avoid putting private data in the build.
 
 ## Firebase Hosting
 
@@ -17,13 +17,17 @@ Google's Hosting API confirmed the first live release on 2026-12-31 at 19:56 UTC
 
 Firebase also generates two reserved paths under `/__/firebase/init.*`. The game does not load these. The API confirmed the active version and response header configuration. This workspace's outbound network policy blocked the public hostname before a request reached the CDN. The browser suite and the signed-out two-visit test passed against the same files locally in emulated Chromium. Physical phone and direct CDN browser checks remain open.
 
+### Update an existing phone
+
+The [arrival link](https://ftlc-garden-dev.web.app/explore.html) upgrades the earlier offline cache in the same browser. The installer verifies file hashes before activation. The launcher requests activation only from its own page and returns to the root. Other open tabs retain their current program. Close extra tabs before playing, since competing writers are blocked. Never clear site data to force a release. Keep an export if switching browsers.
+
 ### Check a release
 
 Run `node tests/phone.mjs` from a network that allows the site. Set `EXPECT_REVISION` to check a particular commit. The script uses an empty profile, checks the published file hashes and Wasm media type, offers the reed and reloads offline to observe Brin. For a tested local build, run `npm start` then `node tests/phone.mjs --local --compare-dist` in another shell. A release build needs a clean checkout.
 
 ### Publish a reviewed update
 
-Recheck [costs](COSTS.md), current spend, authorization, target project and site ownership before any billable change. Build the engine and run `npm test` in a clean checkout. Run `node deploy/stage.mjs` and use its printed context. Inspect the unmodified `dist` folder and release manifest. Keep the config pinned to the one Garden site. Only the contents of `dist` belong on Hosting.
+Recheck [costs](COSTS.md), current spend, authorization, target project and site ownership before any billable change. Build the engine and run `npm test` and `npm run test:world` in a clean checkout. Run `node deploy/stage.mjs` and use its printed context. Inspect the unmodified `dist` folder and release manifest. Keep the config pinned to the one Garden site. Only the contents of `dist` belong on Hosting.
 
 The first release used the [Hosting REST API](https://firebase.google.com/docs/hosting/api-deploy) with short-lived managed credentials. An equivalent Firebase CLI workflow for an authorized environment with managed application default credentials is shown below. Copy the config only after staging. Do not commit credentials or staging data.
 
