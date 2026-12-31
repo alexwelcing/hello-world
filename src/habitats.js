@@ -72,7 +72,7 @@ function navigation(field) {
   }
 }
 
-export function createHabitat(renderer,recipe,mode) {
+export function createHabitat(renderer,recipe,mode,low=false) {
   const scene=new T.Scene(),canvas=renderer.domElement
   const camera=new T.PerspectiveCamera(52,1,.1,65)
   const uniforms={time:{value:0},px:{value:1}}
@@ -87,7 +87,7 @@ export function createHabitat(renderer,recipe,mode) {
   destination.visible=false
   scene.add(destination)
   const actors=[0,1].map(i=>{
-    const body=createResident(i,recipe[i]),shadow=shade(),x=i?1.025:-1.025,z=i?-.04:.235
+    const body=createResident(i,recipe[i],mode,low),shadow=shade(),x=i?1.025:-1.025,z=i?-.04:.235
     body.root.position.set(x,field.ground(x,z),z)
     scene.add(body.root,shadow)
     return {body,shadow,look:V(),wait:3.7+i*.87,path:[],speed:0,
@@ -96,7 +96,7 @@ export function createHabitat(renderer,recipe,mode) {
   const treasures=createTreasure(scene,uniforms,mode,route,actors[0].body.root.position)
   function setForms(next){
     for(let i=0;i<2;i++){
-      const r=actors[i],body=createResident(i,next[i])
+      const r=actors[i],body=createResident(i,next[i],mode,low)
       body.root.position.copy(r.body.root.position)
       body.root.rotation.copy(r.body.root.rotation)
       scene.remove(r.body.root)
@@ -234,6 +234,7 @@ export function createHabitat(renderer,recipe,mode) {
     }
     for(const k in r.motion)r.motion[k]+=(targetMotion[k]-r.motion[k])*ease(9,dt)
     r.body.animate({t,dt,look:r.look,reduced,...r.motion})
+    r.shadow.userData.fit(r.body)
   }
   function render(s,dt,reduced){
     if(width!==canvas.clientWidth||height!==canvas.clientHeight||pixels!==canvas.height)layout()
@@ -280,6 +281,6 @@ export function createHabitat(renderer,recipe,mode) {
     for(const m of materials)m.dispose()
     for(const g of geometry)g.dispose()
   }
-  function lower(){actors.forEach(a=>a.body.setLowDetail(true))}
+  function lower(){low=true;actors.forEach(a=>a.body.setLowDetail(true))}
   return {render,pan,tap,focus,seek,setForms,dispose,lower}
 }

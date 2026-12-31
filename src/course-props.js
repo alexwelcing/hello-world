@@ -280,12 +280,12 @@ function implement(mat,fan){
   return b.object(mat)
 }
 
-export function makeCrossing(world,recipe){
+export function makeCrossing(world,recipe,low=false){
   const {scene,centre,material,level,speed}=world
   const hull=skiff(material),pollen=stars(world)
   scene.add(hull)
   const crew=[0,1].map(i=>{
-    const resident=createResident(i,recipe[i])
+    const resident=createResident(i,recipe[i],4+level,low)
     const tool=implement(material,i===1)
     hull.add(resident.root)
     scene.add(tool)

@@ -38,7 +38,7 @@ const palettes=[
     canopy:[0x764695,0x633998,0x287e8b],blooms:[0x86eaca,0xffba74,0xe698ff]}
 ]
 const {sin,cos,min,PI,atan}=Math
-function course(crossing,level,recipe) {
+function course(crossing,level,recipe,low) {
   const p=palettes[level+(crossing?3:0)]
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(78,1,.1,38)
   const time={value:0},material=paints(p,time)
@@ -49,7 +49,7 @@ function course(crossing,level,recipe) {
   const world={scene,camera,level,p,centre,width,speed,length,time,material,crossing,random:random(6031+level*7+(crossing?317:0))}
   const sky=weather(world),stream=world.stream=river(world)
   const showBanks=banks(world)
-  const craft=crossing?makeCrossing(world,recipe):makeBasket(world)
+  const craft=crossing?makeCrossing(world,recipe,low):makeBasket(world)
   const end=arch(world,2.49,true)
   end.position.set(centre(length+.54),0,-length-.54)
   scene.add(end)
@@ -127,16 +127,15 @@ function course(crossing,level,recipe) {
   return {render,dispose,lane,lower}
 }
 
-export function createCourses(renderer,recipe){
-  let active,key,low=false
+export function createCourses(renderer,recipe,low=false){
+  let active,key
   return {
     lower(){low=true;active?.lower()},
     render(s,dt,reduced){
       const next=s[64]*4+s[65]
       if(!active||next!==key){
         active?.dispose()
-        active=course(s[64]===5,s[65],recipe)
-        if(low)active.lower()
+        active=course(s[64]===5,s[65],recipe,low)
         key=next
       }
       active.render(renderer,s,dt,reduced)

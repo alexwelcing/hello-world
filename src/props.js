@@ -60,12 +60,38 @@ export function barrier(){
     }
   })
 }
+// Foot, body and head occlusion share one transparent draw. The anchors
+// are solved by the live skeleton. A paw in the air leaves a softer mark.
 export function shade(){
-  const mat=new T.ShaderMaterial({transparent:true,depthWrite:false,
-    vertexShader:`varying vec2 v; void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader:`varying vec2 v;void main(){float d=length(v-.5);gl_FragColor=vec4(.085,.185,.073,.66*(1.-smoothstep(.03,.48,d)));}`})
-  const shadow=new T.Mesh(new T.PlaneGeometry(1.57,.99),mat)
+  const anchors=Array.from({length:4},()=>new T.Vector3())
+  const mat=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{anchors:{value:anchors}},
+    vertexShader:`varying vec2 p;
+      void main(){p=vec2(position.x,-position.y);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:`varying vec2 p;
+      uniform vec3 anchors[4];
+      float contact(vec3 q){
+        vec2 d=(p-q.xz)/vec2(.185,.221);
+        return (1.-smoothstep(.08,1.36,dot(d,d)))*(1.-smoothstep(.06,.24,q.y));
+      }
+      void main(){
+        vec3 head=anchors[2],chest=anchors[3];
+        vec2 projected=(p-head.xz-vec2(.232,-.118)*head.y)*vec2(1.,1.24);
+        vec2 base=(p-chest.xz)*vec2(1.,1.14);
+        float shade=.36*(1.-smoothstep(.049,.42,dot(projected,projected)));
+        float core=.68*(1.-smoothstep(.005,.16,dot(base,base)))*(1.-smoothstep(.19,.65,chest.y));
+        float feet=.78*max(contact(anchors[0]),contact(anchors[1]));
+        float total=1.-(1.-feet)*(1.-core)*(1.-shade);
+        gl_FragColor=vec4(.077,.077,.153,total);
+      }`})
+  const shadow=new T.Mesh(new T.PlaneGeometry(2.05,1.85),mat)
   shadow.rotation.x=-PI/2
+  shadow.userData.fit=resident=>{
+    const {root,occluders}=resident
+    for(let i=0;i<4;i++){
+      const v=anchors[i].copy(occluders[i]).multiplyScalar(resident.mesh.scale.x)
+      v.applyQuaternion(root.quaternion).add(root.position).sub(shadow.position)
+    }
+  }
   return shadow
 }
 

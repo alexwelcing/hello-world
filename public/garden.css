@@ -104,6 +104,7 @@ small{font-size:13px;color:#536c58}
 #commands .primary{font:600 clamp(17px,4.6vw,21px)/1.1 Garden,Georgia,serif;height:60px;min-width:min(47vw,202px);padding:0 14px;white-space:nowrap}
 #commands .primary:disabled{background:linear-gradient(to right,#efbe5f var(--done,0%),#ffecb8 var(--done,0%));opacity:1}
 #commands .smallface{position:relative;padding:1px;min-width:59px;height:59px}
+#commands .smallface svg{transform:translateY(-6px)}
 #commands .smallface span{position:absolute;bottom:-5px;font-size:12px;padding:1px 8px;border-radius:18px;background:#133f3a}
 #commands .focus{width:54px;height:54px;padding:0}
 #commands .watch{position:absolute;bottom:73px;right:3%;font-size:14px}

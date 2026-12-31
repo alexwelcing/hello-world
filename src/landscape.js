@@ -1,9 +1,9 @@
 // A little flooded glade. All shore, water and scatter share a single bank curve.
 // Bake vertex colours, occlusion and the canopy light field once at startup.
-import {shade} from './shade.js'
+import {shade,shoreFragment} from './shade.js'
 import * as T from 'three'
 import { stream, waterfall } from './water.js'
-const {sin, cos, PI, abs, min, max, sqrt, pow, exp} = Math
+const {sin, cos, PI, abs, min, max, pow} = Math
 const tau = 2 * PI
 const clamp = x => max(0,min(1,x))
 const smooth = x => clamp(x)**2*(3-2*clamp(x))
@@ -28,42 +28,43 @@ function light(x,z){
   const shade=smooth((x*x*.83+z*z*.6-2.3)/10)
   return (.88+.24*smooth((sun+.8)*.92))*(1-shade*.36)
 }
-function color(hex){return new T.Color(hex)}
-function paint(hex,k=1){return color(hex).multiplyScalar(k)}
+const palette=new Map()
+function color(hex){
+  let c=palette.get(hex)
+  if(!c){c=new T.Color(hex);palette.set(hex,c)}
+  return c
+}
+function paint(hex,k=1){return color(hex).clone().multiplyScalar(k)}
 class Batch {
-  p=[];c=[];f=[];wind=[]
-  v(x,y,z,tint,breeze=0){
-    this.p.push(x,y,z);this.c.push(tint.r,tint.g,tint.b);this.wind.push(breeze)
-    return this.wind.length-1
+  p=[];c=[];f=[];details=[]
+  v(x,y,z,tint,kind=0,u=0,v=0){
+    this.p.push(x,y,z)
+    this.c.push(tint.r,tint.g,tint.b)
+    this.details.push(kind,u*255,v*255)
+    return this.p.length/3-1
   }
   tri(i,j,k){this.f.push(i,j,k)}
   quad(a,b,c,d){this.f.push(a,b,d,b,c,d)}
-  mesh(scene,t){
-    shade(this.p,this.c)
+  mesh(scene){
+    const atlas=shade(this.p,this.c,this.f)
     const g=new T.BufferGeometry()
-    for(const [name,array,n] of [['position',this.p,3],['color',this.c,3],['breeze',this.wind,1]])
-      g.setAttribute(name,new T.Float32BufferAttribute(array,n))
+    g.setAttribute('position',new T.Float32BufferAttribute(this.p,3))
+    g.setAttribute('color',new T.Float32BufferAttribute(this.c,3))
+    g.setAttribute('surface',new T.Uint8BufferAttribute(this.details,3))
     g.setIndex(this.f)
-    const m=new T.ShaderMaterial({side:T.DoubleSide,vertexColors:true,uniforms:{uTime:t},
-    vertexShader:`
-    varying vec3 tint;
-    attribute float breeze;
-    uniform float uTime;
-    void main(){
-      vec3 p=position;
-      float f=sin(p.z*1.8+uTime*1.7+p.x*.79)+.4*sin(p.x*3.-p.z*2.+2.4*uTime);
-      p.x+=breeze*f;
-      vec3 lit=color*(1.+breeze*f*2.);
-      float haze=smoothstep(3.1,12.,-p.z);
-      tint=mix(lit,vec3(.39,.61,.46),haze*.68);
-      gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
-    }`,fragmentShader:`
-      varying vec3 tint;
-      void main(){
-        gl_FragColor=vec4(tint,1.);
-        #include <colorspace_fragment>
-      }`})
+    const m=new T.ShaderMaterial({
+      side:T.DoubleSide,vertexColors:true,uniforms:{atlas:{value:atlas}},
+      vertexShader:`
+        varying vec3 tint,loc,detail;
+        attribute vec3 surface;
+        void main(){
+          tint=color;loc=position;detail=vec3(surface.x,surface.yz/255.);
+          gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+        }`,
+      fragmentShader:shoreFragment
+    })
     scene.add(new T.Mesh(g,m))
+    return atlas
   }
 }
 export function landscape(scene,time) {
@@ -73,53 +74,63 @@ export function landscape(scene,time) {
   const between=(l,h)=>l+(h-l)*rnd(), pick=a=>a[Math.floor(rnd()*a.length)]
   const beach=0xeec997, dark=0x285c49, lime=0xc2e45b
   // Sections through the turf, exposed soil and shell sand at the waterline.
+  const section=[[-.14,-.32,0x516d56],[-.08,-.08,0xac8a54],[.032,-.041,beach],
+    [.086,-.037,0xf0ce89],[.09,.001,0x78a937],[.17,0,0xb6d956],
+    ...Array.from({length:32},(_,j)=>[.23+j*.24,0,0])]
   for(const s of [-1,1]){
     let prev
     for(let i=0;i<=280;i++){
       const z=i*.075-10, [c,w]=edge(z),row=[]
-      for(const [d,off,hue] of [[-.14,-.32,0x6c7655],[-.08,-.08,0xab915e],[.032,-.041,beach],[.086,-.037,0xf0ce89],[.09,.001,0x89ab40],[.17,0,0xb6d956],
-        ...Array.from({length:32},(_,j)=>[.23+j*.24,0,0])]){
+      for(const [d,off,hue] of section){
+        const fleck=between(.96,1.04)
+        if((i%2&&abs(z)>5)||(d>2.9&&Math.round((d-.23)/.24)%2))continue
         const x=c+s*(w+d), y=terrain(x,z)+off
-        const lawn=color(0x72c24c).lerp(color(0xc7e96c),clamp(.45+.28*sin(x*4-z*2)+.14*cos(x*7+z*5)))
+        const lawn=color(0x72c24c).clone().lerp(color(0xc7e96c),clamp(.45+.28*sin(x*4-z*2)+.14*cos(x*7+z*5)))
         lawn.lerp(color(0x128455),smooth((abs(x)-1.45)*.55)+.11*sin(z*4+x*3))
-        const col=paint(hue||lawn,light(x,z)*between(.96,1.04))
-        row.push(b.v(x,y,z,col))
+        const col=(hue?color(hue).clone():lawn).multiplyScalar(light(x,z)*fleck)
+        row.push(b.v(x,y,z,col,d<.09?5:1))
         const j=row.length-1
         if(prev && j)b.quad(prev[j-1],prev[j],row[j],row[j-1])
       }
-      prev=row
+      if(row.length)prev=row
     }
   }
   // Warped elliptical stones and cushions, with a soft shaded foot and a sunlit cap.
-  function mound(x,y,z,r,h,d,hue,n=9,irregular=.15){
+  function mound(x,y,z,r,h,d,hue,n=9,irregular=.15,kind=0){
     const phase=rnd()*tau, k=light(x,z),base=color(hue)
+    if(abs(x)>6.2+r||z<-7.4)return
+    if(abs(x)>2.9||z<-5.8||r<.11)n=min(n,6)
     let last
-    for(let j=0;j<=4;j++){
-      const a= j===4?1.57:j*.52-.51, row=[]
+    for(let j=0;j<4;j++){
+      const a=j*.52-.51,row=[]
       for(let i=0;i<n;i++){
         const t=i*tau/n, size=cos(a)*(1+irregular*(.5*cos(t*3-phase)+.37*sin(t*5+phase)+.3*cos(t*2+phase)))
         const dx=size*cos(t), dz=size*sin(t)
         const tint=base.clone().lerp(color(0xfff5b6),.11*clamp(sin(a)-dx*.8))
         const shade=clamp(.37+sin(a)*.55-.24*dx+dz*.08)
-        row.push(b.v(x+r*dx,y+h*(sin(a)+irregular*dx*.5),z+d*dz,tint.multiplyScalar((.24+.86*shade)*k)))
+        row.push(b.v(x+r*dx,y+h*(sin(a)+irregular*dx*.5),z+d*dz,tint.multiplyScalar((.24+.86*shade)*k),kind,i/n,j/4))
       }
       if(last)for(let i=0;i<n;i++)b.quad(last[i],last[(i+1)%n],row[(i+1)%n],row[i])
       last=row
     }
+    const top=b.v(x,y+h,z,base.clone().lerp(color(0xfff5b6),.11).multiplyScalar(k*1.032),kind,.5,1)
+    for(let i=0;i<n;i++)b.tri(last[i],last[(i+1)%n],top)
   }
   // Bent, folded leaves have a bright central vein, contrasting half blades and curled tips.
-  function leaf(x,y,z,angle,length,height,width,hue,curve=.13,breeze=.024,n=4){
+  function leaf(x,y,z,angle,length,height,width,hue,curve=.13,twist=.024,n=4,kind=2){
+    if(abs(x)>6.2+length||z<-7.4)return
+    if(abs(x)>2.8||z<-5.8||length<.12)n=2
     const dx=sin(angle),dz=cos(angle), k=light(x,z), base=color(hue)
     let last
     for(let j=0;j<=n;j++){
       const t=j/n, l=length*t, rise=height*t+curve*sin(t*PI)
-      const w=width*(.02+pow(sin(PI*pow(t,1.1)),.72))
+      const w=width*(.02+pow(sin(PI*pow(t,1.1)),kind===7?.57:.72))
       const row=[]
       for(let e=-1;e<=1;e++){
         const mid=e===0
         const shade=(.34+.74*t)*(mid?1.19:1+.17*e*dz)
         const tint=base.clone().lerp(color(0xfffda8),(.10+(mid?.11:0))*t).multiplyScalar(k*shade)
-        row.push(b.v(x+dx*l+dz*e*w,y+rise+(mid?w*.2:-w*.18)+w*.14*e,z+dz*l-dx*e*w,tint,breeze*t*t))
+        row.push(b.v(x+dx*l+dz*e*w,y+rise+(mid?w*.2:-w*.18)+w*.14*e+twist*e*t*w,z+dz*l-dx*e*w,tint,kind,(e+1)/2,t))
       }
       if(last)for(let a=0;a<2;a++)b.quad(last[a],last[a+1],row[a+1],row[a])
       last=row
@@ -137,25 +148,25 @@ export function landscape(scene,time) {
     const a0=rnd()*tau
     for(let j=0;j<petals;j++){
       const a=a0+tau*j/petals
-      leaf(x,y,z,a,r,r*(.23-tilt*cos(a)),r*1.9/petals,hue,r*.15,.004,3)
+      leaf(x,y,z,a,r,r*(.29-tilt*cos(a)),r*2.36/petals,hue,r*.15,.004,3,7)
     }
     mound(x,y+r*.12,z,r*.34,r*.29,r*.34,0xffb42b,5,0)
   }
   function stones(x,z,r,y=ground(x,z)){
     const h=r*between(.45,.85), d=r*between(.62,1.1)
-    mound(x,y-.03,z,r,h,d,pick([0x9da18c,0x998e7e,0x848e84,0xb69e82,0x768d83]))
+    mound(x,y-.03,z,r,h,d,pick([0x9da18c,0x998e7e,0x848e84,0xb69e82,0x768d83]),9,.15,3)
     if(r>.32 && rnd()>.23){
-      mound(x-.04,y+h*.74,z-.02,r*.82,h*.41,d*.84,pick([0x67a43d,0x96c943,0x7dbb3b]),10,.18)
+      mound(x-.04,y+h*.74,z-.02,r*.82,h*.41,d*.84,pick([0x67a43d,0x96c943,0x7dbb3b]),10,.18,4)
       plant(x,y===0?z-.03:z,r*.52,5,y+h*1.04)
     }
   }
   function cattail(x,z,h) {
-    const y=.015, a=between(-.17,.17),u=x+a*h
+    const y=.015, a=between(-.17,.17)
     let last
     for(const [t,w,col] of [[0,.019,dark],[.77,.011,0xb7c653],[.79,.048,0x6e3d2b],[.98,.046,0xce7640],[1,.015,0xf5aa54],[1.06,.005,0xe8c27e]]){
       const p=x+a*h*t
-      const j=b.v(p-w,h*t+y,z,color(col),t*.045)
-      b.v(p+w,h*t+y,z,paint(col,.7),t*.045)
+      const j=b.v(p-w,h*t+y,z,color(col),0)
+      b.v(p+w,h*t+y,z,paint(col,.7),0)
       if(last)b.quad(last,last+1,j+1,j)
       last=j
     }
@@ -163,11 +174,13 @@ export function landscape(scene,time) {
   }
   function lily(x,z,r,bloom) {
     const t0=rnd()*tau, y=between(.015,.028)
-    const center=b.v(x,y,z,color(0x2e9861))
-    for(let j=0;j<=15;j++){
-      const a=t0+j*.39
-      const v=b.v(x+r*sin(a),y+.011,z+r*cos(a),color(j%2?0x86c953:0x9cd467))
-      if(j)b.tri(center,v-1,v)
+    const center=b.v(x,y,z,color(0x267555))
+    for(let j=0;j<=24;j++){
+      const a=t0+j*.244
+      const u=sin(a),v=cos(a),rr=r*(1+.043*sin(5*a))
+      const k=b.v(x+rr*u*.87,y+.011,z+rr*v*.87,color(j%3?0x71b849:0x9ed159))
+      b.v(x+rr*u,y+.018+.005*sin(4*a),z+rr*v,color(0xbadf6f))
+      if(j){b.tri(center,k-2,k);b.quad(k-2,k-1,k+1,k)}
     }
     if(bloom){
       flower(x,.067,z,r*.83,0xff8aaf,8,0)
@@ -185,7 +198,7 @@ export function landscape(scene,time) {
       const dx=between(-.07,.07), width=between(.018,.044)
       const v=b.v(x-width,y-.008,z,paint(hue,.74*shade))
       b.v(x+width,y-.008,z,paint(hue,.74*shade))
-      b.v(x+dx,y+h*rnd()+.022,z-.034,paint(hue,1.1*shade),.017)
+      b.v(x+dx,y+h*rnd()+.022,z-.034,paint(hue,1.1*shade))
       b.tri(v,v+1,v+2)
     }
   }
@@ -262,29 +275,51 @@ export function landscape(scene,time) {
   }
   // A small, bowed footbridge upstream. Each plank is a shaded timber.
   function beam(x,y,z,rx,ry,rz,tint) {
-    const v=b.wind.length
+    const v=b.p.length/3
     for(let k=0;k<8;k++){
       const f=k%4
-      b.v(x+((f===1||f===2)?rx:-rx),y+(k<4?-ry:ry),z+(f>=2?rz:-rz),paint(tint,k<4?.46:1))
+      b.v(x+((f===1||f===2)?rx:-rx),y+(k<4?-ry:ry),z+(f>=2?rz:-rz),paint(tint,k<4?.46:1),6)
     }
     b.quad(v+4,v+5,v+6,v+7)
     for(let j=0;j<4;j++)b.quad(v+j,v+(j+1)%4,v+(j+1)%4+4,v+j+4)
   }
+  // Slim cords are continuous curved tubes. Only the thin lashings and
+  // the ends of the planks catch the direct light in the canopy shadow.
+  function cord(point,count,r,hue,sideways=false){
+    const n=6
+    for(let j=0;j<=count;j++){
+      const [x,y,z]=point(j/count),row=b.p.length/3
+      for(let k=0;k<n;k++){
+        const a=tau*k/n,dx=r*sin(a),dz=r*cos(a)
+        b.v(x+(sideways?0:dx),y+(sideways?dx:0),z+dz,
+          paint(hue,.81+(sideways?.37:-.23)*sin(a)+.13*cos(a)),6)
+        if(j){
+          const v=row+k,w=row+(k+1)%n
+          b.quad(v-n,w-n,w,v)
+        }
+      }
+    }
+  }
   const bridgeZ=-5.41,center=edge(bridgeZ)[0]
   for(let i=-7;i<8;i++){
     const x=center+i*.232, y=1.27-.004*i*i
-    beam(x,y,bridgeZ,.113,.076,.38+sin(i*19.24)*.034,pick([0xb37747,0xac7046,0xcb8955]))
+    const depth=.38+sin(i*19.24)*.034
+    beam(x,y,bridgeZ,.111,.076,depth,pick([0xc37a38,0xc3874a,0xe89947]))
+    beam(x,y+.071,bridgeZ+depth-.008,.107,.012,.014,0xf6bc6d)
+    for(const side of [-1,1])mound(x+.03,y+.078,bridgeZ+side*.26,.017,.01,.017,0x74482f,5,0)
     if(i%3===0)for(const s of [-1,1]){
-      beam(x,y+.158,bridgeZ+s*.37,.076,.31,.076,0x81452c)
-      beam(x,y+.465,bridgeZ+s*.37,.079,.028,.077,0xeab66c)
+      const z=bridgeZ+s*.37
+      beam(x,y+.162,z,.071,.31,.071,0x984627)
+      for(let j=0;j<3;j++)beam(x,y+.29+j*.041,z,.079,.017,.079,j%2?0xbb713e:0xf4b762)
+      mound(x,y+.47,z,.102,.055,.095,0xffca73,8,.05)
     }
   }
   for(const s of [-1,1]){
-    for(let j=0;j<70;j++){
-      const u=j/5-7
+    cord(t=>{
+      const u=t*12-6
       const y=1.58-.004*u*u-.082*abs(sin(PI*u/3))
-      beam(center+u*.232,y,bridgeZ+s*.37,.031,.031,.029,0xe4b471)
-    }
+      return [center+u*.232,y,bridgeZ+s*.37]
+    },40,.027,0xffcd85,true)
     for(let i=0;i<39;i++){
       const x=s*between(1.74,3.24),z=between(-6,-3.89),y=terrain(x,z)+between(.08,.36)
       plant(x,z,between(.22,.61),6,y)
@@ -304,8 +339,70 @@ export function landscape(scene,time) {
       }
     }
   }
-  b.mesh(scene,time)
-  const water=stream(scene,edge,time)
-  waterfall(scene,edge,time)
+  // Ferns follow a curved spine. Opposing leaflets taper from the base to
+  // a bright terminal bud, with a different silhouette from the broad leaves.
+  function fern(x,y,z,r,a) {
+    const spine=t=>[x+sin(a)*t*r,y+r*(.17*t+.38*sin(t*2.7)),z+cos(a)*t*r]
+    cord(spine,8,.009,lime)
+    for(let i=0;i<8;i++){
+      const t=(i+1)/9,[px,py,pz]=spine(t)
+      const reach=r*(.26-.18*t)
+      for(const side of [-1,1]){
+        leaf(px,py,pz,a+side*(1.29-.58*t),reach,.021,reach*.23,
+          i<3?0x449749:i<6?0x7fc832:0xb3de4e,.026,.03,2)
+      }
+    }
+    leaf(...spine(.91),a,r*.21,.01,.038,0xb0da43,.024,.04,2)
+  }
+  for(const [x,z,r,h] of [
+    [-.66,-4.05,.53,1.18],[-.31,-3.56,.49,.96],[.12,-3.29,.28,.39],
+    [.63,-3.78,.32,.99],[.65,-3.36,.262,.58],[.88,-3.06,.19,.19],
+    [1.85,-3.82,.46,1.08],[1.75,-3.31,.43,.64],[2.08,-3.03,.41,.53],
+    [-.4,-2.88,.33,.29],[1.78,-2.65,.38,.28],
+    [-1.19,4.41,.47,.42],[1.39,4.97,.46,.42],[1.59,1.93,.34,.33]
+  ]){
+    const y=z<-3.63?.06:z<-2.47?0:ground(x,z)+.045
+    mound(x,y,z,r,h,r*.92,pick([0x889188,0x818283,0x657778]),11,.24,3)
+    const top=y+h*.79
+    mound(x-.03,top,z-.04,r*.76,h*.26,r*.67,pick([0x8bbd3d,0x669f35]),11,.24,4)
+    if(h>.28){
+      plant(x-.04,z-.017,.19+r*.22,7,top+.22*h)
+      fern(x,top+.19*h,z,.41,x>1?-1.2:1.4)
+    }
+  }
+  // Groundcover around the abutments and the near turns. Keep the centre
+  // free so the tip of a reed and the feet of a resident remain visible.
+  for(const [x,z,h] of [
+    [-1.56,-3.98,1.25],[-1.04,-3.52,1.07],[1.17,-4.82,1.25],[1.62,-4.36,1.24],
+    [-1.12,-3.1,.55],[-1.74,-2.51,.34],[1.77,-1.96,.42],
+    [1.62,2.79,.54],[-1.73,2.56,.61],[-1.47,3.27,.48],
+    [-1.22,4.08,.49],[1.97,3.88,.57],[1.55,5.23,.4],
+    [-1.61,5.88,.62],[1.17,6.61,.69]
+  ]){
+    plant(x,z,.47,7,h,0x468c45)
+    for(const a of [-.64,.26,1.03])fern(x,h+.09,z,between(.55,.88),a-Math.sign(x)*.8)
+    for(let j=0;j<7;j++){
+      const px=x+between(-.23,.21),pz=z+between(-.15,.24)
+      const stem=between(.21,.48),top=h+stem
+      cord(t=>[px+.038*t,h+stem*t,pz+.04*t],2,.008,0x8ab53b)
+      flower(px+.038,top,pz+.04,between(.059,.119),pick([0xffb55a,0xfc8153,0xfff3ca]),6)
+    }
+  }
+  // A sparse, broken waterline of wet pebbles and low clover.
+  for(const s of [-1,1]){
+    for(let i=0;i<104;i++){
+      const z=between(-4.87,5.67),[c,w]=edge(z),o=between(-.125,.158)
+      const x=c+s*(w+o),y=terrain(x,z),r=between(.017,.053)
+      if(i%3||o<.067){
+        mound(x,y+(o<-.071?-.117:-.048),z,r,r*.84,r*.74,pick([0xffd585,0xdcab68,0xb39070]),5,.1,3)
+      }else{
+        leaf(x,y,z,-s*1.36,r*1.8,r*.82,r*.56,0xb3d958,.04,.01,2)
+        leaf(x,y,z,-s*.54,r*1.58,r*1.19,r*.54,0x91c539,.02,.01,2)
+      }
+    }
+  }
+  const atlas=b.mesh(scene)
+  const water=stream(scene,edge,time,atlas)
+  waterfall(scene,edge,time,atlas)
   return water
 }

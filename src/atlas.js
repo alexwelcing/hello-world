@@ -27,15 +27,52 @@ export const tokens=['fruit','stalk','glow','fiber','shell']
 export const inventory=s=>'<div class="inventory">'+tokens.map((id,i)=>'<div>'+art(id)+'<strong>'+s[70+i]+'</strong><small>'+['Fruit','Reeds','Glow','Fiber','Shells'][i]+'</small></div>').join('')+'</div>'
 
 export function portrait(i){
-  const coat=i?'#74cade':'#fda02e',mid=i?'#b7f9fb':'#ffdb6a',edge=i?'#5969b9':'#ce6128'
+  // The command bar and the journal can show the same portrait at once.
+  // Keep every paint local and mirror only the paired anatomy.
+  const coat=i?'#49c7d7':'#ff922a',rim=i?'#28559a':'#b43d21'
+  const milk=i?'#edffff':'#fff3cd',ink=i?'#191738':'#3c1421'
+  const glow=i?'#a1fffb':'#ffdf72',iris=i?'#15d7da':'#ffab17'
+  const sides=shape=>[1,-1].map(k=>`<g transform="translate(35 0) scale(${k} 1)">${shape}</g>`).join('')
+  const fringe=i?`
+    <path fill="#5f54bb" d="M15 30 33 25 29 33 35 35 28 39 33 45 19 44 25 50 12 48Z"/>
+    <path fill="#79eeff" d="M19 31 33 25 24 34 35 35 21 38 33 45 16 42Z"/>
+    <path fill="#73eff0" d="M12 20Q21 17 34 10Q32 24 19 30Z"/>
+    <path fill="#5c3fb5" d="M15 22 31 14Q25 24 18 27Z"/>
+    <path fill="#e9adff" d="M17 23 26 18 20 24Z"/>`:`
+    <path fill="#db481c" d="M16 27Q25 33 33 28L29 36 35 37 27 42 33 47Q24 51 16 45Z"/>
+    <path fill="#ffb735" d="M20 37 33 28Q31 34 20 37M21 42 35 37 27 43 33 47 20 46Z"/>
+    <path fill="#ee6120" stroke="#ffb336" stroke-width="1.4" d="M10 20 30 5Q30 24 20 30Z"/>
+    <path fill="#8e2633" d="M15 20 28 9 22 26Z"/>
+    <path fill="#ffda62" d="M14 20 20 15 20 20 25 17 21 26Z"/>`
+  const horn=i?`
+    <path fill="#8657d8" d="M5 17Q11 11 10 2Q14 5 13 11L19 6Q19 12 14 14L14 20Z"/>
+    <path fill="#a5f8ff" d="M8 12Q11 7 10 2Q14 5 12 10Z"/>
+    <circle fill="#e9aaff" cx="19" cy="6" r="2.4"/>`:`
+    <path fill="#673043" d="M5 17Q6 10 14 3Q12 10 16 19L12 21Z"/>
+    <path fill="#ffcf42" d="M7 12Q8 8 14 3L13 10ZM6 15 14 13 14 15 5 17Z"/>`
   return `<svg class="portrait" viewBox="0 0 70 62" aria-hidden="true" stroke="none">
-  ${[1,-1].map(k=>`<g transform="translate(35 0) scale(${k} 1)"><path fill="${edge}" d="M15 35Q28 14 34 24Q39 38 18 43Z"/><path fill="${coat}" d="M12 19Q25 ${i?-7:1} 30 11Q32 25 22 26Z"/><path fill="${i?'#f89eca':'#ffce56'}" d="M17 19Q28 4 27 15L22 23Z"/></g>`).join('')}
-  <ellipse fill="${coat}" cx="35" cy="34" rx="26" ry="23"/>
-  <path fill="${mid}" d="M12 26q15-23 38-9-12-3-20 6-9-4-18 3Z"/>
-  <path fill="${i?'#62b5e9':'#69a93c'}" d="M35 14Q25 14 23 4Q32 2 35 11Q35 1 46 1Q46 10 35 14"/>
-  <ellipse fill="#fff9e5" cx="35" cy="38" rx="22" ry="18"/>
-  ${[25,45].map(x=>`<ellipse fill="#432827" cx="${x}" cy="35" rx="3.7" ry="5"/><circle fill="white" cx="${x-1}" cy="33" r="1.65"/><ellipse fill="#ffb193" cx="${x+(x<35?-4:4)}" cy="42" rx="4.2" ry="2.2"/>`).join('')}
-  <path d="M32 42q3 4 6 0" stroke="#693548" stroke-width="1.8"/></svg>`
+    ${sides(fringe)}
+    ${i?'<path fill="#69eeee" d="M30 17 35 6 40 17Z"/>':
+      '<path fill="#74cc35" d="M35 17Q27 15 27 8Q33 8 35 13Q36 4 43 5Q43 14 35 17"/>'}
+    <ellipse fill="${rim}" cx="35" cy="37" rx="25" ry="23"/>
+    <ellipse fill="${coat}" cx="35" cy="35" rx="24" ry="22"/>
+    <path fill="${glow}" d="M17 23Q27 10 45 16Q32 15 17 23Z"/>
+    ${sides(horn)}
+    ${i?'<path fill="white" d="M40 18 43.5 22 40 26 36.5 22Z"/><circle fill="white" cx="46" cy="24" r="1.5"/>':
+      '<ellipse fill="#fff5c2" cx="27" cy="22" rx="3" ry="2"/><circle fill="#fff5c2" cx="33" cy="21" r="1.5"/>'}
+    <path fill="${rim}" d="M12 40Q15 27 23 25L35 31 47 25Q55 27 58 40Z"/>
+    <path fill="${milk}" d="M12 43Q18 27 23 28L35 34 47 28Q52 27 58 43C56 62 14 62 12 43Z"/>
+    ${sides(`
+      <ellipse fill="#fe9d83" cx="13" cy="44" rx="4.5" ry="2.7"/>
+      <path fill="${rim}" d="M16 43 25 39 24 42ZM17 46 23 44 22 47Z"/>
+      <path fill="${ink}" d="M4 37Q7 29 17 33L15.6 35C16 45 4 45 4 37"/>
+      <ellipse fill="${iris}" cx="10" cy="37.5" rx="4.6" ry="4.4"/>
+      <ellipse fill="${ink}" cx="10" cy="36.5" rx="3.25" ry="4.3"/>`)}
+    <g fill="white"><circle cx="23" cy="35" r="2"/><circle cx="43" cy="35" r="2"/></g>
+    <path fill="${ink}" d="M32 41Q35 39 38 41Q35 45 32 41M28 44Q35 47 42 44Q35 54 28 44"/>
+    <path fill="#ff6474" d="M32 48Q35 46 38 48Q35 50 32 48"/>
+    <path fill="white" stroke="${ink}" stroke-width="1" transform="translate(35 0) scale(${i?1:-1} 1)" d="M3 45 7 44 5 50Z"/>
+  </svg>`
 }
 const isles=[[85,61],[255,82],[88,207],[256,228],[85,356],[259,373]]
 function grove(n,x,y,k){

@@ -41,6 +41,7 @@ function btn(label,id,primary=false){
 const row=(...b)=>'<div class="row">'+b.join('')+'</div>'
 function pet(i){
   if(!ready||paused||lost||s?.[64]||s?.[78])return
+  view?.framing.pick(i)
   send('input',{intent:i+3})
   const el=$('#'+keys[i])
   el.classList.add('loved')
@@ -101,6 +102,7 @@ function syncPause(){
   frameTime=0
 }
 function watch(value){
+  view?.framing.watch(value)
   hidden=value
   $('#hud').hidden=value;$('#wake').hidden=!value
   $('#notice').hidden=true
@@ -236,7 +238,7 @@ function frame(now){
     if(s[64]){label.hidden=true;continue}
     const p=view.points[k]
     label.hidden=!showNames||!!s[64]
-    const y=Math.max(32,p.y-p.r*1.38-20)
+    const y=Math.max(32,p.y-p.r*1.47-21)
     const a=s[(k==='pip'?32:48)+2]
     label.classList.toggle('resting',a===3)
     label.classList.toggle('happy',a===9)
@@ -288,5 +290,5 @@ if(navigator.gpu)navigator.gpu.requestAdapter().then(a=>a?.requestDevice()).then
   samples.webgpu=d?'device acquired':'no device';d?.destroy()
 }).catch(()=>samples.webgpu='device unavailable')
 if(location.hostname==='127.0.0.1'||location.hostname==='localhost')
-  window.gardenProbe=()=>({ready,s:Array.from(s||[]),session,samples,
+  window.gardenProbe=()=>({ready,s:Array.from(s||[]),session,samples,span:view?.framing.span,
     calls:view?.renderer.info.render.calls,triangles:view?.renderer.info.render.triangles,low:view?.low})

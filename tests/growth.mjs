@@ -56,7 +56,7 @@ function checkFaces(mesh,juvenile,lead) {
 }
 
 let inverted=0,reversedCount=0,faces=0,maxRelativeError=0
-for(let index=0;index<2;index++) {
+for(let variant=1;variant<=3;variant++)for(let index=0;index<2;index++) {
   const original=createResident(index)
   const juvenile=[]
   let lastReach=0, lastMantle=0
@@ -64,6 +64,7 @@ for(let index=0;index<2;index++) {
     const {z,sockets}=original.measurements
     const recipe=[...z.map(x=>x*1000),...sockets]
     recipe[1]=ageStep*100
+    recipe[26]=variant
     const resident=createResident(index,recipe)
     const {mesh,hand,root,measurements:m}=resident
     assert.equal(cageFor(m).length,256)
@@ -80,6 +81,9 @@ for(let index=0;index<2;index++) {
     const gaze=mesh.material.uniforms.gaze.value.clone()
     for(const low of [false,true]) {
       resident.setLowDetail(low)
+      for(const [key,attr] of Object.entries(mesh.geometry.attributes))assert.ok(attr.array.every(Number.isFinite),key)
+      assert.deepEqual(new Set(mesh.geometry.attributes.kind.array),new Set([0,1,2,3]))
+      assert.equal(mesh.material.uniforms.species.value,index)
       const {bad,reversed,faces:count,pad,bind}=checkFaces(mesh,juvenile[+low],index)
       juvenile[+low]??=bind
       reversedCount+=reversed
@@ -95,7 +99,41 @@ for(let index=0;index<2;index++) {
   }
   original.dispose()
 }
-console.log(JSON.stringify({cases:'P03 MODEL-02/06',residents:2,ages:11,tiers:2,faces,inverted,reversedCount,maxRelativeError}))
+console.log(JSON.stringify({cases:'P03 MODEL-02/06',residents:2,ages:11,tiers:2,mantles:3,faces,inverted,reversedCount,maxRelativeError}))
 assert.equal(inverted,0)
 assert.equal(reversedCount,0)
 assert.ok(maxRelativeError<.02)
+
+// A resident may have a home and an away mesh at the same time. A location
+// change must never dispose a shared mesh, pose the other actor or keep all
+// previous shapes on the GPU for the duration of a long play session.
+{
+  const home=createResident(0),away=createResident(0,undefined,2)
+  const shape=home.mesh.geometry
+  const homeUniforms=home.mesh.material.uniforms,awayUniforms=away.mesh.material.uniforms
+  assert.equal(shape,away.mesh.geometry)
+  assert.notEqual(homeUniforms.qr.value,awayUniforms.qr.value)
+  assert.notEqual(homeUniforms.sunDir.value,awayUniforms.sunDir.value)
+  const before=awayUniforms.expression.value.clone()
+  home.animate({joy:1,t:2})
+  assert.ok(before.equals(awayUniforms.expression.value))
+  let disposed=0
+  shape.addEventListener('dispose',()=>disposed++)
+  home.setLowDetail(true)
+  assert.notEqual(home.mesh.geometry,shape)
+  const cold=createResident(0,undefined,3,true)
+  assert.equal(cold.mesh.geometry,home.mesh.geometry)
+  cold.dispose()
+  home.dispose()
+  const brin=createResident(1)
+  brin.setLowDetail(true)
+  brin.dispose()
+  assert.equal(disposed,0)
+  away.dispose()
+  const back=createResident(0)
+  assert.equal(back.mesh.geometry,shape)
+  back.dispose()
+  for(const low of [false,true])createResident(1,undefined,0,low).dispose()
+  assert.equal(disposed,1)
+  console.log('PASS immutable shared geometry, per-actor pose and light, bounded cache eviction')
+}

@@ -3,10 +3,12 @@
 import {
   Group, Mesh, Object3D, ShaderMaterial, Euler, Quaternion, Vector2, Vector3, Vector4
 } from 'three'
-import {buildResidentGeometry, measurements, J, SCALE} from './resident-geometry.js'
+import {acquireRig} from './rig-pool.js'
+import {measurements, J, SCALE} from './resident-geometry.js'
+import {lenses} from './character-light.js'
 import {vertexShader, fragmentShader} from './resident-shader.js'
 
-const {sin,abs,min,max,atan2,hypot,exp,sqrt}=Math
+const {sin,cos,abs,min,max,atan2,hypot,exp,sqrt}=Math
 const clamp=(x,a,b)=>min(b,max(a,x))
 const down=new Vector3(0,-1,0)
 const vec=()=>new Vector3()
@@ -29,23 +31,25 @@ function setDual(d,t,q) {
   ).multiplyScalar(.5)
 }
 
-export function createResident(index, recipe) {
+export function createResident(index, recipe, room=0, low=false) {
   const m=measurements(index,recipe), {pip,neck}=m
   const root=new Group(), hand=new Object3D()
   root.name=pip?'Pip':'Brin'
   hand.name=root.name+' grip'
   const qr=palette(),qd=palette()
   const gaze=new Vector2(),expression=new Vector4(),muzzle=new Vector2(),skull=vec(),chest=vec()
+  const occluders=[vec(),vec(),skull,chest]
   const material=new ShaderMaterial({
     vertexShader,fragmentShader,
     uniforms:{
+      ...lenses[room],
       qr:{value:qr}, qd:{value:qd}, gaze:{value:gaze},
-      expression:{value:expression},fan:{value:+m.fan},
+      expression:{value:expression},species:{value:index},tension:{value:0},
       muzzle:{value:muzzle},skull:{value:skull},chest:{value:chest}
     }
   })
-  const geometries=[buildResidentGeometry(m)]
-  const mesh=new Mesh(geometries[0],material)
+  let lease=acquireRig(m,low)
+  const mesh=new Mesh(lease.geometry,material)
   mesh.frustumCulled=false
   mesh.scale.setScalar(SCALE)
   root.add(mesh,hand)
@@ -80,6 +84,15 @@ export function createResident(index, recipe) {
   }
   const pivot=new Vector3(0,neck+.085,0)
   let yaw=0,pitch=0,first=true
+  // Secondary motion is integrated in seconds, separately from native
+  // animation events. The closed form stays bounded through frame drops.
+  let trail=0,velocity=0,stepPhase=pip?0:2.13
+  function spring(goal,dt){
+    const k=pip?15:10
+    const d=trail-goal,v=velocity+k*d,h=exp(-k*dt)
+    trail=goal+(d+v*dt)*h
+    velocity=(velocity-k*v*dt)*h
+  }
   function animate({
     t=0, dt=1/60, walk=0, look, grip=0, joy=0, shy=0, blink=0,
     rest=0, curious=0, pet=0, reduced=false, grasp=null
@@ -90,7 +103,9 @@ export function createResident(index, recipe) {
     const sniff=curious*max(0,sin(t*3.4+phase))*(.5+.5*sin(t*18+phase))*f
     const relish=nuzzle*f*sin(5.7*t+phase)
     muzzle.set(sniff,nuzzle)
-    const stride=t*(pip?10.7:8.9)+phase
+    material.uniforms.tension.value=clamp(grip*.97+walk*.3+curious*.16-joy*.31,0,1)
+    stepPhase+=dt*(pip?10.7:8.9)*walk
+    const stride=stepPhase
     const pace=walk*f
     const breath=sin(t*(pip?3.25:2.68)+phase)+.26*sin(t*4.61+phase)
     const twitch=sin(t*(pip?3.1:2.7)+phase)*max(0,sin(t*1.37-phase))**4
@@ -103,17 +118,22 @@ export function createResident(index, recipe) {
     if(look) root.worldToLocal(aim.copy(look)).multiplyScalar(1/SCALE)
     else aim.set(0,1.25,2)
     const bearing=atan2(aim.x,aim.z)
+    const attention=Math.max(grip,curious,rest,pet)
+    const flick=f*(1-attention)*max(0,sin(t*1.2+phase))**8
+    const glance=(pip?.19:-.14)*flick
     const elevation=atan2(aim.y-neck-.22,hypot(aim.x,aim.z))
     const ease=first?1:1-exp(-dt*(pip?9.3:6.3))
     const dart=first?1:1-exp(-dt*24)
-    yaw+=(clamp(bearing,-.64,.64)-yaw)*ease
+    const lastYaw=yaw
+    yaw+=(clamp(bearing+glance,-.64,.64)-yaw)*ease
+    spring(f*((yaw-lastYaw)*2.1-.21*grip-.24*rest+.14*joy+.055*breath),min(.1,dt))
     pitch+=(clamp(elevation,-.74,.72)-pitch)*ease
     first=false
-    gaze.x+=(clamp((bearing-yaw*.64)*.12,-.058,.058)-gaze.x)*dart
+    gaze.x+=(clamp((bearing+glance*2.5-yaw*.64)*.12,-.058,.058)-gaze.x)*dart
     gaze.y+=(clamp(elevation*.075,-.058,.064)-gaze.y)*dart
     const tilt=(pip ? -.184 : .23)*curious + f*(.042*sin(t*1.63+phase)+.096*twitch)
-    const nod=.029*f*breath-.06*joy+.12*shy+rest*.29+grip*.048-.23*nuzzle+.073*sniff
-    headQ.copy(rotate(-.29-.46*pitch+nod, yaw*(1-.85*nuzzle) + .035*twitch*f,
+    const nod=.026*f*breath-.045*joy+.089*shy+rest*.29+grip*.048-.23*nuzzle+.073*sniff
+    headQ.copy(rotate(-.27-.39*pitch+nod, yaw*(1-.85*nuzzle) + .035*twitch*f,
       tilt-rock*1.25+rest*(pip ? .15 : -.18)+relish*.28))
     head.copy(pivot).sub(tmp.copy(pivot).applyQuaternion(headQ)).add(body)
     joint(J.head,head,headQ)
@@ -124,24 +144,27 @@ export function createResident(index, recipe) {
     const close=max(0,1-abs(cycle-2.18)*(pip?9:6),pip?1-10*abs(cycle-2.49):0)
     expression.set(max(rest,blink,min(1,max(close*1.8,nuzzle*1.95)),joy*joy),
       max(nuzzle,joy),shy,curious*(1-nuzzle))
-    const flap=f*(.054*breath+.19*twitch+.22*nuzzle*sin(t*14))+joy*.32
+    const flap=f*(.049*breath+.19*twitch+.22*nuzzle*sin(t*14)+.31*trail)+joy*.30
     pos.set(0,m.crown-.033,-.022).applyQuaternion(headQ).add(head)
     joint(J.crest,pos,rotate(-.19+flap,0,flap*.52).premultiply(headQ))
     pos.set(0,m.trunk-.082,-.129).add(body)
-    joint(J.tail,pos,rotate(.14+flap,.56+(.28+.41*joy)*f*sin(t*4.3+phase),0))
+    joint(J.tail,pos,rotate(.23+flap*.5+.095*f*sin(t*3.85+phase),
+      (pip?1:-1)*(.74+(.31+.27*joy)*f*sin(t*(pip?4.1:2.35)+phase)+pace*.13*cos(stride)),0))
     for(let i=0;i<2;i++) {
       const s=i?1:-1
       pos.set(s*m.cheek*.568,neck+.407,-.035).applyQuaternion(headQ).add(head)
-      joint(J.ear[i],pos,rotate(-.12+.48*flap,0,
-        s*(.19*curious-.42*shy-.45*rest+.51*flap)).premultiply(headQ))
+      const listen=f*.176*max(0,cos(t*(pip?3.6:2.4)+phase+s*.48))**12
+      joint(J.ear[i],pos,rotate(-.12+.48*flap+listen,.22*trail,
+        s*(.17*curious-.39*shy-.44*rest+.51*flap+listen+.24*trail)).premultiply(headQ))
       pos.set(s*(m.fan ? .22 : .231),neck+(m.fan ? .228 : .132),-.091).applyQuaternion(headQ).add(head)
       const spread=joy*.31+curious*.19-rest*.42
       joint(J.mantle[i],pos,rotate(m.fan ? -.19 : .25,s*.15,
-        s*(spread+.23*flap)).premultiply(headQ))
+        s*(spread+.23*flap+.33*trail)).premultiply(headQ))
       const step=s*sin(stride)*pace
       pos.set(s*.107,.135+lift*.65-tuck*.39,.024+step*.057)
       joint(J.leg[i],pos,rotate(-.34*step))
       pos.set(s*(.114+.039*grip),.071+.084*max(0,step)+lift*(1-walk),.044+step*.093+rest*.08)
+      occluders[i].copy(pos);occluders[i].z+=.036
       joint(J.leg[i]+1,pos,rotate(-.35*step-rest*.34,s*.27))
       shoulder.set(s*m.shoulder,m.trunk+.056,.045).add(body)
       wrist.set(s*(.247+.023*breath*f+.12*joy-.084*shy),
@@ -159,14 +182,17 @@ export function createResident(index, recipe) {
     }
   }
   function setLowDetail(low) {
-    const slot=low?1:0
-    mesh.geometry=geometries[slot]??=buildResidentGeometry(m,low)
+    if(low===lease.low)return
+    const next=acquireRig(m,low)
+    mesh.geometry=next.geometry
+    lease.release()
+    lease=next
   }
   function dispose() {
-    for(const g of geometries) g.dispose()
+    lease.release()
     material.dispose()
   }
   animate()
   first=true
-  return {root,hand,mesh,animate,setLowDetail,dispose,measurements:m}
+  return {root,hand,mesh,occluders,animate,setLowDetail,dispose,measurements:m}
 }

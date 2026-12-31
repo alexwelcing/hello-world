@@ -38,7 +38,9 @@ function water(scene,mode,geometry,uniforms) {
         gl_FragColor=sRGBTransferEOTF(vec4(c,1.));
         #include <colorspace_fragment>
       }`})
-  scene.add(new T.Mesh(geometry,mat))
+  const surface=new T.Mesh(geometry,mat)
+  scene.add(surface)
+  return surface
 }
 
 function motes(scene,mode,uniforms,lights,rnd){
@@ -78,10 +80,63 @@ function motes(scene,mode,uniforms,lights,rnd){
   scene.add(new T.Points(g,mat))
 }
 
+// Group static geometry into rows. Each cell owns a contiguous index range,
+// so clipping both ends of a row never uploads indices or adds a draw call.
+// Tight, wind-expanded boxes keep a tall canopy visible past its trunk.
+const columns=14,rows=7
+function drawTiles(scene,tiles,uniforms,strips){
+  for(let j=0;j<rows;j++){
+    const row=tiles.slice(j*columns,(j+1)*columns).filter(b=>b?.indexCount)
+    if(!row.length)continue
+    const count=row.reduce((n,b)=>n+b.count,0)
+    const xyz=new Float32Array(count*3),rgb=new Float32Array(count*3),wind=new Float32Array(count)
+    const Index=count<65535?Uint16Array:Uint32Array
+    const indices=new Index(row.reduce((n,b)=>n+b.indexCount,0))
+    const cells=[],box=new T.Box3()
+    let vertex=0,end=0
+    for(const b of row){
+      const start=end
+      xyz.set(b.xyz.subarray(0,b.count*3),vertex*3)
+      rgb.set(b.rgb.subarray(0,b.count*3),vertex*3)
+      wind.set(b.wind,vertex)
+      for(let i=0;i<b.indexCount;i++)indices[end++]=vertex+b.indices[i]
+      const bounds=new T.Box3().setFromArray(xyz.subarray(3*vertex,3*(vertex+b.count)))
+      let sway=0
+      for(let i=0;i<b.count;i++)sway=max(sway,abs(wind[vertex+i])*1.42)
+      bounds.min.x-=sway;bounds.max.x+=sway
+      box.union(bounds)
+      cells.push({bounds,start,end})
+      vertex+=b.count
+    }
+    const g=new T.BufferGeometry()
+    g.setAttribute('position',new T.BufferAttribute(xyz,3))
+    g.setAttribute('color',new T.BufferAttribute(rgb,3))
+    g.setAttribute('wind',new T.BufferAttribute(wind,1))
+    g.setIndex(new T.BufferAttribute(indices,1))
+    g.boundingSphere=box.getBoundingSphere(new T.Sphere())
+    const mesh=new T.Mesh(g,Patch.material(uniforms))
+    scene.add(mesh)
+    strips.push({mesh,cells})
+  }
+  for(const strip of strips)strip.mesh.frustumCulled=false
+  const frustum=new T.Frustum(),matrix=new T.Matrix4()
+  scene.onBeforeRender=(_renderer,_scene,camera)=>{
+    frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+    for(const {mesh,cells} of strips){
+      let first=Infinity,last=0
+      for(const cell of cells)if(frustum.intersectsBox(cell.bounds)){
+        first=min(first,cell.start)
+        last=cell.end
+      }
+      mesh.visible=last>first
+      if(mesh.visible)mesh.geometry.setDrawRange(first,last-first)
+    }
+  }
+}
+
 export function createWorld(scene,mode,uniforms) {
   const orchard=mode===1, sea=mode===2, moon=mode===3
-  const b=new Patch(314159*mode), rnd=randomStream(2318*mode),pick=a=>a[floor(rnd(0,a.length))]
-  const blocks=[],lights=[],tall=[],updates=[]
+  const blocks=[]
   const mist=moon?0x583e87:sea?0xb1ebfb:0xc3e897
   uniforms.mist={value:new T.Color(mist).convertLinearToSRGB()}
   scene.background=new T.Color(mist)
@@ -123,15 +178,48 @@ export function createWorld(scene,mode,uniforms) {
     if(abs(x)>8.51||abs(z)>7.56)return false
     if(!sea&&z< -5.87&&abs(x-(moon?0:.72))<2.11)return false
     if(shore(x,z)<.41&&!(orchard&&abs(x+.32)<.61&&abs(z+3.22)<2.46))return false
-    return !blocks.some(([u,v,r])=>(u-x)**2+(v-z)**2<r*r)
+    for(let i=0;i<blocks.length;i++){
+      const block=blocks[i],u=block[0]-x,v=block[1]-z
+      if(u*u+v*v<block[2]*block[2])return false
+    }
+    return true
   }
-  const wp=[],di=[],wi=[]
-  // Stretch the final rows as a low-density horizon for wide viewports.
+  const {decor,updates,tall}=populate(scene,mode,uniforms,{ground,shore,soil,bridge,blocks})
+  return {ground,valid,blocks,update(t,s,center,dt){
+    for(const fn of updates)fn(t)
+    for(let i=0;i<3;i++)decor[i].visible=!!(s[77]&(1<<i))
+    decor[2].position.y=.14*sin(t*2.1)
+    for(const c of tall) {
+      // Duck the nearest canopy only when it would mask the moving pair.
+      const dz=c.z-center.z
+      const cut=smooth((dz-.28)/.76)*smooth((c.r+1.6-abs(c.x-center.x))/.71)*smooth((7.55-dz)/2.21)
+      c.obj.position.y+=(-4.26*cut-c.obj.position.y)*(t<.18?1:1-Math.exp(-dt*9))
+    }
+  }}
+}
+
+// Keep builders outside the long-lived navigation and animation closures.
+// Once uploaded, only the meshes, fixed bounds and landmark handles survive.
+function populate(scene,mode,uniforms,{ground,shore,soil,bridge,blocks}) {
+  const orchard=mode===1, sea=mode===2, moon=mode===3
   const N=122
+  const terrain=new Patch(314159*mode,(N+1)**2), rnd=randomStream(2318*mode),pick=a=>a[floor(rnd(0,a.length))]
+  const lights=[],tall=[],updates=[]
+  // Stretch the final rows as a low-density horizon for wide viewports.
+  const depth=new Float64Array((N+1)**2)
+  const wp=[],di=[],wi=[],wet=new Uint16Array(depth.length)
+  function waterVertex(i) {
+    if(!wet[i]){
+      wp.push(terrain.xyz[3*i],0,terrain.xyz[3*i+2])
+      wet[i]=di.push(depth[i])
+    }
+    return wet[i]-1
+  }
   const axis=i=>{
     const q=(i-N/2)*.241
     return q+Math.sign(q)*max(0,abs(q)-10.5)**2
   }
+  const wetEnds=new Uint32Array(N+1)
   for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){
     const x=axis(i),z=axis(j),d=shore(x,z),h=soil(x,z,d)
     const light=.52+.23*sin(x*1.21+z*.73+sin(2*z))+.16*cos(z*2.8-x*.88)+rnd(-.11,.11)
@@ -140,21 +228,34 @@ export function createWorld(scene,mode,uniforms) {
     const lawn=moon?blend(0x292460,0x7767bd,light):sea?blend(0xe8a35a,0xffeaa2,light*.73+.36):blend(0x5cae37,0xceea54,light)
     const trail=blend(lawn,moon?0xb383d8:sea?0xffedb7:0xf2ce72,road)
     const hue=blend(moon?0x91ceee:0xffecb1,trail,smooth(d*3.32))
-    const a=b.v(x,h,z,hue,(.98+.042*cos(z*4+x*2)+.023*sin(x*8-z))*(1-.24*smooth((abs(x)+abs(z)-10)/6)))
-    wp.push(x,0,z);di.push(-d)
+    const a=terrain.v(x,h,z,hue,(.98+.042*cos(z*4+x*2)+.023*sin(x*8-z))*(1-.24*smooth((abs(x)+abs(z)-10)/6)))
+    depth[a]=-d
     if(i&&j) {
       const k=a-N-1
-      b.quad(a-1,a,k,k-1)
-      if(min(d,-di[a-1],-di[k],-di[k-1])<.12)wi.push(a-1,a,k-1,a,k,k-1)
+      terrain.quad(a-1,a,k,k-1)
+      // Dry ground needs no duplicate positions or depth on the GPU.
+      if(min(d,-depth[a-1],-depth[k],-depth[k-1])<.12){
+        const A=waterVertex(a-1),B=waterVertex(a),C=waterVertex(k),D=waterVertex(k-1)
+        wi.push(A,B,D,B,C,D)
+      }
+      if(i===N)wetEnds[j]=wi.length
     }
   }
   const waves=new T.BufferGeometry()
   waves.setAttribute('position',new T.Float32BufferAttribute(wp,3))
   waves.setAttribute('depth',new T.Float32BufferAttribute(di,1))
   waves.setIndex(wi)
-  water(scene,mode,waves,uniforms)
+  const surface=water(scene,mode,waves,uniforms)
+  // Assign whole shapes to a cell by their foot. Their actual geometry
+  // (including overhang) determines visibility. All cells consume the same
+  // seeded stream in placement order, independent of the grid dimensions.
+  const tiles=[]
+  function patchAt(x,z){
+    const i=clamp(floor(x/1.75+columns/2),0,columns-1)+columns*clamp(floor(z/3.5+rows/2),0,rows-1)
+    return tiles[i]??=new Patch(terrain.rand,768)
+  }
   function bush(x,z,r) {
-    const y=soil(x,z)
+    const b=patchAt(x,z),y=soil(x,z)
     for(let j=0;j<7;j++){
       const scale=1-j*.092
       b.leaf(x,y-.019,z,j*2.41+r,r*scale,r*(.81-scale*.62),r*.168,
@@ -163,12 +264,12 @@ export function createWorld(scene,mode,uniforms) {
     }
   }
   function stone(x,z,r,y=soil(x,z)) {
-    const c=pick(moon?[0x634784,0x505099,0x2b436e]:sea?[0xb7785e,0xdba16f,0x975d50,0xfece8b]:[0x839578,0x8e8971,0xb4a87d])
+    const b=patchAt(x,z),c=pick(moon?[0x634784,0x505099,0x2b436e]:sea?[0xb7785e,0xdba16f,0x975d50,0xfece8b]:[0x839578,0x8e8971,0xb4a87d])
     b.ball(x,y,z,r,r*rnd(.53,1.03),r*rnd(.62,1.22),c,.19,7)
     if(r>.42)blocks.push([x,z,r+.19])
   }
   function canopy(x,z,r,build){
-    const cb=new Patch(tall.length+3)
+    const cb=new Patch(tall.length+3,orchard?2500:sea?1500:800)
     build(cb)
     const obj=cb.mesh(uniforms)
     scene.add(obj)
@@ -177,7 +278,7 @@ export function createWorld(scene,mode,uniforms) {
   }
   // Long shadows projected onto the slope anchor each tree to its clearing.
   function carpet(x,z,r) {
-    const center=b.v(x,soil(x,z)+.022,z,moon?0x39317a:sea?0xce9b60:0x598e38)
+    const b=patchAt(x,z),center=b.v(x,soil(x,z)+.022,z,moon?0x39317a:sea?0xce9b60:0x598e38)
     for(let j=0;j<=14;j++){
       const a=j*TAU/14,X=x+sin(a)*r*(1+.11*sin(a*4)),Z=z+cos(a)*r*.72
       const v=b.v(X,soil(X,Z)+.012,Z,moon?0x594890:sea?0xeec175:0x87ae39)
@@ -185,7 +286,7 @@ export function createWorld(scene,mode,uniforms) {
     }
   }
   if(orchard) {
-    const mx=.72,mz=-6.51
+    const mx=.72,mz=-6.51,b=patchAt(mx,mz)
     updates.push(mill(b,mx,soil(mx,mz),mz,scene,uniforms))
     blocks.push([mx,mz,1.47])
     for(let j=-9;j<=9;j++){
@@ -214,7 +315,7 @@ export function createWorld(scene,mode,uniforms) {
     }
     for(const [cx,cz] of [[-5.81,-6.8],[5.51,-7.13],[-4.23,4.72],[3.55,4.99]]) {
       for(let j=-2;j<=2;j++){
-        const x=cx+j*.92,y=soil(x,cz)
+        const x=cx+j*.92,y=soil(x,cz),b=patchAt(x,cz)
         b.box(x,y+.308,cz,.084,.409,.086,0xcb7534)
         b.box(x,y+.709,cz,.105,.052,.11,0xffcc78)
         if(j<2)for(const dy of [.217,.51]) b.stick(x,y+dy,cz,x+.92,soil(x+.92,cz)+dy,cz,.079,.079,0xf4ae5c,5)
@@ -226,17 +327,17 @@ export function createWorld(scene,mode,uniforms) {
       canopy(x,z,1.58*k,p=>palm(p,x,soil(x,z),z,k,-Math.sign(x)))
       bush(x,z,.88);carpet(x,z,1.02)
     }
-    shell(b,.17,.033,-3.07,1.36,0xff8b82)
+    shell(patchAt(.17,-3.07),.17,.033,-3.07,1.36,0xff8b82)
     blocks.push([.17,-3.07,1.03])
     lights.push([.17,.62,-2.73,1.03])
     for(let i=-2;i<=2;i++){
       const x=-1.97+i*.627,z=-3.93+.5*sin(.788*i)
       stone(x,z,.56,.02)
-      coral(b,x,.294,z,rnd(.59,1.71),pick([0xff7940,0xfc5b93,0xd28af9]))
+      coral(patchAt(x,z),x,.294,z,rnd(.59,1.71),pick([0xff7940,0xfc5b93,0xd28af9]))
     }
     for(const [x,z] of [[-2.49,-2.76],[2.55,-1.57],[-5.42,3.12],[3.48,6.56],[6.86,.26]]){
       for(const s of [-1,1]){
-        const X=x+s*.46,Y=soil(X,z)
+        const X=x+s*.46,Y=soil(X,z),b=patchAt(X,z)
         b.stick(X,Y-.21,z,X,Y+1.39,z,.077,.062,0x985427)
         b.stick(X,Y+1.27,z,x,Y+1.27,z,.061,.05,0xd08d48)
         lantern(b,X,Y+1.692,z,.75)
@@ -245,17 +346,17 @@ export function createWorld(scene,mode,uniforms) {
       blocks.push([x,z,.69])
     }
     for(let i=0;i<16;i++){
-      const x=rnd(-12,12),z=rnd(-11,-5.63)
+      const x=rnd(-12,12),z=rnd(-11,-5.63),b=patchAt(x,z)
       b.ball(x,-.02,z,.649,.23,.541,0x96606b,.21)
       lantern(b,x,.5,z,.821)
       lights.push([x,.5,z,1.5])
     }
   } else {
-    treehouse(b,.02,.16,-6.02)
+    treehouse(patchAt(.02,-6.02),.02,.16,-6.02)
     blocks.push([.02,-5.88,2.24])
     lights.push([-.83,3.01,-4.86,1.64],[.83,3.01,-4.86,1.64],[.02,2.99,-4.48,1.5])
     for(let j=-11;j<=11;j++){
-      const x=j*.39,y=1.73+.082*x*x,z=-3.32-.26*cos(x)
+      const x=j*.39,y=1.73+.082*x*x,z=-3.32-.26*cos(x),b=patchAt(x,z)
       b.stick(x,y,z,x+.39,1.73+.082*(x+.39)**2,-3.32-.26*cos(x+.39),.014,.014,0x702759)
       if(j%2===0) {
         b.ball(x,y-.036,z,.07,.112,.07,0xffdd69)
@@ -268,14 +369,14 @@ export function createWorld(scene,mode,uniforms) {
       lights.push([x,y+.61*k,z+.52*k,1.39*k])
       for(let j=0;j<5;j++){
         const X=x+rnd(-.89,.89),Z=z+rnd(.27,.98)
-        mushroom(b,X,soil(X,Z),Z,rnd(.189,.73),pick([0xd860ff,0x59dccf,0xff73aa]))
+        mushroom(patchAt(X,Z),X,soil(X,Z),Z,rnd(.189,.73),pick([0xd860ff,0x59dccf,0xff73aa]))
       }
     }
     for(let i=0;i<21;i++){
       const x=rnd(-8,8),z=rnd(-7.8,7)
       if(shore(x,z)<.21||hypot(x,z)<2.82)continue
       for(let j=0;j<3;j++){
-        const X=x+rnd(-.21,.21),Z=z+rnd(-.18,.18),Y=soil(X,Z),h=rnd(.17,.54)
+        const X=x+rnd(-.21,.21),Z=z+rnd(-.18,.18),Y=soil(X,Z),h=rnd(.17,.54),b=patchAt(X,Z)
         b.stick(X,Y,Z,X,Y+h,Z,.023,.014,0x7affdc,4)
         b.ball(X,Y+h,Z,.074,.099,.074,0x99fffe)
         lights.push([X,Y+h,Z,.63])
@@ -286,7 +387,7 @@ export function createWorld(scene,mode,uniforms) {
   // or distant sea stacks with small palms.
   for(let i=0;i<42;i++){
     const a=i*2.4,l=rnd(9.98,14.02),x=l*sin(a),z=l*cos(a),r=rnd(1.09,2.43)
-    const start=b.xyz.length
+    const b=patchAt(x,z),start=b.count*3
     if(sea){
       b.ball(x,0,z,r,r*rnd(.51,1.26),r*.81,0xaa7769,.24)
       b.ball(x,r*.77,z,.82*r,.52*r,r*.77,0x45b37e,.17)
@@ -300,11 +401,12 @@ export function createWorld(scene,mode,uniforms) {
     // sit between the camera and a resident at the edge of the meadow.
     if(z>-.8&&abs(x)<10.84){
       const scale=sea?.34:.16
-      for(let j=start+1;j<b.xyz.length;j+=3)b.xyz[j]*=scale
+      for(let j=start+1;j<b.count*3;j+=3)b.xyz[j]*=scale
     }
   }
   for(let i=0;i<3700;i++){
     const x=rnd(-10,10),z=rnd(-9,10),d=shore(x,z),y=soil(x,z,d),r=rnd(.047,.176)
+    const b=patchAt(x,z)
     if(d<.06) {
       if(i%11===0&&d>-.67)stone(x,z,r,.002)
       if(sea&&i%10===0&&d>-.76&&abs(z)>1.61)
@@ -341,13 +443,13 @@ export function createWorld(scene,mode,uniforms) {
     const x=s*rnd(1.49,3.95),z=rnd(1.88,4.46)
     if(shore(x,z)<.05)continue
     bush(x,z,rnd(.266,.626))
-    b.flower(x,ground(x,z)+.23,z,rnd(.118,.256),pick(moon?[0x91e8ff,0xff6ce9]:[0xfff5eb,0xffbc36,0xff7a76]))
+    patchAt(x,z).flower(x,ground(x,z)+.23,z,rnd(.118,.256),pick(moon?[0x91e8ff,0xff6ce9]:[0xfff5eb,0xffbc36,0xff7a76]))
   }
   // Fallen fruit, shell fragments and luminous reeds give the near shore
   // a different scale and shape from the grass on the path.
   for(const s of [-1,1]){
     for(let i=0;i<7;i++){
-      const x=s*rnd(1.74,2.83),z=rnd(.48,2.96),y=soil(x,z)
+      const x=s*rnd(1.74,2.83),z=rnd(.48,2.96),y=soil(x,z),b=patchAt(x,z)
       if(shore(x,z)<.12)continue
       if(orchard) {
         bush(x,z,.317)
@@ -361,7 +463,21 @@ export function createWorld(scene,mode,uniforms) {
       }
     }
   }
-  scene.add(b.mesh(uniforms,true))
+  const patches=[terrain,...tiles.filter(b=>b?.indexCount)]
+  Patch.bake(patches)
+  const land=terrain.mesh(uniforms)
+  scene.add(land)
+  // Both index streams follow z. Clip entire grid rows, including the
+  // sparse water rows, with no duplicate vertices at their boundaries.
+  const landCells=[],waterCells=[],positions=land.geometry.attributes.position.array
+  for(let j=1;j<=N;j++){
+    const bounds=new T.Box3().setFromArray(positions.subarray((j-1)*(N+1)*3,(j+1)*(N+1)*3))
+    bounds.min.y=min(bounds.min.y,0)
+    bounds.max.y=max(bounds.max.y,0)
+    landCells.push({bounds,start:(j-1)*N*6,end:j*N*6})
+    if(wetEnds[j]>wetEnds[j-1])waterCells.push({bounds,start:wetEnds[j-1],end:wetEnds[j]})
+  }
+  drawTiles(scene,tiles,uniforms,[{mesh:land,cells:landCells},{mesh:surface,cells:waterCells}])
   motes(scene,mode,uniforms,lights,rnd)
   // Permanent decorations are grouped by the native inventory bit.
   const decor=[]
@@ -387,15 +503,5 @@ export function createWorld(scene,mode,uniforms) {
     const mesh=d.mesh(uniforms)
     scene.add(mesh);decor.push(mesh)
   }
-  return {ground,valid,blocks,update(t,s,center,dt){
-    for(const fn of updates)fn(t)
-    for(let i=0;i<3;i++)decor[i].visible=!!(s[77]&(1<<i))
-    decor[2].position.y=.14*sin(t*2.1)
-    for(const c of tall) {
-      // Duck the nearest canopy only when it would mask the moving pair.
-      const dz=c.z-center.z
-      const cut=smooth((dz-.28)/.76)*smooth((c.r+1.6-abs(c.x-center.x))/.71)*smooth((7.55-dz)/2.21)
-      c.obj.position.y+=(-4.26*cut-c.obj.position.y)*(t<.18?1:1-Math.exp(-dt*9))
-    }
-  }}
+  return {decor,updates,tall}
 }

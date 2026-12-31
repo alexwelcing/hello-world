@@ -11,6 +11,7 @@ if(!benchmark&&!explore){
   execFileSync('make',['-C','engine','versions','test','gcc','stress'],{stdio:'inherit'})
   node('--test','tests/intent.mjs')
   node('tests/growth.mjs')
+  node('tests/fidelity.mjs')
   node('tests/browser-parity.mjs')
   node('engine/browser-journey.mjs')
 }

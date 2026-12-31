@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {createFraming} from './framing.js'
 import {createResident} from './residents.js'
 import {landscape,ground,edge} from './landscape.js'
 import {createHabitat} from './habitats.js'
@@ -12,28 +13,6 @@ const up=V(0,1,0)
 const damp=(now,target,rate,dt)=>now+(target-now)*(1-exp(-rate*dt))
 const smooth=x=>clamp(x)**2*(3-2*clamp(x))
 
-// With a fixed camera we can retain the static 3D shore between frames.
-// The prepass stores depth so plants still occlude passing residents.
-function coastCache(renderer,coast,camera,draw){
-  const target=new T.WebGLRenderTarget(1,1,{depthTexture:new T.DepthTexture(1,1),samples:2})
-  target.texture.colorSpace=T.SRGBColorSpace
-  const mat=new T.ShaderMaterial({uniforms:{rgb:{value:target.texture},z:{value:target.depthTexture}},
-    vertexShader:`varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}`,
-    fragmentShader:`varying vec2 v; uniform sampler2D rgb;uniform sampler2D z;
-    void main(){gl_FragDepth=texture2D(z,v).r;gl_FragColor=texture2D(rgb,v);
-    #include <colorspace_fragment>
-    }`})
-  const quad=new T.Mesh(new T.PlaneGeometry(2,2),mat)
-  quad.frustumCulled=false;quad.renderOrder=-1000
-  draw.add(quad)
-  return (w,h,low)=>{
-    target.samples=low?0:2
-    target.setSize(w,h)
-    renderer.setRenderTarget(target)
-    renderer.render(coast,camera)
-    renderer.setRenderTarget(null)
-  }
-}
 export function makeScene(canvas,recipe,notify){
   const renderer=new T.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:'low-power'})
   // Keep input and compositor work out of a long WebGL command queue. A
@@ -52,20 +31,19 @@ export function makeScene(canvas,recipe,notify){
   const water=landscape(scene,time)
   coast.background=new T.Color(0x255c49)
   coast.add(scene.children[0])
-  const bake=coastCache(renderer,coast,camera,scene)
+  const framing=createFraming(renderer,coast,camera,scene)
   const animateLife=life(scene),decorate=improvements(scene,edge)
   const light=new T.DirectionalLight(0xfff6dc,2.15)
   light.position.set(-3,7,4)
   scene.add(light,new T.HemisphereLight(0xfffbe6,0xffdab1,1.84))
   function homeResident(i,raw){
-    const r=createResident(i,raw)
+    const r=createResident(i,raw,0,low)
     r.shadow=shade()
     r.food=berries()
     scene.add(r.food)
     scene.add(r.root,r.shadow)
     r.look=V()
     r.motion={walk:0,rest:0,curious:0,grip:0,joy:0,shy:0,pet:0}
-    if(low)r.setLowDetail(true)
     return r
   }
   let low=false
@@ -86,7 +64,7 @@ export function makeScene(canvas,recipe,notify){
     // A destination owns only its live scene and GPU allocations.
     if(location!==mode){
       away?.dispose()
-      away=mode>=4?createCourses(renderer,forms):mode?createHabitat(renderer,forms,mode):null
+      away=mode>=4?createCourses(renderer,forms,low):mode?createHabitat(renderer,forms,mode,low):null
       first=true
     }else if(mode&&appearance!==key)away?.setForms?.(forms)
     if(low)away?.lower()
@@ -119,16 +97,10 @@ export function makeScene(canvas,recipe,notify){
   let width,height,span,lost=false,first=true,visit=0,active=0,flow=0
   function resize(){
     width=canvas.clientWidth;height=canvas.clientHeight
-    const aspect=width/height
     const ratio=min(devicePixelRatio,low?1:2,Math.sqrt((low?580000:2300000)/(width*height)))
     const h=Math.max(2,Math.round(height*ratio)),w=Math.max(2,Math.round(width*ratio))
     renderer.setSize(w,h,false)
-    span=max(5.21,5.12*aspect)
-    camera.left=-span/2;camera.right=span/2;camera.top=span/(aspect*2);camera.bottom=-camera.top
-    camera.position.set(0,14,18)
-    camera.lookAt(0,aspect<.72?.51:.42,0)
-    camera.updateProjectionMatrix();camera.updateMatrixWorld()
-    bake(w,h,low)
+    framing.resize(w,h,low)
   }
   function lower(){
     if(low)return
@@ -175,6 +147,15 @@ export function makeScene(canvas,recipe,notify){
     time.value=active;water.flow.value=flow
     animateLife(active)
     decorate(s,active)
+    for(let i=0;i<2;i++){
+      const off=32+16*i,x=s[off]/1000,z=s[off+1]/1000
+      const r=residents[i],beat=s[79]*.28+i*Math.PI
+      const dance=s[78]===46&&!reduced
+      const y=ground(x,z)+(dance?.29*max(0,sin(beat)):0)
+      r.root.rotation.z=dance?.16*sin(beat):0
+      r.root.position.lerp(p.set(x,y,z),first?1:1-exp(-dt*20))
+    }
+    span=framing.update(s,residents,dt,reduced)
     celebrate(s,canvas.width/span,reduced)
     toy.visible=s[78]===23
     if(toy.visible){
@@ -207,16 +188,11 @@ export function makeScene(canvas,recipe,notify){
       const gazeX=s[off+4]/1000,gazeZ=s[off+5]/1000
       const ritual=s[78]>=46
       const beat=s[79]*.28+i*Math.PI
-      const dance=s[78]===46&&!reduced
-      const y=ground(x,z)+(dance?.29*max(0,sin(beat)):0)
-      r.root.rotation.z=dance?.16*sin(beat):0
-      const shift=first?1:1-exp(-dt*20)
-      r.root.position.lerp(p.set(x,y,z),shift)
       r.shadow.position.copy(r.root.position);r.shadow.position.y=ground(x,z)+.018
       r.shadow.position.x+=.06
       // Keep some of the face visible during a side glance. The wrist and
       // the free end of the reed are driven from the same joint chain.
-      const yaw=busy?-side*1.07:face?Math.sign(gazeX-x)*.54:
+      const yaw=busy?-side*.91:face?Math.sign(gazeX-x)*.45:
         (i?-.12:.12)+.23*sin(active*1.45+i)
       r.root.rotation.y=damp(r.root.rotation.y,yaw,8,first?1:dt)
       const m=r.motion
@@ -242,8 +218,9 @@ export function makeScene(canvas,recipe,notify){
       r.look.set(gazeX,a===4&&phase===7?1.07:face?.53:a===2?.15:1.95,gazeZ)
       if(ritual)r.look.set(.7*sin(beat*.42),s[78]===48?3:.9+.42*sin(beat),1.6)
       r.animate({t:active,dt,look:r.look,...m,reduced})
+      r.shadow.userData.fit(r)
       const rp=r.root.position
-      place(points[i?'brin':'pip'],rp.x,rp.y+.76,rp.z,.59)
+      place(points[i?'brin':'pip'],rp.x,rp.y+.8,rp.z,.64)
     }
     const reed=reeds[actor]
     reeds[1-actor].visible=false
@@ -272,5 +249,5 @@ export function makeScene(canvas,recipe,notify){
     gl.flush()
     first=false
   }
-  return {render,points,available,lower,setRecipe,renderer,get away(){return away},get low(){return low}}
+  return {render,points,available,lower,setRecipe,renderer,framing,get away(){return away},get low(){return low}}
 }

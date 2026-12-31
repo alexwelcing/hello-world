@@ -7,8 +7,7 @@ export const clamp=x=>Math.min(1,Math.max(0,x))
 export const smooth=x=>clamp(x)**2*(3-2*clamp(x))
 export const rgb=c=>[c>>16,(c>>8)&255,c&255]
 export function blend(a,b,t){
-  const x=rgb(a),y=rgb(b)
-  return (mix(x[0],y[0],t)<<16)|(mix(x[1],y[1],t)<<8)|mix(x[2],y[2],t)
+  return (mix(a>>16,b>>16,t)<<16)|(mix(a>>8&255,b>>8&255,t)<<8)|mix(a&255,b&255,t)
 }
 export function random(seed){
   return ()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
@@ -35,20 +34,45 @@ export function paints(p,time){
   })
 }
 
+const circles=[],curves=[]
+function grow(a,Type=a.constructor){
+  const b=new Type(a.length*2)
+  b.set(a)
+  return b
+}
 export class Brush {
-  p=[];c=[];ix=[]
-  v(x,y,z,c,k=1,wind=0){
-    this.p.push(x,y,z)
-    this.c.push(Math.min(255,(c>>16)*k),Math.min(255,((c>>8)&255)*k),Math.min(255,(c&255)*k),wind*255)
-    return this.p.length/3-1
+  count=0; indexCount=0
+  constructor(capacity=256){
+    this.p=new Float32Array(3*capacity)
+    this.c=new Uint8Array(4*capacity)
+    this.ix=new Uint16Array(6*capacity)
   }
-  tri(a,b,c){this.ix.push(a,b,c)}
-  quad(a,b,c,d){this.ix.push(a,b,c,c,d,a)}
+  v(x,y,z,c,k=1,wind=0){
+    const id=this.count++,i=3*id,j=4*id
+    if(i===this.p.length){
+      this.p=grow(this.p)
+      this.c=grow(this.c)
+    }
+    if(id===65535&&this.ix instanceof Uint16Array)this.ix=grow(this.ix,Uint32Array)
+    this.p[i]=x;this.p[i+1]=y;this.p[i+2]=z
+    this.c[j]=Math.min(255,(c>>16)*k)
+    this.c[j+1]=Math.min(255,((c>>8)&255)*k)
+    this.c[j+2]=Math.min(255,(c&255)*k)
+    this.c[j+3]=wind*255
+    return id
+  }
+  tri(a,b,c){
+    const i=this.indexCount
+    if(i===this.ix.length)this.ix=grow(this.ix)
+    this.ix[i]=a;this.ix[i+1]=b;this.ix[i+2]=c
+    this.indexCount+=3
+  }
+  quad(a,b,c,d){this.tri(a,b,c);this.tri(c,d,a)}
   object(mat) {
     const g=new T.BufferGeometry()
-    g.setAttribute('position',new T.Float32BufferAttribute(this.p,3))
-    g.setAttribute('tint',new T.Uint8BufferAttribute(this.c,4,true))
-    g.setIndex(this.ix)
+    g.setAttribute('position',new T.BufferAttribute(this.p.slice(0,this.count*3),3))
+    g.setAttribute('tint',new T.BufferAttribute(this.c.slice(0,this.count*4),4,true))
+    g.setIndex(new T.BufferAttribute(this.ix.slice(0,this.indexCount),1))
     return new T.Mesh(g,mat)
   }
   band(a,b,n,wrap=true){
@@ -65,10 +89,10 @@ export class Brush {
     let prev
     for(let j=1;j<rings;j++){
       const v=sin(PI*(j/rings-.5)),w=sqrt(1-v*v)
-      const start=this.p.length/3
+      const start=this.count
       for(let i=0;i<n;i++){
         const a=i*tau/n+seed*.1
-        const r=w*(1+wobble*(sin(a*3+seed)+.4*cos(5*a-seed+j)))
+        const r=wobble?w*(1+wobble*(sin(a*3+seed)+.4*cos(5*a-seed+j))):w
         const u=cos(a)*r,f=sin(a)*r
         const exposure=clamp(.46+.38*v-.22*u+.11*f)
         const tint=blend(hue,0xfff3b7,shine*exposure**3)
@@ -86,10 +110,11 @@ export class Brush {
     const length=hypot(dx,dy,dz)||1,xz=hypot(dx,dz)
     const ux=xz?dz/xz:1,uz=xz?-dx/xz:0
     const vx=dy*uz/length,vy=(dz*ux-dx*uz)/length,vz=-dy*ux/length
-    const offset=this.p.length/3
+    const offset=this.count
+    const ring=circles[n]??=Array.from({length:n},(_,i)=>({u:cos(tau*i/n),v:sin(tau*i/n)}))
     for(let j=0;j<2;j++){
       for(let i=0;i<n;i++){
-        const angle=tau*i/n,u=cos(angle),v=sin(angle)
+        const {u,v}=ring[i]
         const nx=ux*u+vx*v,ny=vy*v,nz=uz*u+vz*v,R=j?tip:r
         this.v(x+j*dx+nx*R,y+j*dy+ny*R,z+j*dz+nz*R,c,.81-.18*nx+.18*ny+.11*nz)
       }
@@ -103,9 +128,13 @@ export class Brush {
   // Convex folded foliage, petals, paddles and pointed rushes.
   blade(x,y,z,a,length,up,width,color,bow=.08,wind=.1,n=3){
     const s=sin(a),c=cos(a)
+    const curve=curves[n]??=Array.from({length:n+1},(_,i)=>{
+      const t=i/n,arc=sin(PI*t)
+      return {t,arc,span:.048+arc**.77}
+    })
     for(let j=0;j<=n;j++){
-      const t=j/n,w=width*(.048+sin(PI*t)**.77)
-      const h=y+t*up+bow*sin(PI*t)
+      const {t,arc,span}=curve[j],w=width*span
+      const h=y+t*up+bow*arc
       for(let k=-1;k<2;k++){
         const v=this.v(x+s*t*length+c*k*w,h+(k===0?.28:-.09)*w,z+c*t*length-s*k*w,
           color,(.65+.38*t)*(k===0?1.14:.94+k*.12),wind*t)
@@ -177,15 +206,21 @@ export function banks(world){
   const between=(a,b)=>mix(a,b,r()),pick=arr=>arr[floor(r()*arr.length)]
   const section=7,strips=[]
   const top=(d,o)=>.15+.18*smooth(o/.72)+.075*sin(1.7*d+o*3)*clamp(o)+.15*Math.max(o-.66,0)
+  // Reuse the build buffers for every strip. Each mesh gets an exact-size
+  // copy, so no unused capacity follows it onto the GPU.
+  const batch=3,broad=new Brush(5400*batch),fine=new Brush(6400)
+  const spans=[]
+  let group=[]
   for(let from=-section;from<length+36;from+=section){
-    const broad=new Brush(),fine=new Brush()
+    const start=broad.indexCount
+    fine.count=fine.indexCount=0
     for(const side of [-1,1]){
       let b=broad
       const xAt=(d,o)=>centre(d)+side*(width(d)+o)
       let row
       for(let i=0;i<=35;i++){
         const d=from+i*.2
-        const c=centre(d),w=width(d),first=b.p.length/3
+        const c=centre(d),w=width(d),first=b.count
         const light=.92+.06*sin(d*1.67)+.09*sin(d*4.31+.4*side)
         for(const [o,y,hue,l] of [
           [-.12,-.35,p.sand,.47],[-.06,.04,p.sand,.78],[.04,.12,p.sand,1.1],
@@ -270,13 +305,31 @@ export function banks(world){
         b.bulb(x+.15,1.2+2.19*r0,-d,r0*.63,.52,r0*.82,p.leaf,9,.13,4)
       }
     }
-    const terrain=broad.object(material),details=fine.object(material)
-    scene.add(terrain,details)
-    strips.push({from,terrain,details})
+    // Only the near-bank detail needs its own vertical fade. The tree
+    // line can share draws over several bends without moving any vertices.
+    group.push({from,start,end:broad.indexCount})
+    if(group.length===batch||from+section>=length+36){
+      const terrain=broad.object(material)
+      scene.add(terrain)
+      spans.push({terrain,group})
+      broad.count=broad.indexCount=0
+      group=[]
+    }
+    const details=fine.object(material)
+    scene.add(details)
+    strips.push({from,details})
   }
   return d=>{
-    for(const {from,terrain,details} of strips){
-      terrain.visible=from+section>d-8&&from<d+36
+    for(const {terrain,group} of spans){
+      let first=Infinity,last=0
+      for(const {from,start,end} of group)if(from+section>d-8&&from<d+36){
+        first=Math.min(first,start)
+        last=end
+      }
+      terrain.visible=last>first
+      if(terrain.visible)terrain.geometry.setDrawRange(first,last-first)
+    }
+    for(const {from,details} of strips){
       details.visible=from+section>d-6&&from<d+16
       if(details.visible)details.position.y=-1.56*smooth((from-d-10)/6)
     }
