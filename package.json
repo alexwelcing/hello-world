@@ -1,1 +1,21 @@
-{"name":"ftlc-garden","version":"0.1.0","private":true,"type":"module","scripts":{"build":"node tools/build.mjs","start":"node tools/serve.mjs","test":"node tests/check.mjs"},"dependencies":{"@fontsource/fraunces":"6.0.3","@fontsource/nunito":"6.0.2","three":"0.180.0"},"devDependencies":{"esbuild":"0.28.2","playwright-core":"1.66.1"}}
+{
+  "name": "ftlc-garden",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "start": "node tools/serve.mjs",
+    "test": "node tests/check.mjs",
+    "measure": "node tests/check.mjs --measure"
+  },
+  "dependencies": {
+    "@fontsource/fraunces": "6.0.3",
+    "@fontsource/nunito": "6.0.2",
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "playwright-core": "1.66.1"
+  }
+}

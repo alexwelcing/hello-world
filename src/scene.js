@@ -1,0 +1,188 @@
+import * as T from 'three'
+import {createResident} from './residents.js'
+import {landscape,ground,edge} from './landscape.js'
+import {twig,pod,shade,barrier,life,berries} from './props.js'
+const {min,max,exp,sin,abs}=Math
+const clamp=x=>min(1,max(0,x))
+const V=(...args)=>new T.Vector3(...args)
+const up=V(0,1,0)
+const damp=(now,target,rate,dt)=>now+(target-now)*(1-exp(-rate*dt))
+const smooth=x=>clamp(x)**2*(3-2*clamp(x))
+
+// With a fixed camera we can retain the static 3D shore between frames.
+// The prepass stores depth so plants still occlude passing residents.
+function coastCache(renderer,coast,camera,draw){
+  const target=new T.WebGLRenderTarget(1,1,{depthTexture:new T.DepthTexture(1,1),samples:2})
+  target.texture.colorSpace=T.SRGBColorSpace
+  const mat=new T.ShaderMaterial({uniforms:{rgb:{value:target.texture},z:{value:target.depthTexture}},
+    vertexShader:`varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}`,
+    fragmentShader:`varying vec2 v; uniform sampler2D rgb;uniform sampler2D z;
+    void main(){gl_FragDepth=texture2D(z,v).r;gl_FragColor=texture2D(rgb,v);
+    #include <colorspace_fragment>
+    }`})
+  const quad=new T.Mesh(new T.PlaneGeometry(2,2),mat)
+  quad.frustumCulled=false;quad.renderOrder=-1000
+  draw.add(quad)
+  return (w,h,low)=>{
+    target.samples=low?0:2
+    target.setSize(w,h)
+    renderer.setRenderTarget(target)
+    renderer.render(coast,camera)
+    renderer.setRenderTarget(null)
+  }
+}
+export function makeScene(canvas,recipe,notify){
+  const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'low-power'})
+  const scene=new T.Scene(),coast=new T.Scene(),camera=new T.OrthographicCamera(-3,3,3,-3,.1,70)
+  const time={value:0}
+  const water=landscape(scene,time)
+  coast.background=new T.Color(0x255c49)
+  coast.add(scene.children[0])
+  const bake=coastCache(renderer,coast,camera,scene)
+  const animateLife=life(scene)
+  const light=new T.DirectionalLight(0xfff6dc,2.15)
+  light.position.set(-3,7,4)
+  scene.add(light,new T.HemisphereLight(0xfffbe6,0xffdab1,1.84))
+  const residents=[0,1].map(i=>{
+    const r=createResident(i,recipe[i])
+    r.shadow=shade()
+    r.food=berries()
+    scene.add(r.food)
+    scene.add(r.root,r.shadow)
+    r.look=V()
+    r.motion={walk:0,rest:0,curious:0,grip:0,joy:0,shy:0,pet:0}
+    return r
+  })
+  const reeds=[twig(false),twig(true)],seed=pod(),spare=seed.clone(),screen=barrier()
+  scene.add(seed,spare,screen,...reeds)
+  const points={pip:{},brin:{},bend:{},reed:{}}
+  const p=V(),grip=V(),end=V(),dir=V()
+  let width,height,span,low=false,lost=false,first=true,visit=0,active=0,flow=0
+  function resize(){
+    width=canvas.clientWidth;height=canvas.clientHeight
+    const aspect=width/height
+    const ratio=min(devicePixelRatio,low?1:2,Math.sqrt((low?580000:2300000)/(width*height)))
+    const h=Math.max(2,Math.round(height*ratio)),w=Math.max(2,Math.round(width*ratio))
+    renderer.setSize(w,h,false)
+    span=max(5.21,5.12*aspect)
+    camera.left=-span/2;camera.right=span/2;camera.top=span/(aspect*2);camera.bottom=-camera.top
+    camera.position.set(0,14,18)
+    camera.lookAt(0,aspect<.72?.51:.42,0)
+    camera.updateProjectionMatrix();camera.updateMatrixWorld()
+    bake(w,h,low)
+  }
+  function lower(){
+    if(low)return
+    low=true
+    residents.forEach(r=>r.setLowDetail(true))
+    resize()
+  }
+  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;notify(true)})
+  canvas.addEventListener('webglcontextrestored',()=>{
+    lost=false;low=true
+    residents.forEach(r=>r.setLowDetail(true));resize();notify(false)
+  })
+  window.addEventListener('resize',resize)
+  resize()
+  function place(point,x,y,z,r=0){
+    p.set(x,y,z).project(camera)
+    point.x=(1+p.x)*width*.5
+    point.y=(1-p.y)*height*.5
+    point.r=max(24,width/span*r)
+  }
+  function floatSeed(obj,z,slow){
+    obj.visible=z<4.9
+    if(!obj.visible)return
+    const c=edge(z)[0]
+    const x=c+.045*sin(active*3)*smooth(abs(z)-.55)
+    const y=.022+.019*sin(active*3.6)
+    obj.position.set(x,y,z)
+    obj.rotation.set(.13*sin(active*3.7),.37*sin(active*2.51)+.42*z,.18*sin(active*2.24)+(slow?.25:0))
+    obj.scale.setScalar(smooth((z+2.26)*3.2)*smooth((4.92-z)*1.4))
+  }
+  function render(s,dt,reduced){
+    if(lost)return
+    if(visit!==s[2]){visit=s[2];first=true}
+    active+=dt*(reduced?.16:1)
+    flow+=dt*(reduced?.18:1)*s[9]/1000
+    time.value=active;water.flow.value=flow
+    animateLife(active)
+    const phase=s[4],age=s[5]/20,actor=visit-1,side=actor?1:-1
+    const z=s[8]/1000
+    const sub=first?1:1-exp(-dt*27)
+    const actualZ=Math.abs(z-seed.position.z)>.2?z:T.MathUtils.lerp(seed.position.z,z,sub)
+    floatSeed(seed,actualZ,s[9]<510)
+    floatSeed(spare,s[24]/1000,false)
+    water.pod.value.set(seed.position.x,actualZ)
+    screen.visible=!!s[15]
+    place(points.bend,0,.12,.55,.39)
+    for(let i=0;i<2;i++){
+      const r=residents[i],off=i?48:32,a=s[off+2]
+      const x=s[off]/1000,z=s[off+1]/1000,at=s[off+3]/20
+      const busy=i===actor&&phase>=4&&phase<=6
+      const eating=a===2&&!s[off+11]
+      r.food.visible=a===2
+      if(a===2){
+        const fx=s[off+4]/1000,fz=s[off+5]/1000+.15
+        r.food.position.set(fx,ground(fx,fz)+.028,fz)
+        r.food.scale.setScalar(smooth(at*3)*(.6+.56*clamp(s[off+6]/500)))
+      }
+      const face=a===4||a===10||a===6||busy
+      const gazeX=s[off+4]/1000,gazeZ=s[off+5]/1000
+      const y=ground(x,z)
+      const shift=first?1:1-exp(-dt*20)
+      r.root.position.lerp(p.set(x,y,z),shift)
+      r.shadow.position.copy(r.root.position);r.shadow.position.y+=.018
+      r.shadow.position.x+=.06
+      // Keep some of the face visible during a side glance. The wrist and
+      // the free end of the reed are driven from the same joint chain.
+      const yaw=busy?-side*1.07:face?Math.sign(gazeX-x)*.54:
+        (i?-.12:.12)+.23*sin(active*1.45+i)
+      r.root.rotation.y=damp(r.root.rotation.y,yaw,8,first?1:dt)
+      const m=r.motion
+      const target={
+        walk:s[off+11],rest:+(a===3),
+        curious:a===2?.6+.4*sin(7*active):+(a===4||a===6||a===10),
+        grip:+busy,joy:a===9?.76+.24*sin(active*3):a===4&&phase===7?.62:a===5?.04:0,
+        pet:0,shy:a===3?.42:phase===10&&i===actor?.82:0
+      }
+      if(eating){
+        const nibble=.5+.5*sin(active*7)
+        target.shy=.24+.64*nibble
+        target.joy=.37*(1-nibble)
+      }
+      if(a===5)target.pet=clamp((s[off+8]/1000+.37)*(1-clamp(at/1.8)))
+      if(a===5 && phase!==7)target.joy=target.pet*.68
+      for(const key in m)m[key]=damp(m[key],target[key],key==='pet'?14:7,first?1:dt)
+      r.look.set(gazeX,a===4&&phase===7?1.07:face?.53:a===2?.15:1.95,gazeZ)
+      r.animate({t:active,dt,look:r.look,...m,reduced})
+      const rp=r.root.position
+      place(points[i?'brin':'pip'],rp.x,rp.y+.76,rp.z,.59)
+    }
+    const reed=reeds[actor]
+    reeds[1-actor].visible=false
+    reed.visible=phase!==0
+    if(reed.visible){
+      const held=phase>=4&&phase<=6
+      const lifted=held?(phase===4?smooth(age/.72):1):0
+      const set=!!(s[12]&visit)
+      const released=set&&phase>=7
+      const drop=phase===7?smooth(age/.48):+released
+      const across=held?smooth((phase===4?age:1)/1.08):+released
+      const rx=s[19]/1000,rz=s[20]/1000
+      residents[actor].hand.getWorldPosition(grip)
+      const base=reed.position.set(rx,.215,rz)
+      if(held||phase===7)base.lerp(grip,phase===7?1-drop:lifted)
+      if(released)base.lerp(p.set(side*.975,.20,.923),drop)
+      end.set(rx+side*.66,.235,rz+.83)
+      end.lerp(p.set(-side*.16,.079,.67),across)
+      dir.subVectors(end,base)
+      reed.scale.y=dir.length()
+      reed.quaternion.setFromUnitVectors(up,dir.normalize())
+      place(points.reed,(base.x+end.x)/2,(base.y+end.y)/2,(base.z+end.z)/2,.34)
+    }else points.reed.y=-300
+    renderer.render(scene,camera)
+    first=false
+  }
+  return {render,points,lower,renderer,get low(){return low}}
+}

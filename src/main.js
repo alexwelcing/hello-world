@@ -1,0 +1,258 @@
+import {makeScene} from './scene.js'
+import {bindIntent} from './intent.js'
+import {toggleSound,call} from './audio.js'
+const $=s=>document.querySelector(s)
+const worker=new Worker('/sim.js')
+const sheet=$('#sheet'),contents=$('#contents'),canvas=$('#garden'),action=$('#action')
+const names=['Pip','Brin'], conditions=['Open view','Screened','Memory off',null,'No demonstration']
+const keys=['pip','brin']
+const icon=id=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>'
+const session={revision:0,rehearsal:false,flags:0,offline:false}
+let s,view,hidden=false,lost=false,paused=false,fatal=false,ready=false,muted=true,oldMode,oldCaption
+let reduced=matchMedia('(prefers-reduced-motion:reduce)').matches
+let showNames=true,descriptions=true,frameTime=0,showUntil=0
+const samples={frames:[],stalls:[],renderer:'WebGL 2',webgpu:'unavailable'}
+function send(type,values={}){worker.postMessage({type,...values})}
+function start(flags=0,rehearsal=false){
+  send('init',{flags,rehearsal,seed:42,hidden:document.hidden||paused||lost||sheet.open})
+}
+function message(text,ms=2200){
+  $('#notice').textContent=text;$('#notice').hidden=false;showUntil=performance.now()+ms
+}
+function modal(title,body){
+  $('#sheet h2').textContent=title
+  contents.innerHTML=body
+  if(!sheet.open){sheet.showModal();syncPause()}
+}
+function btn(label,id,primary=false){
+  return '<button '+(primary?'class="main" ':'')+'data-do="'+id+'">'+label+'</button>'
+}
+const row=(...b)=>'<div class="row">'+b.join('')+'</div>'
+function pet(i){
+  if(!ready||paused||lost)return
+  send('input',{intent:i+3})
+  const el=$('#'+keys[i])
+  el.classList.add('loved')
+  setTimeout(()=>el.classList.remove('loved'),1450)
+  call(i)
+}
+function offer(){
+  if(!s?.[23]||paused||lost)return
+  send('input',{intent:1})
+  action.dataset.mode='placing'
+  action.querySelector('span').textContent='Placing…'
+}
+function choose(ids,mode){
+  modal('Choose a target',row(...ids.map(k=>btn(({pip:'Pip',brin:'Brin',bend:'The bend',reed:'Reed'})[k],mode==='offer'?'offer':k)))+row(btn('Cancel','close')))
+}
+function journal(){
+  const seen=s[10]===3, held=s[13]&1
+  const story=held?'Pip held the seed in place. '+(seen?(s[11]?'Brin watched the reed touch the seed and saw the current slow.':'Brin saw the brace. Memory is off for this trial.'):'The reeds hid the contact from Brin.'):
+    s[3]===4?'No reed was offered to Pip.':'A seed keeps slipping past the bend. Pip can reach it with a reed.'
+  const returnNote=s[2]===1?'':s[13]&2?'Brin steadied the seed with a new green reed.':s[12]&2?(s[4]===10?'Brin tried a new reed. The seed slipped past.':'Brin is trying a new reed.'):(s[22]?'Brin left the new reed alone.':'A green reed lies on Brin’s bank. The first reed is gone.')
+  modal('Field journal','<small>'+conditions[s[3]]+' · '+(session.rehearsal?'Practice':'Home garden')+'</small>'+
+    '<h3>First visit</h3><p>'+story+'</p>'+(returnNote?'<h3>Return visit</h3><p>'+returnNote+'</p>':'')+
+    '<div class="entry"><h3>Say hello</h3><p>Pip likes to explore. Brin takes a little longer to approach.</p>'+
+    row(btn('Greet Pip','pip'),btn('Greet Brin','brin'))+'</div>'+
+    '<p>Tap either friend, or point out the seed by tapping the stream. Drag the reed to Pip or tap Offer reed.</p>'+
+    row(btn('Reed experiment','experiments',true))+row(btn('Back to garden','close'))+
+    '<small>Deterministic behavior · Stored on this device</small>')
+}
+function options(){
+  modal('Garden settings',row(btn(paused?'Resume':'Pause visit','pause'),btn(muted?'Sound on':'Mute','sound'))+
+    row(btn(reduced?'Full motion':'Reduce motion','motion'),btn(showNames?'Hide names':'Show names','names'))+
+    row(btn(descriptions?'Hide captions':'Show captions','captions'),btn('Reed trials','experiments'))+
+    '<h3 class="entry">This device</h3><p>'+(session.offline?'Ready offline.':'Preparing offline files…')+
+    ' Your garden stays in this browser. Clearing site data removes it.</p>'+
+    row(btn('Export save','export'),btn('Import save','import'))+
+    '<small>Local revision '+session.revision+' · No cloud backup</small>')
+}
+function experiments(){
+  modal('Reed experiment','<p>Offer a reed, then return after Pip catches the seed. Watch what Brin does when the first reed is gone.</p>'+
+    '<label for="condition">Practice conditions</label><select id="condition">'+conditions.map((v,i)=>v?'<option value="'+i+'" '+(s[3]===i?'selected':'')+'>'+v+'</option>':'').join('')+'</select>'+
+    '<p>Each trial restarts this condition with seed 42. Your home garden stays separate.</p>'+
+    row(btn('Start practice','trial',true))+row(btn('Back to home garden','home'))+
+    '<small>This is a deterministic utility baseline with authored motion. Memory changes a score. No model is training.</small>')
+}
+function sound(){
+  muted=!muted;toggleSound(!muted)
+  $('#sound').innerHTML=icon(muted?'mute':'volume')
+  $('#sound').setAttribute('aria-label',muted?'Enable sound':'Mute sound')
+}
+let suspended=document.hidden
+function syncPause(){
+  const next=document.hidden||paused||lost||sheet.open
+  if(next===suspended)return
+  suspended=next
+  send('pause',{hidden:next})
+  if(!muted)toggleSound(!next)
+  frameTime=0
+}
+function watch(value){
+  hidden=value
+  $('#hud').hidden=value;$('#wake').hidden=!value
+  $('#notice').hidden=true
+}
+function error(text,retryable=false){
+  modal('Garden paused','<p id="problem"></p>'+row(...(retryable?[btn('Retry','retry',true)]:[]),btn('Export save','export'))+row(btn('Close','close')))
+  $('#problem').textContent=text
+}
+function accept(id){
+  if(id==='experiments')return experiments()
+  if(id==='offer')offer()
+  if(id==='trial')start(Number($('#condition').value),true)
+  if(id==='home')start()
+  if(id==='sound'||id==='motion'||id==='names'||id==='captions'){
+    if(id==='sound')sound()
+    if(id==='motion')reduced=!reduced
+    if(id==='names')showNames=!showNames
+    if(id==='captions')descriptions=!descriptions
+    options();return
+  }
+  if(sheet.open){sheet.close();syncPause()}
+  if(id==='pause'){paused=!paused;syncPause();update()}
+  if(id==='pip'||id==='brin')pet(keys.indexOf(id))
+  if(id==='bend')send('input',{intent:5})
+  if(id==='reed'&&s[4]===1)send('input',{intent:2})
+  if(id==='retry'||id==='export')send(id)
+  if(id==='import'){$('#file').value='';$('#file').click()}
+  if(id==='replace')loadFile()
+}
+async function loadFile(){
+  const file=$('#file').files[0]
+  if(file?.size!==131584)return error('Incompatible garden file. Your saved visit is intact.')
+  const bytes=await file.arrayBuffer()
+  send('import',{bytes})
+}
+$('#file').onchange=()=>modal('Import a garden','<p>Replace this visit with the selected save? Incompatible files will be rejected.</p>'+row(btn('Cancel','close'),btn('Import','replace',true)))
+sheet.onclose=()=>{if(!sheet.open)syncPause()}
+sheet.onclick=e=>{
+  if(e.target===sheet){
+    const r=sheet.getBoundingClientRect()
+    if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)sheet.close()
+  }
+  const id=e.target.closest('button')?.dataset.do
+  if(id)accept(id)
+}
+$('.close').onclick=()=>sheet.close()
+$('#journal').onclick=journal;$('#options').onclick=options;$('#sound').onclick=sound
+$('#quiet').onclick=()=>watch(true);$('#wake').onclick=()=>watch(false)
+for(let i=0;i<2;i++)$('#'+keys[i]).onclick=()=>pet(i)
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&hidden)watch(false)})
+document.addEventListener('visibilitychange',syncPause)
+window.addEventListener('pagehide',()=>{suspended=true;send('pause',{hidden:true})})
+window.addEventListener('pageshow',e=>{if(e.persisted)syncPause()})
+action.onclick=()=>{
+  const mode=action.dataset.mode
+  if(mode==='offer')offer()
+  if(mode==='recall')send('input',{intent:2})
+  if(mode==='visit')send('visit')
+  if(mode==='cue'){send('input',{intent:5});message('You pointed to the seed.')}
+  if(mode==='resume'){paused=false;syncPause();update()}
+}
+bindIntent({canvas,reedButton:action,hit(x,y){
+  if(!view||lost||paused)return []
+  return Object.keys(view.points).filter(key=>{
+    const p=view.points[key]
+    return (key!=='reed'||s[4]===1)&&Math.hypot(x-p.x,y-p.y)<p.r
+  }).reverse()
+},preview(x,y){
+  const ghost=$('#ghost')
+  ghost.hidden=x===null
+  if(x!==null)ghost.style.translate=x+'px '+y+'px'
+},select(id){if(id)accept(id)},choose,offer,cancel(){ $('#ghost').hidden=true }})
+function update(){
+  if(!s)return
+  const phase=s[4],who=names[s[2]-1]
+  let mode='cue',title='Point to seed',glyph='eye',caption=''
+  if(s[23]){mode='offer';title='Offer reed';glyph='reed'}
+  else if(phase===1){mode='recall';title='Recall reed';glyph='return'}
+  else if(s[14]){mode='visit';title='Next visit';glyph='sun'}
+  else if(phase>=2&&phase<=6||phase===9){
+    mode='wait';title=phase===9?'Looking around':phase<4?'Taking a look':phase===4?'Picking it up':'Holding steady'
+    glyph='eye'
+  }
+  if(phase===2)caption=who+' spotted the reed.'
+  if(phase===6)caption='The current is slowing…'
+  if(phase===7||phase===8||phase===10){
+    if(s[2]===1&&s[13]&&(phase!==8||s[5]<120))caption=s[10]===3?'Brin saw Pip catch the seed.':'The screen blocked Brin’s view.'
+    else if(s[2]===2&&(phase===7||s[5]<70))caption=s[13]&2?'Brin caught it with a different reed!':s[12]&2?'The seed slipped past Brin.':'Brin left the reed alone.'
+  }
+  if(paused){mode='resume';glyph='resume';title='Resume';caption='Visit paused'}
+  if(mode!==oldMode||action.dataset.mode!==mode||action.querySelector('span').textContent!==title){
+    oldMode=mode;action.dataset.mode=mode;action.disabled=mode==='wait'
+    action.innerHTML=icon(glyph)+'<span>'+title+'</span>'
+  }
+  const label=(session.rehearsal?conditions[s[3]]+' · ':'')+'Visit '+s[2]
+  if($('#visit span').textContent!==label)$('#visit span').textContent=label
+  if(!descriptions)caption=''
+  if(caption!==oldCaption){$('#caption').textContent=caption;$('#caption').hidden=!caption;oldCaption=caption}
+}
+function frame(now){
+  requestAnimationFrame(frame)
+  if(showUntil<now)$('#notice').hidden=true
+  if(!view||document.hidden||lost||(paused||sheet.open)&&frameTime)return
+  const ms=frameTime?now-frameTime:0
+  frameTime=now
+  if(ms>0){
+    samples.frames.push(ms)
+    if(samples.frames.length===80&&samples.frames.filter(n=>n>36).length>24)view.lower()
+    if(samples.frames.length>1800)samples.frames.splice(0,900)
+  }
+  view.render(s,Math.min(.1,ms/1000),reduced)
+  for(const k of keys){
+    const p=view.points[k],label=$('#'+k)
+    label.hidden=!showNames
+    const y=Math.max(32,p.y-p.r*1.38-20)
+    const a=s[(k==='pip'?32:48)+2]
+    label.classList.toggle('resting',a===3)
+    label.classList.toggle('happy',a===9)
+    label.style.translate=Math.round(p.x)+'px '+Math.round(y)+'px'
+  }
+  if(!ready){
+    ready=true;$('#loading').hidden=true;$('#hud').hidden=false
+    samples.firstReady=performance.now()
+    update()
+  }
+}
+worker.onmessage=({data})=>{
+  if(data.type==='error')return error(data.message,data.retryable)
+  if(data.type==='lag'){samples.stalls.push(data.ms);return}
+  if(data.type==='export'){
+    const link=document.createElement('a')
+    link.download='ftlc-garden-'+Date.now()+'.ftlc'
+    link.href=URL.createObjectURL(new Blob([data.bytes],{type:'application/octet-stream'}))
+    link.click();setTimeout(()=>URL.revokeObjectURL(link.href),3000);return
+  }
+  if(data.type!=='state')return
+  s=data.s
+  Object.assign(session,{revision:data.revision,rehearsal:data.rehearsal,flags:data.flags})
+  if(!view&&!fatal){
+    try{
+      view=makeScene(canvas,data.morph,down=>{
+        lost=down;syncPause()
+        message(down?'Graphics paused. Restoring the garden…':'Garden restored.',down?60000:1800)
+      })
+      requestAnimationFrame(frame)
+    }catch(e){
+      fatal=true;console.error(e);paused=true;syncPause()
+      error('This garden needs WebGL 2. Enable hardware acceleration or try a WebGL 2 browser.');return
+    }
+  }
+  if(data.events&8&&s[4]===6)call(0,true)
+  if(data.events&16)call(s[2]-1)
+  update()
+}
+worker.onerror=e=>error(e.message||'The local engine did not load.')
+start()
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('/sw.js').then(()=>navigator.serviceWorker.ready)
+    .then(()=>{session.offline=true}).catch(()=>message('Offline cache unavailable. Keep this tab open.'))
+}
+// A device probe is distinct from the production WebGL 2 path.
+if(navigator.gpu)navigator.gpu.requestAdapter().then(a=>a?.requestDevice()).then(d=>{
+  samples.webgpu=d?'device acquired':'no device';d?.destroy()
+}).catch(()=>samples.webgpu='device unavailable')
+if(location.hostname==='127.0.0.1'||location.hostname==='localhost')
+  window.gardenProbe=()=>({ready,s:Array.from(s||[]),session,samples,
+    calls:view?.renderer.info.render.calls,triangles:view?.renderer.info.render.triangles,low:view?.low})

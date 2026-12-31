@@ -1,0 +1,201 @@
+import { instantiate } from '../engine/host.mjs'
+import { commitHead, readHead, StaleHead } from './journal.js'
+
+// Numeric fields and events from engine/api.h. Only this worker advances time.
+const TICK = 0, SUBSTEP = 1, VISIT = 2, FLAGS = 3, REED = 6, OWNER = 7
+const SUCCESSES = 13, CAN_VISIT = 14, EVENTS = 21
+const COMMIT = 1, ACCEPT = 4, CHANGE = 8, AWARD = 16, RESOLVED = 32
+const snapshotSize = 512 + 2 * 65536
+const motorMs = 1000 / 60
+const inputs = []
+let wasm, current, blocked, timer, due, hidden = true
+
+async function engine() {
+  if (!wasm) {
+    const response = await fetch('/garden.wasm')
+    if (!response.ok) throw new Error('Could not load the garden engine.')
+    wasm = await WebAssembly.compile(await response.arrayBuffer())
+  }
+  return instantiate(wasm)
+}
+
+function snapshot(core) {
+  const size = core.garden_save()
+  if (size !== snapshotSize) throw new Error('The garden snapshot could not be encoded.')
+  const start = core.garden_buffer()
+  return core.memory.buffer.slice(start, start + size)
+}
+
+// WEB-15. Always decode into a separate instance. No browser state or prior
+// journal entry changes if validation fails, including a wrong control arm.
+function restore(core, bytes, flags) {
+  if (!(bytes instanceof ArrayBuffer) || bytes.byteLength !== snapshotSize)
+    throw new Error('This file has the wrong garden snapshot size.')
+  new Uint8Array(core.memory.buffer, core.garden_buffer(), snapshotSize).set(new Uint8Array(bytes))
+  if (!core.garden_load(snapshotSize))
+    throw new Error('This save is damaged or uses an incompatible garden version.')
+  if (core.garden_get(FLAGS) !== flags)
+    throw new Error('This save belongs to a different experiment. Select its condition first.')
+}
+
+function publish(events = 0, recipe = false) {
+  const { core, flags, rehearsal, revision } = current
+  const s = new Int32Array(64)
+  for (let i = 0; i < s.length; i++) s[i] = core.garden_get(i)
+  s[EVENTS] = events // never reissue a prior award on restore or resume
+  const state = { type: 'state', s, events, flags, rehearsal, revision, paused: hidden }
+  if (recipe || (events & AWARD)) {
+    state.morph = [0, 1].map(id => Int32Array.from({ length: 30 }, (_, i) => core.garden_morph(id, i)))
+  }
+  self.postMessage(state, [s.buffer])
+}
+
+async function persist(session, kind, events = 0, recipe = false, announce = true) {
+  const { garden_get: get } = session.core
+  // No other task may step or publish until IndexedDB fires oncomplete.
+  // Freeze even if encoding fails, keeping one operation ID across retries.
+  let head
+  blocked = {
+    session,
+    async resume() {
+      head ??= {
+        id: Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-'),
+        revision: session.revision + 1, parent: session.parent,
+        tick: get(TICK), substep: get(SUBSTEP), visit: get(VISIT), flags: get(FLAGS),
+        reed: get(REED), owner: get(OWNER), successes: get(SUCCESSES), events, kind,
+        bytes: snapshot(session.core), trace: Uint32Array.from(session.trace),
+      }
+      await commitHead(session.key, head)
+      session.revision = head.revision
+      session.parent = head.id
+      session.trace.length = 0
+      current = session
+      blocked = null
+      if (announce) publish(events, recipe)
+    },
+  }
+  await blocked.resume()
+}
+
+async function visit(recipe = false) {
+  if (current.core.garden_visit()) {
+    inputs.length = 0
+    await persist(current, 'visit', CHANGE, recipe)
+  } else publish(0, recipe)
+}
+
+async function init(msg) {
+  const { flags = 0, seed = 42, rehearsal = false } = msg
+  if (![0, 1, 2, 4].includes(flags)) throw new Error('Unknown garden condition.')
+  inputs.length = 0
+  if (!blocked && current?.trace.length) await persist(current, 'switch', 0, false, false)
+  hidden = Boolean(msg.hidden)
+  const key = (rehearsal ? 'practice:' : 'home:') + flags
+  blocked = { resume: () => init(msg) }
+  const [core, prior] = await Promise.all([engine(), readHead(key)])
+  const session = { core, key, flags, rehearsal, parent: prior?.id ?? null,
+    revision: prior?.revision ?? 0, trace: [], returning: false }
+  if (!prior || rehearsal) {
+    core.garden_init(seed, flags)
+    await persist(session, rehearsal ? 'rehearsal' : 'start', 0, true)
+  } else {
+    restore(core, prior.bytes, flags)
+    blocked = null
+    current = session
+    session.returning = Boolean(core.garden_get(CAN_VISIT))
+    if (session.returning && !hidden) {
+      session.returning = false
+      await visit(true)
+    } else publish(0, true)
+  }
+  due = performance.now() + motorMs
+}
+
+async function frame() {
+  if (hidden || blocked || !current) return
+  const now = performance.now()
+  if (now - due > 200) {
+    // Suspend a stalled visit instead of granting invisible elapsed time.
+    self.postMessage({ type: 'lag', ms: Math.round(now - due) })
+    due = now + motorMs
+    return
+  }
+  const { core, trace } = current
+  while (due <= now && !hidden) {
+    due += motorMs
+    const input = inputs.shift() ?? 0
+    const events = core.garden_step(input)
+    trace.push(input, core.garden_record())
+    if (events & (ACCEPT | CHANGE | AWARD | RESOLVED)) {
+      await persist(current, 'event', events)
+    } else if (events & COMMIT) {
+      if (core.garden_get(TICK) % 100 === 0) await persist(current, 'checkpoint', events)
+      else publish(events)
+    }
+  }
+}
+
+async function command(msg) {
+  if (msg.type === 'init') return init(msg)
+  if (msg.type === 'export') {
+    const session = blocked?.session ?? current
+    if (!session) throw new Error('No garden is available to export yet.')
+    const bytes = snapshot(session.core)
+    self.postMessage({ type: 'export', bytes }, [bytes])
+    return
+  }
+  if (msg.type === 'retry' && blocked) {
+    await blocked.resume()
+    due = performance.now() + motorMs
+    return
+  }
+  if (msg.type === 'pause') {
+    hidden = Boolean(msg.hidden)
+    inputs.length = 0
+    due = performance.now() + motorMs
+    if (blocked || !current) return
+    if (hidden && current.trace.length) return persist(current, 'suspend')
+    if (!hidden && current.returning) {
+      current.returning = false
+      return visit()
+    }
+    return publish()
+  }
+  if (blocked || !current) return
+  if (msg.type === 'import') {
+    const core = await engine()
+    restore(core, msg.bytes, current.flags)
+    inputs.length = 0
+    await persist({ ...current, core, returning: false, trace: [] }, 'import', 0, true)
+    due = performance.now() + motorMs
+  }
+  if (hidden) return
+  if (msg.type === 'visit') return visit()
+  if (msg.type === 'input' && Number.isInteger(msg.intent) &&
+      msg.intent >= 1 && msg.intent <= 5 && inputs.length < 16) inputs.push(msg.intent)
+}
+
+// One serialized command stream, one outstanding timer. A visibility message
+// can interrupt a batch between steps even while a durability write is pending.
+let queue = Promise.resolve()
+function enqueue(work) {
+  queue = queue.then(work).catch(error => {
+    const stale = error instanceof StaleHead
+    const message = blocked?.session && !stale
+      ? 'Unsaved on this device. Retry or export your garden. ' + (error.name ?? '')
+      : error.message
+    self.postMessage({ type: 'error', message, retryable: Boolean(blocked) && !stale })
+  }).then(() => {
+    if (!hidden && current && !blocked && !timer) {
+      timer = setTimeout(() => {
+        timer = null
+        enqueue(frame)
+      }, Math.max(1, due - performance.now()))
+    }
+  })
+}
+
+self.onmessage = ({ data }) => {
+  if (data.type === 'pause' && data.hidden) hidden = true
+  enqueue(() => command(data))
+}

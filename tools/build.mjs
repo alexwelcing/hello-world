@@ -1,0 +1,37 @@
+import {build} from 'esbuild'
+import {readFileSync,writeFileSync,copyFileSync,mkdirSync,readdirSync} from 'node:fs'
+import {createHash} from 'node:crypto'
+import {gzipSync} from 'node:zlib'
+import {execFileSync} from 'node:child_process'
+const digest=b=>createHash('sha256').update(b).digest('hex')
+mkdirSync('dist',{recursive:true})
+const files=[]
+function add(name,src) {
+  if(src)copyFileSync(src,'dist/'+name)
+  files.push(name)
+}
+for(const name of readdirSync('public'))add(name,'public/'+name)
+for(const [name,weight] of [['fraunces',600],['nunito',700]]){
+  const base='node_modules/@fontsource/'+name+'/'
+  add(name+'.woff2',base+'files/'+name+'-latin-'+weight+'-normal.woff2')
+  add(name+'.txt',base+'LICENSE')
+}
+add('three.txt','node_modules/three/LICENSE')
+add('garden.wasm','engine/build/garden.wasm')
+await build({entryPoints:{garden:'src/main.js',sim:'src/sim.worker.js'},bundle:true,minify:true,outdir:'dist',target:'es2020',legalComments:'none'})
+add('garden.js');add('sim.js')
+const entries=files.map(f=>[f,readFileSync('dist/'+f)])
+const manifest={
+  revision:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),
+  dirty:!!execFileSync('git',['status','--porcelain']).length,
+  compiler:'FTLC 0.5.10 / 7233e2ee3a1d51f7301efe9fee13c26480c48b9e',
+  target:'wasm32-wasi',policy:'deterministic utility v1',renderer:'WebGL 2',schema:1,fixture:42,
+  assets:Object.fromEntries(entries.map(([k,b])=>[k,digest(b)]))
+}
+const meta=JSON.stringify(manifest,null,2)
+writeFileSync('dist/release.json',meta)
+const release=digest(meta).slice(0,16)
+const offline=files.filter(f=>!f.endsWith('.txt')).map(f=>'/'+f).concat('/','/release.json')
+const sw=readFileSync('src/sw.js','utf8').replace('__ASSETS__',JSON.stringify(offline)).replace('__RELEASE__',release)
+writeFileSync('dist/sw.js',sw)
+console.log('Release',release,entries.reduce((s,[,b])=>s+gzipSync(b).length,0)+gzipSync(sw).length+gzipSync(meta).length,'gzip bytes (including licenses)')

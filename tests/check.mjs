@@ -1,0 +1,28 @@
+import {execFileSync,spawn} from 'node:child_process'
+import {once} from 'node:events'
+import {fileURLToPath} from 'node:url'
+import {strict as assert} from 'node:assert'
+import {readFileSync} from 'node:fs'
+process.chdir(fileURLToPath(new URL('../',import.meta.url)))
+const node=(...args)=>execFileSync(process.execPath,args,{stdio:'inherit'})
+const benchmark=process.argv.includes('--measure')
+if(!benchmark){
+  execFileSync('make',['-C','engine','versions','test','gcc','stress'],{stdio:'inherit'})
+  node('--test','tests/intent.mjs')
+  node('tests/growth.mjs')
+  node('tests/browser-parity.mjs')
+}
+node('tools/build.mjs')
+const port=process.env.TEST_PORT||'4198'
+process.env.BASE_URL='http://127.0.0.1:'+port
+const server=spawn(process.execPath,['tools/serve.mjs'],{env:{...process.env,PORT:port},stdio:['ignore','pipe','inherit']})
+try{
+  await Promise.race([once(server.stdout,'data'),once(server,'exit').then(()=>{throw Error('Test server unavailable')})])
+  const served=await (await fetch(process.env.BASE_URL+'/garden.wasm')).arrayBuffer()
+  assert.deepEqual(Buffer.from(served),readFileSync('engine/build/garden.wasm'))
+  if(benchmark)node('tests/measure.mjs')
+  else {
+    node('tests/worker.mjs')
+    node('tests/play.mjs')
+  }
+}finally{server.kill()}
