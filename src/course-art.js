@@ -1,36 +1,33 @@
 // Course scenery is baked in small, independently culled strips. The vertex
 // palette is authored in display space, including sun, bounce and occlusion.
 import * as T from 'three'
-const {sin,cos,PI,sqrt,hypot,floor}=Math, tau=PI*2
+import {weatheredSurface,shade} from './habitat-paint.js'
+import {snag,straw,wireSpan} from './habitat-prairie.js'
+import {TAU as tau,blend,clamp,smooth,randomStream as random} from './habitat-shapes.js'
+export {smooth,random}
+const {sin,cos,PI,sqrt,hypot,floor}=Math
 export const mix=(a,b,k)=>a+(b-a)*k
-export const clamp=x=>Math.min(1,Math.max(0,x))
-export const smooth=x=>clamp(x)**2*(3-2*clamp(x))
-export const rgb=c=>[c>>16,(c>>8)&255,c&255]
-export function blend(a,b,t){
-  return (mix(a>>16,b>>16,t)<<16)|(mix(a>>8&255,b>>8&255,t)<<8)|mix(a&255,b&255,t)
-}
-export function random(seed){
-  return ()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
-}
 
 export function paints(p,time){
   return new T.ShaderMaterial({
-    side:T.DoubleSide,uniforms:{clock:time,fog:{value:new T.Vector3(...rgb(p.fog)).multiplyScalar(1/255)}},
+    side:T.DoubleSide,uniforms:{clock:time,fog:shade(p.fog)},
     vertexShader:`
       attribute vec4 tint;
-      varying vec3 pigment;
+      varying vec3 local,pigment;
+      varying float distanceFade;
       uniform vec3 fog;
       uniform float clock;
       void main(){
+        local=position;
         vec3 point=position;
         float bend=sin(point.z*1.3+clock*1.83+.45*point.x)*.7+.3*sin(point.x*3.3+clock*2.76);
         point.x+=bend*tint.w*.16;
         vec4 eye=modelViewMatrix*vec4(point,1.);
-        float distant=smoothstep(8.,39.,-eye.z);
-        pigment=mix(tint.rgb*(1.+tint.w*.12*bend),fog,distant);
+        distanceFade=smoothstep(7.,33.,-eye.z)*(.854+.146*smoothstep(29.,38.,-eye.z));
+        pigment=mix(tint.rgb*(1.+tint.w*.12*bend),fog,distanceFade);
         gl_Position=projectionMatrix*eye;
       }`,
-    fragmentShader:`varying vec3 pigment;void main(){gl_FragColor=vec4(pigment,1.);}`
+    fragmentShader:weatheredSurface
   })
 }
 
@@ -81,7 +78,7 @@ export class Brush {
       this.quad(a+j,a+m,b+m,b+j)
     }
   }
-  // Broad irregular crowns, faceted stones and the much smoother hero props
+  // Faceted stones and the much smoother hero props
   // use the same shaded ellipsoid with different tessellation and silhouette.
   bulb(x,y,z,rx,ry,rz,hue,n=7,wobble=.07,rings=4,shine=.04){
     const seed=x*8+z*11+y
@@ -125,7 +122,7 @@ export class Brush {
       this.tri(offset+n,offset+n+i,offset+n+i+1)
     }
   }
-  // Convex folded foliage, petals, paddles and pointed rushes.
+  // Convex folded foliage.
   blade(x,y,z,a,length,up,width,color,bow=.08,wind=.1,n=3){
     const s=sin(a),c=cos(a)
     const curve=curves[n]??=Array.from({length:n+1},(_,i)=>{
@@ -142,69 +139,51 @@ export class Brush {
       }
     }
   }
-  flower(x,y,z,r,c,n=6){
-    for(let i=0;i<n;i++){
-      const a=tau*i/n+z
-      this.blade(x,y,z,a,r,r*(.34-.46*cos(a)),r*.43,c,r*.21,.03,2)
+  // Weathered boards, railway ties and square steel lintels. Dimensions
+  // are half extents so the same coordinates can be used for braces.
+  board(x,y,z,w,h,d,c,roll=0){
+    const start=this.count,cs=cos(roll),sn=sin(roll)
+    for(const dz of [-d,d])for(const [u,v] of [[-w,-h],[w,-h],[w,h],[-w,h]]){
+      this.v(x+cs*u-sn*v,y+sn*u+cs*v,z+dz,c,.81+(dz>0?.1:0)+(v>0?.119:-.128)-(u>0?.067:0))
     }
-    this.bulb(x,y+.15*r,z,r*.41,r*.36,r*.41,0xffd44a,5,0,3)
+    this.band(start,start+4,4)
+    this.quad(start,start+1,start+2,start+3)
+    this.quad(start+4,start+5,start+6,start+7)
   }
 }
 
-// The tree line changes as the river deepens. Small props use the geometry
-// hash of the tree itself, so adding a tassel never re-rolls the next bend.
-function trimTree(b,world,crown,x,h,z,size,side) {
-  const {p,crossing,level}=world
-  const outer=x-.98*size*side
-  if(!level&&!crossing){
-    // Trailing willow ribbons
-    for(let j=0;j<11;j++){
-      const u=sin(j*1.3+z),v=cos(j*1.3+z)
-      b.blade(x+size*1.29*u,h+.21*size,z+size*1.21*v,j*1.3+z,
-        .24,-size*(.99+.26*sin(j*7+x)),.095,j%3?p.leaf:p.light,.03,.96)
+// The long corrugated bin and vent retain their silhouettes through dust.
+// Adjacent wall panels are pegged to circular ribs using the same radius.
+function elevator(b,x,y,z,p){
+  const h=5.36
+  for(const i of [-1,1]){
+    const Z=z+i*1.17,Y=y+h+.27*i
+    b.pole([x,y,Z],[x,Y,Z],1.1,0x8d816c,1.1,16)
+    b.pole([x,Y,Z],[x,Y+.83,Z],1.19,0x604b3e,.173,16)
+    b.pole([x,Y+.81,Z],[x,Y+1.04,Z],.18,p.deep,.18,8)
+    for(let j=0;j<4;j++){
+      const H=y+1.22*(j+1)
+      b.pole([x,H,Z],[x,H+.064,Z],1.113,p.wood,1.113,16)
     }
-  }else if(!level){
-    const y=h-.96*size
-    b.pole([x,h,z],[outer,h,z],.044,p.wood,.027)
-    b.pole([outer,h,z],[outer,y,z],.013,p.gold,.01,4)
-    b.bulb(outer,y,z,.196,.25,.196,0xff7b26,8,.01,4,.37)
-    b.bulb(outer,y,z,.207,.16,.207,0xffed85,8,.01,4,.69)
-    b.blade(outer,y-.22,z,.32,.07,-.31,.049,0xff6346,.04,.64)
-  }else if(level===1&&!crossing){
-    // Forks of pink staghorn on the rocky shore
-    const base=[outer,.21,z],hue=0xff7469
-    for(const sign of [-1,1]){
-      const elbow=[outer+sign*.32,.67,z]
-      b.pole(base,elbow,.112,hue,.091)
-      for(const spread of [-1,1]){
-        const tip=[elbow[0]+spread*.146,.96+.097*sign*spread,z+.047*spread]
-        b.pole(elbow,tip,.076,hue,.04)
-        b.bulb(...tip,.063,.075,.063,0xffd1b0,6,.01,3)
-      }
-    }
-  }else if(level===1){
-    // Starfruit among the cool blue foliage
-    const y=h-.76*size
-    b.pole([outer,h,z],[outer,y,z],.011,crown,.01,4)
-    for(let j=0;j<5;j++){
-      const a=j*tau/5,y0=y+.025
-      b.pole([outer,y0,z],[outer+.24*sin(a),y0+.24*cos(a),z],.093,0xffdb66,.006,4)
-    }
-  }else if(crossing){
-    for(let j=-1;j<=1;j++){
-      const y=1.65-.64*Math.abs(j),tip=[outer+j*.57,y,z]
-      b.pole([outer,.17,z],tip,.092,j?p.leaf:0x79a6ff,.171)
-      b.pole(tip,[tip[0]+.095*j,y+.46,z],.171,0x96fff2,.001)
+    for(let j=0;j<20;j++){
+      const a=j*tau/20,X=x+1.091*sin(a),V=Z+1.091*cos(a)
+      b.pole([X,y,V],[X,Y,V],.029,p.stones[2],.027,4)
     }
   }
+  b.board(x,y+3.91,z-2.74,.69,3.91,.69,p.stones[0])
+  b.board(x,y+7.23,z-.54,.48,.51,2.91,p.wood)
+  b.board(x,y+7.81,z-.54,.71,.092,3.04,p.deep)
+  for(let j=-1;j<=1;j++)b.board(x+.252*j,y+7.34,z+2.38,.085,.14,.041,0x272621)
+  b.pole([x,y+7.29,z-1.2],[x-2.31,y+.24,z+2.1],.132,p.wood,.104)
 }
 
-// Continuous banks use the navigation centreline. Width varies independently
-// of bend radius, keeping both outer lanes traversable even in the narrows.
+// Seeded strips retain their endpoints at every detail setting.
 export function banks(world){
   const {scene,p,centre,width,length,material,random:r,level}=world
   const between=(a,b)=>mix(a,b,r()),pick=arr=>arr[floor(r()*arr.length)]
   const section=7,strips=[]
+  // Pinch a creek into the red beds with unequal scarps on either side.
+  const bluff=(d,side)=>level===1?1.18+.76*sin(d*.53+side)+.69*cos(d*.27-side)+.19*sin(d*1.94):0
   const top=(d,o)=>.15+.18*smooth(o/.72)+.075*sin(1.7*d+o*3)*clamp(o)+.15*Math.max(o-.66,0)
   // Reuse the build buffers for every strip. Each mesh gets an exact-size
   // copy, so no unused capacity follows it onto the GPU.
@@ -226,8 +205,9 @@ export function banks(world){
           [-.12,-.35,p.sand,.47],[-.06,.04,p.sand,.78],[.04,.12,p.sand,1.1],
           [.18,.14,p.sand,.91],[.22,.19,p.light,1],[.39,top(d,.39),p.light,.96],
           [.81,top(d,.81),p.grass,1.07],[1.32,top(d,1.32),p.grass,.90],
-          [1.85,top(d,1.85),p.deep,.85],[3.8,top(d,3.8),p.deep,.82],
-          [7.5,top(d,7.5),p.grass,.93],[14,2.8,p.deep,.84],[32,2.2,p.deep,.84]
+          [1.85,top(d,1.85)+bluff(d,side)*.13,p.deep,.85],
+          [2.44,top(d,2.44)+bluff(d,side)*.81,p.stones[0],.91],
+          [7.5,top(d,7.5)+bluff(d,side),p.grass,.93],[14,2.8,p.deep,.84],[32,2.2,p.deep,.84]
         ])b.v(c+side*(w+o),y,-d,hue,light*l)
         if(i)b.band(row,first,13,false)
         row=first
@@ -242,67 +222,49 @@ export function banks(world){
         const d=from+section*r(),o=between(-.14,.25)
         stone(xAt(d,o),o>.04?.12:0,-d,j<9?between(.19,.44):between(.05,.14))
       }
-      for(let j=0;j<23;j++){
-        const d=from+section*r(),o=between(.22,1.3)
-        const x=xAt(d,o),y=top(d,o)-.045,z=-d,size=between(.24,.67)
-        for(let k=0;k<6;k++)b.blade(x,y,z,k*2.4+x,size*between(.22,.72),size*between(.25,1.12),size*between(.068,.19),pick([p.leaf,p.grass,p.light]),size*.19,.33,2)
-        if(j<8)b.flower(x,y+size*.68,z,size*.38,pick(p.blooms))
+      for(let j=0;j<63;j++){
+        const d=from+section*r(),o=between(.18,1.89),x=xAt(d,o),y=top(d,o)-.025
+        const h=between(.16,.57)*(.83+.29*sin(d))
+        straw(b,x,y,-d,h,pick([p.leaf,p.light,p.grass]),r,7,.019)
       }
-      for(let j=0;j<6;j++){
-        const d=from+section*r(),x=xAt(d,between(-.12,.04)),z=-d
-        const height=between(.39,.89)
-        for(let k=0;k<4;k++)b.blade(x,.012,z,2.4*k+z,.24,height*between(.33,.92),.04,p.leaf,.1,.26)
-        const tip=x+.09*sin(d)
-        b.pole([x,0,z],[tip,height,z],.018,p.light,.012,4)
-        b.bulb(tip,height,z,.055,.164,.055,pick([p.gold,p.blooms[1]]),5,.01,4)
-      }
-      for(let j=0;j<120;j++){
-        const d=from+section*r(),o=between(.21,.95),x=xAt(d,o),y=top(d,o)-.02
-        const a=b.v(x-.025,y,-d,p.deep)
-        b.v(x+.025,y,-d,p.grass)
-        b.v(x+.07*sin(d*.4+j),y+between(.08,.24),-d-.02,p.light,1.1,.21)
-        b.tri(a,a+1,a+2)
-      }
-      for(let j=0;j<4;j++){
-        const d=from+section*r(),x=xAt(d,between(-.52,-.29)),z=-d
-        const rad=between(.13,.29),start=b.v(x,.018,z,p.grass,.63)
-        for(let n=0;n<=11;n++){
-          const a=n*.53+x*5,k=b.v(x+sin(a)*rad,.03,z+cos(a)*rad,p.leaf,n%2?1:.89)
-          if(n)b.tri(start,k-1,k)
+      for(let j=0;j<7;j++){
+        const d=from+section*r(),x=xAt(d,between(-.12,.045)),z=-d
+        const h=between(.39,1.03)
+        straw(b,x,.021,z,h*.87,p.leaf,r,10,.017)
+        for(const angle of [-.13,.13]){
+          const tip=x+.08+angle
+          b.pole([x,0,z],[tip,h,z],.015,p.light,.009,4)
+          b.pole([tip,h,z],[tip+angle*.22,h+.14,z],.031,p.wood,.029,5)
         }
-        if(j===0)b.flower(x,.074,z,.18,p.blooms[0],7)
       }
-      // The crowns overhang the river, with cool shadowed skirts and
-      // smaller lobes toward the sun. Clustered trunks break the skyline.
+      // Sparse clumps on the higher, drier ground. Sample the same
+      // profile as the bank so the red-bed courses keep exposed scarps.
+      const scrub=random(from*931+side*309+level*51)
+      for(let j=0;j<33;j++){
+        const d=from+section*scrub(),o=2.44+5.06*scrub()
+        const cliff=bluff(d,side)
+        const y=mix(top(d,2.44)+.81*cliff,top(d,7.5)+cliff,(o-2.44)/5.06)
+        straw(b,xAt(d,o),y-.067,-d,.31+.45*scrub(),j%3?p.grass:p.leaf,scrub,5,.029)
+      }
+      // Timber rail on alternating stretches. Missing rails expose wire.
+      if((from/section+level)%3!==0&&side<0){
+        for(let j=0;j<4;j++){
+          const d=from+1.75*j,x=xAt(d,1.18),X=xAt(d+1.75,1.18)
+          b.pole([x,.17,-d],[x,1.26+.01*j,-d],.081,p.wood,.067,5)
+          for(const y of [.72,1.079]){
+            const radius=(j+level)%4?.052:.013
+            b.pole([x,y,-d],[X,y,-d-1.75],radius,p.wood,radius,4)
+          }
+        }
+      }
       b=broad
-      for(let j=0;j<9;j++){
-        const d=from+section*r(),o=between(.97,3.1),x=xAt(d,o),y=top(d,o)
-        const size=between(.45,1.18)
-        b.bulb(x,y-.08,-d,size,size*.74,size*.94,pick([p.grass,p.deep,p.leaf]),7,.12)
-      }
-      for(let j=0;j<5;j++){
-        const d=from+(j+r())/5*section,o=j%2?between(3.7,7.4):between(1.55,3.28)
-        const x=xAt(d,o),z=-d,h=between(1.68,4.3),r0=between(.8,1.38)
-        const mid=[x+.2*side,h*.55,z+.13],end=[x-.15*side,h,z]
-        b.pole([x,.03,z],mid,.31,p.wood,.16,7)
-        b.pole(mid,end,.162,p.wood,.102)
-        b.pole(mid,[x-side*.63,h*.84,z+.27],.093,p.wood,.05)
-        const crown=pick(p.canopy)
-        if(!(j%2))trimTree(b,world,crown,x,h,z,r0,side)
-        for(let k=0;k<6;k++){
-          const a=k*2.4+x,fall=k/6,m=r0*between(.61,1.1)
-          b.bulb(x+sin(a)*fall*r0*1.16,h+r0*(.64-1.07*fall),z+cos(a)*r0*fall,
-            m,m*.79,m,blend(crown,p.deep,.64*fall),8,.079,4,.10)
-        }
-        if(j%2===0)for(let k=0;k<5;k++){
-          const xx=x+between(-.75,.75)
-          b.bulb(xx,h+.52*r0+between(-.46,.62),z+.84*r0,.33,.28,.32,crown,6,.15,3,.15)
-        }
-      }
-      if(level===2){
-        const d=from+3,x=xAt(d,3.55),r0=between(1.1,2.1)
-        b.bulb(x,1.2,-d,r0,2.32*r0,r0,p.stones[0],9,.19,6)
-        b.bulb(x+.15,1.2+2.19*r0,-d,r0*.63,.52,r0*.82,p.leaf,9,.13,4)
+      if(side>0&&level!==1)wireSpan(b,5.47,.22,-from,5.47,.22,-from-section,5.62)
+      if(level===2&&Math.abs((from/section)%4)===1&&side<0)elevator(b,-7.8,.53,-from-2,p)
+      for(let j=0;j<(level===2?1:2);j++){
+        const d=from+section*(j+r())*.5,o=j?between(2.91,6.1):between(1.12,1.69)
+        const x=xAt(d,o),z=-d,h=between(2.41,5.33)
+        const y=top(d,o)+(j?.78:0)*bluff(d,side)
+        snag(b,x,y,z,h,p.wood,pick(p.canopy),{twigs:5,leaves:world.crossing?2:7,lean:between(.036,.23)})
       }
     }
     // Only the near-bank detail needs its own vertical fade. The tree

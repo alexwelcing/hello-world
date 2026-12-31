@@ -1,0 +1,87 @@
+import * as T from 'three'
+
+// Exact off-axis reprojection of colour and depth. At ordinary viewing
+// distance, textured 3D terrain, structures and the sky render once. Water,
+// moving silhouettes and dust keep their own depth and clocks.
+export function plate(renderer,stage,{grain,base,breezeTime}){
+  const target=new T.WebGLRenderTarget(1,1,{
+    depthTexture:new T.DepthTexture(1,1),samples:2,minFilter:T.LinearFilter
+  })
+  const crop=new T.Vector4(),pixel=new T.Vector2()
+  const mat=new T.ShaderMaterial({uniforms:{grain,base,breezeTime,rgb:{value:target.texture},z:{value:target.depthTexture},
+    crop:{value:crop},pixel:{value:pixel}},vertexShader:`
+    varying vec2 st;
+    varying vec3 ray;
+    uniform vec4 crop;
+    void main(){
+      st=crop.xy+(uv-.5)*crop.z;
+      ray=transpose(mat3(viewMatrix))*(inverse(projectionMatrix)*vec4(position.xy,1.,1.)).xyz;
+      gl_Position=vec4(position.xy,0.,1.);
+    }`,fragmentShader:`
+      varying vec2 st;
+    varying vec3 ray;
+      uniform vec2 pixel,base;
+      uniform float breezeTime;
+      uniform sampler2D grain;
+      uniform mat4 projectionMatrix;
+      uniform sampler2D rgb,z;
+      uniform vec4 crop;
+      void main(){
+        gl_FragDepth=texture2D(z,st).r;
+        vec4 c=texture2D(rgb,st);
+        if(crop.w>0.){
+          vec2 d=pixel*vec2(1.2,.6);
+          vec4 soft=texture2D(rgb,st+d)+texture2D(rgb,st-d);
+          c=mix(c,soft*.5,crop.w*.48);
+        }
+        // Recover the same point under a moving crop. Broad gusts of
+        // dust catch sun on the bank and darken the sky behind it.
+        float depth=projectionMatrix[3][2]/(2.*gl_FragDepth-1.+projectionMatrix[2][2]);
+        vec3 pos=cameraPosition+ray*min(depth,63.);
+        vec2 flow=(pos.xz+base-vec2(1.18,.24)*breezeTime)/1024.;
+        vec3 curtain=texture2D(grain,flow).rgb;
+        float fog=smoothstep(8.,47.,depth);
+        float edge=smoothstep(.29,.91,.72*curtain.r+.28*curtain.b);
+        c.rgb*=1.+(.31-edge)*(.067+.082*fog);
+        c.rgb+=vec3(.061,.044,.023)*edge*fog*(1.-smoothstep(.02,.23,ray.y));
+        gl_FragColor=c;
+      }`})
+  const quad=new T.Mesh(new T.PlaneGeometry(2,2),mat)
+  quad.frustumCulled=false;quad.renderOrder=-1000
+  stage.add(quad)
+  let moving,low=false,width=1,height=1,dirty=true,bakes=0
+  const last=new T.Matrix4()
+  function resize(w,h,tier){
+    width=w;height=h;low=tier;moving=null
+  }
+  // Motion has its own quality budget. Recover the high resolution,
+  // multisampled plate on release even after expensive travelling frames.
+  let pressured=false,over=0
+  function bake(background,view,dt){
+    if(view.moving&&!pressured){
+      over=dt>.043?over+1:Math.max(0,over-1)
+      if(over>=4){pressured=true;moving=null}
+    }
+    const camera=view.wide
+    if(view.moving!==moving){
+      moving=view.moving
+      const k=moving?Math.min(1,Math.sqrt((low||pressured?152000:310000)/(width*height))):Math.min(1.35,Math.sqrt((low?630000:1840000)/(width*height)))
+      const w=Math.max(2,Math.round(k*width)),h=Math.max(2,Math.round(k*height))
+      const samples=moving||low?0:2
+      if(target.samples!==samples)target.dispose()
+      target.samples=samples
+      target.setSize(w,h)
+      pixel.set(1/w,1/h)
+      dirty=true
+    }
+    if(dirty||!last.equals(camera.matrixWorld)){
+      renderer.setRenderTarget(target)
+      renderer.render(background,camera)
+      renderer.setRenderTarget(null)
+      last.copy(camera.matrixWorld)
+      bakes++;dirty=false
+    }
+    view.crop(crop)
+  }
+  return {bake,resize,invalidate:()=>{dirty=true},stats:()=>({bakes,pressured,plate:[target.width,target.height]})}
+}

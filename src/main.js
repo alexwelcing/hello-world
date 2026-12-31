@@ -1,3 +1,4 @@
+import {paper} from './plains/paper.js'
 import {createWorld} from './world.js'
 import {portrait} from './atlas.js'
 import {makeScene} from './scene.js'
@@ -5,6 +6,7 @@ import {bindIntent} from './intent.js'
 import {toggleSound,call} from './audio.js'
 const $=s=>document.querySelector(s)
 const worker=new Worker('/sim.js')
+paper($('.light'))
 const sheet=$('#sheet'),contents=$('#contents'),canvas=$('#garden'),action=$('#action')
 const names=['Pip','Brin'], conditions=['Open view','Screened','Memory off',null,'No demonstration']
 const keys=['pip','brin']
@@ -154,7 +156,11 @@ sheet.onclick=e=>{
 }
 $('.close').onclick=()=>sheet.close()
 $('#journal').onclick=journal;$('#options').onclick=options;$('#sound').onclick=sound
-$('#quiet').onclick=()=>watch(true);$('#wake').onclick=()=>watch(false)
+$('#quiet').onclick=()=>{
+  watch(true)
+  message('Drag to travel. Slide a second finger up to rise. Tap to return.',2600)
+}
+$('#wake').onclick=()=>watch(false)
 for(let i=0;i<2;i++)$('#'+keys[i]).onclick=()=>pet(i)
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&hidden)watch(false)})
 document.addEventListener('visibilitychange',syncPause)
@@ -240,7 +246,7 @@ function frame(now){
     // be smooth on devices that struggle with a moving camera on a course.
     const scene=s[64]*4+s[65]
     if(scene!==sampleScene){sampleScene=scene;measured=slow=0}
-    else if(!view.low){
+    else if(!view.low&&(s[64]||!view.framing.moving)){
       if(ms>36)slow++
       if(++measured===80){
         if(slow>24)view.lower()
@@ -303,5 +309,18 @@ if(navigator.gpu)navigator.gpu.requestAdapter().then(a=>a?.requestDevice()).then
   samples.webgpu=d?'device acquired':'no device';d?.destroy()
 }).catch(()=>samples.webgpu='device unavailable')
 if(location.hostname==='127.0.0.1'||location.hostname==='localhost')
-  window.gardenProbe=()=>({ready,s:Array.from(s||[]),session,samples,span:view?.framing.span,
+  window.gardenProbe=()=>({ready,s:Array.from(s||[]),session,samples,span:view?.framing.span,plains:view?.plains.stats(),
     calls:view?.renderer.info.render.calls,triangles:view?.renderer.info.render.triangles,low:view?.low})
+
+// Local renderer workbench. Replacing the visual world must never move
+// the native actors, dispatch an input, or write anything into a save.
+if(location.hostname==='127.0.0.1'||location.hostname==='localhost'){
+  window.gardenView=({x,z,yaw=0,height=0,...options}={})=>{
+    if(!view||s[64])return
+    view.plains.tune(options)
+    if([x,z,yaw,height].every(Number.isFinite)&&Math.max(Math.abs(x),Math.abs(z))<1e10){
+      watch(true)
+      view.framing.survey(x,z,yaw,height)
+    }
+  }
+}

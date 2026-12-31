@@ -11,16 +11,18 @@ const spots=[
 
 function prize(uniforms){
   const b=new Patch()
-  // Five pointed star with faceted sides, raised gold rim and inset heart.
-  for (const [z,k,c] of [[-.14,0,0xffb632],[-.075,.89,0xff9c00],[-.043,1,0xd7640a],
-    [.043,1,0xda7107],[.066,.952,0xfffcad],[.097,.803,0xffdf4e],[.117,.612,0xffac03],[.171,0,0xfff865]]) {
-    const start=b.wind.length
-    for(let i=0;i<10;i++){
-      const a=TAU*i/10,r=k*(i%2?.224:.417)
-      b.v(r*sin(a),r*cos(a),z,c,1-.122*sin(a)+.072*cos(a))
+  // A pressed brass wind rose with a dark oxidized recess and raised
+  // cardinal points. The pitched facets keep it legible from both sides.
+  for(const [z,k,c] of [[-.111,0,0x584324],[-.068,.78,0xcfaa65],[-.043,1,0x583e24],
+    [.043,1,0x543719],[.065,.925,0xffdfa0],[.078,.776,0xd5ab63],[.108,.687,0x674627],[.178,0,0xfad388]]) {
+    const start=b.count
+    for(let i=0;i<16;i++){
+      const a=TAU*i/16,r=k*(i%2?.189:i%4?.317:.449)
+      b.v(r*sin(a),r*cos(a),z,c,1-.154*sin(a)+.102*cos(a))
     }
-    if(start)b.stitch(start,10)
+    if(start)b.stitch(start,16)
   }
+  b.stick(0,0,.154,0,0,.181,.062,.051,0xd1c5a7,10)
   return b.mesh(uniforms)
 }
 
@@ -37,13 +39,8 @@ export function createTreasure(scene,uniforms,mode,route,home){
       }`,fragmentShader:`varying vec2 p; uniform float time;
       void main(){
         float a=smoothstep(0.,1.,max(0.,1.-length(p)*2.));
-        float glint=0.;
-        for(int j=0;j<3;j++){
-          float f=time*1.56+float(j)*2.0944;
-          vec2 q=abs(p-vec2(cos(f),sin(f))*.273);
-          glint+=max(0.,1.-pow(sqrt(q.x)+sqrt(q.y),2.)*14.)*(.6+.4*cos(f*4.));
-        }
-        gl_FragColor=vec4(vec3(1.,.75,.22),.62*a+2.1*glint);
+        float sweep=1.-smoothstep(.0,.048,abs(p.x+.3*p.y-.51*sin(time*1.84)));
+        gl_FragColor=vec4(vec3(1.,.83,.55),a*(.143+.41*sweep));
       }`}))
   const pickups=spots[mode-1].map(([x,z],index)=>{
     const p=route(home,x,z).at(-1),star=gem.clone(),shadow=shade(),halo=aura.clone()
@@ -76,8 +73,8 @@ export function createTreasure(scene,uniforms,mode,route,home){
       const f=t*1.78+id*.61
       star.position.copy(p)
       star.position.y+=.81+.111*sin(f*1.37)
-      star.rotation.set(-.54,f-.78*sin(2*f),.094*sin(f))
-      halo.rotation.x=-.54
+      star.rotation.set(-.34,.62*sin(f),.119*sin(f*.61))
+      halo.rotation.x=-.34
       halo.position.copy(star.position)
       halo.position.z+=.13
       halo.scale.setScalar(.96+.12*cos(f*1.72))

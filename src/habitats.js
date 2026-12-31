@@ -80,6 +80,7 @@ export function createHabitat(renderer,recipe,mode,low=false) {
   const route=navigation(field),animateProps=createActions(scene,uniforms,field.ground)
   const rnd=randomStream(31283*mode)
   const center=V(),panTo=V(),mean=V(),target=V(),tmp=V(),point=V()
+  let rise=3.28,reach=9.45
   let width=0,height=0,pixels=0,span=0,follow=true,selected=-1,nativeSelected=0,zoom=1,t=0,traveling=false,lastTask=0
   const destination=new T.Mesh(new T.RingGeometry(.293,.341,28),
     new T.MeshBasicMaterial({color:0xfff7b4,side:T.DoubleSide,transparent:true,opacity:.88,depthWrite:false}))
@@ -108,8 +109,14 @@ export function createHabitat(renderer,recipe,mode,low=false) {
   function layout(){
     width=canvas.clientWidth;height=canvas.clientHeight
     const aspect=width/height
-    const visible=max(6.25/aspect,9.45)
+    const visible=max(6.25/aspect,10.41)
     span=visible*aspect
+    uniforms.aspect.value=aspect
+    // On wide screens bring the horizon down without shifting the point
+    // of interest or changing the physical scale of the touch ray.
+    rise=1.85+1.43*clamp((visible-10.41)/3.11)
+    reach=Math.sqrt(100-rise*rise)
+    uniforms.horizon.value=.5+(rise/reach)*10/visible
     camera.aspect=aspect
     camera.fov=2*Math.atan(visible/20)*180/Math.PI
     camera.updateProjectionMatrix()
@@ -260,7 +267,7 @@ export function createHabitat(renderer,recipe,mode,low=false) {
     center.lerp(target,ease(follow?5:13,dt))
     const zoomGoal=follow&&!s[78]?clamp(1+max(0,a.distanceTo(b)-3.77)*.096,1,1.39):1
     zoom+=(zoomGoal-zoom)*ease(6,dt)
-    camera.position.set(center.x,1.09+5.46*zoom,center.z+8.38*zoom)
+    camera.position.set(center.x,1.09+rise*zoom,center.z+reach*zoom)
     camera.lookAt(center.x,1.09,center.z)
     camera.updateMatrixWorld()
     field.update(t,s,center,dt)

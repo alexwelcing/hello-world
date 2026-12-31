@@ -1,106 +1,126 @@
 import * as T from 'three'
+import {clamp,ramp} from './plains/landform.js'
+import {clearance} from './plains/settlement.js'
 
-const {abs,max,min,exp}=Math
-const limit=(x,b)=>max(-b,min(b,x))
-const smooth=t=>t*t*(3-2*t)
-
-// Orthographic dolly and tracking without a second scene render. Keep a
-// wider frame, including depth, so a crop in the image plane exactly matches
-// the projection of animated objects, even in front of overlapping foliage.
-// The backdrop gets a softer focus on portrait shots, never the active rig.
-export function createFraming(renderer,shore,camera,scene){
-  // The cached pass already encodes display RGB. Keep the bytes in RGBA8
-  // and avoid a decode and re-encode for every pixel on every frame.
-  const target=new T.WebGLRenderTarget(1,1,{
-    depthTexture:new T.DepthTexture(1,1),samples:2,
-    minFilter:T.LinearMipmapNearestFilter,generateMipmaps:true
-  })
-  const crop=new T.Vector4(.5,.5,1,0)
-  const mat=new T.ShaderMaterial({
-    uniforms:{rgb:{value:target.texture},z:{value:target.depthTexture},crop:{value:crop}},
-    vertexShader:`varying vec2 st;
-      uniform vec4 crop;
-      void main(){
-        st=crop.xy+(uv-.5)*crop.z;
-        gl_Position=vec4(position.xy,0.,1.);
-      }`,
-    fragmentShader:`varying vec2 st;
-      uniform sampler2D rgb,z;
-      uniform vec4 crop;
-      void main(){
-        gl_FragDepth=texture2D(z,st).r;
-        gl_FragColor=textureLod(rgb,st,0.);
-        if(crop.w>0.)gl_FragColor=mix(gl_FragColor,textureLod(rgb,st,1.),crop.w*.42);
-      }`
-  })
-  const quad=new T.Mesh(new T.PlaneGeometry(2,2),mat)
-  quad.frustumCulled=false
-  quad.renderOrder=-1000
-  scene.add(quad)
-  let aspect=1,width=1,height=1,viewWidth=1,x=0,y=0
-  let watching=false,elapsed=0,favourite=0,prevMode=0
-  const focus=new T.Vector3()
-  function set(cx,cy,span){
-    viewWidth=span
-    const left=(width-span)/2
-    x=limit(cx,left)
-    y=limit(cy,left/aspect)
-    camera.left=x-span*.5
-    camera.right=x+span*.5
-    camera.top=y+span*.5/aspect
-    camera.bottom=y-span*.5/aspect
-    camera.updateProjectionMatrix()
-    crop.set(.5+x/width,.5+y/height,span/width,0)
+// Camera coordinates are doubles in survey space. Passing into another
+// cell changes the rendering origin, never a resident's simulated location.
+export function framing(camera,button){
+  const wide=new T.PerspectiveCamera(50,1,.065,240)
+  const point=new T.Vector3(),keys=new Set()
+  let watching=false,favourite=0,elapsed=0,roam=false,drag=null,rise=null,swallow=false,settle=0
+  let aspect=1,width=1,height=1,span=5,baseSpan=5,zoom=1,u=0,v=0
+  let x=0,z=6.5,yaw=0,walk=0,turn=0,altitude=0,cut=true
+  function watch(value){
+    watching=value;elapsed=0
+    keys.clear();drag=rise=null;walk=turn=settle=0;roam=false
+    yaw=altitude=x=0;z=6.5;cut=true
   }
-  function resize(w,h,low){
-    aspect=w/h
-    width=max(5.72,5.1*aspect)
-    height=width/aspect
-    camera.position.set(0,14,18)
-    camera.lookAt(0,aspect<.72?.51:.42,0)
-    set(0,0,width)
-    camera.updateMatrixWorld()
-    target.samples=low?0:2
-    // Higher density for the static plates. The cap also bounds the memory
-    // of the color, multisample, mip and depth attachments on large screens.
-    const k=min(1.24,Math.sqrt((low?790000:2250000)/(w*h)))
-    target.setSize(Math.max(2,Math.round(w*k)),Math.max(2,Math.round(h*k)))
-    renderer.setRenderTarget(target)
-    renderer.render(shore,camera)
-    renderer.setRenderTarget(null)
-    prevMode=-1
+  function resize(w,h){
+    width=w;height=h;aspect=w/h
+    baseSpan=Math.max(5.27,5.91*aspect)
+    cut=true
   }
-  const pick=i=>{favourite=i}
-  function watch(v){watching=v;elapsed=0}
-  function update(s,actors,dt,reduced){
-    const a=actors[0].root.position,b=actors[1].root.position
-    const center=(a.x+b.x)*.5
-    // Bounds include horns, dorsal fins and the trailing tail.
-    const widthForPair=min(width,max(4.55,4.76*aspect,abs(b.x-a.x)+2.22))
-    const pairX=limit(center,(width-widthForPair)*.5)
-    const pairY=aspect>.9?0:.115
-    let w=widthForPair,cx=pairX,cy=pairY
-    const busy=s[4]!==0&&s[4]!==8||s[78]===23||s[78]>=46
-    const single=watching&&!busy&&!reduced
+  function survey(X,Z,heading=0,elevation=0){
+    x=X;z=Z;yaw=heading;altitude=clamp(elevation,0,80)
+    roam=true;cut=true;settle=.32
+  }
+  function move(dt){
+    if(!watching)return
+    const speed=walk+Number(keys.has('KeyW')||keys.has('ArrowUp'))-Number(keys.has('KeyS')||keys.has('ArrowDown'))
+    const bearing=turn+Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft'))
+    const sidestep=Number(keys.has('KeyD'))-Number(keys.has('KeyA'))
+    settle=Math.max(0,settle-dt)
+    const lift=(rise?.speed||0)+Number(keys.has('KeyE'))-Number(keys.has('KeyQ'))
+    if(speed||bearing||sidestep||lift){
+      roam=true;settle=.32
+      yaw+=bearing*dt*1.45
+      const stride=(keys.has('ShiftLeft')?28:7.3)*dt
+      x+=(Math.sin(yaw)*speed+Math.cos(yaw)*sidestep)*stride
+      z+=(-Math.cos(yaw)*speed+Math.sin(yaw)*sidestep)*stride
+      altitude=clamp(altitude+stride*lift,0,80)
+    }
+    if(!roam)elapsed+=dt
+  }
+  function orient(world,ox,oz,s,actors,dt,reduced){
+    const eye=roam?Math.max(.06,world.surface(x,z))+1.89+altitude+clearance(world,x,z):2.36
+    const pitch=roam?.132+Math.min(.52,altitude*.018):Math.atan((eye-.99-.89*ramp(.66,1.24,aspect))/6.5)
+    wide.position.set(x-ox,eye,z-oz)
+    wide.rotation.set(-pitch,-yaw,0,'YXZ')
+    wide.aspect=aspect
+    wide.fov=roam?Math.min(84,Math.max(53,48/aspect)):2*Math.atan(baseSpan/(13.25*aspect))*180/Math.PI
+    wide.updateProjectionMatrix()
+    wide.updateMatrixWorld()
+    const shared=s[4]!==0&&s[4]!==8||s[78]===23||s[78]>=46
+    const single=watching&&!shared&&!reduced&&!roam
+    let focus=0,dx=0,dy=0
     if(single){
-      elapsed+=dt
-      // A soft cut back to the pair separates each resident's close-up.
       const hold=elapsed%12
-      const blend=smooth(min(1,hold/1.95,(12-hold)/1.95))
+      focus=ramp(0,1.86,Math.min(hold,12-hold))
       const i=s[78]?s[69]:(favourite+Math.floor(elapsed/12))%2
-      focus.copy(actors[i].root.position)
-      focus.y+=.78
-      focus.applyMatrix4(camera.matrixWorldInverse)
-      w+=blend*(max(2.49,2.91*aspect)-w)
-      cx+=blend*(focus.x+.068*(i?-1:1)-cx)
-      cy+=blend*(focus.y-cy)
+      point.copy(actors[i].root.position)
+      point.y+=.72
+      point.project(wide)
+      dx=point.x*.5;dy=-point.y*.5
     }else elapsed=0
-    const snap=prevMode<0||reduced||prevMode&&!watching
-    const k=snap?1:1-exp(-dt*(busy?8:5))
-    set(x+(cx-x)*k,y+(cy-y)*k,viewWidth+(w-viewWidth)*k)
-    crop.w=smooth(min(1,max(0,(.72-viewWidth/width)*4)))
-    prevMode=watching?1:0
-    return viewWidth
+    const t=cut||roam||reduced?1:1-Math.exp(-dt*(shared?9:6))
+    zoom+=(1+focus*(Math.max(2.46,2.95*aspect)/baseSpan-1)-zoom)*t
+    const margin=(1-zoom)*.5
+    u=clamp(u+(dx*focus-u)*t,-margin,margin)
+    v=clamp(v+(dy*focus-v)*t,-margin,margin)
+    camera.copy(wide)
+    camera.setViewOffset(width,height,(margin+u)*width,(margin+v)*height,width*zoom,height*zoom)
+    camera.updateMatrixWorld()
+    span=baseSpan*zoom;cut=false
+    return span
   }
-  return {resize,watch,pick,update,get span(){return viewWidth}}
+  // Watch doubles as a camera rig. Steering never emits motor commands and
+  // never changes the saved garden. Releasing the drag immediately stops it.
+  button.addEventListener('pointerdown',e=>{
+    if(!watching)return
+    if(!e.isPrimary){
+      if(drag&&!rise){
+        rise={id:e.pointerId,y:e.clientY,speed:0}
+        swallow=true
+        button.setPointerCapture(e.pointerId)
+      }
+      return
+    }
+    swallow=false
+    drag={x:e.clientX,y:e.clientY,id:e.pointerId}
+    button.setPointerCapture(e.pointerId)
+  })
+  button.addEventListener('pointermove',e=>{
+    if(e.pointerId===rise?.id){
+      rise.speed=clamp((rise.y-e.clientY)/82,-2,2)
+      return
+    }
+    if(e.pointerId!==drag?.id)return
+    const dx=e.clientX-drag.x,dy=e.clientY-drag.y
+    if(Math.hypot(dx,dy)<9&&!swallow)return
+    swallow=true
+    const axis=(d,size)=>Math.sign(d)*ramp(.07,1,Math.abs(d)/size)
+    walk=axis(-dy,101);turn=axis(dx,132)
+  })
+  for(const ev of ['pointerup','pointercancel','lostpointercapture']){
+    button.addEventListener(ev,e=>{
+      if(e.pointerId===drag?.id){walk=turn=0;drag=rise=null}
+      else if(e.pointerId===rise?.id)rise=null
+    })
+  }
+  button.addEventListener('click',e=>{
+    if(swallow&&e.detail){e.stopImmediatePropagation();e.preventDefault()}
+    swallow=false
+  },true)
+  window.addEventListener('keydown',e=>{
+    if(!watching||e.metaKey||e.ctrlKey||e.altKey)return
+    if(/^(Key[WASDQE]|Arrow(Up|Down|Left|Right)|ShiftLeft)$/.test(e.code)){
+      e.preventDefault()
+      keys.add(e.code)
+    }
+  })
+  window.addEventListener('keyup',e=>keys.delete(e.code))
+  window.addEventListener('blur',()=>{keys.clear();walk=turn=0;drag=rise=null})
+  return {wide,watch,resize,move,orient,survey,pick:i=>{favourite=i},
+    get span(){return span},get x(){return x},get z(){return z},get yaw(){return yaw},
+    get roaming(){return roam},get moving(){return settle>0},get altitude(){return altitude},crop:out=>out.set(.5+u,.5-v,zoom,ramp(.7,.43,zoom))}
 }

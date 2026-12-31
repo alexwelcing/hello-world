@@ -1,17 +1,16 @@
-// A small illustrated chart, built from the same island, tree and water motifs
-// at different scales. The actual destinations are native HTML buttons.
+// Field journal plates and a survey chart. The destinations are native HTML buttons.
 const drawings={
   chart:'<path d="m2 5 7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17"/><path d="m5 12 1-2m5 0 1 2m6-1 2-3"/>',
   pack:'<path d="M8 7V5a4 4 0 0 1 8 0v2M3 12a9 7 0 0 1 18 0v8l-2 2H5l-2-2z"/><path d="M7 20v-5h10v5M9 10h6"/>',
   home:'<path d="M2 12 12 3l10 9m-17-1v10h5v-7h4v7h5V11"/>',
-  fruit:'<path fill="#f97943" stroke="#b44920" d="M12 7C4 2-1 12 7 21c2 2 3 0 5 0s3 2 5 0c8-9 3-19-5-14Z"/><path d="M12 7Q13 2 19 2" stroke="#53913f" stroke-width="3"/><path d="M7 10 6 12" stroke="#fff4bf"/>',
-  stalk:'<path d="M4 22 17 6" stroke="#b47226" stroke-width="3"/><path d="M15 8 20 2" stroke="#903d21" stroke-width="5"/><path d="M8 16Q9 9 4 6Q4 14 8 16L20 12Q17 17 8 16" fill="#90c149" stroke="#659138"/>',
-  glow:'<path fill="#ffd84f" stroke="#db9420" d="m12 1 3 7 7 4-7 3-3 8-3-8-7-3 7-4z"/><path d="m12 8-2 3" stroke="#fff"/>',
-  fiber:'<path d="M5 20Q1 6 20 3Q22 20 5 20Z" fill="#8fd9ad" stroke="#308964"/><path d="M3 22 16 7m-6 7 6-1" stroke="#308964"/>',
-  shell:'<path d="M9 21 3 14C-2 2 11 0 16 3c7 1 8 9 5 12l-6 6Z" fill="#ffbf80" stroke="#b55b3c"/><path d="M10 17 6 8m7 9 4-9m-5 7V5" stroke="#fff4c0"/><path d="M8 21h8" stroke="#b55b3c"/>',
-  heart:'<path d="M12 21C-8 8 7-2 12 7c5-9 20 1 0 14Z" fill="#f88877" stroke="#be514a"/>',
-  moon:'<path d="M19 17A9 9 0 0 1 8 3a10 10 0 1 0 11 14Z" fill="#b4abfc" stroke="#7669bf"/><path d="M17 3v7m-3-4h6" stroke="#f1b32f"/>',
-  ball:'<circle cx="12" cy="12" r="10" fill="#ffbf6a" stroke="#d57640"/><path d="M3 11q12 4 15-6M7 20Q8 7 21 10" stroke="#fff"/>',
+  fruit:'<path fill="#bd5d32" stroke="#623019" d="M12 7C4 2-1 12 7 21c2 2 3 0 5 0s3 2 5 0c8-9 3-19-5-14Z"/><path d="M12 7Q13 2 19 2" stroke="#5a5d32" stroke-width="3"/><path d="M7 10 6 12" stroke="#fce8be"/>',
+  stalk:'<path d="M4 22 17 6" stroke="#9b6831" stroke-width="3"/><path d="M15 8 20 2" stroke="#6a4023" stroke-width="5"/><path d="M8 16Q9 9 4 6Q4 14 8 16L20 12Q17 17 8 16" fill="#8c884e" stroke="#514c27"/>',
+  glow:'<path fill="#dbb968" stroke="#855326" d="m12 1 3 7 7 4-7 3-3 8-3-8-7-3 7-4z"/><path d="m12 8-2 3" stroke="#fff"/>',
+  fiber:'<path d="M5 20Q1 6 20 3Q22 20 5 20Z" fill="#9ca17b" stroke="#40512d"/><path d="M3 22 16 7m-6 7 6-1" stroke="#40512d"/>',
+  shell:'<path d="M9 21 3 14C-2 2 11 0 16 3c7 1 8 9 5 12l-6 6Z" fill="#dbad72" stroke="#764027"/><path d="M10 17 6 8m7 9 4-9m-5 7V5" stroke="#f6e6c3"/><path d="M8 21h8" stroke="#764027"/>',
+  heart:'<path d="M12 21C-8 8 7-2 12 7c5-9 20 1 0 14Z" fill="#b45e40" stroke="#71341f"/>',
+  moon:'<path d="M19 17A9 9 0 0 1 8 3a10 10 0 1 0 11 14Z" fill="#a4a79f" stroke="#4d5b67"/><path d="M17 3v7m-3-4h6" stroke="#ce9c49"/>',
+  ball:'<circle cx="12" cy="12" r="10" fill="#c3945c" stroke="#764021"/><path d="M3 11q12 4 15-6M7 20Q8 7 21 10" stroke="#fff"/>',
   target:'<circle cx="12" cy="12" r="7"/><path d="M12 2v6m0 8v6M2 12h6m8 0h6"/>',
   arrow:'<path d="M5 12h14m-6-6 6 6-6 6"/>',
   flag:'<path d="M5 22V3q4-2 7 0t8 0v11q-4 2-8 0t-7 0"/>',
@@ -26,89 +25,119 @@ export const stages=[['Willow Run','Coral Narrows','Sunset Reach'],['Lantern Ben
 export const tokens=['fruit','stalk','glow','fiber','shell']
 export const inventory=s=>'<div class="inventory">'+tokens.map((id,i)=>'<div>'+art(id)+'<strong>'+s[70+i]+'</strong><small>'+['Fruit','Reeds','Glow','Fiber','Shells'][i]+'</small></div>').join('')+'</div>'
 
+const ink='#37291e',paper='#f5dfb0',rust='#99482b',brass='#c9863b',sage='#737864'
+const repeat=(count,draw)=>Array.from({length:count},(_,i)=>draw(i)).join('')
+
+// One profile to a plate. Use local fills and strokes so the journal and
+// command bar can print the same specimen concurrently without SVG ID clashes.
 export function portrait(i){
-  // The command bar and the journal can show the same portrait at once.
-  // Keep every paint local and mirror only the paired anatomy.
-  const coat=i?'#49c7d7':'#ff922a',rim=i?'#28559a':'#b43d21'
-  const milk=i?'#edffff':'#fff3cd',ink=i?'#191738':'#3c1421'
-  const glow=i?'#a1fffb':'#ffdf72',iris=i?'#15d7da':'#ffab17'
-  const sides=shape=>[1,-1].map(k=>`<g transform="translate(35 0) scale(${k} 1)">${shape}</g>`).join('')
-  const fringe=i?`
-    <path fill="#5f54bb" d="M15 30 33 25 29 33 35 35 28 39 33 45 19 44 25 50 12 48Z"/>
-    <path fill="#79eeff" d="M19 31 33 25 24 34 35 35 21 38 33 45 16 42Z"/>
-    <path fill="#73eff0" d="M12 20Q21 17 34 10Q32 24 19 30Z"/>
-    <path fill="#5c3fb5" d="M15 22 31 14Q25 24 18 27Z"/>
-    <path fill="#e9adff" d="M17 23 26 18 20 24Z"/>`:`
-    <path fill="#db481c" d="M16 27Q25 33 33 28L29 36 35 37 27 42 33 47Q24 51 16 45Z"/>
-    <path fill="#ffb735" d="M20 37 33 28Q31 34 20 37M21 42 35 37 27 43 33 47 20 46Z"/>
-    <path fill="#ee6120" stroke="#ffb336" stroke-width="1.4" d="M10 20 30 5Q30 24 20 30Z"/>
-    <path fill="#8e2633" d="M15 20 28 9 22 26Z"/>
-    <path fill="#ffda62" d="M14 20 20 15 20 20 25 17 21 26Z"/>`
-  const horn=i?`
-    <path fill="#8657d8" d="M5 17Q11 11 10 2Q14 5 13 11L19 6Q19 12 14 14L14 20Z"/>
-    <path fill="#a5f8ff" d="M8 12Q11 7 10 2Q14 5 12 10Z"/>
-    <circle fill="#e9aaff" cx="19" cy="6" r="2.4"/>`:`
-    <path fill="#673043" d="M5 17Q6 10 14 3Q12 10 16 19L12 21Z"/>
-    <path fill="#ffcf42" d="M7 12Q8 8 14 3L13 10ZM6 15 14 13 14 15 5 17Z"/>`
-  return `<svg class="portrait" viewBox="0 0 70 62" aria-hidden="true" stroke="none">
-    ${sides(fringe)}
-    ${i?'<path fill="#69eeee" d="M30 17 35 6 40 17Z"/>':
-      '<path fill="#74cc35" d="M35 17Q27 15 27 8Q33 8 35 13Q36 4 43 5Q43 14 35 17"/>'}
-    <ellipse fill="${rim}" cx="35" cy="37" rx="25" ry="23"/>
-    <ellipse fill="${coat}" cx="35" cy="35" rx="24" ry="22"/>
-    <path fill="${glow}" d="M17 23Q27 10 45 16Q32 15 17 23Z"/>
-    ${sides(horn)}
-    ${i?'<path fill="white" d="M40 18 43.5 22 40 26 36.5 22Z"/><circle fill="white" cx="46" cy="24" r="1.5"/>':
-      '<ellipse fill="#fff5c2" cx="27" cy="22" rx="3" ry="2"/><circle fill="#fff5c2" cx="33" cy="21" r="1.5"/>'}
-    <path fill="${rim}" d="M12 40Q15 27 23 25L35 31 47 25Q55 27 58 40Z"/>
-    <path fill="${milk}" d="M12 43Q18 27 23 28L35 34 47 28Q52 27 58 43C56 62 14 62 12 43Z"/>
-    ${sides(`
-      <ellipse fill="#fe9d83" cx="13" cy="44" rx="4.5" ry="2.7"/>
-      <path fill="${rim}" d="M16 43 25 39 24 42ZM17 46 23 44 22 47Z"/>
-      <path fill="${ink}" d="M4 37Q7 29 17 33L15.6 35C16 45 4 45 4 37"/>
-      <ellipse fill="${iris}" cx="10" cy="37.5" rx="4.6" ry="4.4"/>
-      <ellipse fill="${ink}" cx="10" cy="36.5" rx="3.25" ry="4.3"/>`)}
-    <g fill="white"><circle cx="23" cy="35" r="2"/><circle cx="43" cy="35" r="2"/></g>
-    <path fill="${ink}" d="M32 41Q35 39 38 41Q35 45 32 41M28 44Q35 47 42 44Q35 54 28 44"/>
-    <path fill="#ff6474" d="M32 48Q35 46 38 48Q35 50 32 48"/>
-    <path fill="white" stroke="${ink}" stroke-width="1" transform="translate(35 0) scale(${i?1:-1} 1)" d="M3 45 7 44 5 50Z"/>
-  </svg>`
+  const hide=i?'#52616a':'#a34c28',light=i?'#9ca596':'#df934d'
+  const ivory='#ffe6ad',dark='#261f1a'
+  const crown=i?`
+    <path fill="${light}" d="M37 24 42 15 40 8 45 12 48 3 49 14 43 23"/>
+    <path fill="${ivory}" d="M28 24 25 16 16 13 9 5 19 10 23 11 19 2 25 5 30 14 31 6 35 1 34 13 40 9 38 15 34 19 35 25Z"/>
+    <path stroke-width="1" d="m24 12 6 7 1 5m2-7-1 4M17 11l3 1m5-4 3 5"/>`:`
+    <path fill="${dark}" d="M34 25Q33 4 10 4Q36-2 44 20Z"/>
+    <path fill="#856042" d="M26 25Q24 12 2 11Q30-5 40 21L36 27Z"/>
+    <path fill="${ivory}" stroke="none" d="M5 10Q25-1 37 18Q21 5 5 10"/>
+    <path d="M15 12Q14 9 16 7M20 13Q19 9 22 6M25 16Q24 10 28 8M28 20Q29 13 33 12M30 23Q33 17 36 17"/>`
+  return `<svg class="portrait" viewBox="0 0 70 62" aria-hidden="true"><g transform="${i?'translate(70 0) scale(-1 1)':'translate(0 0)'}" stroke="${dark}" stroke-width="1.8">
+    <path fill="${hide}" d="M36 17 17 24 6 21 12 30 1 29 12 39 3 41 11 46 1 53 19 51 14 58 32 54 29 61 42 56 52 45 60 45 67 39 54 30 49 22Z"/>
+    <path fill="${light}" stroke="none" d="M33 39 9 49 21 41 11 41 29 34 16 32 27 31 11 20 26 25 42 18 49 23 52 30 66 40 57 41Z"/>
+    <path fill="${ivory}" d="M30 38 44 34 55 39 65 39 60 45 51 45 38 56 40 49 29 54 36 44 19 46Z"/>
+    <path fill="${hide}" d="M32 30Q18 31 7 13L27 20Z"/>
+    <path fill="${dark}" d="M27 27 14 18 24 22Z"/>
+    ${crown}
+    <path fill="${dark}" d="m32 27 16 2-5 5-7-2Zm27 9 9 1-3 5-5-1ZM23 32l11-2-4 3ZM29 36l-11 3 13-1Z"/>
+    <path fill="${i?'#d6f0df':'#ffbd49'}" stroke="none" d="m37 29 8 1-3 3-4-1Z"/>
+    <path d="m41 30 .3 2M38 37l14 5 12-1M9 50l18-7M17 53l12-5M25 55l9-6M38 47l6-4M26 30l-8-2" stroke-width="1.4"/>
+    <path fill="${ivory}" stroke-width="1.2" d="M51 40 56 41 54 49Z"/>
+    <path stroke="${dark}" opacity=".78" stroke-width=".63" d="M38 50l9-8m-7 9 9-8m-5 7 7-6M14 23l4 1m-2 1 6 1M31 42l4-3m9-5 2-2m0 3 3-3m0 4 2-2M9 33l10 1m-6 1 6 1"/>
+    <path stroke="${ivory}" opacity=".68" stroke-width=".68" d="M23 47l9-4M14 52l6-2M35 28l9-1M51 31l4 3m-3-1 5 4"/>
+    <path fill="${ivory}" stroke="none" d="${i?'M42 23 45 20 49 24 46 27Z':'M37 23l4-2 1 3-4 1Zm7 1 2-1 1 2-2 1Z'}"/>
+  </g></svg>`
 }
-const isles=[[85,61],[255,82],[88,207],[256,228],[85,356],[259,373]]
-function grove(n,x,y,k){
-  const shade=['#338454','#b37425','#1d8b72','#5357af','#128a70','#336680'][n]
-  const top=['#a4d544','#ffc544','#6fd467','#b99aff','#71be45','#8cc7cd'][n]
+const sites=[[85,61],[255,82],[88,207],[256,228],[85,356],[259,373]]
+const compass=`<g transform="translate(168 48)" stroke="${ink}" stroke-width=".8">
+  <circle r="16"/><circle r="14"/><path d="M-10-10 10 10M-10 10 10-10"/>
+  <path fill="${paper}" d="M0-23 4-4 22 0 4 4 0 22-4 4-22 0-4-4Z"/>
+  <path fill="${ink}" d="M0 0V-23L4-4ZM0 0H22L4 4ZM0 0V22L-4 4ZM0 0H-22L-4-4Z"/>
+  <path stroke-width="1.4" d="M-3-26v-7l6 7v-7"/></g>`
+function tree(x,y,k){
   return `<g transform="translate(${x} ${y}) scale(${k})">
-    <ellipse cy="1" rx="14" ry="5" fill="#275549" opacity=".24"/>
-    <path d="M-3 2L-2 -25H3L4 2" fill="#905239"/>
-    <path d="M-12-12Q-21-16-11-31Q-5-43 2-40Q12-38 15-23Q18-7 0-9Z" fill="${shade}"/>
-    <path d="M-13-19Q-17-40 2-40Q14-38 11-28Q8-26 4-28Q-4-18-13-19Z" fill="${top}"/>
-    ${n===1?'<g fill="#ef6033"><circle cx="-5" cy="-18" r="4"/><circle cx="6" cy="-25" r="4"/><circle cx="-6" cy="-34" r="3"/></g>':''}</g>`
+    <path fill="${sage}" d="M-8-12Q-16-12-12-20L-13-24-10-29-6-29-3-34 6-32 7-28 12-26 11-21 14-18 10-13 4-14Z"/>
+    <path stroke="${paper}" stroke-width="1" d="M-10-24l5-4m-5 8 7-5m-5 8 6-5m0-7 4-2"/>
+    <path stroke-width="2.1" d="M0 1-1-16 4-23M-1-12-7-21M0-8 9-18"/></g>`
 }
-const details=[
-  '<path fill="#5fc9e6" d="M-9-26h16q-6 30 17 47L-8 23Q-1 12-9-26"/><path stroke="white" stroke-width="3" d="m-5-24 4 22m4-19 3 15"/><path fill="#be7a46" d="m-25 0 44-7 1 11-45 5Z"/><path stroke="#935339" stroke-width="2" d="m-15 0 2 8m7-9 1 8m9-10 1 8m8-11 1 8"/>',
-  '<path fill="#fff2bd" d="M-12 4l5-38H7l6 38"/><path fill="#c85e2e" d="M-16-26 0-42l16 16ZM-3 4v-11h6V4"/><path stroke="#8d5636" stroke-width="6" d="M-15-40 15-10M-14-10l28-30"/><path stroke="#fff5d4" stroke-width="4" d="M-15-40 15-10M-14-10l28-30"/>',
-  '<path fill="#58ddce" d="M-26 6Q-16-10 20-8Q50 0 25 16Q-13 22-26 6Z"/><path d="M0 4 8-32" stroke="#7d5433" stroke-width="5"/><path fill="#2aa374" d="M7-31Q-19-52-25-25L0-31Q-13-24-8-11L7-27Q23-26 27-15Q27-39 14-33Q22-48 32-41Q12-51 7-31"/><path fill="#ffdb64" d="m-24-6 6 6-6 6-6-6Zm40 10 5 5-5 5-5-5Z"/>',
-  '<path fill="#fddfb0" d="M-12 5-8-19H9L14 5Z"/><path fill="#b44292" d="M-24-14Q-23-44 4-44Q23-43 26-14Z"/><path fill="#fc8cbd" d="M-23-20Q-16-52 10-41Q-6-40-9-21Z"/><path fill="#744174" d="M-5 6V-3Q0-13 5-3V6Z"/><g fill="#fff4be"><circle cx="3" cy="-29" r="4"/><circle cx="-13" cy="-28" r="3"/><circle cx="14" cy="-35" r="3"/></g>',
-  '<path fill="#f0a549" stroke="#ae6632" stroke-width="3" d="M-23-13Q-20 19 19 6L23-14Q0-20-23-13Z"/><path stroke="#ffe091" stroke-width="3" d="M-20-6H20M-10-12l3 18M9-12 7 5"/><path stroke="#ad6235" stroke-width="5" d="M-15-13Q0-45 17-13"/><g fill="#e96543"><circle cx="-6" cy="-15" r="7"/><circle cx="8" cy="-15" r="6"/></g>',
-  '<path stroke="#a65132" stroke-width="5" d="M-19 7v-36M19 7v-36M-26-27Q0-23 26-27"/><path stroke="#ffcf59" stroke-width="2" d="M-28-31Q0-26 28-31"/><g fill="#ff924f"><ellipse cx="-16" cy="-13" rx="7" ry="9"/><ellipse cx="16" cy="-13" rx="7" ry="9"/></g><path fill="#ffdf77" d="m0 1-16 6 16 6 16-6Z"/>'
+const reeds=repeat(8,i=>`<path d="M${3*i} 0q0-7 ${i%2?-5:4}-${12+i%3*4}m-4 14-4-6"/>`)
+const vignettes=[
+  `<g transform="translate(-15 -35) scale(.88)"><path d="M-11 43 0 0 11 43M-8 36 6 21H-5L8 36H-8L8 43M0 0 27-3v7Z"/>
+    ${repeat(12,i=>`<path transform="rotate(${30*i})" fill="${rust}" d="M0-5 1-14 6-13 2-5Z"/>`)}
+    <circle r="3" fill="${brass}"/></g>
+    <path fill="${sage}" d="M-56 6Q-24-4-5 2T51 0Q18 11-2 8T-56 6Z"/>
+    <g transform="translate(21 1)">${reeds}</g><path stroke="${paper}" d="M-27 4h19m5 2 14-1"/>`,
+  `${tree(-34,2,.98)}${tree(40,-1,1.12)}
+    <path fill="${paper}" d="M-14 4V-21L1-41 18-23V4Z"/>
+    <path fill="${rust}" d="M-17-21 1-43 19-36 31-19 30 2 16 4 15-21 1-35-10-20Z"/>
+    <path fill="${ink}" d="M-4 4v-17H7V4Zm2-28h5v7h-5Z"/>
+    <path d="M20-18V1m4-18V1m4-17V0M-8-18V2M11-18V2"/>
+    <path stroke="${paper}" d="m-3-11 9 14M6-11-3 3M2-38l14 18 13 1"/>`,
+  `<path fill="${sage}" d="M-54 6Q-36-3-3 2Q24-5 51 3L22 9H-30Z"/>
+    <path d="M-28-7 3-4 21-9 14 1H-19Z" fill="${rust}"/>
+    <path stroke-width="3" d="M-20 4V-43L7-47M-20-28-5-45"/>
+    <path fill="${brass}" d="M-7-32 1-38 8-32 5-17H-5ZM1-38V-46"/>
+    <path fill="${paper}" d="M-7-30H8L5-20H-5Z"/>
+    <path d="M-2-29v8m5-8v8M26-1l4-23m1 18 8-12"/>
+    <path stroke="${paper}" d="M-14 5H5M13 4h17"/>`,
+  `<path fill="${paper}" d="M-12-53A17 17 0 1 0 7-31Q-15-31-12-53Z"/>
+    ${tree(33,2,.9)}${tree(12,4,1.36)}${tree(-36,3,.94)}${tree(-16,4,.74)}
+    <path d="M-15 6-3-7 7 5M-27 6-16 0M21 4l7-6"/>`,
+  `<path fill="${brass}" d="M-34-22-7-16 20-20 14-6-23-4Z"/>
+    <path d="M-31-16 18-13M-22-18l6 13M5-17 3-5M15-5 47-17" stroke-width="2.3"/>
+    ${[-17,12].map(x=>`<g transform="translate(${x} -4)"><circle r="10" fill="${paper}"/><path d="M0-10V10M-10 0H10M-7-7 7 7M-7 7 7-7"/></g>`).join('')}
+    <path fill="${rust}" d="M-31-22Q-28-34-18-29Q-14-39-4-30Q3-41 8-29Q17-31 19-21L-7-18Z"/>
+    <path stroke="${paper}" d="m-26-24 4-3m7 2 6-4m3 3 8-5m2 7 5-4"/>`,
+  `<circle cy="-24" r="19" fill="${rust}" stroke="none"/>
+    <path stroke="${paper}" d="M-17-29h26m-10 3h21m-35 6H8"/>
+    <path fill="${ink}" d="M-51-12Q0-22 51-12V-8Q0-16-51-8Z"/>
+    <path d="M-41 5v-28l20 18-1-20L0-6v-22L23-6v-19L41-7v-15l-40-5-42 4M-20-16V5M22-16V5M41-8V6"/>
+    <path d="M-27 7H9M-3 4H29M-16 1H1" stroke="${sage}"/>`
 ]
-function isle(n,[x,y]){
-  const sand=['#dcea7c','#ffd571','#ffdf93','#8874bf','#8bdbad','#b3a5ed'][n]
-  return `<g transform="translate(${x},${y})">
-  <ellipse cy="8" rx="73" ry="27" fill="#baf7e0" opacity=".45"/>
-  <path d="M-68 3Q-58-23-14-14Q19-31 40-13Q72-8 66 12Q48 31 0 27Q-66 31-68 3" fill="#ab7853" stroke="#fff9cd" stroke-width="3"/>
-  <path d="M-66 1Q-58-24-14-17Q22-35 41-15Q77-6 63 10Q48 23 1 21Q-65 24-66 1" fill="${sand}"/>
-  <ellipse cy="-6" rx="48" ry="19" fill="${['#7ec657','#c0d65a','#fff2af','#6364a8','#4abd93','#7266ad'][n]}"/>
-  ${grove(n,-34,-5,.93)}${grove(n,22,-14,.75)}${grove(n,37,-4,1.14)}${grove(n,-45,4,.61)}${details[n]}
-  <g fill="#ffede0"><circle cx="-33" cy="9" r="3"/><circle cx="34" cy="7" r="3"/><circle cx="40" cy="9" r="2"/></g>
+function landmark([x,y],n,current){
+  return `<g transform="translate(${x} ${y})" stroke="${ink}" stroke-width="1.6">
+    <path stroke="${paper}" stroke-width="9" d="M-49 4Q0-1 49 4"/>
+    <path d="M-56 5Q-9 0 55 4M-43 9H-2M11 8H35"/>
+    ${vignettes[n]}
+    ${current?`<path fill="${rust}" stroke="${paper}" stroke-width="2" d="M-52-42l4 9 10 2-10 4-4 10-4-10-10-4 10-2Z"/>`:''}
   </g>`
+}
+
+// Survey ink follows a single meandering drainage. Broken contour loops,
+// seed rows and section lines are identical across visits and screen sizes.
+function survey(){
+  const water='M63-10Q105 24 75 54T104 109C142 136 103 164 58 190S42 251 85 252Q174 262 150 312T225 362Q295 374 264 399T298 469'
+  const road='M85 63Q149 96 255 77T213 144L124 145Q69 145 88 202L169 229 256 226Q302 241 273 284L104 298Q55 309 85 356Q167 337 259 370'
+  const fields=repeat(5,i=>`<g transform="translate(${[234,8,291,30,177][i]} ${[30,123,163,299,410][i]}) rotate(${i%2?9:-9})">
+      <path stroke="${ink}" fill="${i%2?brass:sage}" opacity=".26" d="M0 0h59v27H0Z"/>
+      <path d="${repeat(13,k=>`M${4*k} 27l11-26`)}"/></g>`)
+  const contours=repeat(12,i=>`<g transform="translate(${(i*149+54)%345} ${(i*101+9)%448}) rotate(${i*53%100-50})">
+    ${repeat(5,k=>`<path transform="scale(${.5+k*.19})" d="M-51 4Q-58-16-15-14T28-7Q61 7 43 12T6 15Q-8 25-34 19Z"/>`)}</g>`)
+  return `<g stroke="${ink}" stroke-width=".66" opacity=".34">
+    <path stroke-dasharray="6 2 1 2" d="${repeat(10,i=>`M${10+i*45} 0v448M0 ${19+i*45}h346`)}"/>
+    ${fields}${contours}
+    <path d="${repeat(245,i=>`M${i*181%345} ${i*i*83%447}l3-5m-2 5 6-3`)}"/>
+  </g>
+  <path d="${water}" stroke="${ink}" stroke-width="11" opacity=".53"/>
+  <path d="${water}" stroke="${sage}" stroke-width="9"/>
+  <path d="${water}" stroke="${paper}" stroke-width="1.4" stroke-dasharray="26 3 6 2"/>
+  <path d="${road}" stroke="${paper}" stroke-width="5"/>
+  <path d="${road}" stroke="${rust}" stroke-width="2.5" stroke-dasharray="5 4"/>
+  ${compass}
+  <path stroke="${ink}" stroke-width="1" fill="none" d="M6 6H340V442H6ZM9 9H337V439H9Z"/>
+  <path stroke="${ink}" d="${repeat(29,i=>`M${16+11*i} 6v3M${16+11*i} 439v3`)}${repeat(38,i=>`M6 ${16+i*11}h3M337 ${16+i*11}h3`)}"/>`
 }
 export function chart(s){
   return `<div class="chart"><svg viewBox="0 0 346 448" aria-hidden="true" stroke="none">
-    <path d="M85 77Q189 55 255 81Q331 147 220 147Q12 125 88 207Q139 263 256 228Q349 247 260 292Q162 324 85 356Q179 316 259 373" fill="none" stroke="#fffbcc" stroke-width="3.5" stroke-dasharray="3 8"/>
-    ${Array.from({length:55},(_,i)=>`<path d="M${(i*67)%335} ${(i*127)%440}q4 4 8 0t8 0" stroke="#f3fff3" opacity=".48" fill="none" stroke-width="2"/>`).join('')}
-    ${isles.map((p,i)=>isle(i,p)).join('')}
-    <g transform="translate(180 208)"><path d="M-12 0H9L4 6H-6Z" fill="#ab6038"/><path fill="#fffbda" d="M-1-19V-2H-12Z"/><path fill="#eb8350" d="M1-14V-2H10Z"/></g>
-  </svg>${isles.map(([x,y],i)=>`<button style="left:${100*x/346}%;top:${100*(y+33)/448}%" data-do="${i<4?'go'+(10+i):'list'+i}" aria-current="${s[64]===i}" aria-label="${placeNames[i]}"><span>${placeNames[i]}${s[64]===i?' •':''}</span></button>`).join('')}</div>`
+    ${survey()}${sites.map((p,i)=>landmark(p,i,s[64]===i)).join('')}
+  </svg>${sites.map(([x,y],i)=>`<button style="left:${100*x/346}%;top:${100*(y+33)/448}%" data-do="${i<4?'go'+(10+i):'list'+i}" aria-current="${s[64]===i}" aria-label="${placeNames[i]}"><span>${placeNames[i]}${s[64]===i?' •':''}</span></button>`).join('')}</div>`
 }

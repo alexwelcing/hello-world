@@ -1,7 +1,8 @@
 import * as T from 'three'
+import {weatheredSurface} from './habitat-paint.js'
 
 // The three gardens share one mesh builder. Light and broad contact shadows
-// are baked into vertices. Swaying fins, grass and leaves store a wind weight.
+// are baked into vertices. Swaying grass and leaves store a wind weight.
 const {PI,sin,cos,abs,sqrt,floor,max,min}=Math
 export const TAU=PI*2
 export const clamp=(x,l=0,h=1)=>min(h,max(l,x))
@@ -101,6 +102,7 @@ export class Patch {
     this.lathe(x,y,z,[[-h,0,c,.52],[-.59*h,.81*r,c,.76],[.11*h,r,c,1],
       [.67*h,.75*r,c,1.08],[h,0,c,1.17]],n,rough,d/r,w)
   }
+  pole([x,y,z],[u,v,w],r,c,R=r,n=6){this.stick(x,y,z,u,v,w,r,R,c,n)}
   // General tapered branch or post with end grain.
   stick(x,y,z,X,Y,Z,r,R,c,n=6) {
     const dx=X-x,dy=Y-y,dz=Z-z,len=Math.hypot(dx,dy,dz)||1
@@ -148,7 +150,7 @@ export class Patch {
       if(j)this.stitch(start,3,false)
     }
   }
-  flower(x,y,z,r,c,heart=0xffac32,n=5){
+  flower(x,y,z,r,c,heart=0x986537,n=5){
     const p=this.rand(0,TAU)
     for(let i=0;i<n;i++){
       const a=p+i*TAU/n
@@ -158,22 +160,27 @@ export class Patch {
   }
   // Project the highest occluder into a shared sun-space atlas. A Poisson
   // footprint gives broad penumbrae without a shadow pass on the phone.
-  static bake(patches) {
+  static bake(patches,casters=[]) {
     const size=512,atlas=new Float32Array(size*size).fill(-5)
-    const at=(x,y,z)=>floor(256+13*(x+y*.52))+size*floor(256+13*(z-y*.33))
-    for(const {xyz:v,count} of patches)for(let i=0;i<count*3;i+=3){
+    const at=(x,y,z)=>{
+      const i=floor(256+13*(x+y*.81)),j=floor(256+13*(z-y*.48))
+      // Guard the sparse horizon rows against wrapping onto near ground.
+      return i<2||i>=size-2||j<2||j>=size-2?-1:i+j*size
+    }
+    for(const {xyz:v,count} of patches.concat(casters))for(let i=0;i<count*3;i+=3){
       const j=at(v[i],v[i+1],v[i+2])
-      if(v[i+1]>atlas[j])atlas[j]=v[i+1]
+      if(j>=0&&v[i+1]>atlas[j])atlas[j]=v[i+1]
     }
     const offsets=[0,-1,1,-size,size,-size+1,size+1,size-1,-size-1,-2,2,2*size,-2*size]
     for(const {xyz:v,rgb:c,count} of patches)for(let i=0;i<count*3;i+=3){
       const j=at(v[i],v[i+1],v[i+2]),height=v[i+1]+.142
+      if(j<0)continue
       let occlusion=0
       for(let k=0;k<offsets.length;k++){
         if(atlas[j+offsets[k]]>height&&++occlusion===7)break
       }
       const a=occlusion/7
-      c[i]*=1-.32*a;c[i+1]*=1-.245*a;c[i+2]*=1-.127*a
+      c[i]*=1-.394*a;c[i+1]*=1-.336*a;c[i+2]*=1-.259*a
     }
   }
   mesh(uniforms) {
@@ -191,21 +198,18 @@ export class Patch {
     const mat=new T.ShaderMaterial({side:T.DoubleSide,vertexColors:true,uniforms,vertexShader:`
       uniform vec3 mist;
       uniform float time;
-      varying vec3 rgb;
+      varying vec3 local,pigment;
+      varying float distanceFade;
       attribute float wind;
       void main(){
+        local=position;
         vec3 p=position;
         p.x+=wind*(sin(p.x*.94+p.z*1.28+time*1.78)+.42*sin(3.16*time-p.z*.69));
         vec4 pos=modelViewMatrix*vec4(p,1.);
-        float fog=smoothstep(11.,28.,-pos.z);
-        rgb=mix(color,mist,fog*.88);
+        distanceFade=smoothstep(9.,25.,-pos.z);
+        pigment=mix(color,mist,distanceFade*.95);
         gl_Position=projectionMatrix*pos;
-      }`,fragmentShader:`
-      varying vec3 rgb;
-      void main(){
-        gl_FragColor=sRGBTransferEOTF(vec4(clamp(rgb,0.,1.),1.));
-        #include <colorspace_fragment>
-      }`})
+      }`,fragmentShader:weatheredSurface})
     materials.set(uniforms,mat)
     return mat
   }

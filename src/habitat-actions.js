@@ -18,46 +18,43 @@ export function createActions(scene,uniforms,ground){
   const fruits=[apple,apple.clone(),apple.clone()]
   scene.add(fruits[1],fruits[2])
   const ball=object(b=>{
-    b.ball(0,0,0,.254,.25,.254,0xf3812c,0,14)
+    b.ball(0,0,0,.254,.25,.254,0x954326,0,14)
     for(const s of [-1,1])
-      b.lathe(0,0,0,[[s*.031,.254,0xffffde],[s*.076,.24,0xffe7ab]],14)
-    b.ball(0,.243,0,.069,.017,.069,0xffffef)
+      b.lathe(0,0,0,[[s*.031,.254,0xd09f62],[s*.076,.24,0xc39968]],14)
+    b.ball(0,.243,0,.069,.017,.069,0xd5b779)
   })
   const ballShade=shade()
   ballShade.scale.set(.53,.56,.54)
   scene.add(ballShade)
   const shelter=object(b=>{
-    // Sloped loom with woven willow slats and folded leaves.
+    // Sloped loom with woven willow slats and a rawhide lashing.
     for(const s of [-1,1]){
       for(const dz of [-.37,.37])
-        b.stick(.683*s,0,dz,0,.81,dz,.041,.04,0xe69739)
+        b.stick(.683*s,0,dz,0,.81,dz,.041,.04,0x766047)
       for(let i=0;i<8;i++){
         const f=i/8
-        b.box(.65*f*s,.797*(1-f),0,.072,.031,.526,i%2?0x6ee2a8:0x249987,-s*.873)
+        b.box(.65*f*s,.797*(1-f),0,.072,.031,.526,i%2?0x878366:0x726846,-s*.873)
       }
-      b.stick(.69*s,0,-.512,.69*s,0,.512,.059,.059,0xed9031)
+      b.stick(.69*s,0,-.512,.69*s,0,.512,.059,.059,0x684934)
     }
-    b.stick(0,.819,-.543,0,.819,.543,.052,.052,0xf0c064)
-    b.flower(0,.82,.525,.18,0xff7caf)
+    b.stick(0,.819,-.543,0,.819,.543,.052,.052,0x9a7147)
+    for(let i=0;i<4;i++)b.stick(0,.819,.371+i*.04,0,.819,.399+i*.04,.067,.067,0x503e2a)
   })
   shelter.visible=false
   const bed=object(b=>{
-    b.box(0,.078,0,.569,.087,.365,0x7d4435)
+    b.box(0,.078,0,.569,.087,.365,0x5d4630)
     for(let i=0;i<6;i++){
       const x=(i%3-1)*.34,z=i>2?.16:-.16
-      for(const s of [-1,1])b.leaf(x,.17,z,s*1.57,.155,.213,.072,0x77d851)
-      b.flower(x,.433,z,.13,i%2?0xffc431:0xffe9d1)
+      for(const s of [-1,1])b.leaf(x,.17,z,s*1.57,.155,.213,.072,0x726b42)
+      b.flower(x,.433,z,.13,i%2?0xb36e2b:0xdcc496)
     }
   })
   bed.position.set(1.84,ground(1.84,1.84),1.84)
-  const star=object(b=>{
-    b.ball(0,0,0,.052,.052,.052,0xffffcf)
-    for(let i=0;i<4;i++){
-      const a=TAU*i/4
-      b.stick(0,0,0,.159*sin(a),.159*cos(a),0,.045,.002,0xffe636)
-    }
+  const straw=object(b=>{
+    b.stick(-.058,-.015,0,.054,.021,.012,.016,.009,0xd9a65e,4)
+    b.stick(.054,.021,.012,.092,.044,.021,.009,.002,0xecd29a,4)
   })
-  const sparks=Array.from({length:12},(_,i)=>i?star.clone():star)
+  const sparks=Array.from({length:12},(_,i)=>i?straw.clone():straw)
   scene.add(...sparks.slice(1))
   const pad=new T.Vector3()
   return (s,actors,t,dt)=>{

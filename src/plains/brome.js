@@ -1,0 +1,78 @@
+import * as T from 'three'
+import {SIZE,noise} from './landform.js'
+import {batch,blend} from './mesh.js'
+import {road} from './lines.js'
+
+// Thin seed heads and the first row of cordgrass move independently of the
+// cached field. The fourth byte stores the height of a point above its root.
+export function seedHeads(world,i,j){
+  const X=i*SIZE,Z=j*SIZE,m=batch(X,Z),rnd=world.random(i,j,177)
+  function clump(x,z,h,count,plume){
+    const y=world.surface(x,z)-.048
+    const shade=blend(0x4d3b21,0x957039,rnd()),gold=blend(0xab7e3e,0xe8c58a,rnd())
+    for(let k=0;k<count;k++){
+      const w=(.005+rnd()*.012)*(plume?.67:1)
+      const a=rnd()*6.283,dx=Math.cos(a),dz=Math.sin(a)
+      const radius=rnd()*.084,l=h*(.48+.6*rnd())
+      const lean=plume?.17:.61
+      const spread=l*lean*(.23+.77*rnd())
+      function point(t,r,lit){
+        const run=radius+spread*t*t
+        return m.point([x+dx*run+dz*r+l*.15*t,y+l*(t-.078*t*t),z+dz*run-dx*r],
+          blend(shade,gold,lit),Math.min(255,Math.round(t*l*210)))
+      }
+      const a0=point(0,-w,0),b0=point(0,w,0),a1=point(.54,-w*.69,.57),b1=point(.54,w*.69,.49)
+      m.indices.push(a0,b0,b1,a0,b1,a1,a1,b1,point(1,0,1))
+      if(plume&&k%2===0){
+        let left=point(.78,-w,.44),right=point(.78,w,.58)
+        for(let n=0;n<4;n++){
+          const t=.84+n*.056
+          const width=w*(n===3?.6:1.9)
+          const u=point(t,-width,.38+rnd()*.45),v=point(t,width,.73+rnd()*.26)
+          m.indices.push(left,right,v,left,v,u)
+          left=u;right=v
+        }
+      }
+    }
+  }
+  for(let k=0;k<223;k++){
+    const x=X+(rnd()-.5)*SIZE,z=Z+(rnd()-.5)*SIZE
+    const [c,w]=world.row(x,z)
+    if(Math.abs(x)<2.46&&Math.abs(z)<4.6)continue
+    if(Math.abs(x-c)<w+.25||Math.abs(road(world,x,z))<1.87)continue
+    const cover=noise(x*.16,z*.21,world.seed+134)
+    if(cover<-.4)continue
+    clump(x,z,(.23+.18*cover)*(.67+rnd()),7,rnd()<.21)
+  }
+  // Keep the interaction corridor open, with a fringe of wild oats
+  // where the near bank enters the lens.
+  if(!i&&!j)for(const side of [-1,1])for(let k=0;k<32;k++){
+    const z=2.6+rnd()*1.47,x=side*(1.12+.57*rnd()+.12*Math.sin(z*4))
+    clump(x,z,.19+rnd()*.38,7,k%4===0)
+  }
+  return m.finish()
+}
+
+export function breezeMaterial(uniforms){
+  return new T.ShaderMaterial({uniforms,side:T.DoubleSide,
+    vertexShader:`
+      attribute vec4 pigment;
+      uniform float breezeTime;
+      uniform vec2 base,climate;
+      varying vec3 paint;
+      void main(){
+        vec3 p=(modelMatrix*vec4(position,1.)).xyz;
+        float d=distance(cameraPosition,p);
+        vec2 r=p.xz+base;
+        float h=pigment.w/210.;
+        float gust=sin(dot(r,vec2(.785398,.392699))-1.47*breezeTime);
+        gust+=.41*sin(dot(r,vec2(1.570796,2.356194))-3.1*breezeTime);
+        float bend=gust*h*h;
+        p.x+=.27*bend;
+        p.z+=.056*bend;
+        p.y-=.046*abs(bend)+smoothstep(9.,15.,d);
+        paint=pigment.rgb/255.*(vec3(.93,.88,.82)+.28*h+.054*gust)*climate.y;
+        gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
+      }`,
+    fragmentShader:`varying vec3 paint;void main(){gl_FragColor=vec4(paint,1.);}`})
+}

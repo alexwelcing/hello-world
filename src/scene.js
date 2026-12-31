@@ -1,11 +1,11 @@
 import * as T from 'three'
-import {createFraming} from './framing.js'
+import {framing as createFraming} from './framing.js'
 import {createResident} from './residents.js'
-import {landscape,ground,edge} from './landscape.js'
+import {landscape} from './landscape.js'
 import {createHabitat} from './habitats.js'
 import {createRituals} from './rituals.js'
 import {createCourses} from './courses.js'
-import {twig,pod,shade,barrier,life,berries,improvements,playball} from './props.js'
+import {twig,pod,shade,barrier,berries,improvements,playball} from './props.js'
 const {min,max,exp,sin,abs}=Math
 const clamp=x=>min(1,max(0,x))
 const V=(...args)=>new T.Vector3(...args)
@@ -26,16 +26,16 @@ export function makeScene(canvas,recipe,notify){
     fence=null
     return true
   }
-  const scene=new T.Scene(),coast=new T.Scene(),camera=new T.OrthographicCamera(-3,3,3,-3,.1,70)
+  const stage=new T.Scene(),scene=new T.Group(),camera=new T.PerspectiveCamera()
+  stage.add(scene)
   const time={value:0}
-  const water=landscape(scene,time)
-  coast.background=new T.Color(0x255c49).convertLinearToSRGB()
-  coast.add(scene.children[0])
-  const framing=createFraming(renderer,coast,camera,scene)
-  const animateLife=life(scene),decorate=improvements(scene,edge)
-  const light=new T.DirectionalLight(0xfff6dc,2.15)
-  light.position.set(-3,7,4)
-  scene.add(light,new T.HemisphereLight(0xfffbe6,0xffdab1,1.84))
+  const framing=createFraming(camera,document.querySelector('#wake'))
+  const plains=landscape(renderer,stage,framing,time)
+  const {water,edge,ground}=plains
+  const decorate=improvements(scene,edge)
+  const light=new T.DirectionalLight(0xffde9b,2.43)
+  light.position.set(7.4,5.9,-2.9)
+  scene.add(light,new T.HemisphereLight(0xd1c8b3,0xddaf8a,1.74))
   function homeResident(i,raw){
     const r=createResident(i,raw,0,low||far)
     r.shadow=shade()
@@ -103,7 +103,7 @@ export function makeScene(canvas,recipe,notify){
     const ratio=min(devicePixelRatio,low?1:2,Math.sqrt((low?580000:2300000)/(width*height)))
     const h=Math.max(2,Math.round(height*ratio)),w=Math.max(2,Math.round(width*ratio))
     renderer.setSize(w,h,false)
-    framing.resize(w,h,low)
+    plains.resize(w,h,low)
   }
   function lower(){
     if(low)return
@@ -148,7 +148,6 @@ export function makeScene(canvas,recipe,notify){
     active+=dt*(reduced?.16:1)
     flow+=dt*(reduced?.18:1)*s[9]/1000
     time.value=active;water.flow.value=flow
-    animateLife(active)
     decorate(s,active)
     for(let i=0;i<2;i++){
       const off=32+16*i,x=s[off]/1000,z=s[off+1]/1000
@@ -158,7 +157,8 @@ export function makeScene(canvas,recipe,notify){
       r.root.rotation.z=dance?.16*sin(beat):0
       r.root.position.lerp(p.set(x,y,z),first?1:1-exp(-dt*20))
     }
-    span=framing.update(s,residents,dt,reduced)
+    span=plains.draw(s,residents,dt,reduced)
+    plains.position(scene)
     const density=canvas.width/span
     const simplify=density<(far?114:94)
     if(far!==simplify){
@@ -179,7 +179,7 @@ export function makeScene(canvas,recipe,notify){
     const actualZ=Math.abs(z-seed.position.z)>.2?z:T.MathUtils.lerp(seed.position.z,z,sub)
     floatSeed(seed,actualZ,s[9]<510)
     floatSeed(spare,s[24]/1000,false)
-    water.pod.value.set(seed.position.x,actualZ)
+    plains.ripple(seed.position.x,actualZ)
     screen.visible=!!s[15]
     place(points.bend,0,.12,.55,.39)
     for(let i=0;i<2;i++){
@@ -198,11 +198,11 @@ export function makeScene(canvas,recipe,notify){
       const ritual=s[78]>=46
       const beat=s[79]*.28+i*Math.PI
       r.shadow.position.copy(r.root.position);r.shadow.position.y=ground(x,z)+.018
-      r.shadow.position.x+=.06
+      r.shadow.position.x-=.02
       // Keep some of the face visible during a side glance. The wrist and
       // the free end of the reed are driven from the same joint chain.
-      const yaw=busy?-side*.91:face?Math.sign(gazeX-x)*.45:
-        (i?-.12:.12)+.23*sin(active*1.45+i)
+      const yaw=busy?-side*1.06:face?Math.sign(gazeX-x)*.86:
+        (i?-.55:.56)+.15*sin(active*.8+i)
       r.root.rotation.y=damp(r.root.rotation.y,yaw,8,first?1:dt)
       const m=r.motion
       const target={
@@ -242,7 +242,7 @@ export function makeScene(canvas,recipe,notify){
       const drop=phase===7?smooth(age/.48):+released
       const across=held?smooth((phase===4?age:1)/1.08):+released
       const rx=s[19]/1000,rz=s[20]/1000
-      residents[actor].hand.getWorldPosition(grip)
+      scene.worldToLocal(residents[actor].hand.getWorldPosition(grip))
       const base=reed.position.set(rx,.215,rz)
       if(held||phase===7)base.lerp(grip,phase===7?1-drop:lifted)
       if(released)base.lerp(p.set(side*.975,.20,.923),drop)
@@ -253,10 +253,10 @@ export function makeScene(canvas,recipe,notify){
       reed.quaternion.setFromUnitVectors(up,dir.normalize())
       place(points.reed,(base.x+end.x)/2,(base.y+end.y)/2,(base.z+end.z)/2,.34)
     }else points.reed.y=-300
-    renderer.render(scene,camera)
+    renderer.render(stage,camera)
     fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)
     gl.flush()
     first=false
   }
-  return {render,points,available,lower,setRecipe,renderer,framing,get away(){return away},get low(){return low}}
+  return {render,points,available,lower,setRecipe,renderer,framing,plains,get away(){return away},get low(){return low}}
 }

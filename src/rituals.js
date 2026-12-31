@@ -31,17 +31,17 @@ export function createRituals(scene){
         float a;
         if(mode<.5){
           float r=.59+.165*cos(5.*atan(p.y,p.x)+angle);
-          c=mix(vec3(1.,.23,.155),vec3(1.,.88,.54),n);
+          c=mix(vec3( .66,.28,.073),vec3(.94,.73,.44),n);
           if(d<.23)c=vec3(1.,.84,.04);
           a=1.-smoothstep(r,r+.08,d);
         }else if(mode<1.5){
-          c=mix(vec3(.23,.96,1.),vec3(1.,.43,.89),.5+.5*p.y);
+          c=mix(vec3(.24,.38,.46),vec3(.86,.71,.48),.5+.5*p.y);
           a=.16+.85*smoothstep(.68,.95,d);
           float glint=1.-smoothstep(.094,.25,length(p+vec2(.37,.48)));
           c=mix(c,vec3(1.),glint);a+=glint;
         }else{
           float l=sqrt(abs(p.x))+sqrt(abs(p.y));
-          c=mix(vec3(.45,1.,1.),vec3(1.,.81,.2),n);
+          c=mix(vec3(.52,.63,.61),vec3(1.,.81,.2),n);
           a=.64*(1.-d)+.86*(1.-smoothstep(.71,.96,l));
           c+=vec3(1.-smoothstep(.34,.83,l));
           a*=.67+.33*cos(angle*2.);

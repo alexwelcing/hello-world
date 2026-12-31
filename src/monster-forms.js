@@ -1,341 +1,358 @@
-// All attachments grow along a series of elliptical cross-sections. Each
-// station is [x,y,z, width,depth, sRGB] in the owning joint's rest frame.
-// Side parts share the same winding even when their centreline is mirrored.
-const {sin,cos,abs,hypot,max,min,PI,round}=Math
-const clamp=x=>min(1,max(0,x))
-const mix=(a,b,t)=>a+(b-a)*t
-const facing=[0,0,1], upward=[0,1,0], outward=[1,0,0]
-const FUR=0,HARD=1,FIN=2,GLOW=3
-
-export function beastForms(m,tools) {
-  const {low,J,tube,paint,vertex,oval,coat,dark,light,cream,pad}=tools
-  const {pip,neck,cheek}=m
-  const charcoal=pip?0x442138:0x302460
-  const jade=0x72c831
-  const pearl=pip?0xffca5e:0xadfffb
-  const mid=pip?0xea4022:0x6553c3
-  const tip=pip?0xffed93:0xff89f4
-
-  function sweep(bone,stations,kind,{axis=facing,n=10,fine=false,texture,ridge=0}={}){
-    const scale=fine&&!low?2:1,length=stations.length-1
-    const rings=[]
-    for(let k=0;k<=length*scale;k++){
-      if(k%scale===0){rings.push(stations[k/scale]);continue}
-      // Centred midpoint refinement preserves the authored terminal rings
-      // and all colour boundaries, including the narrow bands on the horns.
-      const j=k>>1,a=stations[max(0,j-1)],b=stations[j],c=stations[j+1],d=stations[min(length,j+2)]
-      rings.push([0,1,2,3,4].map(i=>{
-        const t=(9*(b[i]+c[i])-a[i]-d[i])/16
-        return i<3?t:max(.0015,t)
-      }))
-    }
-    const frames=rings.map((r,i)=>{
-      const p=rings[max(0,i-1)],q=rings[min(i+1,rings.length-1)]
+// Cross-sections follow a bone or an authored centreline. The ridges on
+// horns, talons and armour are part of the silhouette at both resolutions.
+const {sin,cos,abs,max,min,hypot,PI,round}=Math
+const clamp=t=>max(0,min(1,t))
+const X=[1,0,0],Y=[0,1,0],Z=[0,0,1]
+const HIDE=0,HORN=1,FIN=2,EYE=3
+export function beastForms(m,tools){
+  const {low,J,tube,vertex,paint,coat,tawny,cream,mid,dark,pad,guardHair}=tools
+  const {size,face,pip}=m
+  const ivory=pip?0xd9bd8a:0xc1bfa3
+  const ridge=pip?0x965d3e:0x87958a
+  const black=pip?0x221c19:0x171e23
+  const ochre=pip?0xcb8545:0x9c9e86
+  const n=(v,l)=>low?l:v
+  const scale=j=>j===J.head||J.ear.includes(j)?face:size
+  function emit(j,x,y,z,color,kind,uv){
+    const k=scale(j)
+    // The tail is attached to the pelvis at its base. The tip gets all
+    // the swing, so a wag travels the full length of the tapered trunk.
+    const bone=j===J.tail?[J.body,J.tail,clamp((-z-.437)*1.39)]:j
+    vertex(k*x,k*y,k*z,color,bone,uv,kind)
+  }
+  // Each section gives x y z, two radii and the local pigment.
+  function sweep(j,rows,axis=Z,count=8,kind=HIDE,detail=null){
+    const frames=rows.map((r,i)=>{
+      const p=rows[max(0,i-1)],q=rows[min(rows.length-1,i+1)]
       let u=q[0]-p[0],v=q[1]-p[1],w=q[2]-p[2]
-      const inv=1/hypot(u,v,w)
-      u*=inv;v*=inv;w*=inv
+      const len=hypot(u,v,w)
+      u/=len;v/=len;w/=len
       let a=v*axis[2]-w*axis[1],b=w*axis[0]-u*axis[2],c=u*axis[1]-v*axis[0]
-      const s=1/hypot(a,b,c)
-      a*=s;b*=s;c*=s
-      const j=Math.floor(i/scale)
-      const tint=paint(stations[j][5],stations[min(length,j+1)][5],(i%scale)/scale,.91+.09*i/(rings.length-1))
-      return [a,b,c,b*w-c*v,c*u-a*w,a*v-b*u,tint]
+      const norm=hypot(a,b,c)
+      a/=norm;b/=norm;c/=norm
+      return [a,b,c,b*w-c*v,c*u-a*w,a*v-b*u]
     })
-    tube(low?max(5,round(n*.625)):n,length*scale,(angle,t)=>{
-      const i=round(t*length*scale),r=rings[i]
-      const [a,b,c,d,e,f,col]=frames[i]
-      const x=sin(angle),z=cos(angle),v=ridge?1+ridge*cos(5*angle+t*3.1):1
-      const h=r[3]*x*v,w=r[4]*z*v
-      const rgb=texture?texture(col,x,z,t,angle):col
-      vertex(r[0]+a*h+d*w,r[1]+b*h+e*w,r[2]+c*h+f*w,rgb,bone,undefined,kind)
+    const last=rows.length-1
+    return tube(n(count,max(4,round(count*.625))),last,(angle,t)=>{
+      const i=round(t*last),r=rows[i],[a,b,c,d,e,f]=frames[i]
+      const cosine=cos(angle),sine=sin(angle)
+      const x=r[3]*sine,y=r[4]*cosine
+      const col=detail?detail(r[5],sine,cosine,t,angle):r[5]
+      emit(j,r[0]+a*x+d*y,r[1]+b*x+e*y,r[2]+c*x+f*y,col,kind)
     })
   }
-
-  // A leaf, flame, hornlet or ray with individually curved edges. The
-  // tangent defines the orientation of each cross-ring.
-  function point(bone,path,w,d,base,end,kind=FUR,options={}){
-    const [p,q,r]=path
-    const stations=[]
-    const len=low?4:6
-    for(let j=0;j<=len;j++){
-      const t=j/len,u=1-t
-      const v=.018+(.42+.86*sin(t*PI)**.85)*(1-t**1.23)
-      const row=p.map((x,i)=>u*u*x+2*u*t*q[i]+t*t*r[i])
-      stations.push([...row,w*v,d*v,j<len*.46?base:end])
+  function barb(j,a,b,c,r,k,color,tip,axis=Z,kind=HORN,count=7){
+    const rows=[],steps=n(4,3)
+    for(let i=0;i<=steps;i++){
+      const t=i/steps,u=1-t
+      const p=a.map((value,l)=>value*u*u+2*t*u*b[l]+c[l]*t*t)
+      const radius=.018+(.74+.49*sin(t*PI))*u**.84
+      rows.push([...p,r*radius,k*radius,paint(color,tip,t*t)])
     }
-    sweep(bone,stations,kind,{n:7,...options})
+    return sweep(j,rows,axis,count,kind)
   }
-
-  function antler(s){
-    // Inner and outer tine split low, with one recurved crown point.
-    // Raised light buds live on the ends, clear of the eye and cheek chart.
-    const x=cheek*.344
-    const limb=(path,w,d,base,end)=>point(J.head,path.map(([a,b,c])=>[s*(x+a),neck+b,c]),w,d,base,end,HARD,{n:9})
-    const bud=(a,b,c,r)=>oval(J.head,[s*(x+a),neck+b,c],[r,r*1.14,r],0x9b61ee,0x8bfff6,0,GLOW)
+  function oval(j,where,r,color,edge=color,kind=HIDE,count=10){
+    return tube(n(count,max(5,round(count*.62))),n(6,4),(a,t)=>{
+      const angle=(t-.5)*PI*.97,w=cos(angle)
+      emit(j,where[0]+r[0]*w*sin(a),where[1]+r[1]*sin(angle),
+        where[2]+r[2]*w*cos(a),paint(color,edge,t),kind)
+    })
+  }
+  // Deep cheeks taper into a long bony bridge. Unlike a painted face,
+  // both snout and chin project in front of the orbits in profile.
+  function skull(){
+    const sections=[
+      [-.206,.020,.039,.051],[-.187,.017,.108,.104],[-.151,.010,.167,.142],
+      [-.085,.012,.201,.166],[-.035,.004,.212,.177],[.013,.006,.208,.166],
+      [.059,.001,.189,.147],[.101,.002,.162,.128],[.139,.001,.130,.111],
+      [.170,-.007,.116,.088],[.203,-.018,.100,.075],[.248,-.024,.086,.066],
+      [.294,-.025,.081,.057],[.318,-.024,.061,.042],[.322,-.037,.026,.013]
+    ]
+    const area=tube(n(32,22),sections.length-1,(a,t)=>{
+      const [z,y,w,h]=sections[round(t*(sections.length-1))]
+      const X=sin(a),Y=-cos(a)
+      const x=w*X*(1-.074*Y)*(pip?1:.96),v=y+h*Y
+      const lower=clamp((-.028-v+abs(x)*.23)*19)
+      const mask=clamp((.090-abs(v+.089-.85*(z-.017)))*13)
+      const eye=clamp(1-hypot(abs(x)-.126,v-.04,z-.126)*10)
+      const nose=clamp((z-.196)*7.3)
+      const top=paint(coat,tawny,.25+Y*.35)
+      let col=paint(top,mid,mask*clamp(abs(x)*7)*.82)
+      col=paint(col,cream,lower*.86)
+      col=paint(col,black,eye*.84)
+      col=paint(col,dark,nose*.60)
+      emit(J.head,x,v,z,col,HIDE)
+    })
+    guardHair(area,J.head,260,.052*face,(x,y,z)=>{
+      const s=x<0?-1:1
+      if(abs(x)<.137*face||z>.093*face)return
+      return [s*.55,-.64,-.63,s,.06,.24]
+    })
+    // Lower jaw, mouth seam and enamel. The overbite is visible even at
+    // the lower geometry tier. The two animals favour opposite sides.
     sweep(J.head,[
-      [s*x,neck+.412,.014,.099,.087,0x22c2c7],
-      [s*(x+.003),neck+.463,.021,.08,.069,0x38afe1],
-      [s*(x+.008),neck+.491,.039,.064,.058,0x4856bd],
-      [s*(x+.019),neck+.535,.028,.058,.051,0x6243cc],
-      [s*(x+.031),neck+.613,-.03,.042,.041,0x7751de],
-      [s*(x+.049),neck+.672,-.046,.032,.03,0xb05dea],
-      [s*(x+.053),neck+.736,-.055,.022,.022,0x79f2ff],
-      [s*(x+.045),neck+.788,-.073,.005,.005,0xefffff]
-    ],HARD,{fine:true,ridge:.05,n:13})
-    limb([[.011,.516,.018],[.119,.566,.023],[.15,.71,-.039]],.045,.039,0x5637a3,0x9d87ff)
-    limb([[.029,.583,-.004],[-.066,.62,.001],[-.056,.716,.043]],.032,.035,0x7045be,0xab7aff)
-    limb([[.089,.573,.017],[.148,.571,.045],[.181,.64,.062]],.028,.023,0x673cb3,0xc08cea)
-    bud(.145,.693,-.036,.023)
-    bud(-.054,.701,.041,.021)
-    bud(.176,.631,.056,.018)
-  }
-
-  function horn(s){
-    const x=cheek*.386
-    const rings=[
-      [-.002,.418,.022,.098,0xff8628],
-      [.007,.47,.042,.092,0xd76421],
-      [.009,.486,.042,.087,0xff9f28],
-      [.012,.496,.041,.086,0xffca58],
-      [.015,.509,.039,.075,0x854142],
-      [.023,.54,.03,.071,0x402138],
-      [.031,.556,.02,.062,0x542133],
-      [.035,.563,.016,.07,0xc47859],
-      [.046,.591,-.003,.059,0x60263b],
-      [.052,.604,-.016,.052,0x341730],
-      [.061,.615,-.029,.057,0xe87c3c],
-      [.075,.638,-.051,.046,0xffbd49],
-      [.088,.668,-.079,.032,0xffd348],
-      [.094,.702,-.107,.02,0xffe576],
-      [.092,.745,-.135,.009,0xffefa9],
-      [.079,.782,-.147,.0023,0xfff6b2]
-    ]
-    sweep(J.head,rings.map(([a,b,c,r,color])=>[s*(x+a),neck+b,c,r,r*.87,color]),HARD,
-      {n:16,ridge:.065,texture:(color,x,z,t,angle)=>{
-        const g=1-.152*max(0,cos(6*angle+t*4))**2
-        return color.map(n=>n*g)
-      }})
-  }
-
-  function ear(s,j){
-    const fox=m.sockets[0]===1
-    const shell=fox?[
-      [-.04,-.062,-.013,.094,.074,dark],
-      [.049,.031,-.006,.136,.073,0xff9d39],
-      [.134,.124,-.027,.127,.062,0xee581b],
-      [.201,.222,-.078,.088,.048,0xd83b23],
-      [.256,.306,-.113,.048,.028,0x7a2832],
-      [.292,.369,-.143,.018,.014,0x4b2234],
-      [.322,.406,-.166,.002,.003,0x301c37]
-    ]:[
-      [-.016,-.063,-.023,.078,.05,0x225195],
-      [.055,.037,-.019,.103,.047,coat],
-      [.189,.093,-.033,.096,.04,0x3fcee6],
-      [.282,.145,-.068,.065,.03,0x74e8ef],
-      [.349,.213,-.103,.037,.018,0xbaf6ff],
-      [.407,.292,-.132,.003,.003,0xebffff]
-    ]
-    sweep(j,shell.map(([x,y,z,w,d,c])=>[s*x,y,z,w,d,c]),FIN,{n:20,fine:true,
-      texture:(color,x,z,t)=>{
-        const inner=fox?paint(0xeb5326,0x4f1632,t):paint(0x183e8d,0x974ce3,t)
-        const f=clamp((z-.55)*4.7)*clamp((t-.11)*11)*clamp((.79-t)*10)
-        if(f>0)return color.map((n,i)=>mix(n,inner[i],f))
-        if(z>.06&&z<.55&&t<.86)return paint(fox?0xffbd46:0x62fff2,fox?0xff6f1e:0x84b3ff,t)
-        if(z<-.6&&t>.48){
-          if(t<.63)return paint(fox?0xffbd5e:0x5c5acb,fox?0xff6d12:0x944eee,t)
-          return paint(fox?0x662034:0x573cc0,fox?0x982335:0xbf66fb,t)
-        }
-        return color
-      }})
-    if(fox){
-      for(const [x,y,z,h] of [[.194,.16,.029,.074],[.165,.222,.029,.065],[.092,.18,.037,.062]]){
-        point(j,[[s*.032,.006,.05],[s*.098,.105,.113],[s*x,y,z]],h,.034,0xffaf36,0xffe890)
-      }
-      point(j,[[s*.112,.04,-.04],[s*.211,.044,-.089],[s*.303,.136,-.133]],.058,.047,0x882131,0xfe6630)
-    }else{
-      point(j,[[s*.059,.014,.018],[s*.136,.083,.053],[s*.335,.19,-.07]],.018,.013,0xc383ff,0xaaffff,GLOW)
-      point(j,[[s*.073,.028,-.038],[s*.246,.027,-.081],[s*.362,.074,-.16]],.053,.031,0x5545c0,0x9dfafd,FIN)
-    }
-  }
-
-  function crest(){
-    if(m.sockets[1]===1){
-      const leaf=(s,l,y,d)=>point(J.crest,[[0,0,.037],[s*l*.32,y*m.crest,.094],[s*l,y*m.crest*.94,d]],
-        .056,.029,0x18754f,jade,FIN,{n:9,texture:(c,x,z,t)=>z>.87?paint(0x1c7652,0xc5f351,t):c})
-      leaf(1,.119,.204,.071)
-      leaf(-1,.123,.123,.042)
-    }else{
-      point(J.crest,[[0,-.049,.045],[0,.074,.169],[0,.165*m.crest,.121]],.053,.031,0x3777c8,0x80ffff,FIN)
-      point(J.crest,[[0,.016,.036],[0,.229,-.089],[0,.224*m.crest,-.191]],.041,.037,0x4c60c9,0xc5ffff,FIN)
-    }
-  }
-
-  function mantle(s,j){
-    const k=m.mantle*(m.split?1.04:1)
-    // The same sockets express an airy, ribbed fan, folded protective
-    // lobes or a split mantle. Pigment always belongs to this individual.
-    const blades=m.fan?4:3
-    for(let b=0;b<blades;b++){
-      const open=m.fan||m.split&&b<2
-      const a=open?1.11+.363*b:1.315+.448*b
-      const l=(open?.344+.041*sin(b*1.35):.297+.018*b)*k
-      const edge=pip?0xffde61:0x9affff
-      // Scalloped gill membrane. The rays stand proud on the front face
-      // and continue past the dipped edge as illuminated points.
-      const at=(t,rise=0,offset=0)=>[
-        s*l*(t*sin(a)-.076*sin(t*PI)),
-        l*t*cos(a)+.034*sin(t*PI)+rise,
-        -(open?.132:.164)*t-.011*sin(t*PI)+offset]
-      if(open){
-        const web=[[0,.046,.022,dark],[.23,.079,.03,dark],[.49,.083,.036,coat],
-          [.69,.076,.026,coat],[.76,.055,.016,mid],[.835,.038,.012,tip],[1,.002,.002,cream]]
-        sweep(j,web.map(([t,w,d,c])=>[...at(t),w*k,d,c]),FIN,{n:10,fine:true,
-          texture:(c,x,z,t)=>{
-            if(t>.81)return paint(pip?0xffae32:0xb764da,edge,clamp((t-.81)*6.4))
-            if(abs(x)>.82)return paint(mid,pearl,t)
-            return paint(dark,coat,t*1.36,.95+.11*abs(x))
-          }})
-        point(j,[at(.04,0,.016),at(.465,.036,.05),at(1.04,.005,.001)],.021,.014,dark,pearl,FIN)
-      }else{
-        // Broad downturned guard plates with a trailing flame-shaped curl.
-        const plate=[
-          [0,0,.056,.044,dark],[.28,0,.103,.075,dark],
-          [.54,-.017,.099,.067,mid],[.79,-.04,.071,.051,coat],
-          [.926,-.047,.047,.031,light],[1.09,-.026,.023,.014,light],[1.18,.01,.002,.002,cream]
-        ]
-        sweep(j,plate.map(([t,h,w,d,c])=>[...at(t,h),w*k,d,c]),FUR,{n:10,fine:true,
-          texture:(c,x,z,t)=>abs(x)>.72?paint(dark,coat,t):c})
-        point(j,[at(.15,.014,.05),at(.54,-.064,.121),at(1,-.033,.027)],.034,.022,coat,pearl)
+      [0,-.052,.012,.112,.054,mid],[0,-.087,.066,.143,.065,mid],
+      [0,-.103,.161,.099,.046,cream],[0,-.110,.237,.074,.030,cream],
+      [0,-.099,.284,.064,.025,ivory],[0,-.086,.301,.044,.009,dark]
+    ],Y,16)
+    sweep(J.head,[
+      [0,-.041,.273,.076,.044,dark],[0,-.036,.311,.074,.043,black],
+      [0,-.041,.332,.048,.032,0x372f28],[0,-.042,.341,.033,.021,black]
+    ],Y,14,HORN)
+    for(const s of [-1,1]){
+      oval(J.head,[s*.047,-.034,.331],[.017,.010,.008],0x0e0c0c,black,HORN)
+      sweep(J.head,[
+        [s*.166,-.054,.080,.002,.003,dark],[s*.130,-.063,.134,.009,.013,black],
+        [s*.097,-.071,.207,.008,.009,black],[s*.073,-.078,.267,.008,.011,black],
+        [s*.040,-.076,.305,.006,.008,dark]
+      ],Y,7,HORN)
+      const fang=(pip?1:-1)===s?.159:.146
+      barb(J.head,[s*.088,-.062,.234],[s*.097,-.111,.245],[s*.082,-fang,.233],.019,.022,ivory,cream)
+      barb(J.head,[s*.107,-.072,.177],[s*.112,-.097,.193],[s*.106,-.112,.196],.011,.013,ivory,cream)
+      // Angular orbital ridges and tear stripe.
+      sweep(J.head,[
+        [s*.038,.067,.163,.010,.012,mid],[s*.077,.071,.164,.022,.021,ochre],
+        [s*.119,.083,.134,.032,.036,coat],[s*.165,.091,.079,.033,.033,mid],
+        [s*.193,.086,.019,.025,.023,ridge],[s*.232,.082,-.058,.003,.004,dark]
+      ],Y,10,HORN)
+      barb(J.head,[s*.122,.011,.142],[s*.117,-.044,.172],[s*.097,-.058,.207],.017,.009,dark,mid,Z,HIDE)
+      eye(s)
+      // Heavy overlapping cheek plates sweep outward behind the jaw.
+      for(let i=0;i<3;i++){
+        const y=.032-i*.053
+        barb(J.head,[s*.148,y,.106-i*.015],[s*(.227-.008*i),y-.012,.014],
+          [s*(.267-.014*i),y-.029*i,-.092-.009*i],.022,.044,
+          i===0?mid:i===1?coat:ivory,i===0?black:i===1?ridge:cream,Y,HORN,9)
       }
     }
-  }
-
-  function tail(){
-    const k=m.tail,dir=pip?-1:1
-    const stations=[
-      [0,0,0,.094,.111,dark],
-      [.012,-.01,-.129,.094,.093,coat],
-      [.039,-.014,-.225,.091,.101,coat],
-      [.064,-.005,-.283,.082,.091,mid],
-      [.072,.005,-.301,.081,.088,charcoal],
-      [.105,.026,-.353,.076,.08,dark],
-      [.117,.037,-.375,.076,.078,light],
-      [.146,.072,-.414,.064,.074,coat],
-      [.185,.128,-.461,.057,.069,dark],
-      [.211,.181,-.491,.057,.062,mid],
-      [.22,.225,-.519,.051,.051,light],
-      [.22,.253,-.536,.036,.036,pearl]
-    ]
-    sweep(J.tail,stations.map(([x,y,z,w,d,c])=>[x*k*dir,y*k,z*k,w,d,c]),FUR,{axis:outward,n:12,fine:true})
-    const from=(x,y,z)=>[x*k*dir,y*k,z*k]
-    const flame=(x,y,z,a,b,c,w,d,shade,end)=>point(J.tail,[from(.186,.124,-.451),from(x,y,z),from(a,b,c)],
-      w,d,shade,end,pip?FUR:FIN,{axis:outward,n:10})
+    // Inherited double fleck and diamond on the raised forehead scutes.
     if(pip){
-      flame(.25,.324,-.538,.146,.542,-.753,.127,.113,0xeb2e15,0xff7c18)
-      flame(.31,.309,-.555,.327,.498,-.579,.083,.074,0xf5561a,0xffb82f)
-      flame(.236,.222,-.659,.215,.363,-.825,.099,.067,0xc32a26,0xff5c15)
-      point(J.tail,[from(.228,.226,-.464),from(.307,.34,-.503),from(.193,.476,-.628)],.067,.066,0xffad17,0xfff181,GLOW,{axis:outward})
+      oval(J.head,[-.052,.131,.108],[.022,.008,.026],ivory,cream,HORN)
+      oval(J.head,[.016,.151,.083],[.014,.008,.018],tawny,ivory,HORN)
     }else{
-      flame(.312,.347,-.519,.246,.574,-.617,.111,.048,0x4854c0,0x69ffe8)
-      flame(.247,.222,-.672,.111,.258,-.838,.12,.048,0x6c47bb,0x8bfff5)
-      flame(.285,.322,-.557,.312,.418,-.706,.094,.047,0x3155b4,0xca81f5)
+      sweep(J.head,[
+        [0,.17,.018,.004,.01,mid],[0,.159,.083,.037,.015,ivory],
+        [0,.122,.139,.003,.003,cream]
+      ],Y,8,HORN)
     }
   }
-
-  // The dorsal silhouette remains legible in a rear view. The ridge
-  // follows the head, and the smaller scutes follow the waving tail.
-  function ridge(){
+  function eye(s){
+    // A shallow cornea, pointier towards the nose. Lids, iris and pupil
+    // are drawn in a fixed eye chart so the gaze stays within the socket.
+    tube(n(22,14),n(8,5),(a,t)=>{
+      const phi=(t-.5)*PI*.963,r=cos(phi)
+      const x=sin(a)*r,y=-cos(a)*r*(.71+.29*abs(cos(a))),z=sin(phi)
+      const across=x*.046,height=y*.026+across*s*.28
+      emit(J.head,s*.116+across*.72+s*.69*z*.021,.036+height,
+        .149-s*.69*across+.72*z*.021,black,EYE,[x,y,s])
+    })
+  }
+  function horns(s){
+    if(pip){
+      // Curved, banded keratin. A fine ripple in the cross-section breaks
+      // the rim into growth rings at grazing angles.
+      const rows=[]
+      const steps=n(38,25)
+      for(let i=0;i<=steps;i++){
+        const t=i/steps
+        const x=s*(.107+.291*t+.015*sin(t*PI))
+        const y=.108+.584*t-.48*t*t+.019*sin(t*PI*2)
+        const z=.015-.53*t*t+.093*t
+        const band=(.5+.5*cos(PI*2*10*t))*(1-t)
+        const r=.106*(1-t)**.76*(1+.145*band)+.0016
+        const base=paint(mid,black,t*3.6)
+        const tint=paint(base,ivory,clamp((t-.45)*2)+.36*band)
+        rows.push([x,y,z,r,.85*r,tint])
+      }
+      sweep(J.head,rows,X,14,HORN,(col,x,y,t,a)=>
+        paint(col,col,0,1-.183*max(0,sin(5*a+4*t))**2))
+    }else{
+      const bone=0x817864
+      const branch=(a,b,c,r)=>barb(J.head,a,b,c,r,r*.84,bone,cream,X,HORN,9)
+      sweep(J.head,[
+        [s*.107,.081,.051,.080,.072,dark],[s*.136,.164,.045,.067,.058,mid],
+        [s*.143,.221,.017,.055,.045,bone],[s*.175,.289,-.057,.043,.043,ivory],
+        [s*.201,.333,-.126,.034,.030,bone],[s*.248,.396,-.211,.020,.023,ivory],
+        [s*.234,.487,-.261,.002,.002,cream]
+      ],X,11,HORN)
+      branch([s*.133,.205,.021],[s*.221,.242,.110],[s*.221,.366,.148],.037)
+      branch([s*.174,.284,-.044],[s*.325,.302,-.062],[s*.397,.421,-.094],.035)
+      branch([s*.225,.366,-.174],[s*.152,.431,-.142],[s*.149,.507,-.107],.027)
+      branch([s*.266,.322,-.063],[s*.293,.340,.016],[s*.275,.377,.025],.019)
+    }
+  }
+  function ear(s,j){
+    const len=m.ear*(pip?1:1.10)
+    sweep(j,[
+      [0,0,0,.065,.039,mid],[s*.071,.017,-.027,.083,.047,coat],
+      [s*.144,.072,-.054,.071,.038,tawny],[s*.208,.122,-.088,.039,.024,dark],
+      [s*.251*len,.166,-.115,.003,.003,black]
+    ],Z,15,FIN,(c,x,y,t)=>{
+      const rim=paint(c,cream,.32*clamp((.52-y)*4))
+      return y>.35&&t<.82?paint(dark,coat,t*.54):rim
+    })
+    if(!pip)barb(j,[s*.012,-.013,-.031],[s*.148,-.038,-.074],[s*.245,.018,-.099],
+      .071,.018,mid,ridge,Z,FIN)
+  }
+  // The neck is attached to the chest and rotated towards the muzzle.
+  function neck(){
+    const range=sweep(J.neck,[
+      [0,-.113,.012,.12,.133,mid],[0,-.036,.018,.178,.177,coat],
+      [0,.039,.024,.189,.176,coat],[0,.133,.021,.165,.166,tawny],
+      [0,.224,.01,.141,.146,cream],[0,.313,.014,.136,.131,mid],
+      [0,.371,.0,.106,.093,dark]
+    ],Z,21,HIDE,(c,x,z,t)=>paint(c,cream,clamp((z-.51)*3)*.81))
+    guardHair(range,J.neck,225,.082*size,(x,y,z)=>{
+      const s=x<0?-1:1
+      return [x*2.2,-.86,z*1.43,s*.68,.19,z*5]
+    })
+    for(const s of [-1,1]){
+      const open=m.fan||m.split&&s===1
+      const flare=m.mantle*(open?1.35:.97)
+      // Overlapping throat quills fold into the shoulder at rest.
+      for(let i=0;i<6;i++){
+        const y=.28-i*.063,h=.164*flare*(1-.18*i/6)
+        const c=paint(coat,dark,i/6)
+        const a=[s*(.117+.018*sin(i)),y,-.026]
+        const b=[s*(.19+h*.18),y+.024,-.098]
+        const d=[s*(.152+h*.44),y-.109,-.165-h]
+        const fan=barb(J.neck,a,b,d,.032,.073,c,i<2?ochre:ridge,Y,pip?HIDE:FIN,10)
+        if(pip)guardHair(fan,J.neck,38,.086*size,()=>[s*.31,-.46,-.9,s,.02,.1])
+        else barb(J.neck,a,b,d,.012,.011,mid,ivory,Y,HORN)
+      }
+      for(let i=0;i<4;i++){
+        const y=.25-i*.058
+        barb(J.neck,[s*.078,y,.073],[s*.131,y-.083,.146],[s*.124,y-.173,.106],
+          .059,.027,tawny,i%2?cream:ivory,Z,HIDE,8)
+      }
+    }
+  }
+  function mantle(){
+    // The old mantle sockets select an upright, folded or interrupted sail.
+    const spread=m.fan?1.20:m.split?.89:.69
+    const base=pip?0x54251a:0x27333f
+    const tip=pip?0xcc8749:0xb8bfa3
+    const rows=[],rib=[]
+    for(let i=0;i<=12;i++){
+      const t=i/12,z=.282-.79*t
+      const h=.799-.03*sin(t*PI)
+      const k=m.split&&abs(t-.5)<.10?.51:1
+      // Scallop the crest and let it taper into the caudal spines.
+      const fade=clamp((1-t)*3.97)
+      const height=spread*(.312-.122*t)*k*m.mantle*(pip?.71+.39*abs(sin(i*2.11)):fade)
+      const top=[.007*sin(1.96*i),h+height,z-.093-.046*sin(1.47*i)]
+      if(!pip){
+        const f=i%2?1.17:.82
+        const radius=(height*f+.101)*.5
+        rows.push([0,h-.10+radius,z-.08*t,.023,radius,i%2?ridge:mid])
+      }
+      if(i%2||pip){
+        const p=[0,h-.074,z],q=[0,h+.11,z-.034]
+        if(pip){
+          const mane=barb(J.body,p,q,top,.034,.046,base,i%3?ochre:cream,X,HIDE)
+          guardHair(mane,J.body,17,.058*size,x=>[x*.91,.48,-.89,x*14,.81,.47])
+        }else rib.push([p,[0,h+.092,z-.068*t],[0,h+height*1.29,z-.08*t-.018]])
+      }
+    }
+    if(!pip){
+      // Keep the membrane on transverse ribs as the crown grows. A
+      // tangent frame can fold where a tall rib adjoins the split.
+      tube(n(10,6),rows.length-1,(a,t)=>{
+        const [,y,z,w,h,c]=rows[round(t*(rows.length-1))]
+        emit(J.body,w*sin(a),y+h*cos(a),z,paint(c,cream,cos(a)**2*.81),FIN)
+      })
+      for(const [a,b,c] of rib)barb(J.body,a,b,c,.031,.023,base,ivory,X,HORN)
+    }
+    for(const s of [-1,1]){
+      for(let i=0;i<6;i++){
+        const z=.265-.14*i,y=.752-(i>3?.006:.0)
+        barb(J.body,[s*.077,y,z+.053],[s*.141,y+.052,z-.034],
+          [s*.132,y+.065,z-.161],.038,.048,mid,ridge,X,HORN,7)
+      }
+    }
+  }
+  function tail(){
+    const j=J.tail,k=m.tail
+    const rows=[
+      [0,.663,-.437,.099,.093,mid],[0,.665,-.541,.112,.116,coat],
+      [0,.617,-.667,.099,.102,coat],[0,.534,-.743,.093,.093,dark],
+      [0,.406,-.822,.093,.092,coat],[0,.318,-.903,.079,.086,mid],
+      [0,.251,-1.006,.081,.071,coat],[0,.215,-1.143,.063,.063,mid],
+      [0,.211,-1.243,.046,.054,dark],[0,.237,-1.325,.042,.044,ridge],
+      [0,.292,-1.431,.027,.026,ivory],[0,.351,-1.473,.002,.002,cream]
+    ]
+    for(const r of rows)r[2]=-.437+(r[2]+.437)*k
+    sweep(j,rows,X,14,HIDE)
+    for(let i=1;i<10;i++){
+      const [,y,z,w]=rows[i]
+      const length=i<6?.103:.063
+      barb(j,[0,y+.01,z+.035],[0,y+w+.019,z],[0,y+w+length,z-.109],
+        w*.48,w*.50,mid,i%2?ivory:ochre,X,HORN,7)
+    }
+    for(const s of [-1,1]){
+      const z=rows[8][2],y=rows[8][1]
+      barb(j,[0,y,z+.115],[s*.06,y+.063,z],[s*.103,y+.126,z-.19],
+        .024,.069,coat,pip?tawny:ivory,Y,pip?HIDE:FIN)
+      if(!pip)barb(j,[0,y,z+.073],[s*.078,y,z-.033],[s*.124,y-.039,z-.172],
+        .015,.038,mid,cream,Y,FIN)
+    }
+    if(pip){
+      const plume=barb(j,[0,.22,rows[7][2]],[0,.20,rows[9][2]],
+        [0,.342,rows[11][2]-.041],.063,.090,tawny,cream,Y,HIDE,13)
+      guardHair(plume,j,126,.064*size,x=>[x*2,.35,-.82,x*11,.67,.08])
+    }
+  }
+  function limb(s,rear){
+    const j=(rear?J.leg:J.arm)[s<0?0:1]
+    const upper=rear?.317:m.upper/size,lower=rear?.351:m.lower/size
+    const w=rear?.111:.089
+    sweep(j,[
+      [0,.111,0,w*.28,w*.49,mid],[0,.037,.004,w,w*1.19,coat],
+      [0,-.042,.006,w*1.12,w*1.45,coat],[0,-upper*.62,.006,w*.85,w*1.12,mid],
+      [0,-upper*.88,0,w*.62,w*.84,tawny],[0,-upper-.041,0,w*.51,w*.53,mid]
+    ],Z,14,HIDE,(col,x,y,t)=>paint(col,tawny,clamp(y*.67)*.67))
+    // Small overlapping shields follow the deltoid and haunch.
     for(let i=0;i<4;i++){
-      const h=neck+.428-i*.09
-      const z=[-.118,-.185,-.209,-.194][i],w=.07-.004*i
-      point(J.head,[[0,h,z],[0,h+.035,z-.109],[0,h-.071,z-.199+i*.019]],w,w*1.21,
-        pip?0xd3391b:0x31459d,pip?0xffb82e:0x86fbff,pip?FUR:FIN,{axis:upward,n:9})
+      const h=.048-.044*i
+      const x=w*(i===0?.77:i===3?.85:1)
+      const pale=i===1||i===2
+      barb(j,[s*(x-.019),h,.053],[s*(x+.034),h-.019,-.018],
+        [s*(x+.008),h-.006,-.104-.025*(i===1)],.018,.029,
+        pale?mid:coat,pale?ochre:ridge,Y,HORN,7)
     }
+    // Forearms carry scaly cuffs. Hind hocks taper before the metatarsus.
+    sweep(j+1,[
+      [0,.040,0,.043,.048,mid],[0,-.012,0,.061,.073,coat],
+      [0,-lower*.29,rear?-.044:.012,.054,.065,mid],
+      [0,-lower*.53,rear?-.084:.023,.044,rear?.058:.043,dark],
+      [0,-lower*.67,rear?-.066:.023,.038,.041,dark],
+      [0,-lower*.81,rear?-.041:.016,.031,.037,dark],[0,-lower,0,.036,.043,mid],
+      [0,-lower-.016,0,.019,.023,dark]
+    ],Z,12)
     for(let i=0;i<3;i++){
-      const z=-.15-i*.085,y=.056+.007*i
-      point(J.tail,[[0,y,z],[0,y+.066,z-.013],[0,y+.092,z-.078]],.04,.044,
-        mid,light,pip?FUR:FIN)
+      const y=-lower*(.21+.189*i),x=.049-i*.006
+      const z=rear?-.029-.022*i:.017
+      barb(j+1,[s*x,y+.03,z],[s*x,y-.021,z-.043],[s*(x+.009),y-.047,z-(rear?.092:.062)],
+        .023,.035,dark,ridge,Y,HORN,6)
+    }
+    // The centre of the welded main pad, rather than an external marker,
+    // is the grasp reference. Toe tips point in +Z and dig into the earth.
+    const foot=j+2
+    const draw=()=>oval(foot,[0,0,0],[.061,m.pad/size,.076],dark,mid,HIDE,10)
+    if(rear)draw()
+    else pad(draw)
+    for(let i=-1;i<=1;i++){
+      const z=i===0?.078:.065
+      const x=i*.036
+      if(!low)oval(foot,[x,-.011,z-.021],[.023,.031,.044],dark,mid,HORN,7)
+      barb(foot,[x,-.006,z-.021],[x*1.18,.003,z+.035],[x*1.25,-.036,z+.063],
+        .019,.018,ridge,ivory,Y,HORN,6)
     }
   }
-
-  function frill(s){
-    // Feathered cheek edge, raised collar and contrasting barbels. Keep
-    // the facial chart clear all the way out to both cheek marks.
-    const h=neck+.112,w=cheek
-    const color=pip?0xffbb47:0xc0fffa
-    point(J.head,[[s*w*.73,h,.084],[s*w*1.12,h-.043,.063],[s*w*1.245,h+.009,-.028]],
-      .063,.055,coat,color)
-    point(J.head,[[s*w*.718,h-.022,.089],[s*w*.945,h-.095,.078],[s*w*1.137,h-.076,.028]],
-      .047,.044,coat,pearl)
-    for(let i=0;i<2;i++){
-      const x=.10+i*.052,y=neck-.052+i*.018
-      point(J.body,[[s*x*.77,y,.075],[s*x,y-.052,.18-i*.03],[s*(x+.065),y-.079,.167-i*.032]],
-        .054,.037,pip?0xe35219:0x4988db,light)
-    }
-    // Tapered sideburn markings between the cheek and the outer ear.
-    // Each leaf slopes with the arc of the cheek, away from both eyes.
-    const z=.032,x=cheek*.961
-    point(J.head,[[s*(x-.029),neck+.205,z+.043],[s*(x+.042),neck+.231,z-.047],[s*(x-.026),neck+.273,z-.132]],
-      .021,.012,dark,mid,FIN,{axis:outward,n:8})
-    point(J.head,[[s*(x-.021),neck+.162,z+.035],[s*(x+.044),neck+.181,z-.036],[s*(x-.021),neck+.207,z-.112]],
-      .014,.011,mid,light,FIN,{axis:outward,n:8})
-    // Pearl scales along the rear ridge; the outer scales are smaller.
-    for(let i=0;i<3;i++){
-      const x=s*(.085+.014*i),y=neck+.366-.066*i,z=[-.189,-.213,-.229][i]
-      const w=.021-.003*i
-      point(J.head,[[x,y,z],[x,y-.012,z-.041],[x,y-.057,z-.007]],w,.016,light,pearl,pip?HARD:GLOW,{n:6})
-    }
-  }
-
-  function limbs(s,i){
-    const arm=J.arm[i],leg=J.leg[i]
-    // Broad wrist bands and a raised chevron follow both forearm bones.
-    // Their elliptical silhouette blends smoothly into the hand and elbow.
-    oval(arm,[0,-m.upper/2,0],[.07,m.upper*.742,.073],mid,coat)
-    const cuff=[
-      [-.214,.004,coat],[-.074,.045,mid],[.047,.059,coat],[.168,.066,light],
-      [.24,.069,pearl],[.29,.071,mid],[.39,.073,dark],[.477,.073,mid],
-      [.603,.072,coat],[.769,.066,coat],[.958,.058,mid],[1.14,.039,dark],[1.19,.004,dark]]
-    sweep(arm+1,cuff.map(([y,r,c])=>[0,(y-1)*m.lower,0,r,r,c]),FUR,{n:12})
-    point(arm+1,[[s*.043,-.037,.019],[s*.092,-.071,.026],[s*.051,-.12,.026]],
-      .018,.019,light,cream,pip?HARD:GLOW,{axis:outward})
-    point(arm,[[s*.039,-.034,.011],[s*.099,-.079,.011],[s*.061,-.128,.016]],
-      .027,.021,coat,light,pip?FUR:FIN,{axis:outward})
-    pad(()=>oval(arm+2,[0,0,0],[m.pad,m.pad*.94,m.pad],dark,coat))
-    oval(arm+2,[-s*.044,.033,.03],[.037,.046,.048],mid,light,s*.29)
-    oval(leg,[0,-.03,0],[.09,.095,.092],dark,coat)
-    for(let i=0;i<2;i++){
-      const x=.094+.028*i,y=.259-.051*i
-      point(J.body,[[s*x,y,-.093],[s*x,y-.015,-.226+i*.024],[s*(x-.013),y-.054,-.166+i*.021]],
-        .032,.027,mid,light,pip?HARD:FIN,{n:6})
-    }
-    oval(leg+1,[0,0,.03],[.103,.075,.144],dark,coat)
-    for(let h=-1;h<=1;h++){
-      const x=h*.052
-      const end=.217-.023*abs(h)
-      point(leg+1,[[x,-.004,.094],[x*1.2,.022,.178],[x*1.3,-.036,end]],
-        .03,.028,pip?0xffb754:0x97d6eb,cream,HARD,{axis:upward})
-      const w=x*.77
-      point(arm+2,[[w,.002,.047],[w*1.23,-.002,.094],[w*1.15,-.027,.115-abs(h)*.008]],
-        .019,.016,light,cream,HARD,{axis:upward})
-    }
-    for(let k=0;k<2;k++){
-      const len=(pip?.137:.158)-k*.026
-      point(arm+1,[[s*.038,-.128,-.018],[s*.105,-.065-.036*k,-.027],[s*len,.046-.082*k,-.079]],
-        pip?.042:.052,.022,mid,light,pip?FUR:FIN)
-    }
-  }
-
-  crest()
-  tail()
-  ridge()
-  for(let i=0;i<2;i++){
-    const s=i?1:-1
-    if(pip)horn(s)
-    else antler(s)
-    frill(s)
-    ear(s,J.ear[i])
-    mantle(s,J.mantle[i])
-    limbs(s,i)
+  skull();neck();mantle();tail()
+  for(const s of [-1,1]){
+    horns(s)
+    ear(s,J.ear[s<0?0:1])
+    limb(s,false);limb(s,true)
   }
 }

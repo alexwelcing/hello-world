@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>FTLC Garden</title>
-<meta name="theme-color" content="#164b40">
+<meta name="theme-color" content="#292720">
 <link rel="icon" href="/mark.svg"><link rel="manifest" href="/manifest.webmanifest">
 <link rel="stylesheet" href="/garden.css">
 <script defer src="/garden.js"></script>
@@ -21,9 +21,9 @@
 <symbol id="return" viewBox="0 0 24 24"><path d="M8 4 3 9l5 5M3 9h12a6 6 0 0 1 0 12H9"/></symbol>
 <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.5 1.5m13 13L20 20M4 20l1.5-1.5m13-13L20 4"/></symbol>
 <symbol id="reed" viewBox="0 0 44 44"><g stroke="#734721" stroke-width="1.5">
-<path fill="#9ab944" d="M10 36Q4 24 12 11q-1 11 5 17m-6 6q12-12 25-9-7 7-25 9Z"/>
-<path fill="#efbf59" d="M6 38q13-17 25-26l2 2Q19 27 9 40Z"/><path fill="#c66f2e" d="M25 20q-3-3 1-7l7-7c5-5 10 0 6 5l-8 8q-3 3-6 1Z"/>
-<path stroke="#fed884" d="m28 15 7-7"/><path stroke-width="3.4" stroke="#824623" d="m10 31 6 4m-4-6 6 4"/><path stroke-width="2" stroke="#f2a940" d="m10 31 6 4m-4-6 6 4"/></g></symbol>
+<path fill="#807247" d="M10 36Q4 24 12 11q-1 11 5 17m-6 6q12-12 25-9-7 7-25 9Z"/>
+<path fill="#c69c5c" d="M6 38q13-17 25-26l2 2Q19 27 9 40Z"/><path fill="#864224" d="M25 20q-3-3 1-7l7-7c5-5 10 0 6 5l-8 8q-3 3-6 1Z"/>
+<path stroke="#d4aa6a" d="m28 15 7-7"/><path stroke-width="3.4" stroke="#824623" d="m10 31 6 4m-4-6 6 4"/><path stroke-width="2" stroke="#b5863e" d="m10 31 6 4m-4-6 6 4"/></g></symbol>
 </svg>
 <main>
 <canvas id="garden" aria-label="Pip and Brin on the stream banks. Tap a resident to greet them."></canvas>
@@ -31,7 +31,7 @@
 <div id="loading"><img src="mark.svg" width="60" height="60" alt=""><span>Opening the garden…</span></div>
 <div id="hud" hidden>
 <header>
-  <div id="brand"><svg class="logo" viewBox="0 0 42 42"><circle cx="17" cy="7" r="5.3" fill="#ffda73"/><path fill="#fff9d6" d="M20 31C11 30 4 26 3 15c12 0 17 4 17 16Zm2-2C19 18 28 10 39 9c-1 12-7 19-17 20ZM10 34q11-4 23-1-10 6-23 1Z"/></svg>
+  <div id="brand"><img class="logo" alt="" src="/mark.svg">
     <div><h1>FTLC Garden</h1><div id="visit"><svg><use href="#sun"/></svg><span></span></div></div>
   </div>
   <nav>
@@ -47,11 +47,11 @@
   <div id="dock">
     <button id="journal" class="round" aria-label="Open field journal"><svg><use href="#book"/></svg></button>
     <button id="action" disabled><svg><use href="#reed"/></svg><span>Offer reed</span></button>
-    <button id="quiet" class="round" aria-label="Hide controls and watch"><svg><use href="#eye"/></svg></button>
+    <button id="quiet" class="round" title="Watch and roam" aria-label="Hide controls and watch"><svg><use href="#eye"/></svg></button>
   </div>
 </footer>
 </div>
-<button id="wake" hidden>Show controls</button>
+<button id="wake" hidden>Drag to roam at Reed Bend. Tap to show controls.</button>
 <div id="notice" role="status" hidden></div>
 <dialog id="sheet"><div class="head"><h2></h2><button class="close" aria-label="Close"><svg><use href="#close"/></svg></button></div>
 <div id="contents"></div></dialog>

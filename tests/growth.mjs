@@ -52,7 +52,7 @@ function checkFaces(mesh,juvenile,lead) {
     triangle(posed,a,b,c,normal)
     if(!(normal.dot(reference)>0)) bad++
   }
-  return {bad,reversed,faces:idx.length/3,pad,bind}
+  return {bad,reversed,faces:idx.length/3,pad,bind,posed}
 }
 
 let inverted=0,reversedCount=0,faces=0,maxRelativeError=0
@@ -103,6 +103,64 @@ console.log(JSON.stringify({cases:'P03 MODEL-02/06',residents:2,ages:11,tiers:2,
 assert.equal(inverted,0)
 assert.equal(reversedCount,0)
 assert.ok(maxRelativeError<.02)
+
+// Check all four load-bearing joints, including the rear contacts used
+// by ground occlusion. A trot has one diagonal in flight, then the other.
+for(const index of [0,1]){
+  const actor=createResident(index)
+  const contacts=[0,1,4,5]
+  const {pad,size}=actor.measurements
+  const planted=[0,0,0,0],raised=[0,0,0,0]
+  let diagonalBeats=0
+  for(let i=0;i<120;i++){
+    actor.animate({t:i/60,dt:1/60,walk:1})
+    const lift=contacts.map(j=>(actor.occluders[j].y-pad)/size)
+    assert.ok(lift.some(v=>v<.001),'one foot always on earth')
+    for(let j=0;j<4;j++){
+      assert.ok(lift[j]>-1e-6 && lift[j]<.12)
+      if(lift[j]<.001)planted[j]++
+      if(lift[j]>.08)raised[j]++
+    }
+    if((lift[0]>.06&&lift[3]>.06)||(lift[1]>.06&&lift[2]>.06))diagonalBeats++
+  }
+  assert.ok(diagonalBeats>=45)
+  assert.ok(planted.every(n=>n>48&&n<82))
+  assert.ok(raised.every(n=>n>18))
+  actor.dispose()
+
+  for(const low of [false,true]){
+    const r=createResident(index,undefined,0,low),{mesh}=r
+    const {skin}=mesh.geometry.attributes
+    assert.equal(r.occluders.length,6)
+    const joints=new Set()
+    for(let j=0;j<skin.count;j++){
+      joints.add(skin.getX(j));joints.add(skin.getY(j))
+    }
+    assert.deepEqual(joints,new Set(Array.from({length:18},(_,i)=>i)))
+    // Gather actual skinned vertex heights, so a stationary indicator
+    // cannot conceal underground teeth, loose claws or a buried tail.
+    for(const pose of [{},{rest:1,shy:.42},{curious:1,shy:.82,look:new Vector3(0,.15,0)}]){
+      for(let t=0;t<72;t++)r.animate({t:t/60,...pose})
+      const {bad,posed}=checkFaces(mesh,null,index)
+      assert.equal(bad,0)
+      assert.ok(contacts.every(j=>Math.abs(r.occluders[j].y-pad)<1e-5))
+      const minY=Math.min(...posed.map(v=>v.y))
+      const maxY=Math.max(...posed.map(v=>v.y))
+      assert.ok(Math.abs(minY)<.004,'grounded model')
+      if(pose.rest){
+        assert.equal(mesh.material.uniforms.expression.value.x,1)
+        assert.ok(maxY<1.06)
+      }else if(pose.look){
+        const muzzle=Math.min(...posed.map((v,j)=>skin.getX(j)===J.head?v.y:Infinity))
+        assert.ok(muzzle>.03&&muzzle<.21,'foraging muzzle approaches ground')
+      }else{
+        assert.ok(maxY>1.16&&maxY<1.4)
+      }
+    }
+    r.dispose()
+  }
+}
+console.log('PASS quadruped stance, diagonal gait, rest and foraging on both geometry tiers')
 
 // A resident may have a home and an away mesh at the same time. A location
 // change must never dispose a shared mesh, pose the other actor or keep all

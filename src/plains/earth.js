@@ -1,0 +1,156 @@
+import {noise,clamp,ramp,SIZE} from './landform.js'
+import {blend} from './mesh.js'
+import {road} from './lines.js'
+
+export function soil(world,x,z,row,h){
+  const bank=Math.abs(x-row[0])-row[1],s=world.seed
+  const broad=noise(x*.097,z*.08,s+21),dust=noise(x*.82,z*.48,s+4)
+  const clay=blend(0x4e3729,0xb08a5b,clamp(.51+.31*dust+.31*broad))
+  const wheat=blend(0x665233,0xceaa66,clamp(.58+broad*.56+.21*dust))
+  const fallow=.5+.5*noise(x*.016,z*.016,s+31)
+  const scoured=world.exposure(x,z)
+  const shale=blend(0x673f30,0xc58961,clamp(.45+.3*dust+.2*broad+.16*Math.cos(3.55*h)))
+  const stubble=blend(0x5a5439,wheat,clamp(.66+fallow-.25*scoured+.32*broad))
+  const pale=blend(stubble,clay,clamp(fallow*.73+broad*.51))
+  const flat=blend(pale,shale,ramp(.47,.94,scoured)*.88)
+  const sand=blend(0x523c2e,0xc59f72,clamp(1.18*h+.36+.23*dust))
+  const strand=ramp(-.1,.49,bank+.11*dust)
+  const bankColor=blend(0x39281e,sand,strand)
+  return blend(bankColor,flat,ramp(.18,1.87,bank+dust*.47))
+}
+
+// Fold the sign around the centre of a watershed. Left and right lanes
+// now agree on the sign of the distance on both sides of every divide.
+// Quantize this scalar into the fourth byte. Values 1–2 are reserved
+// for non-terrain primitives. Interpolation preserves even narrow wheel ruts.
+export function roadCode(world,x,z){
+  const d=road(world,x,z),lane=x-d
+  const side=lane<Math.round(lane/228)*228?-1:1
+  return Math.round(132+16*clamp(side*d,-7.5,7.5))
+}
+
+// Every side has the same 128 segments at every tier. Only perimeter
+// triangles get the extra edge vertices. No vertical skirts or T junctions.
+export function land(mesh,world,i,j,lod){
+  const n=[128,32,16,8][lod],step=SIZE/n
+  const ox=(i-.5)*SIZE,oz=(j-.5)*SIZE
+  const grid=new Uint32Array((n+1)**2),stride=n+1
+  function sample(u,v,row){
+    const x=ox+u*step,z=oz+v*step,r=row||world.row(x,z)
+    const h=world.surface(x,z,r)
+    return mesh.point([x,h,z],soil(world,x,z,r,h),roadCode(world,x,z))
+  }
+  for(let v=0;v<=n;v++){
+    const row=world.row(ox,oz+v*step)
+    for(let u=0;u<=n;u++){
+      const x=ox+u*step
+      grid[v*stride+u]=sample(u,v,Math.round(x/228)===Math.round(ox/228)?row:null)
+    }
+  }
+  const index=mesh.indices
+  for(let v=0;v<n;v++)for(let u=0;u<n;u++){
+    const k=v*stride+u,a=grid[k],b=grid[k+1],c=grid[k+stride+1],d=grid[k+stride]
+    if(!lod||(u>0&&v>0&&u<n-1&&v<n-1)){
+      index.push(a,d,b,b,d,c)
+      continue
+    }
+    const center=sample(u+.5,v+.5)
+    function edge(a,b,x,z,dx,dz,outer){
+      const count=outer?128/n:1
+      for(let q=1;q<count;q++){
+        const next=sample(x+dx*q/count,z+dz*q/count)
+        index.push(center,a,next)
+        a=next
+      }
+      index.push(center,a,b)
+    }
+    edge(a,d,u,v,0,1,u===0)
+    edge(d,c,u,v+1,1,0,v===n-1)
+    edge(c,b,u+1,v+1,0,-1,u===n-1)
+    edge(b,a,u+1,v,-1,0,v===0)
+  }
+}
+
+const {sin,cos,abs}=Math
+function stone(m,x,y,z,r,c,rnd){
+  const top=[x,y+r*(.19+.54*rnd()),z-r*.16]
+  let prev
+  for(let i=0;i<=5;i++){
+    const a=i*1.256637,b=[x+r*cos(a),y-r*.22,z+r*.68*sin(a)]
+    if(i)m.tri(prev,b,top,blend(c,0x42352b,rnd()*.24))
+    prev=b
+  }
+}
+function tuft(m,x,y,z,h,c,rnd,near){
+  const w=h*(.21+.24*rnd()),bend=h*(.1+rnd()*.37)
+  const count=near?7:3
+  for(let j=0;j<count;j++){
+    const dx=(2*rnd()-1)*w,dz=(2*rnd()-1)*w
+    const l=h*(.38+.8*rnd()),r=Math.max(.006,h*(near?.023:.078))
+    const col=blend(c,0xffdb8a,rnd()*.31)
+    const u=x+dx*.23,v=z+dz*.23
+    m.tri([u-r,y-.036,v],[u+r,y-.036,v+r*.37],[x+dx+bend,y+l,z+dz],col)
+    if(near&&j===0&&h>.21){
+      const X=x+dx+bend,Y=y+l,Z=z+dz
+      m.tri([X-r*1.75,Y-l*.19,Z],[X+r*1.4,Y-l*.19,Z],[X+r*2,Y+.03,Z],0xcdab69)
+    }
+  }
+}
+function reed(m,x,y,z,h,rnd){
+  const w=.008+h*.006,bend=h*(.027+rnd()*.125)
+  const a=[x-w,y-.03,z],b=[x+w,y-.03,z]
+  const left=[x+bend-w*.5,y+h,z],right=[x+bend+w*.5,y+h,z]
+  m.quad(a,b,right,left,0x89713e)
+  if(rnd()<.52){
+    for(let i=0;i<4;i++){
+      const o=i*.012,r=.016+rnd()*.011
+      m.quad([x+bend-r,y+h-o,z],[x+bend+r,y+h-o,z],[x+bend+r,y+h+.088-o,z],[x+bend-r,y+h+.094-o,z],i?0x583526:0x9e6f35)
+    }
+  }
+  for(let s=-1;s<=1;s+=2){
+    const d=s*(.05+.1*rnd())
+    m.tri(a,[x+w*2,y,z],[x+d+bend,y+h*(.45+rnd()*.49),z+d*.4],s<0?0x715f36:0x867839)
+  }
+}
+
+export function flora(m,world,i,j,lod){
+  const X=i*SIZE,Z=j*SIZE
+  const rnd=world.random(i,j,3),count=[3640,760,107,0][lod]
+  const rng=world.random(i,j,105)
+  m.kind=2
+  for(let n=0;n<count;n++){
+    // Lower densities draw a prefix of the same planting plan.
+    const x=X+(rng()-.5)*SIZE,z=Z+(rng()-.5)*SIZE
+    const row=world.row(x,z)
+    const d=abs(x-row[0])-row[1]
+    if(d<0||abs(road(world,x,z))<1.9||abs(x)<2.22&&abs(z)<1.74)continue
+    const h=world.surface(x,z,row)
+    const cover=noise(x*.32,z*.32,world.seed+44)+.34-.61*world.exposure(x,z)
+    if(cover<-.5||rnd()<.072){
+      if(lod<2&&rnd()<.6)stone(m,x,h,z,.06+rnd()*.22,0x80644e,rnd)
+      continue
+    }
+    const dry=rnd()>.5*cover
+    const c=dry?blend(0x715130,0xc4944e,rnd()):blend(0x4f4c31,0x9b8947,rnd())
+    const size=(.087+.31*rnd())*(.77+cover*.63)
+    tuft(m,x,h,z,size,c,rnd,!lod)
+  }
+  if(lod<2){
+    // At arm's length pick out the eroded edges, gravel, rushes and
+    // clumps of dry brome. The clearing belongs to the same heightfield.
+    const samples=lod?540:3100
+    for(let n=0;n<samples;n++){
+      const z=Z+SIZE*(rnd()-.5),row=world.row(X,z),s=rnd()>.5?1:-1
+      const d=rnd()**2*3.6-.09,x=row[0]+s*(row[1]+d)
+      if(abs(x-X)>15.95)continue
+      const y=world.surface(x,z,row)
+      const open=abs(x)<2.12&&abs(z)<1.48
+      if(d<.24||rnd()<.26){
+        const size=.019+rnd()**3*(open?.085:.164)
+        stone(m,x,y,z,size,blend(0x614833,0xb79e80,rnd()),rnd)
+      }else if(!open&&d<.67&&noise(x*1.6,z,63)>.1&&!(z>1.5&&z<5.3&&abs(x)<1.39)){
+        reed(m,x,y,z,.23+rnd()**1.3*.78,rnd)
+      }else if(d>.38&&!open&&!(z>1.5&&z<4.5&&abs(x)<1.18))tuft(m,x,y,z,.094+rnd()**2*.38,blend(0x654b2b,0xd6a552,rnd()),rnd,true)
+    }
+  }
+}
