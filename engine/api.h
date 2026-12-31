@@ -1,0 +1,77 @@
+#pragma once
+#include <stdint.h>
+
+// All exported numbers are i32. One instance owns a garden. Browser calls
+// _initialize() once first if present. Seed 42, flags 0 for the ordinary visit.
+enum Flags { SCREENED=1, NO_MEMORY=2, NO_DEMO=4 };
+enum Intent { NONE, OFFER, RECALL, PET_PIP, PET_BRIN, CUE }; // one per motor step
+enum Phase {
+    FREE=0,         // before offer, reed in inventory
+    OFFERED=1,      // reed on Pip bank, still recallable, ~1s
+    NOTICE=2,       // actor looks toward seed, then reed, ~1s
+    FETCH=3,        // actor walks to reed
+    GRIP=4,         // bends and takes hold
+    BRACE=5,        // reaches over stream, seed still approaching
+    CONTACT=6,      // reed touching seed, current slows
+    CELEBRATE=7,    // released reed stays at bend
+    SETTLED=8,      // return to ordinary life
+    RETURNED=9,     // new reed on Brin bank. No offer needed
+    MISSED=10       // seed slipped through
+};
+enum Behavior { IDLE, WANDER, FORAGE, NAP, WATCH, GREET, INSPECT, CARRY, LEAN, DANCE, GAZE };
+enum Field {
+    TICK=0,         // world commits across visits (20 Hz)
+    SUBSTEP,        // motor substep 0..2
+    VISIT,          // 1 or 2
+    FLAGS,
+    PHASE,
+    AGE,            // world ticks since phase entered
+    REED,           // 1 or 2, distinct object ID
+    OWNER,          // 0 none, 1 Pip, 2 Brin
+    SEED_Z,         // x=0 mm. drifts toward +Z, stops at 500
+    FLOW,           // 1000 baseline, 300 when braced
+    WITNESS,        // bit 0 contact seen, bit 1 outcome seen by Brin on visit 1
+    MEMORY,         // retrieved episode's tick if remembered
+    ATTEMPTS,       // bit 0 Pip, bit 1 Brin
+    SUCCESSES,      // bit 0 Pip, bit 1 Brin
+    CAN_VISIT,      // 1 if garden_visit() available (after outcome, or control)
+    SCREEN,         // opaque barrier on visit 1
+    CONTACT_TICK,   // demonstration only
+    OUTCOME_TICK,   // demonstration only
+    VISIT_AGE,      // world ticks since arrival
+    REED_X, REED_Z, // grab end on shore prior to grasp
+    EVENTS,         // bitset from most recent garden_step
+    CHOICE_TICK,    // Brin decision on visit 2
+    OFFER_OK,       // 1 if OFFER available
+    TRAIL_Z,        // departing prior pod after NOTICE, >5000 means hidden
+    PIP=32, BRIN=48 // resident field = base + offset
+};
+enum Offset {
+    X,Z,            // mm
+    ACTION,         // Behavior
+    DURATION,       // ticks since action start
+    LOOK_X,LOOK_Z,  // world mm target
+    HUNGER, FATIGUE, TRUST, AFFINITY, // 0..1000
+    HISTORY,        // successful projects, distinct from observed actions
+    WALKING,        // 0/1
+    REASON          // Why
+};
+enum Why { RESTING, EXPLORING, HUNGRY, TIRED, SOCIAL, ATTENTION, TOOL, PEER, MEMORY_CUE, NOVELTY };
+enum Event {
+    COMMIT=1,       // world tick, always every 3rd motor step
+    DECISION=2,     // every 5th commit
+    ACCEPT=4,       // accepted player interaction
+    CHANGE=8,       // phase changed
+    AWARD=16,       // milestone. Save before showing. Also save ACCEPT/CHANGE
+    RESOLVED=32     // visit 2 choice locked
+};
+void garden_init(uint32_t seed, int flags);
+int garden_step(int intent); // returns Events, input consumed immediately
+int garden_get(int field);
+int garden_morph(int index, int field); // index 0 Pip 1 Brin, z[0..23] x1000, socket IDs [24..29]
+int garden_visit(void); // 1 success, 0 unavailable. Save if successful
+uint8_t *garden_buffer(void);
+int garden_save(void); // bytes written to garden_buffer()
+int garden_load(int length); // 1 success, 0 invalid. No mutation on error
+uint32_t garden_record(void); // after step, unsigned action/contact word
+int garden_replay(int intent, uint32_t record); // one motor step, negative on divergence

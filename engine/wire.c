@@ -1,0 +1,240 @@
+#include "internal.h"
+#include <float.h>
+
+static_assert(sizeof(float)==4 && FLT_RADIX==2 && FLT_MANT_DIG==24 && FLT_MAX_EXP==128);
+static_assert(STATE+512==RELATIONS && RELATIONS+32*32==MOTOR);
+static_assert(MOTOR+4032+16*4==MIND && MIND+49152==SKILLS);
+static_assert(SKILLS+4096==TRACE && TRACE+166*40==WIRE);
+static_assert(4*((72+200)+(200+160)+(160+98)+(98+20))==4032);
+static_assert(72*200+200*160+160*98+98*20+200+160+98+20 < 65536);
+
+static uint8_t bytes[SNAPSHOT];
+static Garden staging;
+static const uint8_t shape[9] = {4,68,72,200,160,98,20,18,16};
+
+void put32(uint8_t *p, uint32_t u) {
+    for (int n=0;n<4;++n) p[n] = (uint8_t)(u >> (n*8));
+}
+static uint32_t get32(const uint8_t *p) {
+    return p[0] | (uint32_t)p[1]<<8 | (uint32_t)p[2]<<16 | (uint32_t)p[3]<<24;
+}
+static void put64(uint8_t *p, uint64_t u) {
+    put32(p,(uint32_t)u);
+    put32(p+4,(uint32_t)(u>>32));
+}
+static uint64_t get64(const uint8_t *p) {
+    return get32(p) | ((uint64_t)get32(p+4) << 32);
+}
+static void copy(uint8_t *out, const uint8_t *in, int size) {
+    for (int n=0;n<size;++n) out[n]=in[n];
+}
+static int zeroes(const uint8_t *p, int n) {
+    for (int j=0;j<n;++j) if (p[j]) return 0;
+    return 1;
+}
+static void put_float(uint8_t *p, float value) {
+    uint32_t bits;
+    copy((uint8_t *)&bits,(const uint8_t *)&value,4);
+    put32(p,bits);
+}
+static int take_float(const uint8_t *p, float *value, float low, float high) {
+    uint32_t bits=get32(p);
+    if ((bits & 0x7f800000u)==0x7f800000u) return 0;
+    copy((uint8_t *)value,(const uint8_t *)&bits,4);
+    return *value >= low && *value <= high;
+}
+
+// FNV-1a guards against accidental corruption, not hostile manipulation.
+uint32_t digest(const uint8_t *data, int length) {
+    uint32_t hash=2166136261u;
+    for (int i=0;i<length;++i) hash=(hash^data[i])*16777619u;
+    return hash;
+}
+
+static uint64_t uid(int id) { return 0x4752444e00000001ULL+(unsigned)id; }
+
+void resident_encode(uint8_t *p, const Resident *r, int id) {
+    put32(p,0x53455247); // GRES
+    put32(p+4,SCHEMA);
+    put32(p+8,WIRE);
+    put64(p+STATE,uid(id));
+    copy(p+24,shape,9);
+    copy(p+33,r->socket,6);
+    p[39] = 0;
+    int k=40;
+    for (int n=0;n<24;++n,k+=4) put32(p+k,r->morph[n]);
+#define WRITE(field) put32(p+k,r->field); k+=4;
+    RESIDENT_FIELDS(WRITE)
+#undef WRITE
+    while (k<RELATIONS) p[k++]=0;
+    k=RELATIONS;
+    for (int slot=0;slot<32;++slot,k+=32) {
+        put64(p+k,r->relationships[slot].uid);
+        for (int j=0;j<6;++j) put_float(p+k+8+j*4,r->relationships[slot].values[j]);
+    }
+    copy(p+MOTOR,r->adapter,4032);
+    for (int i=0;i<16;++i) put_float(p+MOTOR+4032+i*4,r->scales[i]);
+    copy(p+MIND,r->utility,49152);
+    copy(p+SKILLS,r->skills,4096);
+    copy(p+TRACE,r->experience,6640);
+    put32(p+12,digest(p+STATE,WIRE-STATE));
+}
+
+static int between(int n, int low, int high) { return n>=low && n<=high; }
+
+int resident_decode(Resident *r, const uint8_t *p, int length, int id) {
+    if (length!=WIRE || get32(p)!=0x53455247 || get32(p+4)!=SCHEMA || get32(p+8)!=WIRE ||
+        get32(p+12)!=digest(p+STATE,WIRE-STATE) || get64(p+16)!=uid(id) || p[39]) return 0;
+    for (int n=0;n<9;++n) if (p[24+n]!=shape[n]) return 0;
+    for (int n=0;n<6;++n) {
+        if (p[33+n] != (n==3 || n==4 ? 1 : id+1)) return 0;
+        r->socket[n]=p[33+n];
+    }
+    int k=40;
+    for (int n=0;n<24;++n,k+=4) {
+        r->morph[n]=(int32_t)get32(p+k);
+        if (!between(r->morph[n],n==0 ? -1000 : 0,1000)) return 0;
+    }
+#define READ(field) r->field=(int32_t)get32(p+k); k+=4;
+    RESIDENT_FIELDS(READ)
+#undef READ
+    int left=id ? 1050 : -1840, right=id ? 1840 : -1050;
+    if (!zeroes(p+k,RELATIONS-k) || !between(r->x,left,right) || !between(r->target_x,left,right) ||
+        !between(r->z,-1000,1100) || !between(r->target_z,-1000,1100) ||
+        !between(r->look_x,-3000,3000) || !between(r->look_z,-4000,4000) ||
+        !between(r->action,IDLE,GAZE) || !between(r->reason,RESTING,NOVELTY) ||
+        !between(r->hunger,0,1000) || !between(r->fatigue,0,1000) ||
+        !between(r->history,0,1) || !between(r->affinity,0,1000) ||
+        !between(r->temperament,0,1000) || !between(r->rolling_head,0,165) ||
+        !between(r->since,0,MAX_TICK) || !between(r->until,0,MAX_TICK+256) ||
+        !between(r->greetings,0,MAX_TICK) || !between(r->last_touch,0,MAX_TICK)) return 0;
+    k=RELATIONS;
+    for (int slot=0;slot<32;++slot,k+=32) {
+        uint64_t key=get64(p+k);
+        if ((slot<6 && key!=(unsigned)slot+1) || (slot==6 && key!=uid(1-id)) ||
+            (!key && !zeroes(p+k,32))) return 0;
+        if (key) {
+            if (key==uid(id)) return 0;
+            for (int j=0;j<slot;++j) if (key==r->relationships[j].uid) return 0;
+        }
+        r->relationships[slot].uid=key;
+        for (int j=0;j<6;++j) {
+            if (!take_float(p+k+8+j*4,&r->relationships[slot].values[j],
+                            j==0 || j==4 ? -1 : 0, j==5 ? (float)MAX_TICK : 1)) return 0;
+        }
+    }
+    copy(r->adapter,p+MOTOR,4032);
+    for (int i=0;i<16;++i)
+        if (!take_float(p+MOTOR+4032+4*i,&r->scales[i],FLT_MIN,FLT_MAX)) return 0;
+    copy(r->utility,p+MIND,49152);
+    copy(r->skills,p+SKILLS,4096);
+    copy(r->experience,p+TRACE,6640);
+    return 1;
+}
+
+uint8_t *garden_buffer(void) { return bytes; }
+
+int garden_save(void) {
+    put32(bytes,0x4e445247); // GRDN
+    put32(bytes+4,SCHEMA);
+    put32(bytes+8,SNAPSHOT);
+    put32(bytes+16,POLICY);
+    put32(bytes+20,MODEL);
+    put32(bytes+24,BASIS);
+    put32(bytes+28,MATERIAL);
+    int k=32;
+#define WRITE(field) put32(bytes+k,g.field); k+=4;
+    WORLD_FIELDS(WRITE)
+#undef WRITE
+    while (k<ENVELOPE) bytes[k++]=0;
+    for (int i=0;i<2;++i) resident_encode(bytes+ENVELOPE+i*WIRE,&g.residents[i],i);
+    put32(bytes+12,digest(bytes+16,SNAPSHOT-16));
+    return SNAPSHOT;
+}
+
+static int consistent(const Garden *s) {
+    if (!between(s->tick,0,MAX_TICK) || !between(s->flags,0,7) || !between(s->substep,0,2) ||
+        !between(s->visit,1,2) || !between(s->arrival,0,s->tick) || s->keeper!=1 ||
+        !between(s->since,s->arrival,s->tick) || !between(s->phase,FREE,MISSED) ||
+        s->reed!=s->visit || !between(s->seed_z,-2250,2650) || !between(s->trail_z,-2250,6000) || !between(s->grip_error,-95,95) ||
+        !between(s->attempts,0,3) || (s->successes & ~s->attempts) ||
+        s->owner!=(s->phase>=GRIP && s->phase<=CONTACT ? s->visit : 0) ||
+        !between(s->contact_tick,0,s->tick) || !between(s->outcome_tick,0,s->tick) ||
+        !between(s->choice_tick,0,s->tick) || !between(s->witness,0,3) ||
+        s->contact_observer != (s->witness & 1 ? 2 : 0) ||
+        s->outcome_observer != (s->witness & 2 ? 2 : 0)) return 0;
+    // A successful actor cannot also own an active attempt in this visit.
+    // Even a correctly checksummed import must obey the event chronology.
+    if (s->visit==1) {
+        if (s->arrival || s->choice_tick || (s->attempts & 2) || s->phase==RETURNED) return 0;
+        if ((s->flags & NO_DEMO) && s->phase!=FREE) return 0;
+    } else {
+        if (s->arrival<=0 || s->phase<=OFFERED || (!s->outcome_tick && !(s->flags & NO_DEMO))) return 0;
+        if ((s->phase==RETURNED) != (s->choice_tick==0)) return 0;
+        if (s->choice_tick && (s->choice_tick < s->arrival+50 || s->candidates!=2 || s->excluded!=1)) return 0;
+    }
+    if (s->phase==CONTACT || (s->successes & s->visit)) {
+        if (s->seed_z!=500 || s->flow!=(s->phase==CONTACT ? 480 : 300)) return 0;
+    } else if (s->flow!=1000) return 0;
+    if ((s->successes & s->visit) && s->phase!=CELEBRATE && s->phase!=SETTLED) return 0;
+    if (s->phase==CELEBRATE && !(s->successes & s->visit)) return 0;
+    if ((s->phase==BRACE || s->phase==CONTACT) && !(s->attempts & s->visit)) return 0;
+    if (s->phase<BRACE && (s->attempts & s->visit)) return 0;
+    if (s->outcome_tick && (!s->contact_tick || s->outcome_tick!=s->contact_tick+24)) return 0;
+    if ((s->successes&1) && !s->outcome_tick) return 0;
+    if ((s->flags & NO_DEMO) && (s->attempts&1)) return 0;
+    if ((s->flags & (SCREENED|NO_DEMO)) && s->witness) return 0;
+    if (s->witness && !s->contact_tick) return 0;
+    if (s->witness==3 && (!s->outcome_tick || s->outcome_tick<=s->contact_tick)) return 0;
+    int stored = s->witness == 3 && (s->successes & 1) && !(s->flags & NO_MEMORY);
+    if (s->episode != (stored ? s->outcome_tick : 0) || s->observed_reed!=stored ||
+        s->remembered_bend!=stored || s->recalled!=(s->choice_tick ? s->episode : 0)) return 0;
+    for (int i=0;i<2;++i) {
+        const Resident *r=&s->residents[i];
+        if (r->since>s->tick || r->last_touch>s->tick || r->history!=((s->successes>>i)&1)) return 0;
+        if (r->x!=r->target_x || r->z!=r->target_z) {
+            if (r->action!=FORAGE && r->action!=CARRY && r->action!=WANDER) return 0;
+        }
+    }
+    return 1;
+}
+
+int garden_load(int length) {
+    if (length!=SNAPSHOT || get32(bytes)!=0x4e445247 || get32(bytes+4)!=SCHEMA ||
+        get32(bytes+8)!=SNAPSHOT || get32(bytes+12)!=digest(bytes+16,SNAPSHOT-16) ||
+        get32(bytes+16)!=POLICY || get32(bytes+20)!=MODEL ||
+        get32(bytes+24)!=BASIS || get32(bytes+28)!=MATERIAL) return 0;
+    int k=32;
+#define READ(field) staging.field=(int32_t)get32(bytes+k); k+=4;
+    WORLD_FIELDS(READ)
+#undef READ
+    if (!zeroes(bytes+k,ENVELOPE-k)) return 0;
+    for (int i=0;i<2;++i)
+        if (!resident_decode(&staging.residents[i],bytes+ENVELOPE+i*WIRE,WIRE,i)) return 0;
+    if (!consistent(&staging)) return 0;
+    g=staging;
+    return 1;
+}
+
+#ifndef GARDEN_WEB
+const char *wire_field(int offset) {
+#define NAME(field) #field,
+    static const char *world[] = { WORLD_FIELDS(NAME) };
+    static const char *resident[] = { RESIDENT_FIELDS(NAME) };
+#undef NAME
+    if (offset<32) return "header or release";
+    if (offset<ENVELOPE) {
+        unsigned i=(unsigned)(offset-32)/4;
+        return i<sizeof(world)/sizeof(*world) ? world[i] : "world padding";
+    }
+    offset=(offset-ENVELOPE)%WIRE;
+    if (offset<40) return "resident header / identity / adapter shape / socket";
+    if (offset<136) return "morph";
+    if (offset<RELATIONS) {
+        unsigned i=(unsigned)(offset-136)/4;
+        return i<sizeof(resident)/sizeof(*resident) ? resident[i] : "state padding";
+    }
+    return offset<MOTOR ? "relationship" : offset<MIND ? "adapter" :
+        offset<SKILLS ? "utility" : offset<TRACE ? "skills" : "experience";
+}
+#endif

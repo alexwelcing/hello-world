@@ -1,0 +1,281 @@
+{
+  "engine": "Garden C23 v1",
+  "compiler": "FTLC 0.5.10",
+  "source": "7233e2ee3a1d51f7301efe9fee13c26480c48b9e",
+  "nativeTarget": "x64-linux -O3",
+  "wasmTarget": "wasm32-wasi -Os reactor",
+  "runtime": "v24.22.3",
+  "policy": "Deterministic utility v1. Authored motor skills. No learned policy or inference.",
+  "schema": 1,
+  "model": 1,
+  "basis": 1,
+  "material": 1,
+  "assets": {
+    "garden.wasm": "80f903898e3737a3b9a4d18f7750eba86726e16a634673e4d8f6f124b701156c",
+    "fixture.bin": "71c6b524dfb558770a4ffaf3c481f3cd4b912abaded5f320130348890bfb2bd0",
+    "native.bin": "97d96dda73cca5256fd8050522738097d440cd93a92d31faeab649fe4d192c97",
+    "trials.csv": "26743065311ccbe18a59b70c711dfdc7b13ff98947c33d6068837d23dd1e0eda"
+  },
+  "wasmBytes": 55242,
+  "imports": [
+    "wasi_snapshot_preview1.fd_prestat_get",
+    "wasi_snapshot_preview1.fd_prestat_dir_name",
+    "wasi_snapshot_preview1.args_sizes_get",
+    "wasi_snapshot_preview1.environ_sizes_get",
+    "wasi_snapshot_preview1.proc_exit",
+    "wasi_snapshot_preview1.args_get",
+    "wasi_snapshot_preview1.environ_get",
+    "wasi_snapshot_preview1.random_get",
+    "wasi_snapshot_preview1.fd_fdstat_get",
+    "wasi_snapshot_preview1.sched_yield",
+    "wasi_snapshot_preview1.fd_filestat_set_size",
+    "wasi_snapshot_preview1.fd_renumber",
+    "wasi_snapshot_preview1.fd_write",
+    "wasi_snapshot_preview1.fd_read",
+    "wasi_snapshot_preview1.fd_pwrite",
+    "wasi_snapshot_preview1.fd_pread",
+    "wasi_snapshot_preview1.fd_close",
+    "wasi_snapshot_preview1.fd_filestat_get",
+    "wasi_snapshot_preview1.fd_seek",
+    "wasi_snapshot_preview1.path_open",
+    "wasi_snapshot_preview1.path_unlink_file",
+    "wasi_snapshot_preview1.path_remove_directory",
+    "wasi_snapshot_preview1.path_filestat_get",
+    "wasi_snapshot_preview1.path_rename",
+    "wasi_snapshot_preview1.fd_readdir",
+    "wasi_snapshot_preview1.fd_fdstat_set_flags",
+    "wasi_snapshot_preview1.clock_time_get",
+    "wasi_snapshot_preview1.poll_oneoff"
+  ],
+  "exports": [
+    "_initialize",
+    "garden_buffer",
+    "garden_get",
+    "garden_init",
+    "garden_load",
+    "garden_morph",
+    "garden_record",
+    "garden_replay",
+    "garden_save",
+    "garden_step",
+    "garden_visit",
+    "memory"
+  ],
+  "startup": [
+    "fd_prestat_get",
+    "args_sizes_get",
+    "environ_sizes_get",
+    "random_get",
+    "random_get"
+  ],
+  "hostCallsDuringReplay": [],
+  "initialPages": 160,
+  "finalPages": 160,
+  "schedulesHz": [
+    30,
+    60,
+    120
+  ],
+  "seed": 42,
+  "motorSteps": 3000,
+  "worldTicks": 1000,
+  "decisionSlots": 200,
+  "checkpoints": [
+    {
+      "tick": 100,
+      "sha256": "275676c77805d295db54062d22b59694542ccfd33387be9b19c0bd848d0aac94"
+    },
+    {
+      "tick": 200,
+      "sha256": "b01125457f369ac5b47613210159decb2ecbe7244b5074d560078317c86ed8a2"
+    },
+    {
+      "tick": 300,
+      "sha256": "edf604520fc3f70f6898166eb76c13e5e4666e1ba701048eba99b81aa41998e2"
+    },
+    {
+      "tick": 400,
+      "sha256": "3c90649a71bc410dabcdb1642958602d4bf3e8061b526bad896858be53a90cb6"
+    },
+    {
+      "tick": 500,
+      "sha256": "4935aeeb728746a26b4f2bbc9687130bdf4a62b5a94ccb1adba929ed1766eb36"
+    },
+    {
+      "tick": 600,
+      "sha256": "622780cf542dce6177942bc2e4b98fc31cc02ddebe971c405343a44ddf226dd9"
+    },
+    {
+      "tick": 700,
+      "sha256": "5d2c69d63f0a9f9a3387d78bdd246cdb6fa2efdf61b0e34a0cdef66743d31c2e"
+    },
+    {
+      "tick": 800,
+      "sha256": "29722375c4365a46d5d12dc01b88c27ac63e3ae1d549cff58dcff26417589998"
+    },
+    {
+      "tick": 900,
+      "sha256": "7452f739550d514f95e8d9488c063934901867b0270f0a25ff18d38fcc65e11f"
+    },
+    {
+      "tick": 1000,
+      "sha256": "5e4d986478599a0a2b397d86cc00b3e3b23e1daf2106eb1d3aa407b1e102500e"
+    }
+  ],
+  "evaluation": {
+    "seeds": [
+      0,
+      199
+    ],
+    "secondsBeforeVisit": 15,
+    "secondsAfterVisit": 60,
+    "control": {
+      "visible": {
+        "attempts": 183,
+        "successes": 141
+      },
+      "screened": {
+        "attempts": 39,
+        "successes": 25
+      },
+      "no_demo": {
+        "attempts": 39,
+        "successes": 25
+      },
+      "no_memory": {
+        "attempts": 39,
+        "successes": 25
+      },
+      "screened_no_memory": {
+        "attempts": 39,
+        "successes": 25
+      }
+    },
+    "comparison": {
+      "percentagePoints": 72,
+      "paired95": [
+        65.5,
+        78
+      ]
+    },
+    "ablation": {
+      "percentagePoints": 0,
+      "paired95": [
+        0,
+        0
+      ]
+    },
+    "bootstrap": {
+      "seed": 84391,
+      "iterations": 10000,
+      "unit": "paired seed"
+    },
+    "example": {
+      "visible": {
+        "release": "1",
+        "policy": "1",
+        "fixture": "1",
+        "seed": "42",
+        "arm": "visible",
+        "contact": "128",
+        "outcome": "152",
+        "witness": "3",
+        "episode": "152",
+        "choice": "350",
+        "candidates": "2",
+        "excluded": "1",
+        "reed": "2",
+        "hunger": "640",
+        "score": "60",
+        "alternative": "50",
+        "reason": "bend_memory",
+        "attempt": "1",
+        "success": "1"
+      },
+      "screened": {
+        "release": "1",
+        "policy": "1",
+        "fixture": "1",
+        "seed": "42",
+        "arm": "screened",
+        "contact": "128",
+        "outcome": "152",
+        "witness": "0",
+        "episode": "0",
+        "choice": "350",
+        "candidates": "2",
+        "excluded": "1",
+        "reed": "2",
+        "hunger": "640",
+        "score": "18",
+        "alternative": "50",
+        "reason": "forage",
+        "attempt": "0",
+        "success": "0"
+      },
+      "no_demo": {
+        "release": "1",
+        "policy": "1",
+        "fixture": "1",
+        "seed": "42",
+        "arm": "no_demo",
+        "contact": "0",
+        "outcome": "0",
+        "witness": "0",
+        "episode": "0",
+        "choice": "350",
+        "candidates": "2",
+        "excluded": "1",
+        "reed": "2",
+        "hunger": "640",
+        "score": "18",
+        "alternative": "50",
+        "reason": "forage",
+        "attempt": "0",
+        "success": "0"
+      },
+      "no_memory": {
+        "release": "1",
+        "policy": "1",
+        "fixture": "1",
+        "seed": "42",
+        "arm": "no_memory",
+        "contact": "128",
+        "outcome": "152",
+        "witness": "3",
+        "episode": "0",
+        "choice": "350",
+        "candidates": "2",
+        "excluded": "1",
+        "reed": "2",
+        "hunger": "640",
+        "score": "18",
+        "alternative": "50",
+        "reason": "forage",
+        "attempt": "0",
+        "success": "0"
+      },
+      "screened_no_memory": {
+        "release": "1",
+        "policy": "1",
+        "fixture": "1",
+        "seed": "42",
+        "arm": "screened_no_memory",
+        "contact": "128",
+        "outcome": "152",
+        "witness": "0",
+        "episode": "0",
+        "choice": "350",
+        "candidates": "2",
+        "excluded": "1",
+        "reed": "2",
+        "hunger": "640",
+        "score": "18",
+        "alternative": "50",
+        "reason": "forage",
+        "attempt": "0",
+        "success": "0"
+      }
+    }
+  }
+}
