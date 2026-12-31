@@ -145,6 +145,13 @@ export function buildings(stage){
       x:walker?.x,z:walker?.z,yaw:walker?.yaw,
       nearby:nearest?.frame}
   }
-  return {register,retire,draw,inspect,explore,stats,stop(){walker=null},
+  function stop(){
+    // A tour can end between frames, including just before suspension.
+    // Drop its borrowed interior now. During a den inspection the native
+    // scene still owns the room after the lens returns to the pair.
+    if(walker&&!walker.native)vacant()
+    walker=null
+  }
+  return {register,retire,draw,inspect,explore,stats,stop,
     get touring(){return !!walker},get near(){return !!nearest}}
 }

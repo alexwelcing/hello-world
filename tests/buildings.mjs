@@ -253,6 +253,13 @@ test('Entering and retiring an outlying house preserves the local camera and rel
     const group=stage.children[0]
     near(group.position.x,f.x-(i+1)*SIZE,1e-7)
     near(group.position.z,f.z-j*SIZE,1e-7)
+    if(lod===1){
+      runtime.stop()
+      assert.equal(runtime.stats().loaded,0)
+      assert.equal(runtime.stats().room,'outside')
+      runtime.draw(view,(i+1)*SIZE,j*SIZE,1,true)
+      assert.ok(runtime.inspect(false))
+    }
     const released=new Map()
     stage.traverse(o=>{
       if(!o.isMesh&&!o.isPoints)return
