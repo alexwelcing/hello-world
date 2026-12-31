@@ -1,0 +1,8 @@
+**
+!dist/
+!dist/*
+!tools/
+!tools/serve.mjs
+!tested.sha256
+!Dockerfile
+!.dockerignore

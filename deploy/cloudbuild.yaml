@@ -1,0 +1,31 @@
+# Source must be the output of stage.mjs. A pre-authorized build identity
+# is supplied explicitly to gcloud. No deployment or IAM operations here.
+steps:
+  - name: gcr.io/cloud-builders/docker
+    id: package-tested-assets
+    entrypoint: bash
+    env:
+      - 'BUILD_PROJECT=$PROJECT_ID'
+      - 'BUILD_REGION=$LOCATION'
+      - 'REPO=${_REPOSITORY}'
+      - 'NODE_DIGEST=${_NODE_DIGEST}'
+      - 'EXPECTED=${_CANDIDATE}'
+      - 'IMAGE=us-central1-docker.pkg.dev/witching-606c6/${_REPOSITORY}/ftlc-garden:$BUILD_ID'
+    args:
+      - -ec
+      - |
+        [[ "$$BUILD_PROJECT" == witching-606c6 && "$$BUILD_REGION" == us-central1 ]]
+        [[ "$$REPO" =~ ^[a-z][a-z0-9-]*$$ ]]
+        [[ "$$NODE_DIGEST" =~ ^[a-f0-9]{64}$$ && "$$EXPECTED" =~ ^[a-f0-9]{64}$$ ]]
+        echo "$$EXPECTED  tested.sha256" | sha256sum --check --strict
+        sha256sum --check --strict tested.sha256
+        docker build --network=none \
+          --build-arg "NODE_BASE=docker.io/library/node:24-bookworm-slim@sha256:$$NODE_DIGEST" \
+          --label "garden.candidate=$$EXPECTED" --tag "$$IMAGE" .
+images:
+  - 'us-central1-docker.pkg.dev/witching-606c6/${_REPOSITORY}/ftlc-garden:$BUILD_ID'
+timeout: 600s
+options:
+  logging: CLOUD_LOGGING_ONLY
+  sourceProvenanceHash: [SHA256]
+  requestedVerifyOption: VERIFIED
