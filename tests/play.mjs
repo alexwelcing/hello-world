@@ -47,6 +47,29 @@ async function perf(page,event){
 async function clickMode(page,m){
   await page.locator('#action[data-mode="'+m+'"]').tap({timeout:7500})
 }
+async function offerThroughChooser(page){
+  // Shrink just the projection so Pip and the bend overlap at their 48 px
+  // minimum target size. The dialog and controls keep the phone viewport.
+  const rect=await page.locator('#action').boundingBox()
+  await page.evaluate(()=>{
+    const canvas=document.querySelector('#garden')
+    canvas.style.width='72px';canvas.style.height='288px'
+    dispatchEvent(new Event('resize'))
+  })
+  await wait(page,()=>parseInt(document.querySelector('#pip').style.translate)<26)
+  await page.mouse.move(rect.x+74,rect.y+26);await page.mouse.down()
+  await page.mouse.move(24,144,{steps:3});await page.mouse.up()
+  const choices=page.locator('#sheet[open] [data-do=offer]')
+  ok(await choices.count()===2&&(await probe(page)).s[4]===0,'WEB-02 ambiguous drop leaves the reed uncommitted')
+  await page.evaluate(()=>{
+    const canvas=document.querySelector('#garden')
+    canvas.style.width='';canvas.style.height=''
+    dispatchEvent(new Event('resize'))
+  })
+  await choices.filter({hasText:'Pip'}).tap()
+  await wait(page,()=>gardenProbe().s[4]===1)
+  ok(!await page.locator('#sheet').isVisible(),'WEB-02 chooser resumes the worker before offering the reed')
+}
 try{
   const page=await open(context)
   const release=await page.evaluate(()=>fetch('/release.json').then(r=>r.json()))
@@ -99,7 +122,7 @@ try{
   await second.selectOption('#condition','1')
   await second.getByText('Start practice').click()
   await wait(second,()=>gardenProbe().s[3]===1)
-  await clickMode(second,'offer')
+  await offerThroughChooser(second)
   await wait(second,()=>gardenProbe().s[4]===5)
   await screenshot(second,'screened')
   await wait(second,()=>gardenProbe().s[14]===1)

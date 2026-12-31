@@ -99,7 +99,6 @@ function error(text,retryable=false){
 }
 function accept(id){
   if(id==='experiments')return experiments()
-  if(id==='offer')offer()
   if(id==='trial')start(Number($('#condition').value),true)
   if(id==='home')start()
   if(id==='sound'||id==='motion'||id==='names'||id==='captions'){
@@ -110,6 +109,8 @@ function accept(id){
     options();return
   }
   if(sheet.open){sheet.close();syncPause()}
+  // The worker drops input while the chooser is open. Resume it first.
+  if(id==='offer')offer()
   if(id==='pause'){paused=!paused;syncPause();update()}
   if(id==='pip'||id==='brin')pet(keys.indexOf(id))
   if(id==='bend')send('input',{intent:5})
