@@ -32,7 +32,18 @@ function coastCache(renderer,coast,camera,draw){
   }
 }
 export function makeScene(canvas,recipe,notify){
-  const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'low-power'})
+  const renderer=new T.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:'low-power'})
+  // Keep input and compositor work out of a long WebGL command queue. A
+  // submitted frame has to clear the GPU before another one can be queued.
+  const gl=renderer.getContext()
+  let fence
+  function available(){
+    if(!fence)return true
+    if(gl.clientWaitSync(fence,0,0)===gl.TIMEOUT_EXPIRED)return false
+    gl.deleteSync(fence)
+    fence=null
+    return true
+  }
   const scene=new T.Scene(),coast=new T.Scene(),camera=new T.OrthographicCamera(-3,3,3,-3,.1,70)
   const time={value:0}
   const water=landscape(scene,time)
@@ -77,7 +88,7 @@ export function makeScene(canvas,recipe,notify){
     residents.forEach(r=>r.setLowDetail(true))
     resize()
   }
-  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;notify(true)})
+  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;fence=null;notify(true)})
   canvas.addEventListener('webglcontextrestored',()=>{
     lost=false;low=true
     residents.forEach(r=>r.setLowDetail(true));resize();notify(false)
@@ -182,7 +193,9 @@ export function makeScene(canvas,recipe,notify){
       place(points.reed,(base.x+end.x)/2,(base.y+end.y)/2,(base.z+end.z)/2,.34)
     }else points.reed.y=-300
     renderer.render(scene,camera)
+    fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)
+    gl.flush()
     first=false
   }
-  return {render,points,lower,renderer,get low(){return low}}
+  return {render,points,available,lower,renderer,get low(){return low}}
 }

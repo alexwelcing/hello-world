@@ -23,7 +23,7 @@ h1,h2{font:600 clamp(22px,3.2vw,32px)/1.08 Garden,Georgia,serif;letter-spacing:-
 #visit svg{width:16px;height:16px;color:#ffe181}
 .round,.name span,#caption,#notice{background:#112f2ed6;box-shadow:0 3px 10px #13313233,inset 0 1px 0 #ffffee20;border:1px solid #fafece59}
 .round,.close{border-radius:100%;justify-content:center}
-.round{width:50px;height:50px;backdrop-filter:blur(12px);background:#133b31cb}
+.round{width:50px;height:50px;background:#133b31cb}
 .round:hover{background:#2c5641}
 footer{position:absolute;flex-direction:column;bottom:calc(max(var(--gap),3.8vh) + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);gap:16px;max-width:96%}
 #dock{gap:14px}
@@ -80,6 +80,6 @@ small{font-size:13px;color:#536c58}
   #caption{font-size:13px;padding:5px 10px}
   footer{gap:6px;bottom:calc(10px + env(safe-area-inset-bottom))}
 }
-#action{touch-action:none}
+#action,.name{touch-action:none}
 .name.resting span:before{content:"z";line-height:.4;position:relative;top:-2px;background:none!important;color:#bbebea}
 .name.happy span:before{content:"♥";line-height:.6;background:none!important;color:#ff9a79;width:auto}

@@ -192,6 +192,7 @@ function frame(now){
   requestAnimationFrame(frame)
   if(showUntil<now)$('#notice').hidden=true
   if(!view||document.hidden||lost||(paused||sheet.open)&&frameTime)return
+  if(!view.available())return
   const ms=frameTime?now-frameTime:0
   frameTime=now
   if(ms>0){
