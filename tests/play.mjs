@@ -91,12 +91,12 @@ try{
   await screenshot(page,'garden')
   await page.locator('#quiet').tap()
   await wait(page,()=>gardenProbe().span<2.58)
-  ok(!await page.locator('#hud').isVisible(),'Watch brings the resident closer and hides controls')
+  ok(!await page.locator('#action').isVisible(),'Watch brings the resident closer and hides controls')
   await screenshot(page,'watch')
   await page.locator('#wake').tap()
   await wait(page,()=>gardenProbe().span>=4.54)
   const afterWatch=await probe(page)
-  ok(afterWatch.s[40]===500&&afterWatch.s[56]===500&&await page.locator('#hud').isVisible(),
+  ok(afterWatch.s[40]===500&&afterWatch.s[56]===500&&await page.locator('#action').isVisible(),
     'Leaving the close-up restores the pair without greeting anyone')
   const rect=await page.locator('#action').boundingBox()
   await page.mouse.move(rect.x+74,rect.y+26);await page.mouse.down()
