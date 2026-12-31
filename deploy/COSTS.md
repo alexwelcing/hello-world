@@ -1,6 +1,23 @@
-# Private delivery estimate
+# Delivery costs
 
-This estimate is for an invitation-only test on an existing project in Iowa, `us-central1`. It covers one candidate build and 30 days of static asset delivery. No chargeable resources were created or changed. No training, GPU, cloud inference, saved games, IAM or billing changes are part of it.
+## Live Firebase Hosting development site
+
+The dedicated public site uses global Firebase Hosting in the existing project. It serves static files continuously with no provisioned compute or container build. Google Cloud's [Billing Catalog API](https://cloud.google.com/billing/docs/reference/rest/v1/services.skus/list) returned the following USD rates on 2026-12-31 using managed OIDC. Estimates use marginal rates before any shared free allowances.
+
+| Component | 30-day assumption | Estimated USD |
+|---|---|---:|
+| Site setup and one local build | No separate setup SKU or paid cloud build | 0 |
+| Global Hosting storage, SKU 6B36-F770-533F | 0.002 GiB at $0.026/GiB-month, one retained version | 0.000052 |
+| Global Hosting outgoing bandwidth, SKU 5DF2-5F92-77F0 | 200 visits, 0.20 GiB total at $0.15/GiB | 0.030000 |
+| Logging allowance, SKU 143F-A1B0-E0BE | 0.01 GiB at $0.50/GiB with default retention | 0.005000 |
+
+Monthly variable usage is about $0.035 plus $0.000052 in recurring storage, or **about $0.04 for month one and each similar month**. The bandwidth estimate allows about 1 MiB per visit for downloads, cache installation and overhead. No custom logging pipeline was enabled. Public traffic can exceed this assumption. Each additional billed GiB of outgoing data adds $0.15. Actual costs depend on shared allowances, cache hits, repeat traffic, bots, retained releases and log volume. Taxes, support, custom domains, cloud backup, training and unrelated services are excluded. No IAM, billing or GPU changes were made.
+
+The billing export checked on December 31 ended at November 3, 01:00 UTC. It contained no December usage. The project had zero minimum Cloud Run instances, two stopped SQL instances with persistent storage, a reserved IP and existing storage buckets. Their current recurring total and the account's month-to-date charges are unknown. The projected account-wide monthly cost would equal the existing forecast plus about $0.04 at this usage. Compliance with the $1,000 monthly target could not be established. No hard cap was verified.
+
+## Unused private Cloud Run estimate
+
+This estimate is for an invitation-only test on an existing project in Iowa, `us-central1`. It covers one candidate build and 30 days of static asset delivery. No resources were provisioned for this option. No training, GPU, cloud inference, saved games, IAM or billing changes are part of it.
 
 ## Source and assumptions
 
@@ -23,6 +40,6 @@ Cloud Run IAP is assumed to use existing organization authentication and no exte
 
 ## Spending and access
 
-Managed GCP federation successfully read the active project. Billing is enabled. The accessible billing export had no December usage rows and ended November 1 UTC. Existing current recurring spend and the account's month-to-date cost remain unknown. A comparison to the desired $1,000 monthly total requires those amounts and the remaining forecast. The first month would add approximately $0.13 to that forecast under the assumptions above. No account-wide hard cap was verified.
+Managed GCP federation successfully read the active project. Billing is enabled. The accessible billing export had no December usage rows and ended November 3 UTC. Existing current recurring spend and the account's month-to-date cost remain unknown. A comparison to the desired $1,000 monthly total requires those amounts and the remaining forecast. The first month would add approximately $0.13 to that forecast under the assumptions above. No account-wide hard cap was verified.
 
 A project-wide IAP policy read returned HTTP 403. There was no existing FTLC Garden service in Iowa or identified dedicated runtime service account. The IAP service agent's invoker binding and tester authorization were unverified. No unrelated service or runtime identity was reused. These access checks and the spend check remain open for P01, P02 and P05.

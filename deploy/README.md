@@ -1,4 +1,41 @@
-# Invitation-only development delivery
+# Garden delivery
+
+[Open the development garden](https://ftlc-garden-dev.web.app/). The site is public, runs without authentication and requests that search engines skip indexing. Anyone with the URL can download the game. Saves, simulation and the utility policy stay on the device. Avoid putting private data in the build.
+
+## Firebase Hosting
+
+The dedicated `ftlc-garden-dev` site in `witching-606c6` uses the global Hosting CDN. The two pre-existing sites were left alone. This path requires no Cloud Run, IAP, Cloud Build or runtime identity. The private deployment below is a separate option.
+
+Google's Hosting API confirmed the first live release on 2026-12-31 at 19:56 UTC.
+
+| Field | Value |
+|---|---|
+| Git revision | `5ad9626744e930bc5a33ed399e92f04fb0dfdfd3` |
+| Firebase version | `5d5b1c73dcda3c95` |
+| Firebase release | `1798746976670000` |
+| Files | 14 matching uploaded gzip SHA-256 hashes, 219,604 compressed bytes |
+
+Firebase also generates two reserved paths under `/__/firebase/init.*`. The game does not load these. The API confirmed the active version and response header configuration. This workspace's outbound network policy blocked the public hostname before a request reached the CDN. The browser suite and the signed-out two-visit test passed against the same files locally in emulated Chromium. Physical phone and direct CDN browser checks remain open.
+
+### Check a release
+
+Run `node tests/phone.mjs` from a network that allows the site. Set `EXPECT_REVISION` to check a particular commit. The script uses an empty profile, checks the published file hashes and Wasm media type, offers the reed and reloads offline to observe Brin. For a tested local build, run `npm start` then `node tests/phone.mjs --local --compare-dist` in another shell. A release build needs a clean checkout.
+
+### Publish a reviewed update
+
+Recheck [costs](COSTS.md), current spend, authorization, target project and site ownership before any billable change. Build the engine and run `npm test` in a clean checkout. Run `node deploy/stage.mjs` and use its printed context. Inspect the unmodified `dist` folder and release manifest. Keep the config pinned to the one Garden site. Only the contents of `dist` belong on Hosting.
+
+The first release used the [Hosting REST API](https://firebase.google.com/docs/hosting/api-deploy) with short-lived managed credentials. An equivalent Firebase CLI workflow for an authorized environment with managed application default credentials is shown below. Copy the config only after staging. Do not commit credentials or staging data.
+
+```sh
+cp firebase.json "${CONTEXT:?}/firebase.json"
+(cd "$CONTEXT" && firebase deploy --project witching-606c6 --only hosting:ftlc-garden-dev)
+EXPECT_REVISION="$(git rev-parse HEAD)" node tests/phone.mjs --compare-dist
+```
+
+Read back the live channel and verify its version and active hashes. If a future update fails, use the prior known-good release in this site's Firebase Hosting release history. The first release has no predecessor. Disabling delivery cannot recall already cached offline copies.
+
+## Optional invitation-only Cloud Run delivery
 
 **Blocked pending review.** These files describe a single static Cloud Run service in
 `witching-606c6`, Iowa (`us-central1`). The build packages the tested browser
@@ -6,7 +43,7 @@ release and its Node server. The simulation, policy and guest saves stay on the
 device. This module creates no accounts, IAM bindings, buckets, repositories,
 APIs, jobs, databases, billing resources or GPU capacity.
 
-## Before any billable operation
+### Before any billable operation
 
 Verify the current catalog estimate, month-to-date account charges, recurring
 spend, the $1,000 monthly target and authorization. Scaling and timeout settings
@@ -23,7 +60,7 @@ short-lived credentials. Confirm all of the following already exist.
   service identities are required. Use a clean, isolated service name and
   disposable browser profiles.
 
-## Build once
+### Build once
 
 From a clean, tested Git revision, run `node deploy/stage.mjs` in the project
 root. It checks the release manifest, rejects stale files and stages the
@@ -51,7 +88,7 @@ candidate hash, source, base image and identity. Record the resulting
 Run local smoke tests against that exact image with `PORT=8080` and
 `K_SERVICE=ftlc-garden-dev`. Retain the prior approved image and digest.
 
-## Review the private service
+### Review the private service
 
 The module passed `terraform fmt -check` and `terraform validate` with Terraform
 1.13.5 and the locked Google Beta provider 8.12.0, using `init -backend=false`.
