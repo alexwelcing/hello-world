@@ -22,9 +22,9 @@ static int actor(void) { return g.visit - 1; }
 static int age(void) { return g.tick - g.since; }
 static int visit_age(void) { return g.tick - g.arrival; }
 static int screen(void) { return g.visit == 1 && (g.flags & SCREENED); }
-static int offer_ok(void) { return g.phase == FREE && !(g.flags & NO_DEMO); }
+static int offer_ok(void) { return !g.progress.mode && !g.progress.activity && g.phase == FREE && !(g.flags & NO_DEMO); }
 static int can_visit(void) {
-    return g.visit == 1 && (g.outcome_tick || ((g.flags & NO_DEMO) && g.tick >= 180));
+    return !g.progress.mode && !g.progress.activity && g.visit == 1 && (g.outcome_tick || ((g.flags & NO_DEMO) && g.tick >= 180));
 }
 
 static void phase(int value) {
@@ -33,7 +33,7 @@ static void phase(int value) {
     g.events |= CHANGE;
 }
 
-static void behavior(Resident *r, int action, int why, int duration) {
+void behavior(Resident *r, int action, int why, int duration) {
     r->since = g.tick;
     r->until = g.tick + duration;
     r->action = action;
@@ -87,6 +87,7 @@ void garden_init(uint32_t seed, int flags) {
 int garden_visit(void) {
     if (!can_visit()) return 0;
     g.events = 0;
+    g.progress.away_ticks = 0;
     g.visit = g.reed = 2;
     g.arrival = g.tick;
     g.owner = 0;
@@ -115,6 +116,11 @@ static void care(int i) {
 static int busy(void) { return (g.phase >= NOTICE && g.phase <= CELEBRATE); }
 
 static void interact(int intent) {
+    if (intent >= HOME) {
+        progress_intent(intent);
+        return;
+    }
+    if (g.progress.mode >= BASKET || g.progress.activity) return;
     if (intent == OFFER && offer_ok()) {
         g.offer_tick = g.tick;
         phase(OFFERED);
@@ -181,7 +187,7 @@ static void ambient(Resident *r, int i, int action) {
     }
 }
 
-static void focus(Resident *r, int x, int z) {
+void focus(Resident *r, int x, int z) {
     r->look_x = x;
     r->look_z = z;
 }
@@ -208,7 +214,8 @@ static void motor(void) {
 
 static void needs(Resident *r) {
     if (g.tick % 5) return;
-    int eating = r->action == FORAGE && r->target_x == r->x && r->target_z == r->z;
+    int eating = !(g.progress.activity && g.progress.selected == (r == &g.residents[1])) &&
+                 r->action == FORAGE && r->target_x == r->x && r->target_z == r->z;
     r->hunger = cap(r->hunger + (eating ? -35 : 4), 0, 1000);
     r->fatigue = cap(r->fatigue + (r->action == NAP ? -20 : 3), 0, 1000);
 }
@@ -436,10 +443,11 @@ static int advance(int intent) {
         ++g.tick;
         g.events |= COMMIT;
         if (g.tick % 5 == 0) g.events |= DECISION;
-        project();
+        if (!g.progress.mode) project();
+        if (g.progress.version) progress_tick();
         for (int i = 0; i < 2; ++i) {
             Resident *r = &g.residents[i];
-            project_action(i);
+            if (!progress_pose(i)) project_action(i);
             if (r->since == g.tick) log_action(r);
             needs(r);
         }
@@ -483,7 +491,8 @@ int garden_get(int field) {
         case SCREEN: return screen();
         case CONTACT_TICK: return g.contact_tick;
         case OUTCOME_TICK: return g.outcome_tick;
-        case VISIT_AGE: return visit_age();
+        case VISIT_AGE: return visit_age()-g.progress.away_ticks-
+            (g.progress.mode ? g.tick-g.progress.departure : 0);
         case REED_X: return side(actor())*1050;
         case REED_Z: return 920;
         case EVENTS: return g.events;
@@ -491,6 +500,7 @@ int garden_get(int field) {
         case OFFER_OK: return offer_ok();
         case TRAIL_Z: return g.trail_z;
     }
+    if (field >= MODE) return progress_get(field);
     if (field < PIP || field >= BRIN+16) return -1;
     const Resident *r = &g.residents[field >= BRIN];
     switch (field%16) {

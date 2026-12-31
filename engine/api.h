@@ -4,7 +4,13 @@
 // All exported numbers are i32. One instance owns a garden. Browser calls
 // _initialize() once first if present. Seed 42, flags 0 for the ordinary visit.
 enum Flags { SCREENED=1, NO_MEMORY=2, NO_DEMO=4 };
-enum Intent { NONE, OFFER, RECALL, PET_PIP, PET_BRIN, CUE }; // one per motor step
+enum Intent { NONE, OFFER, RECALL, PET_PIP, PET_BRIN, CUE,
+    HOME=10, ORCHARD, SHOALS, MOONWOOD,
+    BASKET_1, BASKET_2, BASKET_3, CROSSING_1, CROSSING_2, CROSSING_3,
+    SELECT_PIP, SELECT_BRIN, FEED, PLAY, REST, PICK, LIGHT, WEAVE,
+    DECOR_1, DECOR_2, DECOR_3, LEFT_LANE, CENTER_LANE, RIGHT_LANE,
+    SIGNAL, SELL, BUY_FRUIT,
+    FIRST_STAMP=37, LAST_STAMP=45, WINDMILL, BUBBLES, STARS }; // one per motor step
 enum Phase {
     FREE=0,         // before offer, reed in inventory
     OFFERED=1,      // reed on Pip bank, still recallable, ~1s
@@ -46,6 +52,16 @@ enum Field {
     TRAIL_Z,        // departing prior pod after NOTICE, >5000 means hidden
     PIP=32, BRIN=48 // resident field = base + offset
 };
+enum GameMode { GARDEN, GROVE, SHORE, WOODS, BASKET, CROSSING };
+enum ProgressField {
+    MODE=64, TIER, ELAPSED, TOTAL, RESULT, SELECTED_RESIDENT,
+    FRUIT, REEDS, GLOW, FIBER, SHELLS, BASKET_WINS, CROSSING_WINS, DECOR,
+    ACTIVITY, ACTIVITY_ELAPSED, PIP_STATS=80, BRIN_STATS=88,
+    BASKET_X=96, TARGET_LANE, PICKUPS, GATES, SIGNAL_TICK, SIGNAL_RESULT,
+    BEST_GATES, TRIES, SEED_BED, BLOCKED_GATE, CREW, ACTIVITY_DURATION,
+    REFUSED_AT, RUSH_TICKS, CATCH_COUNT, NEXT_GATE, ACTIONS_ALLOWED, ARMED, STAMPS
+};
+enum GrowthField { LIGHT_COUNT, SHELTER_COUNT, AGILITY, CRAFT, STAMINA, MANTLE, MEALS, REST_PLAY };
 enum Offset {
     X,Z,            // mm
     ACTION,         // Behavior

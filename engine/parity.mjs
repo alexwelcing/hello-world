@@ -152,6 +152,48 @@ const evidence={
   evaluation:{seeds:[0,199],secondsBeforeVisit:15,secondsAfterVisit:60,control,comparison,ablation,
     bootstrap:{seed:84391,iterations:10000,unit:'paired seed'},example:trials[42]},
 };
+// Keep the original ten reference images byte-for-byte compatible. This check
+// fails if new features advance mutable state on an untouched v1 timeline.
+assert.equal(hash(native),'97d96dda73cca5256fd8050522738097d440cd93a92d31faeab649fe4d192c97');
+const journey=read('journey.fixture');
+const stages=read('journey.bin');
+assert.equal(journey.length,5400*8);
+assert.equal(stages.length,18*bytes);
+assert.equal(hash(stages),'3fdd02bed573da73441e3d76a0b5c7867549c5b9da607a194c331327a35fe4eb');
+const journeyProof={fixture:hash(journey),snapshots:hash(stages),motors:5400,checkpoints:18};
+for (const replay of [false,true]) {
+  core.garden_init(42,0);
+  let resets=0;
+  for(let n=0;n<5400;n++) {
+    const command=journey.readUInt32LE(n*8),record=journey.readUInt32LE(n*8+4);
+    if(command===6)assert.equal(core.garden_visit(),1);
+    const intent=command===6?0:command;
+    const event=replay ? core.garden_replay(intent,record) : core.garden_step(intent);
+    assert.ok(event>=0,'journey event divergence at '+n);
+    assert.equal(core.garden_record()>>>0,record,'decision mismatch at '+n);
+    if ((n+1)%300===0) {
+      const base=Math.floor(n/300)*bytes;
+      const bad=difference(save(),stages.subarray(base,base+bytes));
+      if (bad>=0) {
+        const field=execFileSync('build/garden',['field',String(bad)]).toString();
+        throw Error('journey motor '+n+' event '+record+' diverged at '+field+' byte '+bad);
+      }
+    }
+    if ((event&60) || n%173===0) {
+      save();
+      core.garden_init(777,1);
+      assert.equal(core.garden_load(bytes),1);
+      resets++;
+    }
+  }
+  assert.equal(core.garden_get(104),1);
+  assert.equal(core.garden_get(13),3);
+  journeyProof.restoresPerRun=resets;
+}
+assert.deepEqual(calls,[]);
+console.log('Extended native/Wasm journey matched 18 checkpoints live and replay',journeyProof);
+
+evidence.journey=journeyProof;
 const result=JSON.stringify(evidence,null,2)+'\n';
 writeFileSync('build/evidence.json',result);
 if (process.argv.includes('--record')) writeFileSync('evidence.json',result);

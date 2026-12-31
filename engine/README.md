@@ -29,7 +29,7 @@ Motor substeps run at 60 Hz. Every third substep commits one world tick and ever
 
 `build/native.bin` contains ten snapshot images, one per hundred world ticks. The comparison reports the first differing payload field, falling back to the checksum field if only that differs. Run `engine/build/garden field 40` from the repository root to see an example field lookup.
 
-In the reference run, the 55,242-byte Wasm reactor imported 28 WASI symbols. [host.mjs](host.mjs) permits four host functions to handle startup. FTLC queries preopened descriptors once, checks for arguments and environment strings, then requests entropy twice. The host supplies no files, descriptors, arguments or environment. Simulation uses its own seeded draws. Unexpected host calls throw. The replay invoked no host functions. Linear memory stayed at 160 pages (10 MiB) with a 256-page maximum.
+In the reference run, the 73,927-byte Wasm reactor imported 28 WASI symbols. [host.mjs](host.mjs) permits four host functions to handle startup. FTLC queries preopened descriptors once, checks for arguments and environment strings, then requests entropy twice. The host supplies no files, descriptors, arguments or environment. Simulation uses its own seeded draws. Unexpected host calls throw. The replay invoked no host functions. Linear memory stayed at 160 pages (10 MiB) with a 256-page maximum.
 
 ## Portable resident schema 1
 
@@ -45,11 +45,11 @@ All integer and IEEE 754 binary32 values use little-endian byte order. [wire.c](
 | 54,800–58,895 | Reserved skill latents |
 | 58,896–65,535 | 166 recent 40-byte action records. Oldest overwritten on wrap |
 
-V1 reserves six fixed keeper slots, one peer and empty slots. No active relationship is evicted. The two identity recipes fix socket IDs for ears, crest, mantle, arms, legs and tail. The 24 morphology inputs cover roundness, maturity, settled fan and hood, two recent practice axes, six socket weights, leg retraction, clearance, torso, shoulder, wing, crest, tail, translucency, trunk, arm reach, grip and mantle spread. Runtime maturity is fixed in this slice. Project affinity can change without replacing a settled style.
+V1 reserves six fixed keeper slots, one peer and empty slots. No active relationship is evicted. The two identity recipes fix socket IDs for ears, crest, mantle, arms, legs and tail. The 24 morphology inputs cover roundness, maturity, settled fan and hood, two recent practice axes, six socket weights, leg retraction, clearance, torso, shoulder, wing, crest, tail, translucency, trunk, arm reach, grip and mantle spread. The original maturity value remains the base of each recipe. The renderer can derive growth from project counts and the settled mantle field. Project affinity can change without replacing the settled style.
 
 The selected rank-four adapter fixture covers widths 72, 200, 160, 98 and 20. Four pairs of low-rank matrices require 4 × (272 + 360 + 258 + 118) = 4,032 bytes, with one scale per layer per rank. The 72 inputs reserve 68 active values and four padding values. The 20 outputs include 18 joint channels. This is a footprint and persistence test. Weights are dormant and there is no tensor inference or learning update.
 
-The 131,584-byte garden snapshot starts with a 512-byte envelope, then Pip and Brin in that order. Its header holds GRDN, version, byte length and FNV-1a over the bytes from offset 16 onward. Policy, motor model, basis and material version IDs occupy bytes 16 through 31. The ordered world fields follow and the unused remainder is zero. Ownership, the witnessed contact and outcome, bend, choice and milestone IDs are independent of the resident's rolling record. The local browser journal separately stores parent revision, operation ID, command trace and the prior complete generation.
+The 131,584-byte garden snapshot starts with a 512-byte envelope, then Pip and Brin in that order. Its header holds GRDN, version, byte length and FNV-1a over the bytes from offset 16 onward. Policy, motor model, basis and material version IDs occupy bytes 16 through 31. The original 35 ordered world fields fill bytes 32–171. Bytes 172–363 carry an optional progress extension. Bytes 364–511 must be zero. Ownership, the witnessed contact and outcome, bend, choice and milestone IDs are independent of the resident's rolling record. The local browser journal separately stores parent revision, operation ID, command trace and the prior complete generation.
 
 The decoder validates lengths, versions, checksums, dimensions, exact IDs, ranges and event consistency in staging. Only a successful import replaces the current instance. Checksums detect accidental damage. They do not authenticate a client save.
 
@@ -77,3 +77,70 @@ The study uses seeds 0 through 199 with five arms per seed. It restores after 15
 | Screened, memory disabled | 39 | 25 |
 
 Visible minus screened was +72 percentage points. A 10,000-resample percentile bootstrap over matched seeds gave a 95% interval of +65.5 to +78 points. Disabling memory gave 0 points, with both bounds 0. These are results for an explicitly programmed association. They test that the experimental controls work. A learned policy, held-out environments, multi-prop and reachability tests, welfare runs, and independent observer judgments are still outstanding.
+
+## Travel, care and progression
+
+[progress.c](progress.c) owns activity timing, transfers, prices, growth and both types of course. [api.h](api.h) defines numeric inputs and published fields. These match the same 60/20/4 Hz reactor and event journal as the reed experiment.
+
+The progress extension uses the original snapshot's reserved space. All 48 words are little-endian and appear in the order of `PROGRESS_FIELDS` in [internal.h](internal.h). The first word is the extension version. An all-zero extension denotes an original visit, including those saved partway through a brace. Its inventory is derived on read and written when the first new action is accepted. Version 1 records location, the selected resident, inventory, stage wins, decorations, both residents' projects and XP, course state, in-flight actions and their tick origins. The two resident records keep their exact sizes. A legacy reader will reject a nonzero extension. Export before changing to an earlier release.
+
+The home reed stops moving while the pair is away. Global ticks continue and the home elapsed counter excludes those visits. A player can leave an unfinished course without collecting rewards. The game locks travel during an active reed sequence or short craft task. Reopening a partial task resumes its original deadline. Rewards, costs and the clearing of the pending task happen in a single commit.
+
+### Costs and rewards
+
+Start with 5 fruit, 3 reeds, 2 glow, 2 fiber and 4 shells. Each type of inventory, skill or activity count is limited to 999. At Reed Bend, rushes supply one reed per 20 active seconds until there are 12. After the first crossing win, the seed bed also supplies one fiber on each such tick up to 12. These limits never reduce existing stock.
+
+| Action | Active seconds | Requirement | Completion |
+| --- | ---: | --- | --- |
+| Feed | 3 | 1 fruit and hunger ≥300 | Spend 1 fruit, reduce hunger by 500, gain 1 stamina XP |
+| Play | 5 | Any garden | 2 agility XP |
+| Rest | 6 | Any garden | 2 stamina XP and fatigue recovery |
+| Pick | 4 | Honey Orchard | 3 fruit, 1 reed, 1 agility XP |
+| Gather light | 5 | Lantern Shoals | 2 glow, 1 reed, 1 shell, 2 agility XP and one light project |
+| Weave shelter | 5 | Moonwood and 1 reed | Spend 1 reed, gain 2 fiber, 1 shell, 2 craft XP and one shelter project |
+
+A full resident can refuse food without losing a portion or changing trust. Each completed task credits only its selected resident. Tap repeats during a pending task cannot create new credits. Completion twelve fixes the mantle. Nine or more light projects settle a fan, nine or more shelter projects a hood, and all other splits a mixed mantle. Later projects add skills and practice without changing that choice. The resident's original reed-brace history stays separate.
+
+The market exchanges one glow plus one fiber for three shells, or two shells for three fruit. Flower garlands cost three shells, wind chimes five and floating lanterns eight. The permanent purchase mask prevents repeat charges.
+
+### Habitat stamps and rituals
+
+Each habitat holds three stamps. The nine-bit mask in field 114 occupies the final four bytes of the progress extension. A first find gives one shell and one skill point to the selected resident. The engine accepts it only in the matching habitat and outside any pending task. A duplicate input or restored stamp cannot pay twice.
+
+| Habitat | Find inputs | Skill | Home ritual |
+| --- | --- | --- | --- |
+| Honey Orchard | 37–39 | Agility | 46, Windmill dance |
+| Lantern Shoals | 40–42 | Stamina | 47, Bubble parade |
+| Moonwood | 43–45 | Craft | 48, Star show |
+
+Collect all three in a habitat to unlock that ritual at a quiet Reed Bend. Pip and Brin perform it together for six active seconds. Repeating it costs nothing and grants no extra XP, inventory or trust. Normal home regrowth continues. The stamp mask, active ritual and starting tick survive interruption.
+
+### Basket Run
+
+A run lasts 24 active seconds. Each pickup needs a fresh lane selection, even if the next item is in the same lane. Pickups 0 through 8 reach the basket on ticks 60 + 45 × index. The lane is (2 × index + tier + floor(index / 3)) modulo 3. The item is (index + tier) modulo 4 in fruit, reed, glow and fiber order. Tier starts at zero. Each lane center is 1,000 units from its neighbor. At the passing tick an armed basket within 410 units of the center collects one item. The basket holds three. Empty trips still earn a reed, and every finished trip gives the selected resident 1 agility XP.
+
+| Stage | Speed per tick | Catches needed | Winner's shells |
+| --- | ---: | ---: | ---: |
+| 1 | 100 | 2 | 2 |
+| 2 | 80 | 2 | 3 |
+| 3 | 60 | 3 | 4 |
+
+### Crossing
+
+The two residents face gates at active seconds 6, 12 and 18. The course finishes at 21 seconds. Team strength equals both residents' total skill XP plus three per successful reed brace. A single attention call can add six at all remaining gates. During the final 15 ticks before a gate the pair defers the call, spending it without a bonus. No input steers a resident directly. The first blocked gate ends progress.
+
+| Stage | Gate requirements | Winner's shells |
+| --- | --- | ---: |
+| 1 | 0, 0, 6 | 3 |
+| 2 | 8, 12, 16 | 5 |
+| 3 | 18, 24, 30 | 7 |
+
+A completed run always grants Pip 1 craft XP and Brin 1 agility XP, including near misses. Victory adds one fiber, the stage's shells and permanent access to the seed bed. Both course types unlock the next stage on victory.
+
+### Verification
+
+`make -C engine test gcc` exercises the extra native [journey fixtures](journey.c) on FTLC and GCC. Tests cover reloading partway through activities, rejecting damaged progress, retaining a refused meal, notifying a blocked gate, preserving purchases, unlocking tiers, repeated lane selection, seed-bed regrowth and the 8-to-4 versus 9-to-3 boundary. The native 5,400-step journey crosses all three habitats, a basket run, a crossing and both reed visits. Wasm on Node matches all 18 complete five-second checkpoints both during live choices and with recorded decisions. Each run restores state 74 times. The ten original native checkpoints are required to retain their original combined SHA-256 value, including when the new progression tests run.
+
+After `make -C engine test` and the root npm install, run `node engine/browser-journey.mjs`. The [Chromium run](journey-browser.json) repeated the extended journey in live and recorded modes. At all 18 checkpoints per run it transferred the entire garden into a fresh Wasm reactor and verified the exact bytes again, for 36 successful fresh-instance restores. A further browser check collects all nine stamps, rejects duplicate rewards and restores each shared ritual halfway through. These checks isolate reactor portability from IndexedDB and renderer behavior.
+
+These checks cover the implemented rules. They do not verify all social scenarios. There are still two residents. A nonparticipant harvesting at a seed bed, an independently navigable model of a missed gate, fostering, molt and remote guests remain outside this build.

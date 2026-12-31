@@ -14,6 +14,26 @@
     F(x) F(z) F(target_x) F(target_z) F(look_x) F(look_z) F(action) F(since) \
     F(until) F(hunger) F(fatigue) F(affinity) F(history) F(reason) \
     F(temperament) F(rolling_head) F(greetings) F(last_touch)
+// Optional v1 extension in the original zero-filled envelope. Never touch
+// these words on the two-visit baseline or the canonical checkpoints change.
+#define GROWTH_FIELDS(F,i) \
+    F(progress.stats[i][0]) F(progress.stats[i][1]) F(progress.stats[i][2]) F(progress.stats[i][3]) \
+    F(progress.stats[i][4]) F(progress.stats[i][5]) F(progress.stats[i][6]) F(progress.stats[i][7])
+#define PROGRESS_FIELDS(F) \
+    F(progress.version) F(progress.mode) F(progress.tier) F(progress.entered) \
+    F(progress.result) F(progress.selected) F(progress.bag[0]) F(progress.bag[1]) \
+    F(progress.bag[2]) F(progress.bag[3]) F(progress.bag[4]) F(progress.wins[0]) \
+    F(progress.wins[1]) F(progress.decor) F(progress.activity) F(progress.started) \
+    GROWTH_FIELDS(F,0) GROWTH_FIELDS(F,1) \
+    F(progress.x) F(progress.lane) F(progress.pickups) F(progress.gates) F(progress.signal) \
+    F(progress.noticed) F(progress.best) F(progress.tries) F(progress.bed) F(progress.blocked) \
+    F(progress.refused) F(progress.rush_ticks) F(progress.departure) F(progress.away_ticks) F(progress.armed) F(progress.stamps)
+typedef struct {
+    int32_t version, mode, tier, entered, result, selected, bag[5], wins[2], decor;
+    int32_t activity, started, stats[2][8];
+    int32_t x, lane, pickups, gates, signal, noticed, best, tries, bed, blocked;
+    int32_t refused, rush_ticks, departure, away_ticks, armed, stamps;
+} Progress;
 #define DECLARE(field) int32_t field;
 typedef struct {
     RESIDENT_FIELDS(DECLARE)
@@ -29,6 +49,7 @@ typedef struct {
 typedef struct {
     WORLD_FIELDS(DECLARE)
     Resident residents[2];
+    Progress progress;
 } Garden;
 #undef DECLARE
 
@@ -45,3 +66,12 @@ const char *wire_field(int offset);
 uint32_t digest(const uint8_t *data, int bytes);
 void resident_encode(uint8_t *bytes, const Resident *r, int id);
 int resident_decode(Resident *staging, const uint8_t *bytes, int length, int id);
+
+
+void behavior(Resident *r, int action, int why, int duration);
+void focus(Resident *r, int x, int z);
+int progress_get(int field);
+int progress_valid(const Garden *s);
+void progress_intent(int intent);
+void progress_tick(void);
+int progress_pose(int i);

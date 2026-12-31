@@ -8,6 +8,9 @@ static_assert(SKILLS+4096==TRACE && TRACE+166*40==WIRE);
 static_assert(4*((72+200)+(200+160)+(160+98)+(98+20))==4032);
 static_assert(72*200+200*160+160*98+98*20+200+160+98+20 < 65536);
 
+#define WORD(field) +1
+static_assert(32+4*(0 WORLD_FIELDS(WORD) PROGRESS_FIELDS(WORD))<=ENVELOPE);
+#undef WORD
 static uint8_t bytes[SNAPSHOT];
 static Garden staging;
 static const uint8_t shape[9] = {4,68,72,200,160,98,20,18,16};
@@ -144,7 +147,7 @@ int garden_save(void) {
     put32(bytes+28,MATERIAL);
     int k=32;
 #define WRITE(field) put32(bytes+k,g.field); k+=4;
-    WORLD_FIELDS(WRITE)
+    WORLD_FIELDS(WRITE) PROGRESS_FIELDS(WRITE)
 #undef WRITE
     while (k<ENVELOPE) bytes[k++]=0;
     for (int i=0;i<2;++i) resident_encode(bytes+ENVELOPE+i*WIRE,&g.residents[i],i);
@@ -206,12 +209,12 @@ int garden_load(int length) {
         get32(bytes+24)!=BASIS || get32(bytes+28)!=MATERIAL) return 0;
     int k=32;
 #define READ(field) staging.field=(int32_t)get32(bytes+k); k+=4;
-    WORLD_FIELDS(READ)
+    WORLD_FIELDS(READ) PROGRESS_FIELDS(READ)
 #undef READ
     if (!zeroes(bytes+k,ENVELOPE-k)) return 0;
     for (int i=0;i<2;++i)
         if (!resident_decode(&staging.residents[i],bytes+ENVELOPE+i*WIRE,WIRE,i)) return 0;
-    if (!consistent(&staging)) return 0;
+    if (!consistent(&staging) || !progress_valid(&staging)) return 0;
     g=staging;
     return 1;
 }
@@ -219,7 +222,7 @@ int garden_load(int length) {
 #ifndef GARDEN_WEB
 const char *wire_field(int offset) {
 #define NAME(field) #field,
-    static const char *world[] = { WORLD_FIELDS(NAME) };
+    static const char *world[] = { WORLD_FIELDS(NAME) PROGRESS_FIELDS(NAME) };
     static const char *resident[] = { RESIDENT_FIELDS(NAME) };
 #undef NAME
     if (offset<32) return "header or release";

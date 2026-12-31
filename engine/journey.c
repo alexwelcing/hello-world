@@ -1,0 +1,348 @@
+// Native integration fixtures. Every input is timestamped by its motor step,
+// including the explicit change of visit, and every award must survive reload.
+#include "internal.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define REQUIRE(x) do { if (!(x)) { \
+    fprintf(stderr,"journey:%d tick %d mode %d task %d %s\n", __LINE__,g.tick, \
+            garden_get(MODE),garden_get(ACTIVITY),#x); exit(1); } } while (0)
+#define GET(x) garden_get(x)
+
+enum { VISIT_INPUT=6 };
+static FILE *trace, *expected;
+static int motors;
+
+static void reload(void) {
+    REQUIRE(garden_save()==SNAPSHOT);
+    garden_init(999,SCREENED);
+    REQUIRE(garden_load(SNAPSHOT));
+}
+
+// One command per span, consumed before motion on its first motor step.
+static int span(int command,int ticks) {
+    int first=0;
+    REQUIRE(g.substep==0 && ticks>0);
+    for (int n=0;n<ticks*3;++n) {
+        int intent=n ? NONE : command;
+        if (intent==VISIT_INPUT) REQUIRE(garden_visit());
+        int event=garden_step(intent==VISIT_INPUT ? NONE : intent);
+        if (!n) first=event;
+        if (trace) {
+            uint8_t record[8];
+            put32(record,intent);
+            put32(record+4,garden_record());
+            REQUIRE(fwrite(record,8,1,trace)==1);
+            if (++motors%300==0) {
+                REQUIRE(garden_save()==SNAPSHOT);
+                REQUIRE(fwrite(garden_buffer(),SNAPSHOT,1,expected)==1);
+            }
+        }
+        if (event & (AWARD|CHANGE|ACCEPT|RESOLVED)) reload();
+    }
+    return first;
+}
+static void accept(int intent,int ticks) { REQUIRE(span(intent,ticks)&ACCEPT); }
+static void ignore(int intent,int ticks) { REQUIRE(!(span(intent,ticks)&ACCEPT)); }
+
+static void family(int light,int expected_family) {
+    garden_init(42,0);
+    accept(ORCHARD,1);
+    for (int i=0;i<6;++i) accept(PICK,80);
+    accept(SHOALS,1);
+    for (int i=0;i<light;++i) accept(LIGHT,100);
+    accept(MOONWOOD,1);
+    for (int i=0;i<12-light;++i) {
+        REQUIRE(GET(PIP_STATS+MANTLE)==0);
+        accept(WEAVE,100);
+    }
+    REQUIRE(GET(PIP_STATS+MANTLE)==expected_family);
+    int trust=GET(PIP+TRUST);
+    REQUIRE(trust==781 && GET(BRIN+TRUST)==500);
+    REQUIRE(GET(PIP_STATS+LIGHT_COUNT)==light && GET(PIP_STATS+SHELTER_COUNT)==12-light);
+    REQUIRE(GET(BRIN_STATS+MANTLE)==0);
+    accept(WEAVE,100);
+    REQUIRE(GET(PIP_STATS+MANTLE)==expected_family && GET(PIP_STATS+SHELTER_COUNT)==13-light);
+    reload();
+    REQUIRE(GET(PIP_STATS+MANTLE)==expected_family);
+}
+
+static void activities(void) {
+    garden_init(42,0);
+    REQUIRE(GET(FRUIT)==5 && GET(REEDS)==3 && GET(SHELLS)==4);
+    accept(FEED,60);
+    REQUIRE(GET(PIP_STATS+MEALS)==1 && GET(FRUIT)==4 && GET(PIP+HUNGER)<300);
+    int trust=GET(PIP+TRUST);
+    accept(FEED,2);
+    REQUIRE(GET(REFUSED_AT)>0 && !GET(ACTIVITY) && GET(FRUIT)==4 && GET(PIP+TRUST)==trust);
+    accept(SELECT_BRIN,1);
+    accept(REST,120);
+    REQUIRE(GET(BRIN+FATIGUE)<10 && GET(BRIN_STATS+STAMINA)==2);
+    accept(PLAY,100);
+    REQUIRE(GET(BRIN_STATS+REST_PLAY)==2 && GET(BRIN_STATS+AGILITY)==2);
+    span(NONE,117);
+    REQUIRE(g.tick==400 && GET(REEDS)==4);
+    accept(DECOR_1,1);
+    ignore(DECOR_1,1);
+    ignore(DECOR_3,1);
+    REQUIRE(GET(DECOR)==1 && GET(SHELLS)==1);
+    accept(SELL,1);
+    accept(BUY_FRUIT,1);
+    REQUIRE(GET(SHELLS)==2 && GET(FRUIT)==7 && GET(FIBER)==1 && GET(GLOW)==1);
+    ignore(PICK,1);
+    accept(SHOALS,1);
+    ignore(WEAVE,1);
+    accept(LIGHT,10);
+    for (int i=0;i<40;++i) ignore(LIGHT,1);
+    ignore(SELECT_PIP,1);
+    ignore(HOME,1);
+    ignore(DECOR_2,1);
+    REQUIRE(GET(ACTIVITY_ELAPSED)==53 && GET(BRIN_STATS+LIGHT_COUNT)==0);
+    reload();
+    span(NONE,47);
+    REQUIRE(GET(ACTIVITY)==0 && GET(BRIN_STATS+LIGHT_COUNT)==1);
+    reload();
+    span(NONE,50);
+    REQUIRE(GET(BRIN_STATS+LIGHT_COUNT)==1 && GET(PIP_STATS+LIGHT_COUNT)==0);
+    puts("SHOAL-04/06/07 FORM-03 PASS refused portion retained, regrowth, trade, 40 repeat inputs, staged completion");
+    family(3,2);
+    family(4,3);
+    family(6,3);
+    family(8,3);
+    family(9,1);
+    family(12,1);
+    puts("FORM-01/02/04/06/07 progression PASS equal care, 9:3 and 8:4 boundary, permanent mantle and separate histories");
+}
+
+static void basket_trial(int tier,int catches) {
+    accept(BASKET_1+tier,1);
+    REQUIRE(!GET(ARMED) && GET(MODE)==BASKET && GET(TOTAL)==480);
+    for (int i=0;i<catches;++i) {
+        int lane=(2*i+tier+i/3)%3;
+        int before=GET(BASKET_X);
+        accept(LEFT_LANE+lane,1);
+        REQUIRE(GET(ARMED) && GET(TARGET_LANE)==lane);
+        int dx=GET(BASKET_X)-before;
+        if (before!=(lane-1)*1000) REQUIRE(abs(dx)==100-20*tier);
+        span(NONE,60+45*i-GET(ELAPSED));
+        REQUIRE(!GET(ARMED) && GET(CATCH_COUNT)==i+1);
+    }
+    reload();
+    span(NONE,480-GET(ELAPSED));
+    REQUIRE(GET(CATCH_COUNT)==catches);
+    REQUIRE(GET(RESULT)==(catches>=(tier==2 ? 3 : 2) ? 1 : 2));
+}
+
+static void courses(void) {
+    // Adjacent pickups 2 and 3 both pass down the centre lane.
+    garden_init(42,0);
+    accept(BASKET_1,110);
+    accept(CENTER_LANE,40);
+    REQUIRE(GET(PICKUPS)==4 && !GET(ARMED));
+    accept(CENTER_LANE,45);
+    REQUIRE(GET(PICKUPS)==12 && !GET(ARMED));
+    span(NONE,285);
+    REQUIRE(GET(CATCH_COUNT)==2);
+    garden_init(42,0);
+    ignore(BASKET_2,1);
+    ignore(CROSSING_3,1);
+    basket_trial(0,0);
+    REQUIRE(GET(REEDS)==4 && GET(SHELLS)==4 && !GET(BASKET_WINS));
+    basket_trial(0,2);
+    REQUIRE(GET(BASKET_WINS)==1 && GET(FRUIT)==6 && GET(REEDS)==5 && GET(SHELLS)==6);
+    basket_trial(1,3);
+    REQUIRE(GET(BASKET_WINS)==3 && GET(SHELLS)==9);
+    basket_trial(2,2);
+    REQUIRE(GET(BASKET_WINS)==3 && GET(SHELLS)==9);
+    basket_trial(2,3);
+    REQUIRE(GET(BASKET_WINS)==7 && GET(SHELLS)==13);
+    accept(HOME,1);
+    int stalks=GET(REEDS);
+    accept(BASKET_1,1);
+    accept(LEFT_LANE,70);
+    accept(HOME,1);
+    REQUIRE(GET(REEDS)==stalks && GET(SHELLS)==13);
+    puts("SHOAL-05 PASS all three speeds, unlocks, lane rearming, cargo, missed and abandoned runs");
+
+    garden_init(42,0);
+    accept(CROSSING_1,106);
+    accept(SIGNAL,10);
+    REQUIRE(GET(SIGNAL_RESULT)==2 && GET(SIGNAL_TICK)==106);
+    ignore(SIGNAL,1);
+    span(NONE,303);
+    REQUIRE(GET(RESULT)==2 && GET(GATES)==3 && GET(BLOCKED_GATE)==3 && GET(BEST_GATES)==2);
+    REQUIRE(GET(CREW)==2 && GET(TRIES)==1 && GET(FIBER)==2 && GET(SHELLS)==4);
+    accept(CROSSING_1,10);
+    accept(SIGNAL,100);
+    REQUIRE(GET(SIGNAL_RESULT)==1);
+    ignore(SIGNAL,1);
+    span(NONE,309);
+    REQUIRE(GET(GATES)==7 && GET(SEED_BED)==1 && GET(BEST_GATES)==3 && GET(CROSSING_WINS)==1);
+    REQUIRE(GET(TRIES)==2 && GET(FIBER)==3 && GET(SHELLS)==7);
+    span(NONE,420);
+    REQUIRE(GET(TRIES)==2 && GET(SHELLS)==7);
+    accept(HOME,400);
+    REQUIRE(GET(FIBER)==4 && GET(REEDS)==4);
+    accept(SHOALS,1);
+    for (int j=0;j<12;++j) accept(LIGHT,100);
+    accept(CROSSING_2,420);
+    REQUIRE(GET(CROSSING_WINS)==3 && GET(CREW)==30);
+    accept(CROSSING_3,420);
+    REQUIRE(GET(CROSSING_WINS)==7 && GET(TRIES)==4 && GET(SHELLS)==31);
+    puts("SHOAL-09/10/11/12 mechanics PASS timed gates, deferred cue, practice XP, seed-bed income, all tiers");
+}
+
+static void visits(void) {
+    garden_init(42,0);
+    accept(OFFER,100);
+    ignore(ORCHARD,1);
+    span(NONE,120);
+    REQUIRE(GET(CAN_VISIT) && GET(WITNESS)==3);
+    int episode=GET(MEMORY), age=GET(VISIT_AGE);
+    accept(ORCHARD,10);
+    REQUIRE(!GET(CAN_VISIT) && !garden_visit());
+    accept(PICK,80);
+    accept(HOME,1);
+    REQUIRE(GET(VISIT_AGE)==age+1 && GET(MEMORY)==episode && GET(CAN_VISIT));
+    span(VISIT_INPUT,245);
+    REQUIRE(GET(ATTEMPTS)==3 && GET(SUCCESSES)==3 && GET(CREW)==7);
+    int missed=0;
+    for (int seed=0;seed<200 && !missed;++seed) {
+        garden_init(seed,0);
+        accept(OFFER,220);
+        span(VISIT_INPUT,186);
+        if (GET(PHASE)!=MISSED) continue;
+        span(NONE,54);
+        REQUIRE(GET(PHASE)==SETTLED && GET(ACTIONS_ALLOWED));
+        accept(MOONWOOD,1);
+        missed=1;
+    }
+    REQUIRE(missed);
+    puts("SHOAL-01/02 PASS home timer paused away, memory retained, failed brace releases travel");
+}
+
+static void migration(void) {
+    garden_init(42,0);
+    // Count wire words instead of using compiler struct offsets.
+#define WORD(field) +1
+    enum { START=32+4*(0 WORLD_FIELDS(WORD)), END=START+4*(0 PROGRESS_FIELDS(WORD)) };
+#undef WORD
+    uint8_t *bytes=garden_buffer();
+    REQUIRE(garden_save()==SNAPSHOT && START==172 && END==364);
+    for (int i=START;i<ENVELOPE;++i) REQUIRE(!bytes[i]);
+    reload();
+    REQUIRE(GET(FRUIT)==5 && GET(REEDS)==3 && GET(SHELLS)==4);
+    accept(MOONWOOD,1);
+    accept(WEAVE,20);
+    static uint8_t valid[SNAPSHOT];
+    REQUIRE(garden_save()==SNAPSHOT);
+    memcpy(valid,bytes,SNAPSHOT);
+    const int offsets[]={START,START+4,START+7*4,START+14*4,START+21*4,END-8,END-4};
+    for (unsigned n=0;n<sizeof(offsets)/sizeof(*offsets);++n) {
+        put32(bytes+offsets[n],0xffffffffu);
+        put32(bytes+12,digest(bytes+16,SNAPSHOT-16));
+        REQUIRE(!garden_load(SNAPSHOT));
+        REQUIRE(garden_save()==SNAPSHOT && !memcmp(bytes,valid,SNAPSHOT));
+    }
+    puts("WEB-15 PASS zero-extension migration and rejection of invalid progress without mutation");
+}
+
+static void stamps(void) {
+    garden_init(42,0);
+    int actions[]={DANCE,WATCH,GAZE};
+    int skills[]={AGILITY,STAMINA,CRAFT};
+    REQUIRE(STAMPS==114 && WINDMILL==46 && STARS==48 && !GET(STAMPS));
+    ignore(FIRST_STAMP,1);
+    ignore(WINDMILL,1);
+    for (int place=0;place<3;++place) {
+        int first=FIRST_STAMP+3*place;
+        int resident=place%2;
+        int stats=resident ? BRIN_STATS : PIP_STATS;
+        int task=WINDMILL+place;
+        accept(ORCHARD+place,1);
+        accept(SELECT_PIP+resident,1);
+        ignore(FIRST_STAMP+(place+1)%3*3,1);
+        for (int n=0;n<3;++n) {
+            if (n==2) {
+                accept(HOME,1);
+                ignore(task,1);
+                accept(ORCHARD+place,1);
+            }
+            REQUIRE((span(first+n,1)&(ACCEPT|AWARD))==(ACCEPT|AWARD));
+            reload();
+            ignore(first+n,1);
+            REQUIRE(GET(SHELLS)==5+place*3+n && GET(CREW)==1+place*3+n);
+            REQUIRE(GET(stats+skills[place])==n+1);
+            REQUIRE(GET(STAMPS)==(1<<(3*place+n+1))-1);
+        }
+        ignore(task,1);
+        accept(HOME,1);
+        int xp=GET(CREW), money=GET(SHELLS), stalks=GET(REEDS);
+        accept(task,52);
+        reload();
+        REQUIRE(GET(ACTIVITY)==task && GET(ACTIVITY_ELAPSED)==52 && GET(ACTIVITY_DURATION)==120);
+        REQUIRE(GET(PIP+ACTION)==actions[place] && GET(BRIN+ACTION)==actions[place]);
+        ignore(OFFER,1);
+        ignore(task,1);
+        ignore(ORCHARD,1);
+        span(NONE,64);
+        REQUIRE(GET(ACTIVITY)==task && GET(ACTIVITY_ELAPSED)==119);
+        span(NONE,1);
+        REQUIRE(!GET(ACTIVITY) && GET(ACTIONS_ALLOWED));
+        REQUIRE(GET(CREW)==xp && GET(SHELLS)==money && GET(REEDS)==stalks);
+    }
+    reload();
+    REQUIRE(GET(STAMPS)==511 && GET(SHELLS)==13 && GET(CREW)==9);
+    REQUIRE(GET(PIP+TRUST)==500 && GET(BRIN+TRUST)==500);
+    accept(BASKET_1,1);
+    ignore(WINDMILL,1);
+    accept(CROSSING_1,1);
+    ignore(BUBBLES,1);
+    accept(HOME,1);
+    accept(OFFER,5);
+    ignore(STARS,1);
+    garden_init(42,0);
+    accept(BASKET_1,1);
+    ignore(FIRST_STAMP,1);
+    accept(CROSSING_1,1);
+    ignore(LAST_STAMP,1);
+    REQUIRE(!GET(STAMPS) && GET(CREW)==0 && GET(SHELLS)==4);
+    puts("Exploration PASS nine once-only stamps, selected-resident bonuses, three shared rituals, reloads and course isolation");
+}
+
+static void reference(void) {
+    trace=fopen("build/journey.fixture","wb");
+    expected=fopen("build/journey.bin","wb");
+    REQUIRE(trace && expected);
+    garden_init(42,0);
+    accept(ORCHARD,2);
+    accept(PICK,80);
+    accept(SELECT_BRIN,1);
+    accept(SHOALS,1);
+    accept(LIGHT,100);
+    accept(MOONWOOD,1);
+    accept(WEAVE,100);
+    accept(SELL,1);
+    accept(DECOR_2,1);
+    basket_trial(0,3);
+    accept(CROSSING_1,65);
+    accept(SIGNAL,355);
+    accept(HOME,1);
+    accept(OFFER,240);
+    span(VISIT_INPUT,250);
+    span(NONE,1800-g.tick);
+    REQUIRE(motors==5400 && GET(SEED_BED) && GET(SUCCESSES)==3);
+    REQUIRE(fclose(trace)==0 && fclose(expected)==0);
+}
+
+int main(int argc,char **argv) {
+    (void)argv;
+    migration();
+    activities();
+    courses();
+    visits();
+    stamps();
+    if (argc==1) reference();
+    return 0;
+}

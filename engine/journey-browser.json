@@ -1,0 +1,62 @@
+{
+  "runs": [
+    {
+      "mode": "live",
+      "restoredAtTicks": [
+        100,
+        200,
+        300,
+        400,
+        500,
+        600,
+        700,
+        800,
+        900,
+        1000,
+        1100,
+        1200,
+        1300,
+        1400,
+        1500,
+        1600,
+        1700,
+        1800
+      ]
+    },
+    {
+      "mode": "recorded",
+      "restoredAtTicks": [
+        100,
+        200,
+        300,
+        400,
+        500,
+        600,
+        700,
+        800,
+        900,
+        1000,
+        1100,
+        1200,
+        1300,
+        1400,
+        1500,
+        1600,
+        1700,
+        1800
+      ]
+    }
+  ],
+  "exploration": {
+    "stamps": 9,
+    "ritualsRestoredAtHalfway": [
+      46,
+      47,
+      48
+    ]
+  },
+  "wasm": "b360253a62febe1f0dadb0e154a1dc7f12a69f51677a3c343ec6502c83d056d4",
+  "fixture": "65b7e4a777d14b288d92f2f55b0daf0b5e0721510e79b4ced63bcd39c3167c03",
+  "snapshots": "3fdd02bed573da73441e3d76a0b5c7867549c5b9da607a194c331327a35fe4eb",
+  "chromium": "156.0.8078.79"
+}
