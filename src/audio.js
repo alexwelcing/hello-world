@@ -80,8 +80,30 @@ export function footfalls(story,residents){
   }
   leaf=story.open
 }
+// Filtered noise from the existing sound switch. Never play a backlog on
+// resume. Each completed landing carries its own 60 Hz timestamp.
+const strikes=[-1,-1]
+let previous=-1
+function impact(s){
+  const now=s[0]*3+s[1],continuous=now>previous&&now-previous<=12
+  previous=now
+  if(!s[344]&&!s[359]){strikes.fill(-1);return}
+  for(let i=0;i<2;i++){
+    const b=336+i*56,kind=s[b+22],age=s[b+21],stamp=now-age
+    if(!kind||stamp===strikes[i])continue
+    strikes[i]=stamp
+    if(!continuous||age>10||ctx?.state!=='running')continue
+    if(kind===3)wood(720,.56,.24,.42)
+    if(kind===3&&!s[b+5])continue
+    const power=kind===4?1.62:kind===2?1:.76
+    wood(i?116:139,power,.26,.59)
+    wood(i?464:584,.29*power,.105,.63)
+    if(s[b+5])wood(1520,.23,.133,.74)
+  }
+}
 let lastPhase=-1,lastAge=0,level
 export function acoustics(s){
+  impact(s)
   const phase=s[115],age=s[116],prev=phase===lastPhase?lastAge:-1
   lastAge=age;lastPhase=phase
   if(ctx?.state!=='running')return

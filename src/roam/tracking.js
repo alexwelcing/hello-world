@@ -124,6 +124,20 @@ export function tracker(){
     const open=s[125]/1000
     const pos=cast[focus].pos,room=road?'outside':roomAt(siteData.plan,pos[0],pos[2])
     const target=road?field.track(cast,focus,dt,reduced):composition(siteData,pos,ground,open)
+    // A broadside in the practice yard keeps the jaws, hocks and full tail
+    // arc in view. Return through the normal gate well before the steps.
+    if(!road&&s[344+56*focus]&&!reduced){
+      const [x,y,z]=pos,side=ramp(2.35,5.85,z)
+      if(side){
+        const ex=x+3.75,ez=z-.97
+        target.eye[0]=lerp(target.eye[0],ex,side)
+        target.eye[1]=lerp(target.eye[1],ground(ex,ez)+1.34,side)
+        target.eye[2]=lerp(target.eye[2],ez,side)
+        target.aim[1]=lerp(target.aim[1],y+.89,side)
+        target.aim[2]=lerp(target.aim[2],z-.09,side)
+        target.width=lerp(target.width,3.27,side)
+      }
+    }
     // Let a vault lift the aim, without dragging the boom through the
     // same arc as the feet. A supported stance keeps its full elevation.
     if(!s[268+11*focus])target.aim[1]-=.58*cast[focus].altitude

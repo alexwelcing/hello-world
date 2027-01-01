@@ -32,8 +32,9 @@ function dismiss(){
   if(paused){paused=false;syncPause()}
 }
 const world=createWorld({canvas,modal,close:dismiss,send,message,view:()=>view,watch,session,
+  practice:i=>den.practice(i),
   resume:()=>{paused=false;syncPause();update()}})
-const den=denInterface({view:()=>view,send,watch,message,pet,
+const den=denInterface({view:()=>view,send,watch,message,pet,modal,
   resume:()=>{if(!lost){paused=false;syncPause();update()}}})
 function modal(title,body,page=''){
   sheet.className=page

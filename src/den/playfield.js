@@ -10,6 +10,26 @@ import {inWorld} from './storyboard.js'
 // This is a read-only replica of two committed poses. Never integrate
 // velocity in a render frame, especially through a bounce or tab restore.
 const turn=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a))
+// Share the root's interpolation interval, never extrapolate FTLC. A turn
+// passes 2π just as recovery begins. Use the short arc to prevent a second,
+// backwards sweep. Skipped ticks, resets and reduced motion seek directly.
+export function interpolatePose(s,prior,f,out){
+  if(f>=1||s.length<448||!prior||prior.length<448||prior[0]+1!==s[0]||prior[2]!==s[2])return s
+  out.set(s)
+  for(let k=336;k<448;k+=56){
+    if(!s[k]&&!prior[k])continue
+    if(!s[k]){
+      out[k]=prior[k]
+      out[k+30]=prior[k+30]
+      out[k+31]=prior[k+31]
+    }
+    for(let j=k+32;j<k+56;j++){
+      const delta=j===k+36?1000*turn(prior[j]*.001,s[j]*.001):s[j]-prior[j]
+      out[j]=prior[j]+f*delta
+    }
+  }
+  return out
+}
 const viewPos=new T.Vector3(),axis=new T.Vector3(),origin=new T.Vector3(),up=new T.Vector3(0,1,0)
 // Evaluate the narrow portrait gate. Keep each camera inside the walls
 // and above the furniture. Prefer views broadside to the pair, leaving
@@ -88,6 +108,7 @@ function contact(out,story,farm,reset){
   }
 }
 export function roomPlay(company){
+  const poseFrame=new Float32Array(448)
   let layer,prior,last,clock=0,age=-1,room='',deck,fittings
   const bodies=Array.from({length:9},()=>({q:new T.Quaternion(),center:new T.Vector3()}))
   const tilt=new T.Quaternion(),normal=new T.Vector3()
@@ -136,6 +157,7 @@ export function roomPlay(company){
       age=s[0];room=key
     }else clock+=dt
     const f=reduced?1:Math.min(1,clock*20)
+    story.pose=interpolatePose(s,prior.s,f,poseFrame)
     for(let i=0;i<last.count;i++){
       const b=last.poses[i],out=bodies[i],prev=prior.poses[i]
       out.id=b.id;out.hidden=b.hidden

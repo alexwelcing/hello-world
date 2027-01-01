@@ -71,5 +71,28 @@ for(const base of [512,512+65536]){
 }
 c.garden_init(42,0)
 assert.equal(c.garden_replay(67,data.readUInt32LE(8)^1),-1)
+c.garden_init(42,0)
+assert.ok(c.garden_step(67)&4)
+c.garden_step(0)
+function rejectEdits(change){
+  const original=save(),bad=Buffer.from(original)
+  change(bad)
+  checksum(bad)
+  bad.copy(bytes(bad.length))
+  assert.equal(c.garden_load(bad.length),0)
+  assert.ok(save().equals(original))
+  rejected++
+}
+rejectEdits(bad=>{
+  // The bonus on a first double cannot pay for its own unlock.
+  const r=bad.subarray(512,512+65536)
+  ;[0,1,0,0,2,4,2,0,2].forEach((v,j)=>r.writeInt32LE(v,208+4*j))
+  checksum(r)
+})
+assert.ok(c.garden_step(60)&4)
+for(let t=0;t<10;t++)c.garden_step(0)
+assert.equal(get(337),2)
+rejectEdits(bad=>bad.writeInt32LE(179,132944+8))
+rejectEdits(bad=>bad.writeInt32LE(5,132944+12))
 console.log('PASS',frames,'motor frames × 112 move and pose words, FTLC vs live and replayed Wasm,',
-  restores,'restores,',rejected,'invalid credits rejected atomically, no memory growth or host calls')
+  restores,'restores,',rejected,'invalid saves rejected atomically, no memory growth or host calls')

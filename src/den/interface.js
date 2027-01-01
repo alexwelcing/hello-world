@@ -1,12 +1,13 @@
 import {steads,stead} from '../plains/stead.js'
 import {district,districts} from '../plains/district.js'
 import {impulse,pickDistance,activeMask} from './playfield.js'
+import {practicePanel} from './practice.js'
 const get=id=>document.getElementById(id)
 const actions={2:['Open door',50],4:['Move in',51],6:['Step outside',52]}
 
 // The simulation acknowledges every change. A tap does not assume the
 // write succeeded, and a reload can resume any of the waiting frames.
-export function denInterface({view,send,watch,message,pet,resume}){
+export function denInterface({view,send,watch,message,pet,resume,modal}){
   const hud=get('hud'),marker=get('shelter'),cancel=get('denBack'),go=get('denAction')
   const look=get('denLook'),tour=get('doorTour'),deck=get('denControls')
   const yard=get('playDeck')
@@ -16,7 +17,7 @@ export function denInterface({view,send,watch,message,pet,resume}){
   const choices=[...panel.querySelectorAll('[data-follow]')],caption=get('walkCaption')
   const activity=['','Approaching the house','Exploring the main room','Exploring the west room',
     'Exploring the east room','Looking around','Resting','Heading outside','Exploring the yard','Meeting in the yard','On the trail']
-  let subject=0
+  let subject=0,first=0
   function follow(i){
     subject=i
     view()?.den.follow(i)
@@ -28,6 +29,12 @@ export function denInterface({view,send,watch,message,pet,resume}){
   let s,paused=false,last=-1,owned=-1
   function command(intent){
     if(!paused&&s&&!s[64])send('input',{intent})
+  }
+  const moves=practicePanel({command,follow,modal})
+  function practice(i){
+    if(!s?.[118])return
+    first=i
+    command(67)
   }
   yard.onclick=()=>{
     if(s?.[115]===6)command(s[209]?0x30000002:0x30000001)
@@ -139,7 +146,7 @@ export function denInterface({view,send,watch,message,pet,resume}){
     trail.hidden=marker.hidden
     travel.hidden=panel.hidden=!walking||paused
     if(walking){
-      if(last!==8)follow(0)
+      if(last!==8){follow(first);first=0}
       const mode=s[136],road=mode===3||mode===5
       const label=['Follow trail','Stay here','Setting out…','Stop at next farm',
         'Follow trail','Keep roaming','Heading back…'][mode]
@@ -197,6 +204,7 @@ export function denInterface({view,send,watch,message,pet,resume}){
       message('Flick a toy or push a seat. Tap Deck to head outdoors.',3200)
     }
     cancel.disabled=look.disabled=paused
+    moves.update(s,subject,paused)
   }
   function draw(width,height){
     const v=view(),p=v.doorPoint
@@ -208,5 +216,5 @@ export function denInterface({view,send,watch,message,pet,resume}){
     const anchor=x+'px '+y+'px'
     if(marker.style.translate!==anchor)marker.style.translate=anchor
   }
-  return {draw,update}
+  return {draw,update,practice}
 }

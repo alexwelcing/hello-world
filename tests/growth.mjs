@@ -136,7 +136,8 @@ for(const index of [0,1]){
     for(let j=0;j<skin.count;j++){
       joints.add(skin.getX(j));joints.add(skin.getY(j))
     }
-    assert.deepEqual(joints,new Set(Array.from({length:18},(_,i)=>i)))
+    assert.equal(J.count,26)
+    assert.deepEqual(joints,new Set(Array.from({length:J.count},(_,i)=>i)))
     // Gather actual skinned vertex heights, so a stationary indicator
     // cannot conceal underground teeth, loose claws or a buried tail.
     for(const pose of [{},{rest:1,shy:.42},{curious:1,shy:.82,look:new Vector3(0,.15,0)}]){

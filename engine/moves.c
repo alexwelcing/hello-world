@@ -306,7 +306,11 @@ static int valid(const Garden *s,int i){
         !m->peak&&!m->contacts&&m->span==windup(i,m->kind)&&m->age<m->span;
     if(m->kind==TAIL_SWEEP)return m->span==rotation(i)&&m->age<m->span;
     const Handler *h=s->walk.site?s->atlas.actor+i:s->handling.actor+i;
-    return !m->contacts&&!grounded(h)&&m->peak>=h->y;
+    // Bound the raw handler before projecting the remaining arc. A ceiling
+    // may end the flight early but never extends it past bare-ground time.
+    if(m->contacts || grounded(h) || (unsigned)h->y>(unsigned)m->peak ||
+       !near(h->vy,18000) || h->support || m->age>=m->span)return 0;
+    return m->age+flight(h->y,h->vy)<=m->span;
 }
 int moves_valid(const Garden *s){
     static const Move empty[2];

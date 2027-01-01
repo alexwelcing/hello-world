@@ -1,3 +1,4 @@
+import {J} from './resident-geometry.js'
 import {receiverGLSL} from './den/window-light.js'
 // All animal surfaces share one opaque draw and a dual-quaternion palette.
 export const vertexShader = /* glsl */`
@@ -6,7 +7,7 @@ varying vec3 vRoomPos,vRoomNormal;
 attribute vec3 skin, chart, tint;
 attribute float kind;
 varying float vKind;
-uniform vec4 qr[18], qd[18];
+uniform vec4 qr[${J.count}], qd[${J.count}];
 uniform vec3 skull, chest;
 varying vec3 vChart, vTint, vWorldNormal, vView;
 
@@ -30,13 +31,13 @@ void main(){
   vView = isOrthographic ? vec3(viewMatrix[0].z,viewMatrix[1].z,viewMatrix[2].z) :
     cameraPosition-world.xyz;
   float occ=.29*(1.-smoothstep(.02,.19,p.y));
-  if(i!=1)occ+=.31*(1.-smoothstep(.128,.325,length(p-skull)));
+  if(i!=1&&i!=${J.jaw})occ+=.31*(1.-smoothstep(.128,.325,length(p-skull)));
   if(i>3&&i<16)occ+=.29*(1.-smoothstep(.065,.292,length(p-chest)));
   vTint=tint*(1.-occ*vec3(.78,.83,.82));
   // Dust on the pasterns and heels. The grade belongs to the attached
   // chain so the same cuff remains visible when a paw leaves the ground.
-  if(i>=4&&i<16){
-    int joint=(i-4)%3;
+  if((i>=4&&i<16)||i>=${J.claws[0]}){
+    int joint=i>=${J.claws[0]}?2:(i-4)%3;
     float dust=joint==1?smoothstep(.12,.33,-chart.y):joint==2?.9:0.;
     dust*=.7+.3*smoothstep(-.09,.065,chart.z);
     vTint=mix(vTint,vec3(.69,.50,.32)*(.81+.19*normal.y),dust*.47);

@@ -339,3 +339,87 @@ dialog{background:linear-gradient(150deg,#f7edd1,#ecdec1 60%,#dfcfac);outline:1p
   #tools:not(:empty){margin-bottom:5px;padding:2px 0}
 }
 @media(max-width:370px){.farmLinks svg{display:none}.farmLinks small{font-size:11px}.workType small{font-size:12px}}
+
+/* Power moves. The walk lens and the practice rail share the same marks. */
+svg.fieldMark{width:46px;height:29px;stroke:none;fill:currentColor}
+#worldbar #practice,#denMoves,#walkLens #walkMoves{display:flex;justify-content:center;align-items:center;gap:6px;padding:0 11px;color:#ffe2a0;font:600 16px Garden,Georgia,serif}
+#worldbar #practice{background:#4a3122ef;border-color:#eac388a1}
+#worldbar .fieldMark,#walkLens .fieldMark,#denMoves .fieldMark{width:29px;height:21px}
+#walkLens [data-follow]{width:clamp(72px,22vw,100px)}
+#walkLens #walkMoves{border-inline:1px solid #bc9e6e60}
+#denMoves{position:absolute;top:calc(var(--gap) + 60px + env(safe-area-inset-top));right:max(var(--gap),env(safe-area-inset-right));background:#221d18dd;border:1px solid #d7b479aa}
+@media(max-width:460px){
+  #worldbar:has(#practice:not([hidden])){gap:5px}
+  #worldbar #practice,#worldbar:has(#practice:not([hidden])) :is(#explore,#farmWalk,#pack){gap:4px;padding-inline:8px}
+  #worldbar:has(#practice:not([hidden])) #pack svg:last-child{display:none}
+}
+@media(max-width:405px){
+  #worldbar:has(#practice:not([hidden])) #farmWalk svg{display:none}
+}
+@media(max-width:375px){
+  #worldbar #practice,#worldbar:has(#practice:not([hidden])) :is(#explore,#farmWalk,#pack){font-size:15px;padding-inline:5px}
+  #walkLens #walkMoves{padding:0 7px}
+}
+@media(max-width:350px){
+  #worldbar:has(#practice:not([hidden])) #explore svg,#worldbar #practice .fieldMark,#walkLens .fieldMark{display:none}
+}
+#contents .moveLink{display:flex;align-items:center;justify-content:center;gap:10px;padding:9px;width:100%;margin:12px 0;background:#48372a;color:#fae8ba;text-align:left;font:600 clamp(15px,4.4vw,18px)/1.25 Garden,Georgia,serif}
+#contents .moveLink:hover:enabled{background:#653820}
+.atlas #contents .moveLink{margin:0 auto;border-inline:0;padding-inline:16px}
+.moveLink span,.moveRow span{flex:1}
+.moveLink small,.moveRow small{display:block;font:700 13px/1.25 Nunito,system-ui,sans-serif;color:inherit;margin-top:3px}
+.moveLink small{color:#e2cea7}
+.moveSummary{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;padding-block:9px;gap:5px;font-size:14px}
+.moveSummary .meter{width:100%;margin-top:0}
+.moveSummary .meter i{margin-top:0;background:#954621}
+.moveTotals{display:flex;justify-content:space-between;gap:8px;margin:12px 0;font-size:14px;color:#655034}
+.moveTotals b{display:block;color:#3d3327;font-size:16px}
+.moveRow{display:flex;align-items:center;gap:11px;font:600 18px/1.1 Garden,Georgia,serif;padding:10px 0;border-bottom:1px solid #785c3e55}
+.moveRow .fieldMark{color:#873a23}
+.moveRow b{color:#594429;font:700 14px Nunito,system-ui,sans-serif}
+.practising :is(#walkPanel,#denDock){display:none}
+#moveDeck{position:absolute;bottom:calc(var(--gap) + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(400px,calc(100% - 22px));padding:4px;background:#221d18ed;border:1px solid #e1ba7da1;box-shadow:0 3px 14px #150e0888}
+#movePrompt{position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);background:#211a13dc;width:max-content;max-width:100%;padding:6px 13px;text-align:center;font:600 15px/1.25 Garden,Georgia,serif}
+#movePrompt.reward{color:#ffe2a6;border-block:1px solid #d5ae7499}
+.moveRecord,.moveKeys{display:grid;gap:4px}
+.moveRecord{grid-template-columns:1fr 1fr 1.25fr 48px;margin-bottom:4px}
+.moveRecord button{position:relative;font:600 18px/1.05 Garden,Georgia,serif}
+.moveRecord [data-train]{background:#51382a;box-shadow:inset 0 0 0 1px #e8c49c55}
+.moveRecord [data-train="1"]{background:#2a3d40}
+.moveRecord [aria-pressed=true]{color:#fff2cf;box-shadow:inset 0 0 0 2px #edc788}
+.moveRecord [aria-pressed=true]:before{content:"";position:absolute;top:11px;left:12%;background:#ef945a;width:7px;height:7px;rotate:45deg}
+.moveRecord [data-train="1"]:before{background:#9ec7ce}
+.moveRecord small{display:block;color:#f4d7a8;font:700 12px/1.2 Nunito,system-ui,sans-serif}
+.moveRecord i{position:absolute;bottom:0;left:0;width:100%;height:4px;background:#ed9759;transform-origin:left}
+.moveRecord [data-train="1"] i{background:#9ec7ce}
+#moveBook{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:2px;line-height:1;color:#f4deae}
+#moveBook span{font:700 13px/1.1 Nunito,system-ui,sans-serif}
+#moveExit{border-left:1px solid #ba9f686b}
+.moveKeys{grid-template-columns:1fr 1.16fr 1fr}
+.moveKeys button{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:2px;min-height:71px;font:600 clamp(15px,4.15vw,18px)/1 Garden,Georgia,serif;touch-action:none;background:#45382b;color:#e2c593;border:1px solid #b79c695e}
+.moveKeys button:disabled{background:#2b2722;color:#c0af94}
+.moveKeys .ready{color:#fff0c7;background:linear-gradient(165deg,#67442e,#553121);border-color:#cc975f}
+.moveKeys [data-move="1"].ready{color:#38291a;background:linear-gradient(150deg,#fae6b9,#d8b173);border-color:#f8deac;box-shadow:inset 0 0 0 2px #dcb977,inset 0 0 0 3px #78522e8a}
+.moveKeys button:enabled:active{background:#f4d897;color:#352617}
+@media(max-width:355px){
+  #contents .moveLink{gap:5px;padding-inline:5px}
+  .moveLink .fieldMark,.moveRow .fieldMark{width:36px}
+  .moveLink small{font-size:12px}
+  .moveRecord [aria-pressed=true]:before{left:9%}
+  #moveBook span{font-size:12px}
+}
+@media(max-height:650px){
+  #moveDeck{bottom:calc(8px + env(safe-area-inset-bottom))}
+  .moveKeys button{min-height:59px}
+  .moveKeys .fieldMark{height:25px}
+  #movePrompt{font-size:14px;padding:4px 9px}
+}
+@media(max-height:520px) and (min-width:560px){
+  #moveDeck{display:flex;align-items:stretch;justify-content:space-between;gap:5px;width:min(720px,calc(100% - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)))}
+  #movePrompt{left:auto;right:0;transform:none}
+  .moveRecord{flex:.88;margin:0}
+  .moveKeys{flex:1}
+  .moveKeys button{font-size:clamp(13px,2.3vw,16px)}
+  #moveBook span{font-size:12px}
+  .moveRecord [aria-pressed=true]:before{display:none}
+}

@@ -55,7 +55,10 @@ int training_valid(const Resident *r) {
     if(r->latest_skill<1 || r->latest_skill>4 || !counts[r->latest_skill-1] ||
        r->latest_xp<1 || r->latest_xp>6)return 0;
     int bonus=r->latest_xp-value[r->latest_skill-1];
-    return bonus>=0 && bonus<=3 && bonus<=r->contact_xp && r->contact_xp-bonus<=3*(n-1);
+    int cap=r->latest_skill<=DOUBLE_LEAP?1:3;
+    int available=r->leaps+r->doubles+3*(r->sweeps+r->dives);
+    return bonus>=0 && bonus<=cap && bonus<=r->contact_xp &&
+           r->contact_xp-bonus<=available-cap;
 }
 static int in_field(const Garden *s){return s->walk.site || s->progress.den_phase==IN_DEN;}
 int practice_valid(const Garden *s) {
@@ -67,8 +70,12 @@ int practice_valid(const Garden *s) {
            then<r->leaps+r->doubles+r->sweeps+r->dives)return 0;
         // At least two XP must predate the first double or dive. A dive
         // needs six, including any doubles completed before it.
-        int prior=life(s,i)+r->leaps+r->sweeps+r->contact_xp;
-        if((r->doubles&&prior<2)||(r->dives&&prior+2*r->doubles<6))return 0;
+        int prior=life(s,i)+r->leaps+r->sweeps;
+        int eligible=r->leaps+3*r->sweeps;
+        int bonus=r->contact_xp;
+        if(r->doubles && prior+(bonus<eligible?bonus:eligible)<2)return 0;
+        eligible+=r->doubles;
+        if(r->dives && prior+2*r->doubles+(bonus<eligible?bonus:eligible)<6)return 0;
     }
     return moves_valid(s);
 }

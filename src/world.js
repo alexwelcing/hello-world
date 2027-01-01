@@ -1,6 +1,7 @@
 import {countyAtlas} from './roam/county.js'
 import {art,inventory,chart,portrait,placeNames,stages,tokens} from './atlas.js'
 import {call} from './audio.js'
+import {moveIcon,practiceLink} from './den/practice.js'
 
 const names=['Pip','Brin']
 const work=['','Pick fruit','Gather light','Weave shelter']
@@ -23,12 +24,13 @@ const meter=(percent)=>'<i class="meter"><i style="width:'+Math.min(100,percent)
 function markup(node,html){if(node._last!==html){node.innerHTML=html;node._last=html}}
 function text(node,value){if(node.textContent!==value)node.textContent=value}
 
-export function createWorld({canvas,modal,close,send,message,view,watch,resume}){
+export function createWorld({canvas,modal,close,send,message,view,watch,resume,practice}){
   let s,drag,interactive=false,previous,pending=0,selected=0
   const hud=$('#hud'),bar=document.createElement('div'),panel=document.createElement('div')
   bar.id='worldbar'
   bar.innerHTML=`<button id="explore">${art('chart')} Explore</button>
     <button id="farmWalk" hidden aria-label="Follow Pip and Brin on a farm walk"><svg><use href="#paw"/></svg>Farm walk</button>
+    <button id="practice" hidden aria-label="Practice moves on a farm walk">${moveIcon}Moves</button>
     <button id="pack" aria-label="Bag and market">${art('pack')}<span></span>${art('shell')}</button>`
   panel.id='journey';panel.hidden=true
   panel.innerHTML=`<div id="race"></div><div id="commands"></div>`
@@ -41,7 +43,7 @@ export function createWorld({canvas,modal,close,send,message,view,watch,resume})
   }
   const counties=countyAtlas(send,intent,modal)
   function map(){
-    say('Explore the estuary',chart(s)+
+    say('Explore the estuary',(s[118]?practiceLink(s,s[69]):'')+chart(s)+
       '<div class="chartline">'+art('flag')+'<b>'+count(s)+'/6</b>'+
       label('discoveries',art('glow')+bits(s[114])+'/9')+
       label('bag','Market '+art('arrow'))+'</div>'+
@@ -88,7 +90,7 @@ export function createWorld({canvas,modal,close,send,message,view,watch,resume})
     const state=s[b+6]<300?'Full':s[b+6]>650?'Hungry':'Peckish'
     say('Meet the residents','<div class="row">'+cards+'</div>'+
       hint(info)+'<div class="readings">'+art('heart')+Math.round(s[b+8]/10)+'% trust · '+state+' · '+Math.round((1000-s[b+7])/10)+'% energy</div>'+
-      care+'<div class="skills">'+bars+'</div>'+
+      care+'<div class="skills">'+bars+'</div>'+practiceLink(s,i)+
       '<h3>'+identities[s[a+5]]+' · '+done+' projects</h3>'+meter(done*100/12)+
       hint(s[a]+' light · '+s[a+1]+' shelter. '+(done<12?'Finish twelve projects to settle a mantle. Nine of one kind shape a fan or hood. A mix forms a split edge.':'The first pattern stays, even as new skills grow.'))+
       pair(label('atlas','Explore'),label('use'+i,'Choose '+names[i],'main',s[64]>=4||!s[112])))
@@ -128,6 +130,10 @@ export function createWorld({canvas,modal,close,send,message,view,watch,resume})
   function route(id){
     if(id==='resumeAway')resume()
     else if(id==='atlas')map()
+    else if(id==='practice0'||id==='practice1'){
+      close()
+      practice(Number(id.slice(-1)))
+    }
     else if(id==='work'&&s[118])counties.browse()
     else if(id==='county'&&s[118])counties.open()
     else if(id==='bag')bag()
@@ -170,6 +176,8 @@ export function createWorld({canvas,modal,close,send,message,view,watch,resume})
     return true
   }
   $('#explore').onclick=map
+  const train=$('#practice')
+  train.onclick=()=>practice(s[69])
   $('#pack').onclick=bag
   dock.onclick=e=>{
     const btn=e.target.closest('button')
@@ -196,6 +204,7 @@ export function createWorld({canvas,modal,close,send,message,view,watch,resume})
     interactive=!!m&&!paused&&!s[68]&&!!s[112]
     if(!interactive||moved)drag=null
     if(moved)setMode(m)
+    train.hidden=!s[118]||paused
     if(!moved&&was[78]&&!s[78]){
       if(was[78]<46)message(names[s[69]]+' · '+rewards[was[78]-22])
       else message('Pip and Brin finished together.')

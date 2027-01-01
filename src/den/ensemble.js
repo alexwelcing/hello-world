@@ -1,3 +1,4 @@
+import {scuffs} from './scuff.js'
 import {roomPlay} from './playfield.js'
 import * as T from 'three'
 import {footfalls} from '../audio.js'
@@ -38,7 +39,7 @@ function incident(pos,frame,fixtures,open,main,day,local){
 export function ensemble(stage,scene,plains){
   const company=new T.Group(),p=new T.Vector3()
   stage.add(company)
-  const follow=tracker(),play=roomPlay(company)
+  const follow=tracker(),play=roomPlay(company),dust=scuffs(company)
   const level=()=>0
   const ground=(x,z)=>footing(plains.world,x,z)
   let lastPlan,fixtures,deckLens
@@ -54,6 +55,7 @@ export function ensemble(stage,scene,plains){
     story=null;lastPhase=0;follow.clear()
     deckLens=null
     play.relight(null,0,null)
+    dust.hide()
     play.hide()
     scene.visible=true
   }
@@ -76,7 +78,7 @@ export function ensemble(stage,scene,plains){
     company.scale.setScalar(frame.scale)
     play.pose(s,story,dt,reduced,fixtures,frame)
     const live=s[115]===6&&s[208]===1
-    const active=live||s[208]===2
+    const active=live||s[208]===2,pose=active?(story.pose||s):null
     if(!live)deckLens=null
     if(live){
       story.open=ramp(0,40,s[210])
@@ -125,19 +127,28 @@ export function ensemble(stage,scene,plains){
       r.motion.inside=inside
       r.root.scale.setScalar(story.site?.scale||1)
       r.root.position.fromArray(pos)
-      r.root.rotation.set(0,yaw,0)
+      // The rotating contact chain is anchored at the heading sampled by
+      // FTLC on entry. Ease away from idle tracking while the back coils.
+      const k=336+56*i
+      let heading=yaw
+      if(pose&&pose[k]===3){
+        const angle=Math.atan2(pose[k+30],pose[k+31])-yaw
+        heading+=Math.atan2(Math.sin(angle),Math.cos(angle))*pose[k+32]*.001
+      }
+      r.root.rotation.set(0,heading,0)
       const pet=!story.site&&behavior===5
       r.motion.rest+=((story.site?Number(story.cast[i].rest):behavior===3?1:0)-r.motion.rest)*(1-Math.exp(-dt*3.7))
       r.motion.pet+=((pet?.75:0)-r.motion.pet)*(1-Math.exp(-dt*7))
       const h=266+11*i,height=story.cast[i].altitude||0,elevated=active&&height>.006
       const airborne=elevated&&!s[h+2],carrying=active&&!!s[h+3]
-      r.animate({t:clock,dt,walk,carrying,flight:airborne?s[h+1]*.001:0,
+      r.animate({t:clock,dt,walk,carrying,pose,flight:airborne?s[h+1]*.001:0,
         ground:elevated?story.cast[i].surface||null:live?level:story.ground||ground,look:company.localToWorld(r.look.fromArray(look)),
         rest:r.motion.rest,pet:r.motion.pet,grip:story.cast[i].reach,grasp:play.paw(story.cast[i].grasp),joy:pet?.69:.04,curious:interest,reduced})
       r.shadow.position.copy(r.root.position)
       if(airborne)r.shadow.position.y-=height
       r.shadow.position.y+=inside>.3?.051:.013
     }
+    dust.update(s,story,reduced)
     footfalls(story,residents)
     return story
   }

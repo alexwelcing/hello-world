@@ -21,6 +21,8 @@ if(!benchmark&&!explore){
   node('tests/physics.mjs')
   node('tests/handling.mjs')
   node('tests/growth.mjs')
+  node('tests/pose.mjs')
+  node('tests/motion-study.mjs')
   node('tests/fidelity.mjs')
   node('tests/fittings.mjs','64')
   node('tests/room.mjs')
@@ -45,6 +47,7 @@ try{
     node('tests/discoveries.mjs')
   } else {
     node('tests/worker.mjs')
+    node('tests/power-touch.mjs')
     node('tests/play.mjs')
     node('tests/survey.mjs')
     node('tests/den.mjs')

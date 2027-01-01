@@ -1,5 +1,6 @@
-// Display-only, quadrupedal motor fallback. The native worker owns decisions,
-// rewards and growth. Angles below are radians, lengths are garden units.
+// Decode FTLC's pose channels into the same rig as the idle and walking
+// layers. Physical root position, move timing and force stay in the motor.
+// Angles below are radians, lengths are garden units.
 import {
   Group, Matrix4, Mesh, Object3D, ShaderMaterial, Euler, Quaternion, Vector2, Vector3, Vector4
 } from 'three'
@@ -49,17 +50,35 @@ export function createResident(index,recipe,room=0,low=false){
   const lead=pip?0:1
   const support=gait(m),torso=new Quaternion(),translation=vec(),pivot=vec().set(0,.59*size,0)
   const onSpine=v=>v.applyQuaternion(torso).add(translation)
+  const base=368+index*56,channels=new Float32Array(24)
+  const turn=new Quaternion(),inverseTurn=new Quaternion(),turnedQ=new Quaternion(),turnedP=vec()
+  const linkQ=new Quaternion(),linkT=vec(),socket=vec()
   function joint(j,p,r=q){
+    // Do the turn last so that IK, sockets and bend planes are all solved in
+    // the same frame. This also rotates the vertices' dual translations.
+    if(turn.y){
+      p=turnedP.copy(p).applyQuaternion(turn)
+      r=turnedQ.multiplyQuaternions(turn,r)
+    }
     qr[j].set(r.x,r.y,r.z,r.w)
     setDual(qd[j],p,r)
   }
   function rotate(x=0,y=0,z=0){
     return q.setFromEuler(euler.set(x,y,z))
   }
+  // Conjugate a local rotation around a bind-space socket. The socket is
+  // invariant under the child's motion, even when used again down a chain.
+  function hinge(j,parent,offset,x,y,z,rx,ry=0,rz=0){
+    socket.set(x,y,z)
+    linkT.copy(offset).add(tmp.copy(socket).applyQuaternion(parent))
+    linkQ.multiplyQuaternions(parent,rotate(rx,ry,rz))
+    linkT.sub(socket.applyQuaternion(linkQ))
+    joint(j,linkT,linkQ)
+  }
   // Both chains solve from the planted pad. The carpus and hock give the
   // two pairs of legs opposite flexion. Clamp unreachable pads to the
   // nearest real position, never detach them from the lower limb.
-  function leg(i,s,rear,roll){
+  function leg(i,s,rear,roll,curl){
     const upper=rear?.317*size:m.upper,lower=rear?.351*size:m.lower
     axis.subVectors(foot,jointBase)
     const d=clamp(axis.length(),abs(upper-lower)+.001,upper+lower-.0001)
@@ -75,6 +94,7 @@ export function createResident(index,recipe,room=0,low=false){
     joint(j+1,elbow,q.setFromUnitVectors(down,tmp.subVectors(foot,elbow).normalize()))
     pos.copy(down).multiplyScalar(lower).applyQuaternion(q).add(elbow)
     joint(j+2,pos,rotate(roll,s*.09))
+    hinge(J.claws[i+(rear?2:0)],linkQ.copy(q),pos,0,0,.042*size,curl)
     occluders[rear?4+i:i].copy(pos)
     if(!rear&&i===lead)hand.position.copy(pos).multiplyScalar(SCALE)
   }
@@ -87,16 +107,27 @@ export function createResident(index,recipe,room=0,low=false){
   let compression=0,brace=0
   function animate({
     t=0,dt=1/60,walk=0,look,grip=0,joy=0,shy=0,blink=0,
-    rest=0,curious=0,pet=0,reduced=false,grasp=null,ground=null,carrying=false,flight=0
+    rest=0,curious=0,pet=0,reduced=false,grasp=null,ground=null,carrying=false,flight=0,pose=null
   }={}){
     const f=reduced?.10:1,phase=pip?0:2.19
-    const stance=ground?support.solve(root.position,root.rotation.y,ground,dt,walk,reduced):null
+    // PoseChannel order in engine/pose.h. On a legacy frame or scene change
+    // all channels clear immediately. Never advance a move on the render clock.
+    if(pose&&pose.length>=base+channels.length){
+      for(let j=0;j<channels.length;j++)channels[j]=pose[base+j]*.001*(reduced&&j!==4&&j!==0?.38:1)
+    }else channels.fill(0)
+    const [weight,heave,surge,tip,spin,bank,flex,nose,scan,gape,ears,crest,
+      rootX,rootY,midX,midY,tipY,frontUp,frontOut,hindUp,hindOut,spread,offset,curl]=channels
+    const idle=1-weight
+    turn.copy(rotate(0,spin))
+    inverseTurn.copy(turn).invert()
+    if(!carrying)grip*=idle
+    const stance=ground?support.solve(root.position,root.rotation.y+spin,ground,dt,walk,reduced):null
     if(!stance)support.reset()
     const effort=stance?.effort||0
     const sniff=curious*(.5+.5*sin(t*8.3+phase))*f
     const breath=(sin(t*(pip?2.48:2.2)+phase)+.19*sin(t*4.61+phase))*f*(1+.68*effort)
     const twitch=f*max(0,sin(t*1.57+phase))**8
-    const pace=clamp(walk,0,1)*f
+    const pace=clamp(walk,0,1)*f*idle
     if(stance)stride=stance.phase*2*PI
     else stride+=dt*(pip?11.1:12.4)*pace
     const hop=joy*.034*abs(sin(8.8*t))*f
@@ -113,13 +144,14 @@ export function createResident(index,recipe,room=0,low=false){
     // low, then rock back on the hind legs and look over the load.
     brace+=(Number(carrying)-brace)*(first||reduced?1:1-exp(-dt*14))
     const tuck=min(.315,.265*rest+.043*shy+.085*grip+.034*pet+.156*forage)-.108*brace
-    body.set(.016*sin(stride)*pace+.006*breath,rise-tuck,.045*grip+.017*curious-.052*rest).multiplyScalar(size)
+    body.set(.016*sin(stride)*pace+.006*breath,rise-tuck*idle+heave,
+      (.045*grip+.017*curious-.052*rest)*idle+surge).multiplyScalar(size)
     if(stance){
       body.x+=stance.load
       body.y+=stance.heave+.036*pace*size
     }
     const pitchAir=clamp(-flight*.056,-.2,.21)*f
-    torso.copy(rotate((stance?.slope||0)+pitchAir-.18*brace,0,stance?.bank||0))
+    torso.copy(rotate((stance?.slope||0)+pitchAir*idle-.18*brace+tip,0,(stance?.bank||0)+bank))
     translation.copy(body).add(pivot).sub(tmp.copy(pivot).applyQuaternion(torso))
     // Make room for the lowest support before the analytic two-bone
     // solve. Never stretch a limb to compensate for a porch step. Take
@@ -138,6 +170,7 @@ export function createResident(index,recipe,room=0,low=false){
       translation.y-=compression
     }else compression=0
     joint(J.body,translation,torso)
+    hinge(J.crest,torso,translation,0,.779*size,-.083*size,crest)
     onSpine(chest.set(0,.582,.112).multiplyScalar(size))
     onSpine(neck.set(0,.615,.295).multiplyScalar(size))
     const bearing=atan2(aim.x,max(.29,aim.z-neck.z))*(1-.72*rest)
@@ -151,13 +184,14 @@ export function createResident(index,recipe,room=0,low=false){
     gaze.x+=(clamp((bearing-yaw*.71)*.34,-.39,.39)-gaze.x)*dart
     gaze.y+=(clamp(elevation*.24,-.18,.17)-gaze.y)*dart
     const nod=.078*sniff+.074*shy+.19*rest+.19*grip-.17*pet+.018*breath-.043*joy+.27*forage-.435*brace
-    const bend=.48-.44*pitch+nod+.27*rest+.113*pace+.198*forage
-    neckQ.copy(rotate(bend-(stance?.slope||0)*.36,yaw*.74,-.063*sin(stride)*pace))
+    const bend=.48+(-.44*pitch+nod+.27*rest+.198*forage)*idle+.113*pace+flex
+    neckQ.copy(rotate(bend-(stance?.slope||0)*.36,yaw*.74*idle+scan*.54,-.063*sin(stride)*pace+bank*.68))
     joint(J.neck,neck,neckQ)
     head.set(0,.351*size,.03*size).applyQuaternion(neckQ).add(neck)
-    headQ.copy(rotate(.052-.62*pitch+nod,yaw+.019*breath,
-      (pip?-.106:.14)*curious+.032*breath+pet*.184))
+    headQ.copy(rotate(.052+(-.62*pitch+nod)*idle+nose,(yaw+.019*breath)*idle+scan,
+      ((pip?-.106:.14)*curious+.032*breath+pet*.184)*idle+bank*.37))
     joint(J.head,head,headQ)
+    hinge(J.jaw,headQ,head,0,-.055*face,.034*face,gape)
     skull.copy(head)
     // The different blink cadence, ear asymmetry and head cant survive
     // mesh tier changes. Lower eyelids rise on the side of a nuzzle.
@@ -168,7 +202,8 @@ export function createResident(index,recipe,room=0,low=false){
       const s=i?1:-1
       const listen=f*.38*max(0,cos(t*(pip?3.59:2.81)+phase+s*.63))**15
       pos.set(s*.148*face,.032*face,-.081*face).applyQuaternion(headQ).add(head)
-      joint(J.ear[i],pos,rotate(-.13-.44*shy,s*(.062+.28*rest+.36*shy+listen),s*(.075*curious-.41*shy-.47*rest+.206*listen)).premultiply(headQ))
+      joint(J.ear[i],pos,rotate(-.13-.44*shy+ears,s*(.062+.28*rest+.36*shy+listen),
+        s*(.075*curious-.41*shy-.47*rest+.206*listen+ears*.29)).premultiply(headQ))
       for(const rear of [false,true]){
         // A trotting foot swings for 44% of a step. On the ground it
         // travels backwards at constant speed until the next toe-off.
@@ -185,13 +220,17 @@ export function createResident(index,recipe,room=0,low=false){
           const pad=stance.pads[i+(rear?2:0)]
           foot.set(pad.x,pad.y+hop*size,pad.z+.139*rest*size)
         }
-        if(flight&&!reduced){
+        if(weight){
+          foot.x+=size*s*spread
+          foot.y+=size*(rear?hindUp:frontUp)
+          foot.z+=size*(rear?hindOut-s*offset:frontOut+s*offset)
+        }else if(flight&&!reduced){
           const gather=clamp(1-Math.abs(flight)*.19,.12,1)
           foot.y+=.17*gather*size
           foot.z+=(rear?-.08:.11)*size
         }
         if(!rear&&(i===lead||carrying)){
-          if(grasp)root.worldToLocal(target.copy(grasp)).multiplyScalar(1/SCALE)
+          if(grasp)root.worldToLocal(target.copy(grasp)).applyQuaternion(inverseTurn).multiplyScalar(1/SCALE)
           else gripTarget(m,target)
           if(carrying){
             target.x+=s*.102*size
@@ -199,15 +238,23 @@ export function createResident(index,recipe,room=0,low=false){
           }
           foot.lerp(target,grip)
         }
-        leg(i,s,rear,.31*lift-.052*grip)
+        // Pads roll in flight. Limit claw flexion against an actual floor.
+        const air=stance?clamp((foot.y-m.pad)/(.15*size),0,1):1
+        leg(i,s,rear,.31*lift-.052*grip+air*curl*.41,air*curl)
       }
     }
     const wag=.133*f*sin(t*(pip?3:2.2)+phase)+.18*joy*sin(7*t)+.072*pace*cos(stride)
     const a=(pip?1:-1)*(.43+wag+1.02*rest)+trail
     pos.set(0,.662*size,-.437*size)
-    const tail=rotate(.19*joy-.024+.046*pace+.086*breath+1.50*tuck,a,0)
+    const tail=rotate((.19*joy-.024+.046*pace+.086*breath+1.50*tuck)*idle+rootX,a*idle+rootY,bank*.19)
     onSpine(tmp.copy(pos)).sub(target.copy(pos).applyQuaternion(tail))
     joint(J.tail,tmp,tail)
+    hinge(J.tailMid,linkQ.copy(tail),tmp,0,.48*size,(-.437-.34*m.tail)*size,midX,midY)
+    hinge(J.tailTip,linkQ,linkT,0,.224*size,(-.437-.66*m.tail)*size,0,tipY)
+    if(turn.y){
+      for(const point of occluders)point.applyQuaternion(turn)
+      hand.position.applyQuaternion(turn)
+    }
   }
   function setLowDetail(low){
     if(low===lease.low)return

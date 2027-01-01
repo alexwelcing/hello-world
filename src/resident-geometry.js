@@ -4,7 +4,8 @@ import {BufferGeometry, Float32BufferAttribute, Vector3} from 'three'
 import {beastForms} from './monster-forms.js'
 
 export const J = {
-  body:0, head:1, neck:2, tail:3, arm:[4,7], leg:[10,13], ear:[16,17], count:18
+  body:0, head:1, neck:2, tail:3, arm:[4,7], leg:[10,13], ear:[16,17],
+  jaw:18, crest:19, tailMid:20, tailTip:21, claws:[22,23,24,25], count:26
 }
 export const SCALE=1
 const {cos,sin,min,max,PI}=Math
@@ -82,13 +83,13 @@ export function buildResidentGeometry(m,low=false) {
       // Continuous bind coordinates. Orient the long axis of the painted
       // coat down the legs and brisket, aft across the saddle and cheeks.
       const j=typeof bone==='number'?bone:bone[1]
-      const inv=1/(j===J.head||J.ear.includes(j)?m.face:m.size)
+      const inv=1/(j===J.head||j===J.jaw||J.ear.includes(j)?m.face:m.size)
       const u=x*inv,v=y*inv,w=z*inv
       // The brush follows the anatomy in bind space. Normalize by the
       // socket scale so a stripe or a stroke grows with its owner.
-      if(j===J.neck||(j>=J.arm[0]&&j<J.ear[0]))charts.push(u,v,w+.29*v*v)
-      else if(j===J.tail)charts.push(u,w,v-.081*cos(w*5.3)-.38*w)
-      else if(j===J.body)charts.push(u,w,v-.077*cos(w*5.3)-.28*w*w)
+      if(j===J.neck||J.claws.includes(j)||(j>=J.arm[0]&&j<J.ear[0]))charts.push(u,v,w+.29*v*v)
+      else if(j===J.tail||j===J.tailMid||j===J.tailTip)charts.push(u,w,v-.081*cos(w*5.3)-.38*w)
+      else if(j===J.body||j===J.crest)charts.push(u,w,v-.077*cos(w*5.3)-.28*w*w)
       else charts.push(u,w,v+.30*u+.32*w*w)
     }
     return id

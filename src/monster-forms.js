@@ -12,12 +12,17 @@ export function beastForms(m,tools){
   const black=pip?0x221c19:0x171e23
   const ochre=pip?0xe69c49:0xb7b99c
   const n=(v,l)=>low?l:v
-  const scale=j=>j===J.head||J.ear.includes(j)?face:size
+  const scale=j=>j===J.head||j===J.jaw||J.ear.includes(j)?face:size
   function emit(j,x,y,z,color,kind,uv){
     const k=scale(j)
-    // The tail is attached to the pelvis at its base. The tip gets all
-    // the swing, so a wag travels the full length of the tapered trunk.
-    const bone=j===J.tail?[J.body,J.tail,clamp((-z-.437)*1.39)]:j
+    // Adjacent pairs of bones share the same longitudinal parameter,
+    // including the plume and spines on either side of each knuckle.
+    let bone=j
+    if(j===J.tail){
+      const d=(-z-.437)/m.tail
+      bone=d<.34?[J.body,J.tail,clamp(d/.34)]:
+        d<.66?[J.tail,J.tailMid,(d-.34)/.32]:[J.tailMid,J.tailTip,clamp((d-.66)/.34)]
+    }
     vertex(k*x,k*y,k*z,color,bone,uv,kind)
   }
   // Each section gives x y z, two radii and the local pigment.
@@ -114,7 +119,7 @@ export function beastForms(m,tools){
     })
     // Lower jaw, mouth seam and enamel. The overbite is visible even at
     // the lower geometry tier. The two animals favour opposite sides.
-    sweep(J.head,[
+    sweep(J.jaw,[
       [0,-.052,.012,.112,.054,mid],[0,-.087,.066,.143,.065,mid],
       [0,-.103,.161,.099,.046,cream],[0,-.110,.237,.074,.030,cream],
       [0,-.099,.284,.064,.025,ivory],[0,-.086,.301,.044,.009,dark]
@@ -315,8 +320,8 @@ export function beastForms(m,tools){
       if(i%2||pip){
         const p=[0,h-.074,z],q=[0,h+.11,z-.034]
         if(pip){
-          const mane=barb(J.body,p,q,top,.042,.061,base,i%3?ochre:cream,X,HIDE)
-          guardHair(mane,J.body,17,.058*size,x=>[x*.91,.48,-.89,x*14,.81,.47])
+          const mane=barb(J.crest,p,q,top,.042,.061,base,i%3?ochre:cream,X,HIDE)
+          guardHair(mane,J.crest,17,.058*size,x=>[x*.91,.48,-.89,x*14,.81,.47])
         }else{
           const arc=.99+.14*sin(i*1.88)+.14*sin(i*.67)
           rib.push([p,[0,h+.092,z-.087*t],[0,h+height*(arc+.12),z-.08*t-.055]])
@@ -328,14 +333,14 @@ export function beastForms(m,tools){
       // tangent frame can fold where a tall rib adjoins the split.
       tube(n(10,6),rows.length-1,(a,t)=>{
         const [,y,z,w,h,c]=rows[round(t*(rows.length-1))]
-        emit(J.body,w*sin(a),y+h*cos(a),z,paint(c,cream,cos(a)**2*.81),FIN)
+        emit(J.crest,w*sin(a),y+h*cos(a),z,paint(c,cream,cos(a)**2*.81),FIN)
       })
-      for(const [a,b,c] of rib)barb(J.body,a,b,c,.039,.033,base,ivory,X,HORN)
+      for(const [a,b,c] of rib)barb(J.crest,a,b,c,.039,.033,base,ivory,X,HORN)
     }
     for(const s of [-1,1]){
       for(let i=0;i<5;i++){
         const z=.232-.151*i,y=.761-.032*sin(i*.75)
-        vane(J.body,[s*.079,y,z+.11],[s*.138,y+.04,z],
+        vane(J.crest,[s*.079,y,z+.11],[s*.138,y+.04,z],
           [s*(.153+.022*sin(i*1.34)),y+.088-.026*i,z-.188],
           .042,.056,mid,i===2?ochre:ridge,.018,pip?HIDE:FIN)
       }
@@ -369,7 +374,7 @@ export function beastForms(m,tools){
     if(pip){
       const plume=barb(j,[0,.22,rows[7][2]],[0,.20,rows[9][2]],
         [0,.342,rows[11][2]-.041],.063,.090,tawny,cream,Y,HIDE,13)
-      guardHair(plume,j,126,.064*size,x=>[x*2,.35,-.82,x*11,.67,.08])
+      guardHair(plume,null,126,.064*size,x=>[x*2,.35,-.82,x*11,.67,.08])
     }
   }
   function limb(s,rear){
@@ -407,15 +412,15 @@ export function beastForms(m,tools){
     }
     // The centre of the welded main pad, rather than an external marker,
     // is the grasp reference. Toe tips point in +Z and dig into the earth.
-    const foot=j+2
+    const foot=j+2,claw=J.claws[(rear?2:0)+(s<0?0:1)]
     const draw=()=>oval(foot,[0,0,0],[.061,m.pad/size,.076],dark,mid,HIDE,10)
     if(rear)draw()
     else pad(draw)
     for(let i=-1;i<=1;i++){
       const z=i===0?.078:.065
       const x=i*.036
-      if(!low)oval(foot,[x,-.011,z-.021],[.023,.031,.044],dark,mid,HORN,7)
-      barb(foot,[x,-.006,z-.021],[x*1.18,.003,z+.035],[x*1.25,-.036,z+.063],
+      if(!low)oval(claw,[x,-.011,z-.021],[.023,.031,.044],dark,mid,HORN,7)
+      barb(claw,[x,-.006,z-.021],[x*1.18,.003,z+.035],[x*1.25,-.036,z+.063],
         .019,.018,ridge,ivory,Y,HORN,6)
     }
   }
