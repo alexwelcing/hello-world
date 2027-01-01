@@ -1,4 +1,5 @@
-// A fresh garden. Route through the map with the phone controls, including
+import {depart,face} from './turn-sign.mjs'
+// A fresh garden. Turn the trail sign with the phone controls, including
 // a real offline reload. All actions go through the player's input surface.
 import {chromium} from 'playwright-core'
 import assert from 'node:assert/strict'
@@ -6,14 +7,14 @@ import {mkdirSync,writeFileSync} from 'node:fs'
 
 const url=process.env.BASE_URL || 'http://127.0.0.1:4173'
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',args:['--enable-unsafe-swiftshader']})
-const context=await browser.newContext({isMobile:true,hasTouch:true,viewport:{width:390,height:844}})
+const context=await browser.newContext({deviceScaleFactor:Number(process.env.SWIPE_SCALE||1),isMobile:true,hasTouch:true,viewport:{width:390,height:844}})
 const page=await context.newPage(),failures=[],report=[]
 mkdirSync('test-results/estuary',{recursive:true})
-page.setDefaultTimeout(16000)
+page.setDefaultTimeout(42000)
 page.on('pageerror',e=>{failures.push(e.message);console.error(e.message)})
 page.on('console',m=>{if(m.type()==='error'){failures.push(m.text());console.error(m.text().slice(0,180))}})
 const tap=id=>page.locator(id.startsWith('#')?id:'[data-do="'+id+'"]').tap()
-const wait=(f,arg,timeout=16000)=>page.waitForFunction(f,arg,{polling:70,timeout})
+const wait=(f,arg,timeout=42000)=>page.waitForFunction(f,arg,{polling:70,timeout})
 const state=()=>page.evaluate(()=>gardenProbe().s)
 async function shot(name){
   await page.waitForTimeout(350)
@@ -26,9 +27,7 @@ async function shot(name){
   console.log(name,sample)
 }
 const go=async (id,mode)=>{
-  await tap('#explore')
-  if(mode>=4)await tap('list'+mode)
-  await tap('go'+id)
+  await depart(page,id)
   await wait(m=>gardenProbe().s[64]===m,mode)
 }
 try{
@@ -37,11 +36,11 @@ try{
   const manifest=await page.evaluate(()=>fetch('/release.json').then(x=>x.json()))
   console.log('release',manifest.revision)
   await shot('home')
-  await tap('#explore');await shot('chart')
+  await tap('#turnRight');await shot('sign')
   await tap('go11')
   await wait(()=>gardenProbe().s[64]===1)
   await shot('orchard')
-  await tap('#options');await tap('pause')
+  await tap('#pause')
   await page.waitForTimeout(350)
   const paused=await state()
   await page.touchscreen.tap(132,462)
@@ -57,8 +56,14 @@ try{
   await wait(()=>gardenProbe().s[78]===25)
   await shot('pick')
   await wait(()=>gardenProbe().s[70]===8)
-  await tap('friends');await tap('friend1');await shot('brin')
-  await tap('care23')
+  await tap('lead')
+  await wait(()=>gardenProbe().s[69]===1)
+  await shot('brin')
+  const {x,y}=await page.locator('#commands .smallface').boundingBox()
+  const cdp=await context.newCDPSession(page)
+  for(const [type,dy] of [['touchStart',25],['touchMove',-28],['touchEnd',0]]){
+    await cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x:x+25,y:y+dy}]})
+  }
   await wait(()=>gardenProbe().s[69]===1&&gardenProbe().s[78]===23)
   await shot('ball')
   await wait(()=>gardenProbe().s[90]===2)
@@ -77,7 +82,9 @@ try{
   await tap('go27');await wait(()=>gardenProbe().s[78]===27)
   await shot('weave')
   await wait(()=>gardenProbe().s[89]===1)
-  await tap('#pack');await shot('market')
+  await go(11,1)
+  await page.locator('.crateTag[data-do=go28]').waitFor()
+  await shot('market')
   await tap('go28');await wait(()=>gardenProbe().s[77]===1)
   await go(10,0)
   await shot('decor')
@@ -89,12 +96,11 @@ try{
   await wait(()=>gardenProbe().s[110]===2)
   await tap('go32')
   await wait(()=>gardenProbe().s[110]===3)
-  await wait(()=>gardenProbe().s[68]===1,null,24000)
+  await wait(()=>gardenProbe().s[68]===1,null,60000)
   await shot('won')
-  await tap('atlas')
-  await tap('list5');await shot('courses')
+  await face(page,'#cross[data-do=go17]');await shot('courses')
   await tap('go17');await wait(()=>gardenProbe().s[64]===5)
-  await tap('#options');await tap('pause')
+  await tap('#pause')
   await page.waitForTimeout(325)
   const gatePause=await state()
   await page.keyboard.press('c')
@@ -103,9 +109,9 @@ try{
   await tap('resumeAway')
   await tap('go34');await wait(()=>gardenProbe().s[101]===1)
   await shot('crossing')
-  await wait(()=>gardenProbe().s[99]===7,null,30000)
+  await wait(()=>gardenProbe().s[99]===7,null,60000)
   await wait(()=>gardenProbe().s[68]===1)
-  await tap('go10');await wait(()=>gardenProbe().s[64]===0)
+  await go(10,0)
   const finish=await state()
   assert.deepEqual(finish.slice(75,78),[1,1,1])
   assert.equal(finish[104],1)

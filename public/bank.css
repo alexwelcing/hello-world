@@ -1,0 +1,61 @@
+/* The action follows the scene. The bank objects are rendered meshes with
+   transparent finger targets, not inventory slots. */
+main{isolation:isolate}
+button{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+header{--gap:12px;top:calc(10px + env(safe-area-inset-top))}
+#hud header nav{gap:0}
+#hud header .round,#keeper{background:none;border:0;box-shadow:none;filter:drop-shadow(0 1px 2px #150e09) drop-shadow(0 0 5px #160d07c0);width:48px;height:48px}
+#hud header .round svg{width:22px;height:22px}
+#hud header .round:hover{color:#f5c068}
+#hud.den #quiet,#hud.away #keeper{display:none}
+#keeper{display:grid;place-items:center;margin-right:-4px;pointer-events:auto}
+#keeper img{width:34px;height:39px}
+#brand{gap:2px}
+#brand>div{position:relative}
+#brand h1{font-size:clamp(18px,4.7vw,23px);letter-spacing:.15px;margin:0 0 20px}
+#visit{pointer-events:auto;position:absolute;left:0;bottom:-13px;min-width:78px;font-size:11px;letter-spacing:1.15px;line-height:14px;text-align:left;white-space:nowrap}
+#visit span{max-width:37vw;overflow:hidden;text-overflow:ellipsis}
+#brand h1{pointer-events:none}
+#hud:not(.den,.away) .name span,#shelter span,#switch span,.object span{background:transparent;color:#fff0c9;border:none;text-shadow:0 1px 1px #1b1005,0 2px 5px #110d08,0 0 8px #120e08;box-shadow:none;filter:drop-shadow(0 1px 2px #251606)}
+#hud .name span{padding:3px 5px;letter-spacing:.2px}
+.name.chosen span:before{box-shadow:0 0 0 1px #372213,0 0 0 2px #fff3be}
+#hud .name:not(.chosen) span:before{opacity:.8}
+#shelter span,#switch span,.object span{display:flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap;padding:0;font:600 14px/1.1 Garden,Georgia,serif}
+#shelter b{font:inherit}
+#switch{position:absolute;top:0;left:0;transform:translate(-50%,-50%)}
+#switch span svg{width:19px;height:19px;color:#ffda8a}
+#switch:after{content:'';position:absolute;top:calc(50% + 14px);height:14px;width:1px;background:#edca89;box-shadow:0 1px 3px #1e160a}
+#switch:before{content:'';position:absolute;top:calc(50% + 27px);left:calc(50% - 2px);height:5px;width:5px;rotate:45deg;background:#edca89;box-shadow:0 1px 3px #1e160a}
+#switch:hover span,#shelter:hover span,.object:hover span{color:#fff}
+.object{position:absolute;left:0;top:0;transform:translate(-50%,-50%);width:68px;height:76px}
+.object span{position:absolute;top:calc(50% + 21px);left:50%;transform:translateX(-50%);font-size:13px}
+footer{flex-direction:column-reverse;gap:6px;pointer-events:none;bottom:calc(3vh + env(safe-area-inset-bottom))}
+footer button{pointer-events:auto}
+#together{display:flex;align-items:center;justify-content:center;gap:8px;font:600 16px Garden,Georgia,serif;color:#f2e3bd;text-shadow:0 1px 4px #110e09;filter:drop-shadow(0 1px 3px #201309)}
+#together svg{width:27px;height:23px;stroke:#ecc880}
+#together.combined{display:none}
+#dock #action{position:relative;isolation:isolate;height:55px;min-width:156px;padding:3px 17px 3px 13px;color:#fff2d0;background:transparent;border:none;box-shadow:none;font-size:18px;text-shadow:0 1px 4px #120c08}
+#action:before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(100deg,transparent,#20180ee0 19% 81%,transparent);border-image:linear-gradient(90deg,transparent,#d4b97a88,transparent) 1;border-block:1px solid}
+#action svg{filter:drop-shadow(0 1px 2px #180e02)}
+#notice,#problem,#replace{position:absolute;left:50%;transform:translateX(-50%);z-index:9;text-align:center;white-space:pre-line;max-width:94%;width:max-content}
+#notice{top:calc(env(safe-area-inset-top) + 66px);font-size:14px}
+#problem,#replace{background:#392616;color:#ffdfa5;top:36%;padding:12px 20px;box-shadow:0 2px 12px #17120d66}
+button.holding{animation:warm .68s both}
+@keyframes warm{from{filter:brightness(1)}to{filter:brightness(1.55) drop-shadow(0 0 6px #efc989)}}
+@media(max-height:520px){
+ #hud:not(.away) footer{flex-direction:row-reverse;gap:8px;bottom:calc(4px + env(safe-area-inset-bottom))}
+ #dock #action{height:48px;font-size:16px}
+ #caption{position:absolute;bottom:54px;max-width:220px}
+ .object{height:54px}
+ .object span{top:calc(50% + 13px)}
+ #notice{top:8px;max-width:44vw;font-size:13px}
+}
+@media(max-width:355px){
+ header{left:4px;right:4px}
+ #brand h1{font-size:17px}
+ #keeper{margin-right:-6px}
+ #brand .logo{display:block;width:29px;height:32px}
+ #switch span,#shelter span{font-size:13px}
+ #hud #visit span{max-width:30vw}
+ footer{gap:0;bottom:calc(7px + env(safe-area-inset-bottom))}
+}

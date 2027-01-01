@@ -184,7 +184,22 @@ try {
     const old = await reader.send({ type: 'import', bytes })
     check(old.s.length === 144 && await same(bytes) && (await read()).id === head.id,
       'Physics • returning to a v1 snapshot clears the rehearsal bodies')
+    const order=(c,intent,serial)=>c.send({type:'market',intent,serial},m=>m.type==='marketResult')
+    check(!(await order(reader,90,0)).accepted,'Mercy • rehearsal cannot start the county clock')
     reader.stop()
+    const clerk=client()
+    await clerk.send({type:'init',hidden:true})
+    await clerk.send({type:'import',bytes})
+    check(!(await order(clerk,90,0)).accepted,'Mercy • background orders rejected')
+    await clerk.paused(false)
+    check((await order(clerk,90,0)).accepted,'Mercy • the counter opens on a live clock')
+    const sale=await order(clerk,101,1)
+    const receipt=await read()
+    const duplicate=await order(clerk,101,1)
+    const later=await clerk.send(null,m=>m.s?.[0]>receipt.tick+3)
+    check(sale.accepted&&receipt.kind==='market'&&!duplicate.accepted&&later.s[612]===2&&later.s[73]===1&&later.s[74]===6,
+      'Mercy • one live sale commits, a stale double-tap cannot spend twice, and the clock advances')
+    clerk.stop()
     db.close()
     return passed
   }, den)

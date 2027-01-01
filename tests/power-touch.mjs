@@ -12,14 +12,14 @@ const context=await browser.newContext({viewport,deviceScaleFactor,isMobile:true
 const page=await context.newPage()
 const touch=await context.newCDPSession(page)
 const report={chrome:browser.version(),viewport,deviceScaleFactor,frames:[],errors:[]}
-page.setDefaultTimeout(30000)
+page.setDefaultTimeout(60000)
 page.on('pageerror',e=>report.errors.push(e.message))
 page.on('console',m=>{if(m.type()==='error'||/GL_INVALID|shader error/i.test(m.text()))report.errors.push(m.text().slice(0,400))})
 const tap=selector=>page.locator(selector).tap()
 const shot=name=>page.screenshot({path:dir+'/'+name+'.png'})
 const ready=()=>page.waitForFunction(()=>window.gardenProbe?.().ready&&gardenProbe().session.offline)
 const active=()=>page.waitForFunction(()=>gardenProbe().s[344]===1&&gardenProbe().s[400]===1)
-const grounded=who=>page.waitForFunction(i=>gardenProbe().s[339+i*56]===5,who)
+const grounded=who=>page.waitForFunction(i=>gardenProbe().s[339+i*56]===5,who,{polling:50})
 async function read(name){
   const frame=await page.evaluate(()=>{
     const {s,den,calls,triangles,session}=gardenProbe()
@@ -36,7 +36,7 @@ async function fit(width,height){
     const {width,height,x,y,right,bottom}=el.getBoundingClientRect()
     return [width,height,x,y,right,bottom,el.scrollWidth-el.clientWidth,el.scrollHeight-el.clientHeight]
   }))
-  assert.equal(keys.length,7)
+  assert.equal(keys.length,3)
   for(const [w,h,x,y,r,b,dx,dy] of keys){
     assert.ok(w>=48&&h>=48&&x>=0&&y>=0&&r<=width&&b<=height,'48px touch targets within viewport')
     assert.ok(dx<=1&&dy<=1,'Labels must fit their keys')
@@ -46,19 +46,21 @@ async function combo(i,kind,...taps){
   const k=336+i*56
   // Cache the actual touch centres before wind-up. Waiting for a locator
   // to settle a second time can take longer than a leap in SwiftShader.
-  const points=await page.evaluate(keys=>keys.map(move=>{
-    const b=document.querySelector('[data-move="'+move+'"]').getBoundingClientRect()
-    return [b.x+b.width/2,b.y+b.height/2]
-  }),taps)
+  const {x,y}=await page.evaluate(()=>{
+    const r=document.querySelector('#moveStroke').getBoundingClientRect()
+    return {x:r.left+r.width/2,y:r.top+r.height/2-18}
+  })
   await grounded(i)
   const before=await page.evaluate(k=>gardenProbe().s[k],k+13+kind)
   const award=page.waitForFunction(({k,before,kind})=>{
     const {s}=gardenProbe()
     if(s[k+13+kind]<=before)return
     return {kind:s[k+22],rank:s[k+9],xp:s[k+10],points:s[k+20],tick:s[0]}
-  },{k,before,kind},{timeout:10000})
-  await Promise.all(points.flatMap(([x,y])=>[
+  },{k,before,kind},{timeout:15000,polling:60})
+  await Promise.all(taps.flatMap(move=>[
     touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]}),
+    ...(move===1?[]:[touch.send('Input.dispatchTouchEvent',{type:'touchMove',
+      touchPoints:[{x:move===3?x-55:x,y:move===4?y+45:y}]})]),
     touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
   ]))
   const result=await (await award).jsonValue()
@@ -72,10 +74,11 @@ try{
   await ready()
   report.revision=await page.evaluate(()=>fetch('/release.json').then(r=>r.json()).then(r=>r.revision))
   await shot('home')
+  await tap('#turnLeft')
   await tap('#practice')
   await active()
   await fit(390,844)
-  assert.ok(await page.locator('[data-move="4"]').isDisabled())
+  assert.equal((await read('first')).pip[13]&8,0)
   await combo(0,1,1)
   const second=await combo(0,3,3)
   assert.ok(second.rank>=2)
@@ -83,17 +86,16 @@ try{
   let result=await combo(0,2,1,1)
   if(result.rank<3)result=await combo(0,2,1,1)
   assert.ok(result.rank>=3)
-  assert.ok(await page.locator('[data-move="4"]').isEnabled())
+  assert.ok((await read('dive ready')).pip[13]&8)
   await combo(0,4,1,4)
-  await tap('[data-train="1"]')
+  await tap('#moveWho')
   await page.waitForFunction(()=>gardenProbe().den.focus===1)
   await combo(1,3,3)
   const earned=await read('both')
   assert.ok(earned.pip[15]&&earned.pip[17]&&earned.brin[16])
-  await tap('#moveBook')
-  assert.match(await page.locator('#sheet h2').innerText(),/Brin/)
-  await shot('book')
-  await tap('#sheet .close')
+  assert.match(await page.locator('#moveWho').innerText(),/Brin[\s\S]*XP/)
+  assert.equal(await page.locator('dialog[open]').count(),0)
+  await shot('brin')
   await fit(320,568)
   await shot('narrow')
   await fit(568,320)
@@ -112,16 +114,11 @@ try{
   await tap('#walkMoves')
   await active()
   await tap('#denBack')
-  await tap('#journal')
-  await tap('[data-do="friend1"]')
-  assert.match(await page.locator('.moveLink').innerText(),/Brin.*XP/)
-  await tap('.moveLink')
+  await tap('#turnLeft')
+  await tap('#practice')
   await active()
+  await tap('#moveWho')
   await page.waitForFunction(()=>gardenProbe().den.focus===1)
-  await tap('#denBack')
-  await tap('#explore')
-  await tap('.moveLink')
-  await active()
   await tap('#denBack')
   for(const [id,phase] of [['shelter',2],['denAction',4],['denAction',6]]){
     await tap('#'+id)

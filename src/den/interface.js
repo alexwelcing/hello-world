@@ -7,7 +7,7 @@ const actions={2:['Open door',50],4:['Move in',51],6:['Step outside',52]}
 
 // The simulation acknowledges every change. A tap does not assume the
 // write succeeded, and a reload can resume any of the waiting frames.
-export function denInterface({view,send,watch,message,pet,resume,modal}){
+export function denInterface({view,send,watch,message,pet,resume}){
   const hud=get('hud'),marker=get('shelter'),cancel=get('denBack'),go=get('denAction')
   const look=get('denLook'),tour=get('doorTour'),deck=get('denControls')
   const yard=get('playDeck')
@@ -30,7 +30,7 @@ export function denInterface({view,send,watch,message,pet,resume,modal}){
   function command(intent){
     if(!paused&&s&&!s[64])send('input',{intent})
   }
-  const moves=practicePanel({command,follow,modal})
+  const moves=practicePanel({command,follow,message})
   function practice(i){
     if(!s?.[118])return
     first=i
@@ -100,7 +100,9 @@ export function denInterface({view,send,watch,message,pet,resume,modal}){
       best=score
     }
     if(held)canvas.setPointerCapture(e.pointerId)
-    else if(s[115]===6){
+    else if(s[344]){
+      moves.begin(e,canvas,residentAt(e.clientX,e.clientY))
+    }else if(s[115]===6){
       // Keep the visible subject through the tap. The pair can move
       // or the camera can cut while the browser synthesizes a click.
       greeting={pointer:e.pointerId,x:e.clientX,y:e.clientY,who:residentAt(e.clientX,e.clientY)}
@@ -125,7 +127,7 @@ export function denInterface({view,send,watch,message,pet,resume,modal}){
   canvas.addEventListener('lostpointercapture',drop)
   canvas.addEventListener('click',e=>{
     if(suppress){suppress=false;return}
-    if(!s?.[115]||paused||get('hud').hidden)return
+    if(!s?.[115]||paused||s[344]||get('hud').hidden)return
     if(s[115]===2||s[115]===4){
       const p=view().doorPoint
       if(Math.abs(e.clientX-p.x)<=p.r&&Math.abs(e.clientY-p.y)<=1.38*p.r)go.click()
@@ -145,6 +147,7 @@ export function denInterface({view,send,watch,message,pet,resume,modal}){
     marker.hidden=!!s[64]||!s[118]||paused
     trail.hidden=marker.hidden
     travel.hidden=panel.hidden=!walking||paused
+    if(last===8&&!walking)follow(0)
     if(walking){
       if(last!==8){follow(first);first=0}
       const mode=s[136],road=mode===3||mode===5

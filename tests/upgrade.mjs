@@ -47,7 +47,7 @@ try{
   server.listen(0,'127.0.0.1')
   await once(server,'listening')
   const root='http://127.0.0.1:'+server.address().port+'/'
-  const context=await browser.newContext({viewport:{width:390,height:844}})
+  const context=await browser.newContext({deviceScaleFactor:Number(process.env.SWIPE_SCALE||1),viewport:{width:390,height:844}})
   const failures=[]
   async function open(ctx,path='',offline=false){
     const page=await ctx.newPage()
@@ -76,8 +76,9 @@ try{
   await old.locator('#pip').focus()
   await old.keyboard.press('Enter')
   await old.waitForFunction(()=>gardenProbe().s[40]>500)
-  await old.locator('#options').click()
-  await old.waitForFunction(()=>document.querySelector('#sheet').open)
+  // Archived releases pause via their settings, current releases directly.
+  await old.locator('#pause, #options').first().click()
+  await old.waitForFunction(()=>document.querySelector('#sheet')?.open||document.querySelector('#pause[aria-pressed=true]'))
   await old.evaluate(()=>{window.originalGarden=document.querySelector('#garden')})
   const firstRelease=await release(old)
   const previous=await save(old)
@@ -114,13 +115,13 @@ try{
   assert.deepEqual(await release(updated),latest)
   const loaded=await updated.evaluate(()=>gardenProbe())
   assert.ok(loaded.s.length===144&&loaded.s[40]>500&&loaded.session.revision>=previous.revision)
-  assert.ok(await old.evaluate(()=>window.originalGarden===document.querySelector('#garden')&&document.querySelector('#sheet').open))
+  assert.ok(await old.evaluate(()=>window.originalGarden===document.querySelector('#garden')&&Boolean(document.querySelector('#sheet')?.open||document.querySelector('#pause[aria-pressed=true]'))))
   console.log('PASS explicit launch upgraded on first navigation, restored trust, kept old tab open')
 
   await updated.locator('#brin').focus()
   await updated.keyboard.press('Enter')
   await updated.waitForFunction(()=>gardenProbe().s[56]>500)
-  await updated.locator('#options').click()
+  await updated.locator('#pause').click()
   const saved=await save(updated)
   assert.equal(saved.pending,saved.id)
   assert.ok(saved.revision>previous.revision&&saved.previous)
@@ -133,7 +134,7 @@ try{
   console.log('PASS offline launch restored the upgraded garden')
   await context.close()
 
-  const fresh=await browser.newContext({viewport:{width:390,height:844}})
+  const fresh=await browser.newContext({deviceScaleFactor:Number(process.env.SWIPE_SCALE||1),viewport:{width:390,height:844}})
   const first=await open(fresh,'explore.html')
   assert.deepEqual(await release(first),latest)
   assert.equal(await first.evaluate(()=>gardenProbe().s[40]),500)

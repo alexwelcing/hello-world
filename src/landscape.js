@@ -1,5 +1,6 @@
 import {daylight} from './plains/sky-light.js'
-import {weather} from './plains/ecology.js'
+import {marketStreet,streetMesh} from './plains/market-street.js'
+import {weather,countyFront} from './plains/ecology.js'
 import {precipitate} from './plains/rain.js'
 import {buildings} from './buildings/runtime.js'
 import * as T from 'three'
@@ -81,7 +82,7 @@ export function landscape(renderer,parent,view,time){
   })
   let world=landform(),wind=1,dirtyLight=true
   const staticScene=new T.Scene()
-  let ecology,weatherStep,light=daylight(0),shadowBakes=0,shadowStep
+  let ecology,weatherStep,marketFront,light=daylight(0),shadowBakes=0,shadowStep
   const uniforms={ecology:{value:new T.Vector4()},front:{value:new T.Vector2()},breezeTime:{value:0},grain:{value:pigment(world.seed)},base:{value:new T.Vector2()},time,
     sunlight:{value:new T.Vector4()},beamPaint:{value:new T.Vector3()},
     skyPaint:{value:new T.Vector3()},soilPaint:{value:new T.Vector3()},
@@ -89,6 +90,7 @@ export function landscape(renderer,parent,view,time){
     solar:{value:new T.Matrix4()},tapScale:{value:1},occluder:{value:null}}
   const cache=plate(renderer,parent,uniforms)
   const mat=earthPaint(uniforms),living=breezeMaterial(uniforms)
+  const street=marketStreet(stage,mat)
   const sky=storm(uniforms)
   staticScene.add(sky)
   const depth=shadowField(renderer,staticScene,uniforms)
@@ -149,6 +151,7 @@ export function landscape(renderer,parent,view,time){
       turbines.add(rotor)
       return rotor
     })
+    if(world.seed===42&&i===0&&j===-1)streetMesh(m,lod)
     const grass=lod<2?new T.Mesh(seedHeads(world,i,j),living):null
     if(grass){
       grass.frustumCulled=false
@@ -198,6 +201,7 @@ export function landscape(renderer,parent,view,time){
     cache.invalidate()
   }
   function draw(s,actors,dt,reduced,story=null){
+    story??=street.track(dt,reduced,s[0])
     const shot=houses.explore(view.axes(),dt,reduced,story?.cast)||story?.shot
     if(!shot)view.move(dt)
     // Broad, continuous weather fronts. Zero the field at the original
@@ -213,6 +217,8 @@ export function landscape(renderer,parent,view,time){
     if(grid.pump(view.moving?5:Infinity))cache.invalidate()
     const seconds=(s[0]>>>0)/20,step=Math.floor(seconds/4)
     ecology=weather(world.seed,x,z,seconds)
+    const county=s[592]?1+s[593]+4*s[595]:0
+    if(county)ecology=countyFront(ecology,s[593],s[595],Math.hypot(x,z))
     uniforms.ecology.value.set(ecology.rain,ecology.moisture,ecology.cover,ecology.dust)
     light=daylight(seconds,ecology.rain,ecology.dust)
     uniforms.sunlight.value.set(light.direct,light.warm,light.evening,(seconds%4096)*.25)
@@ -222,7 +228,9 @@ export function landscape(renderer,parent,view,time){
     const span=view.orient(world,grid.x,grid.z,s,actors,dt,reduced,shot)
     const room=houses.draw(view,grid.x,grid.z,time.value,reduced,story,shot?.enclosed,light)
     const indoors=room?.inside&&!room.visible
-    if(step!==weatherStep){
+    street.display(s,x,z,grid.x,grid.z,world.seed,light,time.value,reduced)
+    if(step!==weatherStep||county!==marketFront){
+      marketFront=county
       weatherStep=step
       cache.invalidate()
     }
@@ -276,7 +284,7 @@ export function landscape(renderer,parent,view,time){
     shadowStep=undefined
     dirtyLight=true
   }
-  return {backplate:cache.receiver,draw,resize,tune,receiver,water,houses,get light(){return light},get world(){return world},get ox(){return grid.x},get oz(){return grid.z},
+  return {street,backplate:cache.receiver,draw,resize,tune,receiver,water,houses,get light(){return light},get world(){return world},get ox(){return grid.x},get oz(){return grid.z},
     ground:(x,z)=>world.surface(x,z),edge:z=>world.channel(z),
     position(obj){obj.position.set(-grid.x,0,-grid.z);obj.visible=Math.hypot(view.x,view.z)<48},
     ripple(x,z){water.pod.value.set(x-grid.x,z-grid.z)},

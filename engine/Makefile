@@ -3,8 +3,8 @@ comma := ,
 TOOLS ?= $(abspath ../../scratch/toolchain/ftlc/build)
 FTLC ?= $(TOOLS)/stage1
 CROSS ?= $(TOOLS)/cross-wasm32-wasi
-CORE := bond.c moves.c practice.c pose.c county.c atlas.c handling.c compound.c physics.c dynamics.c garden.c wire.c progress.c den.c walk.c survey.c trail.c
-HEADERS := bond.h moves.h pose.h catalog.h atlas.h handling.h compound.h physics.h dynamics.h api.h internal.h plots.h survey.h trail.h
+CORE := market.c bond.c moves.c practice.c pose.c county.c atlas.c handling.c compound.c physics.c dynamics.c garden.c wire.c progress.c den.c walk.c survey.c trail.c
+HEADERS := market.h bond.h moves.h pose.h catalog.h atlas.h handling.h compound.h physics.h dynamics.h api.h internal.h plots.h survey.h trail.h
 FLAGS := -std=c23 -Wall -Wextra
 EXPORTS := garden_stead garden_address garden_card garden_farm garden_init garden_step garden_get garden_morph garden_visit garden_buffer garden_save garden_load garden_record garden_replay
 
@@ -43,7 +43,9 @@ build/move-test: $(CORE) $(HEADERS) move-test.c | build
 	$(FTLC) $(FLAGS) -O3 $(CORE) move-test.c -lm -o $@
 build/practice-parity: $(CORE) $(HEADERS) practice-parity.c | build
 	$(FTLC) $(FLAGS) -O3 $(CORE) practice-parity.c -lm -o $@
-test: all build/bond-test build/bond-parity build/bond-wire-test build/move-test build/practice-parity build/crafts-test build/census build/atlas-test build/journey build/check-survey build/trek-test build/dynamics-test build/physics-test build/compound-test
+test: all build/market-test build/bond-test build/bond-parity build/bond-wire-test build/move-test build/practice-parity build/crafts-test build/census build/atlas-test build/journey build/check-survey build/trek-test build/dynamics-test build/physics-test build/compound-test
+	build/market-test
+	node market-parity.mjs
 	build/bond-test
 	build/bond-wire-test
 	node bond-parity.mjs
@@ -102,3 +104,5 @@ build/bond-test: $(CORE) $(HEADERS) bond-test.c | build
 	$(FTLC) $(FLAGS) -O3 $(CORE) bond-test.c -lm -o $@
 build/bond-parity: $(CORE) $(HEADERS) bond-parity.c | build
 	$(FTLC) $(FLAGS) -O3 $(CORE) bond-parity.c -lm -o $@
+build/market-test: $(CORE) $(HEADERS) market-test.c | build
+	$(FTLC) $(FLAGS) -O3 $(CORE) market-test.c -lm -o $@

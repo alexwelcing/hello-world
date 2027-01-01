@@ -346,3 +346,18 @@ node tests/heirlooms.mjs
 ```
 
 The parity test checks 2,000 travel commands and 1,800 active steps plus seven save comparisons. The stress test throws objects at 1,000 sites. The observation run uses unmodified controllers with one address input per start, logs per-object contact counts, and checks snapshots every 30 seconds. These are deterministic observations. They provide no evidence of learning. With the local server running, `BASE_URL=http://127.0.0.1:4173 node tests/working-farms.mjs` checks the offline touch guide and the three identities on a return visit.
+
+### Mercy Switch
+
+[market.c](market.c) clears daily shipments, cash trades between stalls, weather-dependent demand and supply, relief shortages, signal fuel, credit and collection in native FTLC. Time advances on the same committed ticks as the garden. A day is 6,000 ticks. The clock is dormant until the first arrival. The worker serializes orders with active motor steps, requires the current quote serial and acknowledges after IndexedDB commits. Hiding the document freezes the clock. No trader state lives in a DOM control.
+
+| Motor word | Meaning |
+|---|---|
+| 90 | Initialize the market once at a quiet bend |
+| 91, 92 | Sleep to dawn, abandon the current haul |
+| 100–129 | 100 + 10 × stall + 5 × courier + action. Actions in order are buy, sell, service, haul and special |
+| Survey address | The same native farm address used for other travel. Pickup requires the courier's main-room memory at that site |
+
+Schema 5 adds a 512-byte MRCY record after ATLS and before the first 540-byte site. The base length is 133,632 bytes, with a maximum of 2,345,472. The resident envelopes stay intact. The explicit little-endian codec validates bounds, material and cash conservation, assignments and site references. Readers restore schemas 1–4 without activating the market. Fields 592–618 publish county state, 620–655 hold the three stalls, 656–685 give prices and refusal reasons, and 686–717 carry the eight most recent entries.
+
+Run `make -C engine test` to compare [native fixtures](market-test.c) with [the Wasm build](market-parity.mjs). Run `node tests/switch-touch.mjs` against the local server for the continuous 3D trip, including offline recovery at the destination. The [one-service clock](../deploy/SERVER.md) is independent and optional.

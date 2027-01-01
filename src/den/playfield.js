@@ -15,7 +15,9 @@ const turn=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a))
 // backwards sweep. Skipped ticks, resets and reduced motion seek directly.
 export function interpolatePose(s,prior,f,out){
   if(f>=1||s.length<448||!prior||prior.length<448||prior[0]+1!==s[0]||prior[2]!==s[2])return s
-  out.set(s)
+  // The pose ends at word 448. A live frame can also carry bond and
+  // market state, neither of which belongs in this draw buffer.
+  for(let i=0;i<448;i++)out[i]=s[i]
   for(let k=336;k<448;k+=56){
     if(!s[k]&&!prior[k])continue
     if(!s[k]){

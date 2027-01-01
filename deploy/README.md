@@ -27,7 +27,7 @@ Run `node tests/phone.mjs` from a network that allows the site. Set `EXPECT_REVI
 
 ### Publish a reviewed update
 
-Recheck [costs](COSTS.md), current spend, authorization, target project and site ownership before any billable change. Build the engine and run `npm test` and `npm run test:world` in a clean checkout. Run `node deploy/stage.mjs` and use its printed context. Inspect the unmodified `dist` folder and release manifest. Keep the config pinned to the one Garden site. Only the contents of `dist` belong on Hosting.
+Verify release authorization, target project and site ownership before publishing. Build the engine and run `npm test` and `npm run test:world` in a clean checkout. Run `node deploy/stage.mjs` and use its printed context. Inspect the unmodified `dist` folder and release manifest. Keep the config pinned to the one Garden site. Only the contents of `dist` belong on Hosting.
 
 The first release used the [Hosting REST API](https://firebase.google.com/docs/hosting/api-deploy) with short-lived managed credentials. An equivalent Firebase CLI workflow for an authorized environment with managed application default credentials is shown below. Copy the config only after staging. Do not commit credentials or staging data.
 

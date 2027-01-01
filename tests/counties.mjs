@@ -1,4 +1,5 @@
-// Travel through the same sheet a phone uses, including a cold offline
+import {road} from './turn-sign.mjs'
+// Travel along the same signposts a phone uses, including a cold offline
 // visit, a remembered address and the final entry on the last page.
 import {chromium} from 'playwright-core'
 import assert from 'node:assert/strict'
@@ -11,8 +12,9 @@ const output='test-results/counties'
 mkdirSync(output,{recursive:true})
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',args:['--enable-unsafe-swiftshader']})
 const viewport={width:390,height:844}
-const ctx=await browser.newContext({viewport,hasTouch:true,isMobile:true})
+const ctx=await browser.newContext({deviceScaleFactor:Number(process.env.SWIPE_SCALE||1),viewport,hasTouch:true,isMobile:true})
 const page=await ctx.newPage()
+page.setDefaultTimeout(90000)
 const report={viewport,chrome:browser.version(),visits:[],errors:[]}
 page.on('pageerror',e=>report.errors.push(e.message))
 page.on('console',m=>{if(m.type()==='error'||/GL_INVALID|shader error/i.test(m.text()))report.errors.push(m.text().slice(0,300))})
@@ -20,9 +22,7 @@ const tap=id=>page.locator(id).tap()
 const shot=name=>page.screenshot({path:output+'/'+name+'.png'})
 async function atlas(){
   await page.waitForFunction(()=>window.gardenProbe?.().ready&&gardenProbe().s[118]&&!gardenProbe().s[120])
-  await tap('#explore')
-  await tap('[data-do=county]')
-  await page.locator('#countyWalk:enabled').waitFor()
+  await road(page)
 }
 async function visit(county,n,name){
   const address=core.garden_farm(county,n)
@@ -48,10 +48,9 @@ try{
   await tap('#nextCounty')
   await page.locator('#countyWalk:enabled').waitFor()
   assert.equal(await county.inputValue(),'2')
-  const box=await page.locator('#sectionMap').boundingBox()
-  await page.touchscreen.tap(box.x+box.width*.3,box.y+box.height*.8)
+  await tap('#nextTrade')
   await page.locator('#countyWalk:enabled').waitFor()
-  assert.ok(+await field.inputValue()>1)
+  assert.equal(+await field.inputValue(),2)
   for(const [input,value] of [[field,'4097'],[field,''],[field,'1.5'],[county,'1001']]){
     await input.fill(value)
     assert.ok(await page.locator('#countyWalk').isDisabled())
@@ -69,9 +68,10 @@ try{
   await tap('#denBack')
   await page.setViewportSize({width:320,height:568})
   await atlas()
-  assert.ok(await page.evaluate(()=>document.querySelector('#sheet').scrollWidth<=document.querySelector('#sheet').clientWidth))
+  assert.ok(await page.evaluate(()=>!document.querySelector('dialog,select')&&document.querySelector('#mileDigits').scrollWidth<=innerWidth))
   await shot('small')
-  await page.locator('#revisit').selectOption(String(core.garden_farm(420,1)))
+  await tap('#retracing')
+  await tap('#countyWalk')
   assert.equal(await visit(420,1,'revisit'),first)
   await tap('#denBack')
   await page.setViewportSize(viewport)
@@ -83,7 +83,7 @@ try{
   await tap('#countyWalk')
   await visit(1000,4096,'border')
   assert.deepEqual(report.errors,[])
-  console.log('PASS touch county atlas, map selection, invalid entries, offline restore, saved return and farm 4096000')
+  console.log('PASS touch mileposts, working farm trail, invalid entries, offline restore, saved return and farm 4096000')
 }catch(e){
   report.failure=e.message
   await shot('failure').catch(()=>{})

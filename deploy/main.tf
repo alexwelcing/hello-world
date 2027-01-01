@@ -40,7 +40,7 @@ variable "runtime_account" {
 variable "private_release_reviewed" {
   type        = bool
   default     = false
-  description = "Confirm current spend and authorization, private IAP prerequisites and tested image provenance for this release."
+  description = "Confirm authorization, private IAP prerequisites and tested image provenance for this release."
 }
 
 resource "google_cloud_run_v2_service" "garden" {
@@ -88,7 +88,7 @@ resource "google_cloud_run_v2_service" "garden" {
     prevent_destroy = true
     precondition {
       condition     = var.private_release_reviewed
-      error_message = "Hold the release until billing, authorization, private access and provenance are verified."
+      error_message = "Hold the release until authorization, private access and provenance are verified."
     }
   }
 }

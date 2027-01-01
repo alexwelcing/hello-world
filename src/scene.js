@@ -1,3 +1,4 @@
+import {riverbank} from './riverbank.js'
 import {dayCoat} from './character-light.js'
 import {ensemble} from './den/ensemble.js'
 import {doorstep} from './plains/settlement.js'
@@ -35,9 +36,10 @@ export function makeScene(canvas,recipe,notify){
   const time={value:0}
   const framing=createFraming(camera,document.querySelector('#wake'))
   const plains=landscape(renderer,stage,framing,time)
-  const {water,edge,ground}=plains
+  const {water,edge,ground,street}=plains
   const den=ensemble(stage,scene,plains)
   const decorate=improvements(scene,edge)
+  const shore=riverbank(scene,ground,edge)
   const light=new T.DirectionalLight(0xffde9b,2.43)
   light.position.set(7.4,5.9,-2.9)
   scene.add(light,new T.HemisphereLight(0xd1c8b3,0xddaf8a,1.74))
@@ -156,6 +158,7 @@ export function makeScene(canvas,recipe,notify){
     if(lost)return
     if(!s[115]&&!s[120]&&den.active){den.release(residents);first=true}
     travel(s)
+    if(away||s[115]||s[120])shore.root.visible=false
     if(away){
       away.render(s,dt,reduced)
       fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)
@@ -202,6 +205,8 @@ export function makeScene(canvas,recipe,notify){
       u.exteriorKey.value=plains.light.direct
     }
     plains.position(scene)
+    street.project(place,plains.ox,plains.oz)
+    shore.draw(s,place,active,!framing.roaming&&!street.active&&!s[449])
     place(doorPoint,sill.x,sill.y+4.66,sill.z,.7)
     const density=canvas.width/span
     const simplify=density<(far?114:94)
@@ -313,5 +318,6 @@ export function makeScene(canvas,recipe,notify){
     gl.flush()
     first=false
   }
-  return {render,points,den,doorPoint,available,lower,setRecipe,renderer,framing,plains,get away(){return away},get low(){return low}}
+  if(window.location.hostname==='127.0.0.1'||window.location.hostname==='localhost')window.gardenStreet=street
+  return {render,points,street,shore,den,doorPoint,available,lower,setRecipe,renderer,framing,plains,get away(){return away},get low(){return low}}
 }

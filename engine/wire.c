@@ -33,13 +33,15 @@ enum {
     HAND_MAGIC=0x444e4148, HAND_VERSION=1,
     HAND_COUNT=0 HANDLING_FIELDS(WORD), HAND_DATA=PHYSICAL_SNAPSHOT+12,
     ATLAS_MAGIC=0x534c5441, ATLAS_VERSION=1, ATLAS_DATA=HANDLING_SNAPSHOT+16,
-    ATLAS_WORDS=0 ATLAS_FIELDS(WORD)
+    ATLAS_WORDS=0 ATLAS_FIELDS(WORD),
+    MARKET_MAGIC=0x5952434d, MARKET_VERSION=1, MARKET_WORDS=0 LEDGER(WORD)
 };
 static_assert(136+4*(0 RESIDENT_FIELDS(WORD))==BOND_START);
 static_assert(BOND_WORDS>0 && BOND_DATA+4*BOND_WORDS<=RELATIONS);
 static_assert(PHYS_WORDS>0 && PHYS_DATA+4*PHYS_WORDS<=PHYSICAL_SNAPSHOT);
 static_assert(HAND_COUNT>0 && HAND_DATA+4*HAND_COUNT<=HANDLING_SNAPSHOT);
 static_assert(ATLAS_DATA+4*ATLAS_WORDS<=ATLAS_SNAPSHOT);
+static_assert(12+4*MARKET_WORDS<=512);
 static_assert(PATCH_WORDS==0 PATCH_FIELDS(WORD,p));
 #undef WORD
 static uint8_t bytes[MAX_SNAPSHOT];
@@ -209,7 +211,7 @@ static int has_physics(const Garden *s) {
 }
 
 int garden_save(void) {
-    int length=g.atlas.ready ? ATLAS_SNAPSHOT+PATCH_BYTES*g.atlas.count :
+    int length=g.atlas.ready ? (g.market.day?MARKET_SNAPSHOT:ATLAS_SNAPSHOT)+PATCH_BYTES*g.atlas.count :
         g.handling.ready ? HANDLING_SNAPSHOT :
         has_physics(&g) ? PHYSICAL_SNAPSHOT : SNAPSHOT;
     put32(bytes,0x4e445247); // GRDN
@@ -248,6 +250,14 @@ int garden_save(void) {
         k=ATLAS_DATA;
         ATLAS_FIELDS(WRITE)
         while (k<ATLAS_SNAPSHOT) bytes[k++]=0;
+        if(g.market.day) {
+            put32(bytes+k,MARKET_MAGIC); put32(bytes+k+4,MARKET_VERSION);put32(bytes+k+8,MARKET_WORDS);
+            k+=12;
+#define SAVE_MARKET(field) WRITE(market.field)
+            LEDGER(SAVE_MARKET)
+#undef SAVE_MARKET
+            while(k<MARKET_SNAPSHOT)bytes[k++]=0;
+        }
         for (int i=0;i<g.atlas.count;i++) {
             PATCH_FIELDS(WRITE,atlas.records[i])
         }
@@ -324,6 +334,7 @@ int garden_load(int length) {
     if (!zeroes(bytes+k,ENVELOPE-k)) return 0;
     // Older snapshots can be read after an extended save or a failed
     // import. Never retain a body from the previous staging attempt.
+    staging.market=(Market){0};
     staging.practice=0;
     memset(staging.move,0,sizeof staging.move);
     staging.physics=(Physics){0};
@@ -344,8 +355,8 @@ int garden_load(int length) {
         HANDLING_FIELDS(READ)
         if ((schema==3 && staging.handling.ready!=1) || !zeroes(bytes+k,HANDLING_SNAPSHOT-k)) return 0;
     }
-    if (schema==4) {
-        int count=(length-ATLAS_SNAPSHOT)/PATCH_BYTES;
+    if (schema>=4) {
+        int count=(length-(schema==5?MARKET_SNAPSHOT:ATLAS_SNAPSHOT))/PATCH_BYTES;
         if (get32(bytes+HANDLING_SNAPSHOT)!=ATLAS_MAGIC ||
             get32(bytes+HANDLING_SNAPSHOT+4)!=ATLAS_VERSION ||
             get32(bytes+HANDLING_SNAPSHOT+8)!=PATCH_WORDS ||
@@ -356,6 +367,16 @@ int garden_load(int length) {
         ATLAS_FIELDS(READ)
         if ((unsigned)staging.atlas.active>(unsigned)count || !zeroes(bytes+k,ATLAS_SNAPSHOT-k)) return 0;
         k=ATLAS_SNAPSHOT;
+        if(schema==5) {
+            if(get32(bytes+k)!=MARKET_MAGIC || get32(bytes+k+4)!=MARKET_VERSION ||
+               get32(bytes+k+8)!=MARKET_WORDS)return 0;
+            k+=12;
+#define LOAD_MARKET(field) READ(market.field)
+            LEDGER(LOAD_MARKET)
+#undef LOAD_MARKET
+            if(!zeroes(bytes+k,MARKET_SNAPSHOT-k))return 0;
+            k=MARKET_SNAPSHOT;
+        }
         for (int i=0;i<count;i++) {
             PATCH_FIELDS(READ,atlas.records[i])
         }
@@ -368,7 +389,7 @@ int garden_load(int length) {
         !bond_valid(&staging) ||
         (length>=PHYSICAL_SNAPSHOT && !physics_valid(&staging)) ||
         (staging.handling.ready ? !handling_valid(&staging) : memcmp(&staging.handling,&empty,sizeof empty)) ||
-        (schema==4 && !atlas_valid(&staging))) return 0;
+        (schema>=4 && !atlas_valid(&staging)) || (schema==5 && !market_valid(&staging))) return 0;
     // Copy only initialized state. Records above count are never read.
     practice_invalidate();
     memcpy(&g,&staging,offsetof(Garden,atlas.records)+staging.atlas.count*sizeof(Patch));
@@ -393,7 +414,11 @@ const char *wire_field(int offset) {
         unsigned i=(unsigned)(offset-32)/4;
         return i<sizeof(world)/sizeof(*world) ? world[i] : "world padding";
     }
-    if (offset>=ATLAS_SNAPSHOT) return patch[(offset-ATLAS_SNAPSHOT)%PATCH_BYTES/4];
+    if(offset>=ATLAS_SNAPSHOT){
+        int start=g.market.day?MARKET_SNAPSHOT:ATLAS_SNAPSHOT;
+        if(offset<start)return "Mercy Switch ledger";
+        return patch[(offset-start)%PATCH_BYTES/4];
+    }
     if (offset>=HANDLING_SNAPSHOT) {
         if (offset<ATLAS_DATA) return "atlas header";
         unsigned i=(unsigned)(offset-ATLAS_DATA)/4;

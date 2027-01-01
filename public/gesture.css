@@ -1,0 +1,61 @@
+/* Leave every bit of the scene touchable except the active markers. */
+#hud.paired,#companions.quiet>:not(#kinShow){display:none}
+#companions,#kinShow{position:absolute;inset:0;width:100%;height:100%}
+#companions{pointer-events:none;background:linear-gradient(#180e0321, transparent 17%,transparent 75%,#180c0080)}
+#companions.quiet{background:none}
+#companions button{pointer-events:auto}
+#part,#kinWatch{position:absolute;top:calc(env(safe-area-inset-top) + var(--gap))}
+#part{left:max(var(--gap),env(safe-area-inset-left))}
+#kinWatch{right:max(var(--gap),env(safe-area-inset-right))}
+#companions [data-lead],#kinAim,#kinTrack{position:absolute;left:0;top:0}
+#companions [data-lead],#kinAim{transform:translate(-50%,-50%);width:92px;font:600 17px/1.12 Garden,Georgia,serif;text-shadow:0 1px 3px #110b05,0 0 8px #1a0d05}
+#companions [data-lead]{background:radial-gradient(ellipse at 50% 50%,#1e1209af 10%,transparent 74%)}
+#companions [data-lead]:after{content:'';position:absolute;top:100%;left:50%;height:11px;width:1px;background:#ffe5afbf;box-shadow:0 1px 3px #26170e}
+#companions [data-lead] b:before{content:'';display:inline-block;vertical-align:middle;rotate:45deg;margin-right:7px;width:6px;height:6px;background:#fc9e55;box-shadow:0 0 4px #211008}
+#companions [data-lead="1"] b:before{background:#a3dce6}
+#companions [data-lead] span{display:block;padding-top:2px;font:700 12px Nunito,system-ui,sans-serif;color:#ffe6be}
+#kinTrack{height:0;border-bottom:2px dotted #ffedbe;transform-origin:left;filter:drop-shadow(0 0 3px #291800)}
+#kinAim{background:#291d11ee;color:#ffdf9f;border:1px solid #ddae69;display:flex;justify-content:center;align-items:center;gap:7px;padding:6px 14px;width:max-content}
+#kinAim.locked{color:#e9bca8}
+#kinCaption{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + clamp(12px,7vh,74px));transform:translateX(-50%);width:min(calc(100% - 24px),520px);text-align:center;text-shadow:0 1px 4px #160c05,0 0 10px #130e09;text-wrap:balance}
+#kinCaption strong,#movePrompt{font:600 clamp(17px,5.2vw,22px)/1.15 Garden,Georgia,serif}
+#kinCaption span{display:block;font-size:14px;color:#fce2b0}
+#kinCaption span:not(:empty){margin-top:6px}
+#kinCaption:before{content:'';display:block;position:absolute;inset:-16px -12px;background:radial-gradient(ellipse,#23181099 0%,transparent 72%);z-index:-1}
+@media(max-height:510px){
+  #kinCaption{bottom:calc(10px + env(safe-area-inset-bottom))}
+  #kinCaption strong{font-size:16px}
+  #kinCaption span{font-size:12px}
+}
+
+/* The practice cue lives just above the ground controls. */
+svg.fieldMark{width:46px;height:29px;stroke:none;fill:currentColor}
+#denMoves,#walkLens #walkMoves{display:flex;justify-content:center;align-items:center;gap:6px;padding:0 11px;color:#ffe2a0;font:600 16px Garden,Georgia,serif}
+#walkLens .fieldMark,#denMoves .fieldMark{width:29px;height:21px}
+#walkLens [data-follow]{width:clamp(72px,22vw,100px)}
+#walkLens #walkMoves{border-inline:1px solid #bc9e6e60}
+#denMoves{position:absolute;top:calc(var(--gap) + 60px + env(safe-area-inset-top));right:max(var(--gap),env(safe-area-inset-right));background:#221d18dd;border:1px solid #d7b479aa}
+@media(max-width:375px){#walkLens #walkMoves{padding:0 7px}}
+@media(max-width:350px){#walkLens .fieldMark{display:none}}
+.practising :is(#walkPanel,#denDock){display:none}
+#moveDeck{position:absolute;bottom:calc(env(safe-area-inset-bottom) + var(--gap));left:max(env(safe-area-inset-left),var(--gap));right:max(env(safe-area-inset-right),var(--gap));display:flex;justify-content:space-between;align-items:center;pointer-events:none}
+#moveDeck button{pointer-events:auto}
+#movePrompt{font-size:16px;position:absolute;left:50%;bottom:calc(100% + 10px);transform:translateX(-50%);padding:5px 10px;background:#211a13ad;text-shadow:0 1px 3px #190f07;width:max-content;max-width:100%;text-wrap:balance;text-align:center}
+#movePrompt.reward{color:#ffe2a6;border-block:1px solid #d5ae7499}
+#moveWho{position:relative;border-left:3px solid var(--coat);text-align:left;background:linear-gradient(to right,#21170bea 20%,#21170b77 90%,transparent);padding:5px 21px 5px 10px;--coat:#e79858}
+#moveWho[data-subject="1"]{--coat:#a2d4da}
+#moveWho b{display:flex;align-items:center;gap:8px;font:600 17px Garden,Georgia,serif}
+#moveWho b svg{height:16px;width:16px;color:var(--coat)}
+#moveWho small{font:700 12px Nunito,system-ui,sans-serif;color:#ffdfaa}
+#moveWho i{position:absolute;bottom:0;left:0;width:100%;height:3px;transform-origin:left;background:var(--coat)}
+#moveStroke{width:77px;height:77px;touch-action:none;display:grid;place-content:center;justify-items:center;color:#faeac0;border:1px solid #fff1c164;border-radius:50%;background:#2e2117d9;font:600 15px Garden,Georgia,serif;box-shadow:inset 0 0 0 3px #231910,inset 0 0 0 4px #efa95577,0 3px 9px #23191088}
+#moveStroke.ready{border-color:#f8d383}
+#moveStroke:active{color:#311f11;background:#ffdf9c}
+#moveExit{position:absolute;left:50%;transform:translateX(-50%);border-radius:50%;border:1px solid #ffe6bc5c;display:grid;place-content:center;background:#291a10b8}
+@media(max-height:510px){
+  #moveDeck{bottom:calc(8px + env(safe-area-inset-bottom))}
+  #moveStroke{width:64px;height:64px;font-size:13px}
+  #moveStroke svg{height:24px}
+  #movePrompt{bottom:4px;max-width:calc(100% - 275px);font-size:14px}
+  #moveExit{left:auto;right:80px}
+}

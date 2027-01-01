@@ -1,3 +1,4 @@
+import {depart,face} from './turn-sign.mjs'
 // Optional long mobile smoke test. Run npm run build and npm start first,
 // then node tests/six-stages.mjs. Only touchscreen actions change the garden.
 import {chromium} from 'playwright-core'
@@ -9,7 +10,7 @@ const output='test-results/estuary/'
 mkdirSync(output,{recursive:true})
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',
   args:['--enable-unsafe-swiftshader']})
-const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1})
+const context=await browser.newContext({deviceScaleFactor:Number(process.env.SWIPE_SCALE||1),viewport:{width:390,height:844},isMobile:true,hasTouch:true})
 const page=await context.newPage(),errors=[]
 const started=Date.now()
 const log=(...args)=>console.log(Math.round((Date.now()-started)/1000)+'s',...args)
@@ -22,13 +23,10 @@ const ready=()=>wait(()=>window.gardenProbe?.().ready&&gardenProbe().session.off
 const shot=name=>page.screenshot({path:output+name+'.png'})
 
 async function train(mode,field,times){
-  await tap('#explore')
-  await tap('go'+(10+mode))
+  await depart(page,10+mode)
   await wait(m=>gardenProbe().s[64]===m,mode)
   if(mode===3){
-    await tap('friends')
-    await tap('friend1')
-    await tap('use1')
+    await tap('lead')
     await wait(()=>gardenProbe().s[69]===1)
   }
   for(let i=1;i<=times;i++){
@@ -55,7 +53,8 @@ async function catchSupplies(tier){
 
 async function stage(mode,tier){
   const basket=mode===4
-  await tap('go'+((basket?14:17)+tier))
+  if(!tier)await depart(page,basket?14:17)
+  else await page.locator('#commands .primary').tap()
   await wait(([mode,tier])=>{
     const {s}=gardenProbe()
     return s[64]===mode&&s[65]===tier&&!s[68]
@@ -71,7 +70,7 @@ async function stage(mode,tier){
   assert.equal(s[68],1,title+' failed at gate '+s[105])
   assert.equal(s[71+mode],(1<<(tier+1))-1,title+' medal')
   if(!basket)assert.equal(s[99],7,title+' gates')
-  await page.getByRole('heading',{name:'Stage complete'}).waitFor()
+  await page.locator('#commands .rule').filter({hasText:'Stage complete'}).waitFor()
   log('PASS',title,basket?s[110]+' supplies':'3 gates',s[74]+' shells')
 }
 
@@ -84,11 +83,9 @@ try{
   await train(2,80,5)
   await train(3,89,4)
   assert.equal((await state())[106],18)
-  await tap('#explore')
   for(const mode of [4,5]){
-    await tap('list'+mode)
     for(let tier=0;tier<3;tier++)await stage(mode,tier)
-    if(mode===4)await tap('atlas')
+    if(mode===4)assert.match(await page.innerText('#race'),/3\/6/)
   }
   await shot('six-stages-win')
   const won=await state()
@@ -106,11 +103,11 @@ try{
   assert.equal(restored[64],0)
   assert.deepEqual(restored.slice(74,77),won.slice(74,77))
   assert.deepEqual(restored.slice(102,105),won.slice(102,105))
-  await tap('#explore')
-  assert.equal(await page.locator('.chartline b').innerText(),'6/6')
+  await face(page,'#cross[data-do=go19]')
+  assert.ok(await page.locator('#cross svg').isVisible())
   await shot('six-stages-offline')
   assert.deepEqual(errors,[])
-  log('PASS offline map shows 6/6, shells, seed bed and crossing records intact')
+  log('PASS offline sign reaches final course, shells, seed bed and crossing records intact')
 }catch(error){
   console.error(errors,await page.evaluate(()=>({text:document.body.innerText.slice(-480),state:window.gardenProbe?.().s.slice(64,115)})))
   await shot('six-stages-error')

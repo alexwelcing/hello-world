@@ -5,7 +5,7 @@ import * as T from 'three'
 import {landform,site} from '../src/plains/landform.js'
 import {catchment} from '../src/plains/drainage.js'
 import {soil} from '../src/plains/earth.js'
-import {weather,waterBalance,retention,response} from '../src/plains/ecology.js'
+import {weather,countyFront,waterBalance,retention,response} from '../src/plains/ecology.js'
 import {parcels,threshold,stairs} from '../src/plains/settlement.js'
 import {precipitate} from '../src/plains/rain.js'
 
@@ -143,4 +143,15 @@ test('Rain is one bounded camera-relative draw that disappears when dry or reduc
   assert.ok(!field.visible)
   g.dispose()
   field.material.dispose()
+})
+
+test('Local prices, rainfall and soil wetness share one market front, leaving distant farms alone',()=>{
+  const field=weather(42,0,-45,57)
+  const [clear,gale,blizzard,rain]=[0,1,2,3].map(code=>countyFront(field,code,3,45))
+  assert.ok(clear.dust<gale.dust&&gale.dust<blizzard.dust&&blizzard.dust<=1)
+  assert.ok(clear.wind<gale.wind&&gale.wind<blizzard.wind)
+  assert.equal(clear.rain+gale.rain+blizzard.rain,0)
+  assert.ok(rain.rain>=.68&&rain.dust<.05&&rain.moisture>clear.moisture)
+  assert.ok(countyFront(field,0,6,0).moisture>countyFront(field,0,0,0).moisture)
+  assert.equal(countyFront(field,1,3,200),field)
 })

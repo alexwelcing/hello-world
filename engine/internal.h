@@ -5,6 +5,7 @@
 #include "atlas.h"
 #include "moves.h"
 #include "bond.h"
+#include "market.h"
 
 // One list is shared by the codec and checkpoint mismatch reporter. Wire fields
 // have fixed widths. Their order must stay frozen for save version 1.
@@ -83,6 +84,7 @@ typedef struct {
     Handling handling;
     int32_t practice;
     Move move[2];
+    Market market;
     Atlas atlas;
 } Garden;
 #undef DECLARE
@@ -91,7 +93,7 @@ enum {
     WIRE=65536, ENVELOPE=512, SNAPSHOT=ENVELOPE+2*WIRE,
     PHYSICAL_SNAPSHOT=SNAPSHOT+512, HANDLING_SNAPSHOT=PHYSICAL_SNAPSHOT+512,
     ATLAS_SNAPSHOT=HANDLING_SNAPSHOT+512, PATCH_BYTES=4*PATCH_WORDS,
-    MAX_SNAPSHOT=ATLAS_SNAPSHOT+PATCH_LIMIT*PATCH_BYTES,
+    MARKET_SNAPSHOT=ATLAS_SNAPSHOT+512, MAX_SNAPSHOT=MARKET_SNAPSHOT+PATCH_LIMIT*PATCH_BYTES,
     STATE=16, RELATIONS=528, MOTOR=1552, MIND=5648, SKILLS=54800, TRACE=58896,
     SCHEMA=1, MODEL=1, POLICY=1, BASIS=1, MATERIAL=1, BEND=1,
     MAX_TICK=0x3fffffff
@@ -102,11 +104,14 @@ enum {
 static inline int snapshot_schema(int length) {
     return length==SNAPSHOT ? SCHEMA : length==PHYSICAL_SNAPSHOT ? 2 :
         length==HANDLING_SNAPSHOT ? 3 :
+        length>=MARKET_SNAPSHOT && length<=MAX_SNAPSHOT &&
+        (length-MARKET_SNAPSHOT)%PATCH_BYTES==0 ? 5 :
         length>=ATLAS_SNAPSHOT && length<=MAX_SNAPSHOT &&
         (length-ATLAS_SNAPSHOT)%PATCH_BYTES==0 ? 4 : 0;
 }
 
 extern Garden g;
+uint32_t seeded_draw(uint32_t seed,uint32_t stream,uint32_t counter);
 uint32_t garden_draw(uint32_t stream,uint32_t counter);
 void put32(uint8_t *p, uint32_t word);
 const char *wire_field(int offset);
@@ -151,6 +156,10 @@ int practice_record(void);
 void practice_invalidate(void);
 int bond_valid(const Garden *s);
 int bond_resident_valid(const Resident *r);
+int market_get(int field);
+int market_intent(int intent);
+int market_valid(const Garden *s);
+void market_tick(void);
 int bond_active(void);
 int bond_intent(int intent);
 int bond_get(int field);

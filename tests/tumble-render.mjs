@@ -3,7 +3,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import {roomPlay,impulse,pickDistance} from '../src/den/playfield.js'
+import {interpolatePose,roomPlay,impulse,pickDistance} from '../src/den/playfield.js'
 import {landform} from '../src/plains/landform.js'
 import {tracker} from '../src/roam/tracking.js'
 
@@ -166,4 +166,21 @@ test('dropped den frames snap body poses without discarding the cached camera',t
     assert.deepEqual(shot.aim,first.aim)
   }
   assert.notDeepEqual(sample(52).aim,first.aim,'rewinding must clear stale framing')
+})
+
+test('a courier can interpolate limbs on a farm after bonding or trading',()=>{
+  for(const length of [448,592,718]){
+    const state=new Int32Array(length),out=new Float32Array(448)
+    state[0]=35
+    state[336]=state[392]=1
+    const prior=state.slice()
+    state[0]++
+    state[368]=300
+    state[447]=200
+    state[length-1]=length>448?99:200
+    assert.equal(interpolatePose(state,prior,.5,out),out)
+    assert.equal(out[368],150)
+    assert.equal(out[447],100)
+    assert.equal(state[length-1],length>448?99:200)
+  }
 })

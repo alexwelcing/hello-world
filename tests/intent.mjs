@@ -173,3 +173,27 @@ test('WEB-03 • interruptions lift the thumb, release preview and never offer',
     assert.equal(new DataView(ring.snapshotFramePacket(10)).getUint32(4, true), 0)
   }
 })
+
+test('Companions • reflected directions cover nine offers, including a cancelled drag', async () => {
+  const {invitation} = await import('../src/bonds.js')
+  for (const toward of [-1, 1]) {
+    // Both residents can lead from either side of the other creature.
+    const point = (dx, dy, moved) => invitation(dx * toward, dy, moved)
+    assert.equal(point(2, -1), 1)
+    assert.equal(point(2, -1, true), 0)
+    assert.equal(point(55 * toward, 1), 2)
+    assert.equal(point(-1, 55), 3)
+    assert.equal(point(55 * toward, 52), 4)
+    assert.equal(point(0, -56), 5)
+    assert.equal(point(-58 * toward, -54), 6)
+    assert.equal(point(56 * toward, -54), 7)
+    assert.equal(point(-51 * toward, 53), 8)
+    assert.equal(point(-53 * toward, -2), 9)
+  }
+})
+
+test('Power moves • taps, flicks, sweeps and dives are independent of camera angle', async () => {
+  const {strokeMove} = await import('../src/den/practice.js')
+  for (const [dx, dy, command] of [[5, 0, 1], [0, -40, 1], [97, 20, 3], [-36, 12, 3], [-1, 60, 4]])
+    assert.equal(strokeMove(dx, dy), command)
+})

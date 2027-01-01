@@ -1,6 +1,6 @@
 // Read-only projection of the two native residents. No timers, XP or
 // acceptance decisions on the host. A restored encounter takes this same path.
-import {portrait,art} from './atlas.js'
+import {art} from './atlas.js'
 
 const names=['Pip','Brin']
 const offset=i=>464+64*i
@@ -20,14 +20,14 @@ const acts=[
   ['Free will',tracks,'Let them choose now']
 ]
 const paths=[
-  ['Provider',11,3,'Each apple shared satisfies more hunger.'],
-  ['Playmate',20,3,'A fresh chase builds agility.'],
-  ['Teacher',22,2,'Fresh lessons build stamina as well as agility for the pupil.'],
-  ['Rival',12,2,'When both have two wins, a fresh bout trains them both and losses sting less.'],
-  ['Shelter',21,4,'Resting together brings a deeper recovery.'],
-  ['Wayfarer',19,5,'Five trail arrivals add 2 to the crew at Dusk Crossing.'],
-  ['In step',15,3,'Three tandem leaps add 4 to the crew at Dusk Crossing.'],
-  ['Peacemaker',14,2,'Making peace relieves up to 50 strain.']
+  ['Provider','Each apple shared satisfies more hunger.'],
+  ['Playmate','A fresh chase builds agility.'],
+  ['Teacher','Fresh lessons build stamina as well as agility for the pupil.'],
+  ['Rival','When both have two wins, a fresh bout trains them both and losses sting less.'],
+  ['Shelter','Resting together brings a deeper recovery.'],
+  ['Wayfarer','Five trail arrivals add 2 to the crew at Dusk Crossing.'],
+  ['In step','Three tandem leaps add 4 to the crew at Dusk Crossing.'],
+  ['Peacemaker','Making peace relieves up to 50 strain.']
 ]
 function describe(k,a,result,reason,winner){
   const p=names[a],q=names[1-a]
@@ -61,128 +61,206 @@ function tone(s,i){
   if(s[k+7]>=55)return 'Impressed'
   return s[k+5]>=40?'At ease':i?'Watchful':'Curious'
 }
-function journal(s,i,skills){
-  const k=offset(i),n=s[k+9],r=32+16*i
-  const selector=(which,label,on)=>'<button '+(on?'class="main" ':'')+'data-do="kin'+which+'">'+label+'</button>'
-  const tabs='<div class="row kinTabs">'+names.map((name,j)=>selector(j,portrait(j)+name,!skills&&i===j)).join('')+
-    selector(2,'Growth',skills)+'</div>'
-  if(skills)return tabs+
-    '<p>Each new habit adds a copper horn band or a brass inlay. Vary activities for skill points. Pushing too hard can start a fight.</p>'+
-    '<p>Two lessons and 45 respect help a pupil try climbing furniture in the den and outdoors.</p>'+
-    '<section class="kinGoal"><h3>Tandem leap '+(s[459]&64?'· Ready':'')+'</h3>'+
-    ['Both offer something','Complete a lesson','Both reach 50 trust','Both reach 35 joy','Both below 35 strain'].map((label,j)=>
-      '<div>'+art([s[474]&&s[538],s[486]||s[550],Math.min(s[469],s[533])>=50,Math.min(s[470],s[534])>=35,Math.max(s[472],s[536])<35][j]?'check':'lock')+label+'</div>').join('')+'</section>'+
-    paths.map(([title,idx,target,text],rank)=>'<div class="kinHabit"><h3>'+title+'</h3><small>'+
-      ['Apples given','Chases','Lessons led','Bouts won','Shared rests','Farms reached','Leaps together','Apologies made'][rank]+'</small><div>'+
-      names.map((name,j)=>'<b>'+name+' '+(s[offset(j)+idx]>=target?'✓':s[offset(j)+idx]+' / '+target)+'</b>').join('')+'</div><p>'+text+'</p></div>').join('')
-  const prefers=s[462+i]
-  const tendency=prefers?'<p>'+names[i]+' now tends to '+['','share food','start a chase','seek a quiet rest','','give lessons','ask for a bout','leap in step','make peace'][prefers]+'.</p>':''
-  const climbing=s[k+13]>=2&&s[k+7]>=45?'<p>Tries the high climb on furniture.</p>':''
-  const feelings=['Trust','Joy','Respect','Strain'].map((name,j)=>
-    '<div><b>'+s[k+5+j]+'</b>'+name+'<i style="--score:'+s[k+5+j]+'%"></i></div>').join('')
-  let history=''
-  for(let j=0;j<Math.min(n,8);j++){
-    const m=entry(s,i,j)
-    history+='<li><small>Visit '+m.visit+' &nbsp;·&nbsp; Encounter '+(n-j)+'</small><h3>'+m.caption+'</h3>'+
-      '<span>'+(m.diff.join(' · ')||'No change')+'</span>'+
-      paths.map(([name],v)=>m.earned&(1<<v)?'<strong>Earned '+name+'</strong>':'').join('')+'</li>'
-  }
-  return tabs+'<h3>'+names[i]+' toward '+names[1-i]+' · '+tone(s,i)+'</h3><div class="kinScores">'+feelings+'</div>'+
-    '<p>Hunger '+Math.round(s[r+6]/10)+'% &nbsp;·&nbsp; Fatigue '+Math.round(s[r+7]/10)+'%'+
-    (s[k+17]?'<br>Wants to return a favor.':'')+'</p>'+
-    tendency+climbing+'<div class="entry"><small>'+s[k+10]+' invitations made &nbsp;·&nbsp; '+s[k+13]+' lessons received</small></div>'+
-    (n?'<ol class="kinHistory">'+history+'</ol>':'<p>Their first encounter will go here. Try sharing an apple, then give them a moment to choose for themselves.</p>')
+// X is signed relative to the other creature at contact, even if the
+// actors cross during a gesture. A drag returned to the origin cancels.
+export function invitation(x,y,moved=false){
+  if(Math.hypot(x,y)<24)return moved?0:1
+  const sector=Math.round(Math.atan2(y,x)*4/Math.PI)
+  return [2,4,3,8,9,6,5,7][(sector+8)%8]
 }
-
-export function companions({send,modal,message}){
+function hint(s){
+  const both=Math.min(s[469],s[533]),joy=Math.min(s[470],s[534])
+  if(!s[474]||!s[538])return 'Have each of them offer something.'
+  if(!s[486]&&!s[550])return 'Drag up to teach a bound first.'
+  if(both<50)return 'They need more trust to leap together. '+both+' / 50'
+  if(joy<35)return 'They need more joy to leap together. '+joy+' / 35'
+  return 'Give them room to ease the strain.'
+}
+function prompt(s){
+  if(s[459]&128)return 'Drag down and away to make peace.'
+  if(!s[473])return 'Tap a creature to share an apple. Drag to invite.'
+  if(s[459]&64&&!s[479])return 'Drag up toward a friend to leap in step.'
+  return ['Tap a name to recall a shared moment.','Drag toward a friend for a chase.',
+    'Drag up to show them how to bound.','Drag down to rest together.','Drag apart to give them space.',
+    'Drag down toward a friend to nuzzle.','Drag up and away for a friendly bout.',
+    'Tap the grass to let them decide.'][s[473]%8]
+}
+export function companions({send,view}){
   const $=id=>document.getElementById(id)
-  let s,lead=0,prior='',quiet=false
-  const together=document.createElement('button'),deck=document.createElement('div')
+  const canvas=$('garden'),together=document.createElement('button'),deck=document.createElement('div')
   together.id='together'
   together.innerHTML=tracks+'Together'
   together.hidden=deck.hidden=true
   $('dock').before(together)
-  together.onclick=()=>send('input',{intent:68})
+  const command=intent=>send('input',{intent})
+  together.onclick=()=>command(68)
   deck.id='companions'
   document.querySelector('main').append(deck)
-  deck.innerHTML=`<div class="kinHead">
+  deck.innerHTML=`
     <button id="part" class="round" aria-label="Return to Reed Bend">${mark('return')}</button>
-    <div><b>Pip &amp; Brin</b><span id="kinTitle"></span></div>
-    <button id="kinWatch" class="round" aria-label="Hide companion controls">${mark('eye')}</button>
-    <button id="kinBook" class="round" aria-label="Shared memories">${mark('book')}</button></div>
-    <div id="kinDock">
+    <button id="kinWatch" class="round" aria-label="Watch without controls">${mark('eye')}</button>
+    <button id="kinShow" aria-label="Show companion controls" hidden></button>
+    ${names.map((name,i)=>`<button data-lead="${i}" aria-label="Recall ${name}’s memories"><b>${name}</b><span></span></button>`).join('')}
     <div id="kinCaption" role="status"><strong></strong><span></span></div>
-    <div class="kinPad"><div class="kinLeads" role="group" aria-label="Who makes the offer?">
-    ${names.map((name,i)=>`<button data-lead="${i}" aria-label="Suggest as ${name}">${portrait(i)}<b>${name}</b><span></span></button>`).join('')}</div>
-    <div class="kinActs">${acts.map(([label,drawing,hint],i)=>`<button data-bid="${i+1}" aria-label="${hint}">${drawing}<span>${label}</span></button>`).join('')}</div></div></div>
-    <button id="kinShow" aria-label="Show companion controls" hidden></button>`
-  const leads=[...deck.querySelectorAll('[data-lead]')],bids=[...deck.querySelectorAll('[data-bid]')]
+    <div id="kinTrack" hidden></div>
+    <div id="kinAim" hidden></div>`
+  const tags=[...deck.querySelectorAll('[data-lead]')]
+  tags.forEach(tag=>{tag.hidden=true})
+  const part=$('part'),caption=$('kinCaption'),aim=$('kinAim'),track=$('kinTrack')
+  let s,prior='',drag,available=false,shown=false,recall,leader=0
+  const positions=()=>{const {pip,brin}=view().points;return [pip,brin]}
+  const accepting=()=>available&&s[449]&&!s[458]&&[0,1,6].includes(s[450])
+  function cancel(){
+    drag=null
+    aim.hidden=track.hidden=true
+  }
   function hide(v){
-    deck.classList.toggle('quiet',quiet=v)
+    cancel()
+    deck.classList.toggle('quiet',v)
     $('kinShow').hidden=!v
   }
   $('kinWatch').onclick=()=>hide(true)
   $('kinShow').onclick=()=>hide(false)
-  $('part').onclick=()=>send('input',{intent:69})
-  $('kinBook').onclick=()=>book(lead)
-  function book(i){
-    if(i<2)lead=i
-    paint()
-    modal(i===2?'Growing together':'Shared memories',journal(s,lead,i===2),'kinPage')
+  part.onclick=()=>{cancel();command(69)}
+  function say(head,note){
+    caption.firstElementChild.textContent=head
+    caption.lastElementChild.textContent=note
   }
-  leads.forEach((b,i)=>b.onclick=()=>{lead=i;paint()})
-  bids.forEach((b,j)=>b.onclick=()=>{
-    if(j<9 && !(s[459]&(1<<j))){
-      if(j===6)book(2)
-      else message(j===0?'Gather apples in Honey Orchard.':'They’re at peace already.')
+  function narrate(head,note,index=-1){
+    recall={head,note,index,until:s[0]+80}
+    say(head,note)
+  }
+  function memory(i){
+    const k=offset(i),n=Math.min(8,s[k+9])
+    const j=recall?.who===i?(recall.index+1)%(n+1):0
+    if(j===n){
+      narrate(names[i]+' · '+tone(s,i),'Trust '+s[k+5]+' · Joy '+s[k+6]+' · Respect '+s[k+7]+' · Strain '+s[k+8],j)
+    }else{
+      const m=entry(s,i,j)
+      narrate('Visit '+m.visit+' · '+m.caption,names[i]+' · '+(m.diff.join(' · ')||tone(s,i)),j)
+    }
+    recall.who=i
+  }
+  function bid(i,b){
+    if(!b||!accepting())return
+    if(b!==10&&!(s[459]&1<<(b-1))){
+      narrate(acts[b-1][2],b===1?'Gather apples in Honey Orchard.':b===7?hint(s):'They’re at peace already.')
       return
     }
-    send('input',{intent:j===9?89:70+lead*10+j})
+    recall=null
+    prior=''
+    leader=i
+    command(b===10?89:69+i*10+b)
+  }
+  tags.forEach((tag,i)=>{
+    tag.onclick=()=>memory(i)
+    tag.onkeydown=e=>{
+      if(!e.repeat&&/^[0-9]$/.test(e.key))bid(i,+e.key||10)
+    }
   })
+  // Pointer ownership lasts until release, loss of capture, or a native
+  // decision. No presentation gesture pauses or overwrites that decision.
+  canvas.addEventListener('pointerdown',e=>{
+    if(!accepting()||e.button||!e.isPrimary||!shown||!$('kinShow').hidden)return
+    const pts=positions(),x=e.clientX,y=e.clientY
+    const distances=pts.map(p=>Math.hypot(x-p.x,y-p.y)/Math.max(28,p.r))
+    const i=Number(distances[1]<distances[0])
+    drag={x,y,i,pointer:e.pointerId,toward:pts[1-i].x>=pts[i].x?1:-1,ground:distances[i]>1.42}
+    canvas.setPointerCapture(e.pointerId)
+  })
+  function gesture(e){
+    const dx=e.clientX-drag.x,dy=e.clientY-drag.y
+    if(Math.hypot(dx,dy)>=24)drag.moved=true
+    if(drag.ground)return drag.moved?0:10
+    return invitation(dx*drag.toward,dy,drag.moved)
+  }
+  canvas.addEventListener('pointermove',e=>{
+    if(e.pointerId!==drag?.pointer)return
+    const b=gesture(e)
+    if(!drag.moved||drag.ground)return
+    const dx=e.clientX-drag.x,dy=e.clientY-drag.y
+    track.hidden=aim.hidden=false
+    track.style.translate=drag.x+'px '+drag.y+'px'
+    track.style.rotate=Math.atan2(dy,dx)+'rad'
+    track.style.width=Math.hypot(dx,dy)+'px'
+    if(drag.preview!==b){
+      aim.innerHTML=b?acts[b-1][1]+acts[b-1][0]:'Cancel'
+      aim.classList.toggle('locked',!!b&&!(s[459]&1<<(b-1)))
+      drag.preview=b
+    }
+    const x=Math.max(72,Math.min(innerWidth-72,e.clientX))
+    aim.style.translate=x+'px '+Math.max(30,e.clientY-68)+'px'
+  })
+  canvas.addEventListener('pointerup',e=>{
+    if(e.pointerId!==drag?.pointer)return
+    const b=gesture(e),i=drag.i
+    cancel()
+    bid(i,b)
+  })
+  for(const event of ['pointercancel','lostpointercapture'])canvas.addEventListener(event,e=>{
+    if(e.pointerId===drag?.pointer)cancel()
+  })
+  window.addEventListener('pointerdown',e=>{if(drag&&e.pointerId!==drag.pointer)cancel()},true)
+  window.addEventListener('blur',cancel)
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)cancel()})
   function paint(){
-    if(!s?.[449])return
     const phase=s[450],act=s[453],who=s[454],pending=s[458],n=s[473]
-    const key=[phase,act,who,s[455],pending,n,lead,s[459],tone(s,0),tone(s,1),s[0]-s[489]<106].join()
+    if(recall&&(s[0]>=recall.until||pending===69||phase===7)){recall=null;prior=''}
+    const key=[phase,act,who,s[455],pending,n,s[459],tone(s,0),tone(s,1),s[0]-s[489]<58].join()
     if(prior===key)return
     prior=key
-    const scoring=!phase||phase===6
-    const accepts=scoring||phase===1
-    const last=n&&entry(s,lead)
-    let headline='Who takes the lead?',note='Pick a move or let them choose.'
+    part.disabled=phase===7||pending===69
+    tags.forEach((tag,i)=>{tag.lastElementChild.textContent=tone(s,i)})
+    if(recall)return
+    let headline='At the bend',note=prompt(s)
     if(phase===1)headline='Brin crosses the creek.'
-    else if(scoring && last){
-      headline=last.caption
-      const earned=paths.findIndex((_,j)=>last.earned&(1<<j))
-      note=earned>=0?names[lead]+' earned '+paths[earned][0]:
-        s[0]-last.tick<106&&last.diff.length?names[lead]+' · '+last.diff.slice(0,2).join(' · '):'Choose a move or watch them decide.'
+    else if((!phase||phase===6)&&n){
+      const m=entry(s,leader)
+      headline=m.caption
+      const earned=paths.findIndex((_,j)=>m.earned&(1<<j))
+      if(s[0]-m.tick<58){
+        if(earned>=0)note=names[leader]+' earned '+paths[earned][0]+' · '+paths[earned][1]
+        else if(m.diff.length)note=names[leader]+' · '+m.diff.join(' · ')
+      }
     }else if(phase===7){headline='Back to the bend.';note=''}
     else if(act){
       headline=phase===2?names[who]+' offers '+['','an apple.','a chase.','a rest.','a nuzzle.','a lesson.','a friendly bout.','a tandem leap.','peace.','some space.'][act]:
         describe(act,who,s[455],s[457],s[460])
-      note=phase===2?'Waiting for '+names[1-who]+'.':phase===5?'Try giving them room.':names[who]+' leads · '+acts[act-1][0]
+      note=phase===2?'Waiting for '+names[1-who]+'.':phase===5?'Try giving them room.':''
     }
     if(pending)note=pending===69?'Returning after this moment.':pending===89?'They’ll choose next.':names[+(pending>=80)]+' next · '+acts[pending%10][0]
-    $('kinTitle').textContent=n?n+' shared '+(n===1?'memory':'memories'):'Reed Bend'
-    $('kinCaption').querySelector('strong').textContent=headline
-    $('kinCaption').querySelector('span').textContent=note
-    $('part').disabled=phase===7||pending===69
-    leads.forEach((b,i)=>{
-      b.setAttribute('aria-pressed',String(i===lead))
-      b.querySelector('span').textContent=tone(s,i)
-    })
-    bids.forEach((b,j)=>{
-      b.disabled=!accepts||!!pending
-      b.classList.toggle('inUse',j===act-1||pending>=70&&j===(pending===89?9:pending%10))
-      b.classList.toggle('locked',j!==9&&!(s[459]&(1<<j)))
-      if(!j)b.querySelector('span').textContent='Share · '+s[70]
+    say(headline,note)
+  }
+  function draw(width,height){
+    if(!s?.[449]||!$('kinShow').hidden)return
+    const pts=positions()
+    shown=pts.every(p=>Number.isFinite(p.r)&&p.r>0)
+    if(!shown)return
+    const x=pts.map(p=>Math.min(width-50,Math.max(50,p.x)))
+    if(Math.abs(x[1]-x[0])<98){
+      const left=x[1]<x[0]?1:0
+      const mid=Math.min(width-100,Math.max(100,(x[0]+x[1])/2))
+      x[left]=mid-50;x[1-left]=mid+50
+    }
+    const active=accepting()
+    tags.forEach((tag,i)=>{
+      const p=pts[i]
+      const y=Math.min(height-100,Math.max(41,p.y-p.r*1.15-26))
+      tag.hidden=!active||p.x<0||p.x>width||p.y<0||p.y>height||
+        (y<94&&(x[i]<123||x[i]>width-123))
+      tag.style.translate=Math.round(x[i])+'px '+Math.round(y)+'px'
     })
   }
-  return {book,update(next,available){
-    s=next
+  return {draw,update(next,live){
+    s=next;available=live
     together.hidden=!available||!s[118]||!!s[449]
     deck.hidden=!s[449]
     $('hud').classList.toggle('paired',!!s[449])
-    if(!s[449]){prior='';if(quiet)hide(false);return}
+    if(drag&&!accepting())cancel()
+    if(!s[449]){
+      if(shown||prior){shown=false;prior='';recall=null;hide(false)}
+      return
+    }
     paint()
   }}
 }

@@ -1,3 +1,4 @@
+import {hasSwitch,switchClearing,switchClearance,switchYard} from './switch-yard.js'
 import {homestead,footprint} from '../homestead.js'
 import {hash,SIZE,site,ramp} from './landform.js'
 import {batch} from './mesh.js'
@@ -125,6 +126,10 @@ export function parcels(world,i,j){
 // crossing the edge. No terrain sampling or plot lookups per blade.
 export function clearings(world,i,j){
   const sites=[]
+  // Two worn toe paths to the bushel and ball. Keep the moving seed
+  // heads and the baked rushes out of their projected silhouettes.
+  if(!i&&!j)sites.push((x,z)=>z>2.07&&z<3.51&&Math.abs(Math.abs(x)-.31*(6.5-z))<.42)
+  if(hasSwitch(world)&&i===0&&(j===-2||j===-1))sites.push(switchClearing)
   for(let a=i-1;a<=i+1;a++)for(let b=j-1;b<=j+1;b++){
     for(const plot of parcels(world,a,b)){
       const [type,x,z,angle,scale]=plot
@@ -164,12 +169,13 @@ export function farm(mesh,world,i,j,lod){
       base,home:plot===home,work:type==='house'&&plot!==home?stead(i,j):-1,region:bend.includes(plot)?-1:region})
     if(fanMesh&&hub&&fanMesh.count)fans.push({...hub,g:fanMesh.finish()})
   }
+  if(hasSwitch(world)&&i===0&&j===-2)switchYard(mesh,lod)
   return fans
 }
 export function clearance(world,x,z){
   // A roaming survey camera can pass over roofs, but not through them.
   const i=Math.floor(x/SIZE+.5),j=Math.floor(z/SIZE+.5)
-  let rise=0
+  let rise=hasSwitch(world)?switchClearance(x,z):0
   for(let a=i-1;a<=i+1;a++)for(let b=j-1;b<=j+1;b++){
     for(const [type,u,v,angle,scale] of parcels(world,a,b)){
       if(type!=='house'&&type!=='barn')continue

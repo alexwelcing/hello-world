@@ -1,0 +1,69 @@
+/* Single split-oak fingerpost. The painted board turns, the world keeps moving. */
+#worldbar{position:absolute;top:calc(env(safe-area-inset-top) + var(--gap) + 57px);z-index:3;left:50%;transform:translateX(-50%);width:min(296px,94vw);pointer-events:none}
+#fingerpost{height:56px;position:relative;display:grid;grid-template-columns:48px 1fr 48px;align-items:center;filter:drop-shadow(1px 3px 2px #21170c88);touch-action:none;pointer-events:auto}
+#fingerpost .timber{position:absolute;inset:0;width:100%;height:100%;stroke:none;pointer-events:none}
+#fingerpost button{position:relative;display:flex;align-items:center;justify-content:center;gap:5px;touch-action:none;width:100%;text-shadow:1px 1px 0 #2a180f;color:#fff1cd}
+#fingerpost button:active{color:white}
+#fingerpost svg:not(.timber){width:21px;height:21px;color:#f5d395}
+#fingerpost .fieldMark{stroke:none;fill:currentColor}
+#turnLeft{rotate:180deg}
+#turnLeft svg,#turnRight svg{stroke-width:2.6}
+#fingerpost b{font:600 clamp(15px,4.55vw,18px)/1.16 Garden,Georgia,serif;white-space:nowrap}
+#fingerpost small,#milepost small{display:block;line-height:1.25;color:#efd2a2;font-size:11px}
+#countyTitle{font-size:min(4vw,16px)}
+#countyHint{max-width:185px;white-space:nowrap}
+#milepost{margin:-4px auto 0;width:max-content;max-width:100%;pointer-events:auto}
+#mileDigits{display:flex;align-items:center;justify-content:center;gap:3px;border:2px solid #6f4e31;background:linear-gradient(165deg,#544632,#3c3022);padding:3px;box-shadow:0 3px 6px #25170766}
+#mileDigits label{display:grid;text-align:center;color:#f6deae;font-size:11px}
+#mileDigits input{appearance:textfield;height:32px;width:57px;border-radius:1px;background:#f0d3a2;color:#261914;border:1px solid #b9935c;outline-offset:1px;text-align:center;font:600 17px Garden,Georgia,serif}
+#mileDigits input:invalid{background:#ff9e88}
+#mileDigits input::-webkit-inner-spin-button{appearance:none}
+#mileDigits button{display:grid;place-items:center}
+#mileDigits button svg{width:28px;height:26px}
+#mileDigits #nextTrade svg{fill:#b09873;stroke:#392416}
+#mileDigits small{font-size:12px}
+#hud.away h1{font-size:clamp(16px,4.7vw,26px)}
+#commands,#race{display:flex;justify-content:center;align-items:center;gap:8px}
+#commands{position:absolute;bottom:calc(14px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);max-width:96%;pointer-events:none}
+#commands button,#race,#commands .rule{display:flex;align-items:center;justify-content:center;gap:6px;color:#f9ebca;background:#241f1ae0;border-radius:2px;padding:0 12px;border:1px solid #ebd1a678;box-shadow:0 3px 9px #1b161260}
+#commands button{pointer-events:auto}
+#commands .primary{font:600 clamp(16px,4.6vw,21px)/1.1 Garden,Georgia,serif;height:56px;min-width:min(48vw,202px);white-space:nowrap}
+#commands .primary:disabled{background:linear-gradient(to right,#efbe5f var(--done,0%),#ffecb8 var(--done,0%));opacity:1}
+#commands .smallface{position:relative;padding:1px;min-width:56px;height:56px;touch-action:none}
+#commands .smallface svg{transform:translateY(-6px)}
+#commands .smallface span{position:absolute;bottom:-5px;font-size:12px;padding:1px 8px;border-radius:2px;background:#29241e}
+#commands .focus{width:52px;height:52px;padding:0}
+#commands :is(.watch,.starhint){position:absolute;bottom:64px;right:0;font-size:14px}
+#commands .starhint{left:0;right:auto}
+#commands .lane{width:29vw;max-width:137px;height:54px}
+#commands .rule{position:absolute;bottom:calc(100% + 8px);white-space:nowrap;padding:6px 12px;font-size:clamp(13px,3.7vw,16px);pointer-events:none}
+#race:not(:empty){position:absolute;top:calc(env(safe-area-inset-top) + var(--gap) + 118px);left:50%;transform:translateX(-50%);padding:7px 12px;font-size:14px;pointer-events:none;white-space:nowrap}
+#race span+span{padding-left:10px;border-left:1px solid #fff6}
+#race svg{height:20px;width:20px}
+.crateTag{position:absolute;left:0;top:0;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:3px;white-space:nowrap;font:600 13px Garden,Georgia,serif;filter:drop-shadow(1px 2px 2px #2019117a);width:119px;isolation:isolate}
+.crateTag:before{content:'';position:absolute;inset:8px 0;clip-path:polygon(2% 4%,98% 1%,100% 94%,0 100%);background:#322514e8;border:1px solid #d1ae78;z-index:-1}
+.crateTag svg{width:16px;height:16px}
+@media(max-width:355px){
+  #commands{gap:5px}
+  #commands .primary{padding-inline:7px}
+  #commands .primary svg{width:19px}
+  #countyHint{font-size:10px}
+}
+@media(max-height:520px){
+  #worldbar{top:calc(61px + env(safe-area-inset-top));left:max(var(--gap),env(safe-area-inset-left));transform:none;width:min(262px,46vw)}
+  #fingerpost{height:50px}
+  #fingerpost b{font-size:14px}
+  #fingerpost small{font-size:10px}
+  #mileDigits input{width:50px}
+  #mileDigits{gap:1px}
+  #commands{bottom:calc(8px + env(safe-area-inset-bottom))}
+  #commands :is(.starhint,.watch){position:static}
+  #commands .watch{order:4}
+  #commands .starhint{order:-1}
+  #commands .primary,#commands .smallface,#commands .focus{height:49px}
+  #race:not(:empty){top:calc(66px + env(safe-area-inset-top));left:auto;right:var(--gap);transform:none}
+}
+#hud:has(#milepost:not([hidden])) #switch{visibility:hidden}
+@media(max-height:690px){
+  #hud:has(#milepost:not([hidden])) #shelter{visibility:hidden}
+}

@@ -3,7 +3,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 const {sin,cos,PI}=Math
 
 // Author props in a unit frame, then batch by prop so shading and motion stay cheap.
-function model(draw){
+export function model(draw){
   const geom=[]
   function ellipsoid(c,x,y,z,sx,sy,sz,rz=0,rx=0,ry=0,g=new T.SphereGeometry(1,10,7)){
     g.scale(sx,sy,sz).rotateZ(rz).rotateX(rx).rotateY(ry).translate(x,y,z)

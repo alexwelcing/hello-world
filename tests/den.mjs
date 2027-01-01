@@ -90,8 +90,7 @@ try{
   await frame('bridge',1,{age:74,shot:'bridge'})
   const porch=await frame('porch',2,{shot:'sill',hinge:0})
   assert.deepEqual(creek(porch),creek(approach))
-  await tap('options')
-  await page.locator('[data-do=pause]').tap()
+  await tap('pause')
   await action('Resume')
   await tap('sound')
   // A slow browser can deliver the tap acknowledgement after the animation.

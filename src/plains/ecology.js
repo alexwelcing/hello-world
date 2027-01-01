@@ -79,3 +79,16 @@ export const responseGLSL=`
       capacity*vec2(.16,.14),0.,1.);
   }
 `
+
+// Local gusts still vary within a county front. Attenuate beyond the
+// home watershed so a market gale does not dictate every distant farm.
+export function countyFront(ambient,forecast,pump,distance){
+  const influence=1-ramp(65,190,distance)
+  if(!influence)return ambient
+  const mix=(a,b)=>a+(b-a)*influence
+  const rain=mix(ambient.rain,forecast===3?.68+.32*ambient.rain:0)
+  const wind=mix(ambient.wind,[.24,.73,.94,.49][forecast]+.14*ambient.wind)
+  const dust=mix(ambient.dust,[.12,.68,.95,0][forecast]+.046*ambient.dust)
+  const moisture=mix(ambient.moisture,clamp(ambient.moisture*.65+pump*.031+.39*rain))
+  return {...ambient,rain,wind,dust,moisture}
+}

@@ -5,13 +5,17 @@ Garden g;
 
 // Counter-based streams. Neither draw order nor cosmetic effects advance
 // another actor's generator. Unsigned products deliberately wrap modulo 2^32.
-uint32_t garden_draw(uint32_t stream, uint32_t counter) {
-    uint32_t n = (uint32_t)g.seed ^ (stream * 0x9e3779b9u) ^ (counter * 0xb5297a4du);
+uint32_t seeded_draw(uint32_t seed, uint32_t stream, uint32_t counter) {
+    uint32_t n = seed ^ (stream * 0x9e3779b9u) ^ (counter * 0xb5297a4du);
     n ^= n >> 16;
     n *= 0x7feb352du;
     n ^= n >> 15;
     n *= 0x846ca68bu;
     return n ^ (n >> 16);
+}
+
+uint32_t garden_draw(uint32_t stream,uint32_t counter) {
+    return seeded_draw((uint32_t)g.seed,stream,counter);
 }
 
 static int cap(int n, int low, int high) {
@@ -454,7 +458,7 @@ static int advance(int intent) {
     g.record = 0;
     if (g.tick >= MAX_TICK) return 0;
     practice_invalidate();
-    if (!bond_intent(intent) && (intent & 0x60000000)!=0x20000000 && !practice_intent(intent)) interact(intent);
+    if (!market_intent(intent) && !bond_intent(intent) && (intent & 0x60000000)!=0x20000000 && !practice_intent(intent)) interact(intent);
     if (!bond_active() && !g.walk.site && !g.progress.den_phase) motor();
     if (++g.substep == 3) {
         g.substep = 0;
@@ -479,6 +483,7 @@ static int advance(int intent) {
             }
         }
     }
+    if(g.market.day && !g.substep)market_tick();
     physics_step(intent);
     practice_finish();
     // The tool chooser is dormant in the house. Its score bits instead
@@ -510,6 +515,7 @@ int garden_replay(int intent, uint32_t record) {
 }
 
 int garden_get(int field) {
+    if (field>=MARKET_DAY)return market_get(field);
     if (field>=TOGETHER_ACTIVE) return bond_get(field);
     if (field>=MOVE_PIP) return practice_get(field);
     if (field>=BODY_SCENE) return physics_get(field);

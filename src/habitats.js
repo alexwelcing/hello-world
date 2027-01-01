@@ -1,3 +1,4 @@
+import {stands} from './habitat-stands.js'
 import * as T from 'three'
 import {createResident} from './residents.js'
 import {shade} from './props.js'
@@ -77,6 +78,7 @@ export function createHabitat(renderer,recipe,mode,low=false) {
   const camera=new T.PerspectiveCamera(52,1,.1,65)
   const uniforms={time:{value:0},px:{value:1}}
   const field=createWorld(scene,mode,uniforms)
+  const shops=stands(scene,field,uniforms,mode)
   const route=navigation(field),animateProps=createActions(scene,uniforms,field.ground)
   const rnd=randomStream(31283*mode)
   const center=V(),panTo=V(),mean=V(),target=V(),tmp=V(),point=V()
@@ -273,6 +275,7 @@ export function createHabitat(renderer,recipe,mode,low=false) {
     camera.position.set(center.x,1.09+rise*zoom,center.z+reach*zoom)
     camera.lookAt(center.x,1.09,center.z)
     camera.updateMatrixWorld()
+    shops.project(camera,width,height,s,follow&&!s[78])
     field.update(t,s,center,dt)
     treasures.update(t,s)
     animateProps(s,actors,t,dt)
@@ -292,5 +295,5 @@ export function createHabitat(renderer,recipe,mode,low=false) {
     for(const g of geometry)g.dispose()
   }
   function lower(){low=true;actors.forEach(a=>a.body.setLowDetail(true))}
-  return {render,pan,tap,focus,seek,setForms,setHabits,dispose,lower}
+  return {stands:shops.points,render,pan,tap,focus,seek,setForms,setHabits,dispose,lower}
 }

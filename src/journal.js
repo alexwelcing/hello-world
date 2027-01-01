@@ -5,12 +5,14 @@ let db
 
 // The two resident packets keep their v1 offsets. Schema 2 adds PHYS,
 // schema 3 adds HAND, schema 4 adds ATLS and one 135-word patch per site.
+// Schema 5 inserts a 512-byte market ledger ahead of all atlas patches.
 // Bound the copy into Wasm first. The reactor checks the count and contents.
 export function validSnapshotSize(size) {
   const base=512+2*65536
   const atlas=base+3*512, stride=4*135
+  const valid=start=>size>=start && size<=start+4096*stride && (size-start)%stride===0
   return size===base || size===base+512 || size===base+1024 ||
-    (Number.isInteger(size) && size>=atlas && size<=atlas+4096*stride && (size-atlas)%stride===0)
+    (Number.isInteger(size) && (valid(atlas)||valid(atlas+512)))
 }
 
 async function open() {

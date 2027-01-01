@@ -8,13 +8,28 @@ Pip and Brin live on opposite banks of Reed Bend. Raise them together, travel al
 
 For local play, the packaged build only needs Node 24. From its extracted folder run `node tools/serve.mjs` and open [the garden](http://127.0.0.1:4173/). Keep the same browser profile, hostname and port for both visits. IndexedDB and the service worker are origin-specific. A current WebGL 2 browser with site storage enabled is required.
 
+### Play where you stand
+
+Turn the painted trail sign by swiping it or tapping either arrow. Tap the wood to take the path it points to. Hold a name to rest, drag fruit to one monster to feed them or send the ball their way. A tap on either object uses the monster with the outlined diamond. Touch a monster to greet them and see their condition. When a reed or a task occupies them, wait for them to finish.
+
+Tap the speaker to toggle sound, or hold it for captions. Tap pause to freeze the clock, or hold it to reduce motion. Hold the windmill in the upper left to save a copy. Swipe up on it to select a file and hold the replacement notice to confirm. A tap cancels. Keyboard alternatives include Shift+S to save, Shift+I to restore, P for pause, R for rest, N for names and Shift+Enter for a focused hold control. The browser's file picker is the only external interface for restoring a file.
+
+### Mercy Switch · western Kansas, 1935
+
+The bank closed the elevator. Its badger clerk still buys cord and feeds whoever puts a paw through the hatch. The well is losing its seal. A night train still slows here if it sees an owl’s lamp through the dust.
+
+* Touch **Mercy Switch** over the grain elevator. Tap the goods to buy, the brass scale to sell, the left work station to help or a trader to hear the latest news. Each trader has three pieces of local history. Repair or contribute to unlock the second. Complete a haul to unlock the third.
+* Swipe across open ground or follow the arrows between Ada Pike, Orris Vane and Moth Bell. Tap the paw to trade as the other monster. Each has their own standing at each counter. At three trust, Ada will part with a ration and Orris can spin cord. At four, prices improve. Both monsters share their supplies and the debt on Moth’s books.
+* Try selling fiber to Ada and giving her two fruit. Go right to fix the well with two reeds and the remaining fiber. Go right again to Moth. Her lamp takes oil, the glow you collect at Lantern Shoals. Hold the note to borrow four shells. Pay back five within three days or everyone raises their prices.
+* Touch a freight crate to sign a waybill. Touch it again to follow the road to that farm. Let the named courier step inside. Use the return arrow, then touch **Deliver** over the elevator and the crate to get paid. A long hold on a signed crate cancels the job and costs one trust. Late loads also have consequences.
+* Each day lasts five active minutes, including time spent trading. Tap the sun for tomorrow’s forecast or hold it to advance to dawn. Watch the weather, the pantry, the pump and the rail signal. Tap your supplies to review county totals and recent receipts. These townsfolk trade what they have on hand. They can run out of goods and money.
+* Your county is saved on this device. The clock stops when the game is hidden. The [optional county bulletin service](deploy/SERVER.md) is a separate prototype. There is no shared economy or server requirement.
+
 ### Together at Reed Bend
 
-Tap **Together** at a quiet bend. Brin crosses to Pip’s bank. Choose a portrait to suggest which monster acts first. Leave them to themselves for a few seconds or tap **Free will** for an immediate decision. The eye hides the controls and the arrow finishes the current encounter and takes Brin home. A saved encounter resumes in place.
+Tap **Together** at a quiet bend. Brin crosses to Pip’s bank. Leave them to themselves or tap the ground for an immediate decision. Tap a monster to offer an apple. Drag toward the other monster to chase, away for space, up to teach or down to rest. Diagonal drags toward the other monster offer a tandem leap above and a nuzzle below. Drag diagonally away for a bout above and a truce below. Watch the gesture preview before releasing. Tap a name to recall their shared moments.
 
-Try **Pip → Share**, **Brin → Play**, **Pip → Teach**, then **Rest**. A full monster can refuse the apple. Try **Space** for a hungry pair if the bag is empty. A tired partner may prefer sleep and a wary one may need room before **Mend**. Repeating an exercise can start a quarrel. Watch who gives the next gift or asks for another bout.
-
-The book opens both accounts of the last eight encounters. The home field journal and resident pages keep the book available after they part. Keeper trust is independent. Each monster carries lifetime counts and develops preferences. The **Growth** tab shows the eight lasting habits and progress toward **Tandem**. New habits alternate weathered copper cuffs and brass inlays on the existing horns.
+A full monster can refuse an apple. Repeating an exercise can start a quarrel. Watch who gives the next gift or asks for another bout. Keeper trust is independent of the pair’s memories. New habits alternate weathered copper cuffs and brass inlays on the existing horns. The eye hides controls and the arrow ends the encounter. A saved encounter resumes in place.
 
 * Each must initiate, reach 50 trust and 35 joy, and stay below 35 strain. One completed lesson opens the last gate for a tandem leap. Three leaps add 4 crew strength at Dusk Crossing.
 * A fresh lesson trains the pupil’s agility. A practiced teacher also builds the pupil’s stamina. Two lessons and 45 respect help a pupil choose a climb over a shove in the den and outdoors.
@@ -23,18 +38,17 @@ The book opens both accounts of the last eight encounters. The home field journa
 
 ### Practice with Pip and Brin
 
-Tap **Moves** at Reed Bend to head straight to a farm. You can also open **Moves** in the den or during a walk. Choose Pip or Brin and tap the XP book to see their own record. Leave practice open to watch them try moves on their own. Close it with the × to go back to regular play.
+Turn the sign one stop left from **Farm walk** to the **Training ground**. You can also train in the den or on a walk. Tap the ground to jump and swipe sideways to sweep. Leave them alone to try moves on their own. Their name and XP follow practice.
 
-* **Jump** pushes off the ground or a piece of furniture. **Tail sweep** can spin or topple nearby loose objects. Try it beside the stool.
-* At **2 XP**, tap **Jump** twice for a second push in the air. Tap early to queue it, or wait until the top of the arc to gain more height.
-* At **6 XP**, press **Dive** during a jump. Try a double jump into a dive beside a cluster of loose objects. The landing sends the objects outward. Low ceilings cut a jump short.
+* At 2 XP, tap twice to jump again in the air. Time the second push near the top of the arc to gain height.
+* At 6 XP, swipe down during a jump to dive. The landing sends loose objects outward. Low ceilings cut a jump short.
 * A completed jump or sweep earns 1 XP, a double earns 2 and a dive earns 3. The last move in a chain counts. Hitting objects and landing on furniture can add up to 3 more. Care, crafts and challenges also count through agility, craft and stamina. Levels 4–10 increase power and shorten recovery.
 
 Experience stays with each resident across visits in the same browser profile. Export a garden before clearing site data or changing devices. The save includes their current move and any queued jump.
 
 ### Working farms
 
-At a quiet Reed Bend, tap **Explore → Working farms → Wheelwright shop → Walk here**. Look for the hand-painted sign, the iron hoop and the sawhorse in the yard. Follow Pip or Brin inside. To try a different site in the same trade, tap **Another farm** before setting out. You can also enter the numbers below in the county atlas.
+Turn the sign twice left from **Farm walk**. Set the milepost to County 11, Farm 2, then tap the painted **Wheelwright shop** board. Look for the iron hoop and the sawhorse in the yard. Touch the tool on the milepost to find another trade.
 
 | Setting | First county | Farm | New movable objects |
 |---|---:|---:|---|
@@ -49,13 +63,13 @@ Each county has one of these sets on Farm 2. The small hand tools can travel, an
 
 Already visited Farm 2 before this release? Your saved furniture takes priority. Try **Another farm** for a fresh arrangement. The [Yard Workshop](world/README.md) lets the team place all twelve compound shapes and export a draft for review.
 
-### County atlas
+### County milepost
 
-At a quiet Reed Bend tap **Explore → County atlas**. Choose a county and a farm, then **Walk here**. Tap any dot to switch farms in the current section. The blue ink follows the creeks. Each of 1,000 counties has 64 sections with 64 surveyed starts apiece. Share both numbers with someone else to visit the same starting yard. Each browser keeps its own history.
+Turn the sign two stops left from **Farm walk**. Change the numbers on the post to any of 1,000 counties and 4,096 farm addresses per county. The board names the surveyed site. Tap it to go there. Use **Tracks** to visit a remembered site.
 
-Start with **County 420, Farm 1** in Black Mesa. Look for the bench and follow Pip or Brin as they decide what to do. The first farm in each county has a team placement, with its own wood finish. To return, use the curved arrow, open the atlas again and choose **Revisit a farm**. That list includes saved farms reached by trail. The 4,096,000 addresses share one procedural landscape. A save can retain 4,096 visited farms and road segments.
+Start with **County 420, Farm 1** in Black Mesa. Look for the bench and follow Pip or Brin as they decide what to do. The first farm in each county has a team placement, with its own wood finish. To return, use the curved arrow, turn the sign back to the milepost and tap **Tracks**. The tracks include saved farms reached by trail. The 4,096,000 addresses share one procedural landscape. A save can retain 4,096 visited farms and road segments.
 
-For a tour through eight districts, stay on Farm 1 and try counties 112, 44, 344, 109, 8, 116, 35 and 31. Watch the rooflines, porch repairs, exposed soil and crops. Daylight goes from morning to blue hour and back every 15 minutes of simulation. Opening a menu pauses the clock. Low sunlight falls through the windows and follows the pair over the threshold.
+For a tour through eight districts, stay on Farm 1 and try counties 112, 44, 344, 109, 8, 116, 35 and 31. Watch the rooflines, porch repairs, exposed soil and crops. Daylight goes from morning to blue hour and back every 15 minutes of simulation. Tap pause or hide the game to stop the clock. Low sunlight falls through the windows and follows the pair over the threshold.
 
 ### Farm walk
 
@@ -97,7 +111,7 @@ The land streams as the camera travels. Near a farmhouse, tap **Look inside** to
 
 ### Explore
 
-Tap **Explore** at the upper left. If someone has a reed in their paws, give them a moment to finish. Pick any habitat, tap a path to walk together and drag to look around. Touch either resident to choose them. The target button recenters the camera. **Watch** hides the controls.
+Turn the trail sign to point at a habitat. Tap the wood, then tap a path to walk together. Drag to look around. Touch either resident to choose them. Turn back toward Reed Bend to go home. The same sign points to open courses and celebrations.
 
 | Stop | What to do |
 | --- | --- |
@@ -108,16 +122,16 @@ Tap **Explore** at the upper left. If someone has a reed in their paws, give the
 | Dusk Crossing | Pip steers while Brin sets the baffles. Call once early for six extra strength. Lantern Bend, Starfall Pass and Aurora Gate get progressively harder. Each attempt trains the pair. |
 | Reed Bend | Return for the reed experiment, shared celebrations and garden upgrades. |
 
-- **Care and growth**. Tap the bottom portrait in a habitat, or the book and a portrait at home. Feed, play or rest. Hunger, energy, trust and three skills belong to each resident. A full resident may decline food. Finish twelve projects with one friend to settle their mantle. Nine or more light projects yield a fan, nine or more shelters a hood, and a mix of four to eight of each a split mantle.
-- **Treasure and trade**. Find three gold stars in each habitat. The star button points the camera toward the next one. Tap a star to earn one shell and one skill point. Back at Reed Bend, tap the map's star count to start a Windmill dance, Bubble parade or Star show. Use the bag to trade supplies or buy garlands, wind chimes and lanterns.
+- **Care and growth**. Swipe the portrait in a habitat sideways to feed, up to play or down to rest. At the bend, use the objects on the bank. Hunger, energy, trust and three skills belong to each resident. A full resident may decline food. Finish twelve projects with one friend to settle their mantle. Nine or more light projects yield a fan, nine or more shelters a hood, and a mix of four to eight of each a split mantle.
+- **Treasure and trade**. Find three gold stars in each habitat. The star button points the camera toward the next one. Tap a star to earn one shell and one skill point. Back at Reed Bend, turn the sign to the Windmill dance, Bubble parade or Star show. Look for price tags by the goods in each habitat to trade for supplies and decorations.
 - **Progress**. Both events start with one open stage. Win to unlock the next. Team strength includes every skill point and three points for each successful reed brace. Win a crossing to grow a seed bed that produces fiber at home. Win all six stages to bring a pair of koi to the stream.
 
 ### The reed experiment
 
 1. Watch the seed drift. Tap Pip or Brin to greet them. Tap the eye for a close-up of the friend you greeted. The camera alternates every twelve seconds and shows the pair during the reed sequence. Reduced motion keeps both in view. Tap anywhere to bring the controls back. The top right controls enable water sounds and calls, toggle captions, adjust motion and pause the visit.
 2. Tap **Offer reed** or drag it to Pip. You can recall it before Pip takes interest. After about eight active seconds, look for the reed across the current and Brin watching from the other bank.
-3. After the catch, check **Ready offline** in Garden settings. Close the tab, go offline and reopen the same address. **Next visit** also works without leaving the page. The old reed is gone. Give Brin ten seconds to choose and try the olive reed.
-4. Open the book and choose **Reed experiment**. Start a screened, memory-disabled or no-demonstration trial. Use **Next visit** for practice. Reloading returns to the home garden. A practice restart replaces only that practice condition. The journal explains which events were visible.
+3. After the catch, tap the visit indicator to check offline readiness. Close the tab, go offline and reopen the same address. **Next visit** also works without leaving the page. Give Brin ten seconds to choose and try the green reed.
+4. Hold the sun beside the visit number for a screened practice trial. Tap it again to rotate through memory off, no demonstration, open view and screened. Each trial starts from the same seed. Use **Next visit** in practice. Hold the sun again or reload to go home. A practice restart replaces only that practice condition.
 
 Export the garden before clearing site data or changing browsers. Import validates the original 131,584-byte envelope, the two legacy physics versions or the current variable-length format, both residents and the current condition before replacing the active visit. Clearing the browser profile can lose local saves. Earlier garden saves open in this release. Old builds cannot read saves containing the new object state. The home camera, habitat walking paths and poses are presentation state and can reset on reload. Inventory, projects, habitat, course progress, medals and memories persist.
 
@@ -246,7 +260,7 @@ node tests/lamplight.mjs
 - **C02, C03, GCP-01, WEB-13/15–17**. Native FTLC and FTLC Wasm share [the simulation](engine/garden.c), [wire codec](engine/wire.c) and frozen replay input. [The evidence](engine/evidence.json) includes every import, ten canonical checkpoint digests, paired estimates and the seed-42 side-by-side trace. The corrected 60/20/4 Hz clocks govern active time. The Wasm worker owns all consequential state. No floating-point renderer result commits a reward.
 - **P03, SHOAL-01–03, MODEL-02/06/08**. The two 26-joint procedural rigs use 256-point body cages, dual-quaternion skinning, authored hand targets, gaze, blink, frond motion and distinct markings. Eleven maturity samples exercise all three mantles at both mesh tiers. The shore is built as 3D geometry, then cached with depth. The stream, swaying seed heads, flock, residents, grip and seed animate live. WebGPU is probed. WebGL 2 is the shipping renderer. Long-term growth, full native graphics libraries, human recognition studies, continuous physics and trained motion remain open.
 - **P04, WEB-01–09/14**. A single transaction commits the milestone, ownership, action trace, prior generation and pending operation before success is shown. This is local persistence. The controller implements the CPU input path for coalesced events, two pad anchors, binary16 packets, hit testing, cancellation and accessible controls. The 64-slot two-pad ring uses 4,128 bytes including its header. The separate game's combat model, GPU inference and training factory are outside this build.
-- **P01, P02, P05**. [Firebase Hosting](deploy/README.md) serves the public development build. The original private Cloud Run path remains unprovisioned. See [costs and access](deploy/COSTS.md). There is no cloud backup, billing change, IAM change or GPU spending.
+- **P01, P02, P05**. [Firebase Hosting](deploy/README.md) serves the public development build. The original private Cloud Run path remains unprovisioned. See the [single-service hosting scenario](deploy/SERVER.md). There is no cloud backup, billing change, IAM change or GPU spending.
 - **WEB-11/12**. Readiness includes completion of the first GPU frame. Under rendering pressure, the application temporarily targets 30 frames per second while the worker clocks stay fixed. The timing harness uses a 390 × 844 emulated viewport and CDP throttling on a loopback page. The browser process stays warm between fresh contexts. The page target is throttled to 10 Mbit/s with 80 ms latency. This cannot guarantee identical throttling on service worker and worker subrequests. The accepted-offer time includes automation, input dispatch, the worker and IndexedDB confirmation. Greeting feedback measures the event timestamp to the first animation-frame callback with the heart applied. It cannot measure display scanout. Frame intervals count actual submitted scene frames, excluding the first five. Real Safari and Android testing, 100-tap testing with eight residents, and the 20-minute eight-resident thermal run are pending.
 
 ## Next checkpoint

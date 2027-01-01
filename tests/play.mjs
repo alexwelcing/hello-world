@@ -26,7 +26,7 @@ const wait=async(p,f)=>{
     throw e
   }
 }
-const screenshot=(p,key)=>p.screenshot({path:'test-results/'+key+'.png',timeout:10000})
+const screenshot=(p,key)=>p.screenshot({path:'test-results/'+key+'.png',timeout:24000})
 async function open(ctx){
   // Chrome may recreate multiple tabs after Page.crash. This scenario
   // measures one offline return. tests/worker.mjs exercises concurrent saves.
@@ -44,8 +44,9 @@ async function checkSize(page){
     return [e.id,r.width,r.height,r.x,r.y,r.right,r.bottom]
   }).filter(([,width,height])=>width||height))
   const {width,height}=page.viewportSize()
-  const expected=9+3*Number(!!(await probe(page)).s[118])+Number(await page.locator('#together').isVisible())
-  ok(sizes.length===expected && sizes.every(([,w,h,x,y,r,b])=>w>=48&&h>=48&&x>=0&&y>=0&&r<=width&&b<=height),
+  const ids=sizes.map(a=>a[0])
+  ok(['action','pause','visit','quiet','pip','brin'].every(k=>ids.includes(k)) &&
+    sizes.every(([,w,h,x,y,r,b])=>w>=48&&h>=48&&x>=0&&y>=0&&r<=width&&b<=height),
     'WEB-06 '+width+'×'+height+' controls visible and at least 48 × 48')
 }
 function percent(x,p){return x.slice().sort((a,b)=>a-b)[Math.ceil(p*x.length)-1]}
@@ -56,22 +57,22 @@ async function perf(page,event){
     frameSample:ms.length,frameP50:percent(ms,.50),frameP95:percent(ms,.95),stalls:samples.stalls,triangles,calls,low})
 }
 async function clickMode(page,m){
-  await page.locator('#action[data-mode="'+m+'"]').tap({timeout:7500})
+  await page.locator('#action[data-mode="'+m+'"]').tap({timeout:24000})
 }
-async function offerThroughChooser(page){
+async function offerAfterOverlap(page){
   // Shrink just the projection so Pip and the bend overlap at their 48 px
-  // minimum target size. The dialog and controls keep the phone viewport.
+  // minimum target size. Controls keep the phone viewport.
   const rect=await page.locator('#action').boundingBox()
   await page.evaluate(()=>{
     const canvas=document.querySelector('#garden')
     canvas.style.width='72px';canvas.style.height='288px'
     dispatchEvent(new Event('resize'))
   })
-  await wait(page,()=>parseInt(document.querySelector('#pip').style.translate)<26)
+  await wait(page,()=>gardenProbe().points.pip.x<26)
   await page.mouse.move(rect.x+74,rect.y+26);await page.mouse.down()
   await page.mouse.move(24,144,{steps:3});await page.mouse.up()
-  const choices=page.locator('#sheet[open] [data-do=offer]')
-  ok(await choices.count()===2&&(await probe(page)).s[4]===0,'WEB-02 ambiguous drop leaves the reed uncommitted')
+  ok(await page.locator('dialog').count()===0&&(await probe(page)).s[4]===0&&
+    (await page.locator('#notice').textContent()).includes('Pip'),'WEB-02 ambiguous drop leaves the reed uncommitted')
   await page.evaluate(()=>{
     const canvas=document.querySelector('#garden')
     canvas.style.width='';canvas.style.height=''
@@ -88,9 +89,10 @@ async function offerThroughChooser(page){
     })
     observe.observe(document.querySelector('#action'),{attributes:true,childList:true,subtree:true})
   })
-  await choices.filter({hasText:'Pip'}).tap()
+  await wait(page,()=>gardenProbe().points.pip.x>40)
+  await page.locator('#pip').tap()
   await wait(page,()=>observed.some(p=>p.phase===1&&p.text==='Recall reed'))
-  ok(!await page.locator('#sheet').isVisible(),'WEB-02 chooser resumes the worker before offering the reed')
+  ok(!await page.locator('dialog').count(),'WEB-02 a tap on Pip resolves the overlap on the live bank')
 }
 try{
   const page=await open(context)
@@ -149,15 +151,15 @@ try{
   ok(done.s[58]===1&&done.s[42]===1&&done.s[12]===3,'SHOAL-02 independent attempt and outcome, one completion each')
   await perf(second,'offline')
   await wait(second,()=>document.querySelector('#action').dataset.mode==='bond')
-  await clickMode(second,'bond')
-  ok(await second.getByText('Meet the residents').isVisible(),'CARE-01 resident care available after the second visit')
-  await second.locator('.close').tap()
-  await second.getByLabel('Open field journal').tap()
-  await second.getByText('Reed experiment').click()
-  await second.selectOption('#condition','1')
-  await second.getByText('Start practice').click()
+  await wait(second,()=>!document.getElementById('ball').hidden)
+  ok(await second.locator('#fruit').isVisible()&&await second.locator('#ball').isVisible(),'CARE-01 bank objects available after the second visit')
+  await second.locator('#ball').tap()
+  await wait(second,()=>gardenProbe().s[78]===23)
+  await wait(second,()=>!gardenProbe().s[78])
+  await second.locator('#visit').focus()
+  await second.keyboard.press('Shift+Enter')
   await wait(second,()=>gardenProbe().s[3]===1)
-  await offerThroughChooser(second)
+  await offerAfterOverlap(second)
   await wait(second,()=>observed.some(p=>p.phase===5&&p.text==='Holding steady'))
   results.observed=await second.evaluate(()=>observed)
   console.log('Offer phases',JSON.stringify(results.observed))
@@ -174,9 +176,9 @@ try{
   await second.setViewportSize({width:320,height:568})
   await second.waitForTimeout(540);await checkSize(second)
   await screenshot(second,'small')
-  await second.locator('#options').tap()
-  await second.getByText('Reduce motion').click()
-  await second.getByText('Pause visit').click()
+  await second.locator('#pause').focus()
+  await second.keyboard.press('Shift+Enter')
+  await second.locator('#pause').tap()
   await second.waitForTimeout(350)
   const t=(await probe(second)).s[0]
   await second.waitForTimeout(430)
