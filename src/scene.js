@@ -4,6 +4,7 @@ import {doorstep} from './plains/settlement.js'
 import * as T from 'three'
 import {framing as createFraming} from './framing.js'
 import {createResident} from './residents.js'
+import {pairMotion} from './pair-motion.js'
 import {landscape} from './landscape.js'
 import {createHabitat} from './habitats.js'
 import {createRituals} from './rituals.js'
@@ -88,13 +89,24 @@ export function makeScene(canvas,recipe,notify){
     location=mode;appearance=key
   }
   function setRecipe(next){
-    if(next.every((form,i)=>form.every((v,j)=>v===recipe[i][j])))return
+    if(next.every((form,i)=>form.every((v,j)=>j===30||v===recipe[i][j]))){
+      // Decouple the optional habit mask from rig construction. Imports
+      // of pre-bond residents clear the cuffs as well as the history.
+      const masks=next.map(form=>form[30]??0)
+      if(masks.every((mask,i)=>mask===(recipe[i][30]??0)))return
+      recipe=next
+      residents.forEach((r,i)=>r.setHabits(masks[i]))
+      away?.setHabits(masks)
+      return
+    }
     recipe=next
     // Imports and condition changes may replace both rigs, even if their
     // maturity counters happen to match the previous garden.
     homeAppearance=''
     location=-1
   }
+  const pair=pairMotion()
+  let together=false
   const celebrate=createRituals(scene)
   const toy=playball()
   scene.add(toy)
@@ -169,7 +181,13 @@ export function makeScene(canvas,recipe,notify){
     flow+=dt*(reduced?.18:1)*s[9]/1000
     time.value=active;water.flow.value=flow
     decorate(s,active)
-    for(let i=0;i<2;i++){
+    if(together!==(s[449]===1)){
+      together=!together
+      first=true
+      for(const r of residents)r.support.reset()
+    }
+    if(together)pair.position(s,residents,ground,dt,first)
+    else for(let i=0;i<2;i++){
       const off=32+16*i,x=s[off]/1000,z=s[off+1]/1000
       const r=residents[i],beat=s[79]*.28+i*Math.PI
       const dance=s[78]===46&&!reduced
@@ -192,7 +210,7 @@ export function makeScene(canvas,recipe,notify){
       residents.forEach(r=>r.setLowDetail(low||far))
     }
     celebrate(s,density,reduced)
-    toy.visible=s[144]===3
+    toy.visible=!together&&s[144]===3
     if(toy.visible){
       const t=.5+s[145]*.0005
       const x=(s[32]*(1-t)+s[48]*t)*.001,z=(s[33]*(1-t)+s[49]*t+s[147])*.001
@@ -205,12 +223,18 @@ export function makeScene(canvas,recipe,notify){
     const z=s[8]/1000
     const sub=first?1:1-exp(-dt*27)
     const actualZ=Math.abs(z-seed.position.z)>.2?z:T.MathUtils.lerp(seed.position.z,z,sub)
-    floatSeed(seed,actualZ,s[9]<510)
-    floatSeed(spare,s[24]/1000,false)
-    plains.ripple(seed.position.x,actualZ)
-    screen.visible=!!s[15]
-    place(points.bend,0,.12,.55,.39)
-    for(let i=0;i<2;i++){
+    if(together){
+      seed.visible=spare.visible=screen.visible=false
+      points.bend.y=-300
+      pair.pose(s,residents,ground,active,dt,reduced)
+    }else{
+      floatSeed(seed,actualZ,s[9]<510)
+      floatSeed(spare,s[24]/1000,false)
+      plains.ripple(seed.position.x,actualZ)
+      screen.visible=!!s[15]
+      place(points.bend,0,.12,.55,.39)
+    }
+    if(!together)for(let i=0;i<2;i++){
       const r=residents[i],off=i?48:32,a=s[off+2]
       const x=s[off]/1000,z=s[off+1]/1000,at=s[off+3]/20
       const busy=i===actor&&phase>=4&&phase<=6
@@ -225,8 +249,6 @@ export function makeScene(canvas,recipe,notify){
       const gazeX=s[off+4]/1000,gazeZ=s[off+5]/1000
       const ritual=s[78]>=46
       const beat=s[79]*.28+i*Math.PI
-      r.shadow.position.copy(r.root.position);r.shadow.position.y=ground(x,z)+.018
-      r.shadow.position.x-=.02
       // Keep some of the face visible during a side glance. The wrist and
       // the free end of the reed are driven from the same joint chain.
       const yaw=busy?-side*1.06:face?Math.sign(gazeX-x)*.86:
@@ -256,13 +278,17 @@ export function makeScene(canvas,recipe,notify){
       if(toy.visible)r.look.copy(toy.position)
       if(ritual)r.look.set(.7*sin(beat*.42),s[78]===48?3:.9+.42*sin(beat),1.6)
       r.animate({t:active,dt,look:r.look,...m,reduced,ground:busy||ritual?null:ground})
+    }
+    for(let i=0;i<2;i++){
+      const r=residents[i],rp=r.root.position,off=i?48:32
+      const floor=together?ground(rp.x,rp.z):ground(s[off]/1000,s[off+1]/1000)
+      r.shadow.position.set(rp.x-.02,floor+.018,rp.z)
       r.shadow.userData.fit(r,plains.light.direct)
-      const rp=r.root.position
       place(points[i?'brin':'pip'],rp.x,rp.y+.8,rp.z,.64)
     }
     const reed=reeds[actor]
     reeds[1-actor].visible=false
-    reed.visible=phase!==0
+    reed.visible=!together&&phase!==0
     if(reed.visible){
       const held=phase>=4&&phase<=6
       const lifted=held?(phase===4?smooth(age/.72):1):0

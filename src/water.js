@@ -11,15 +11,19 @@ export function creek(uniforms,plate){
     fieldRGB:{value:plate.colour},fieldZ:{value:plate.depth},crop:{value:plate.crop}},side:T.DoubleSide,
     vertexShader:`
       attribute vec2 channel;
+      uniform mat4 solar;
+      varying vec3 mask;
       varying vec2 edge;
       varying vec3 p;
       varying vec4 origin;
       void main(){
         p=position;
         edge=channel;
+        mask=(solar*vec4(position,1.)).xyz*.5+vec3(.5,.5,.4992);
         origin=projectionMatrix*viewMatrix*vec4(position,1.);
         gl_Position=origin;
       }`,fragmentShader:`
+      varying vec3 mask;
       uniform float time,flow;
       uniform bool compact;
       uniform vec2 base,pod;
@@ -48,9 +52,11 @@ export function creek(uniforms,plate){
           float edge=max(abs(uv.x-.5),abs(uv.y-.5));
           if(edge>.499)return fallback;
           float d=texture2D(fieldZ,uv).r;
-          float depth=projectionMatrix[3][2]/(2.*d-1.+projectionMatrix[2][2]);
-          float gap=hit.w-depth;
-          if(gap>=0.){
+          // Test the ray in device depth. Only the accepted hit needs
+          // linear depth for the thickness fade at disocclusions.
+          if(d<=.5*clip.z+.5){
+            float depth=projectionMatrix[3][2]/(2.*d-1.+projectionMatrix[2][2]);
+            float gap=hit.w-depth;
             weight=1.-smoothstep(.09+.23*t,.23+.67*t,gap);
             break;
           }
@@ -70,15 +76,15 @@ export function creek(uniforms,plate){
       }
       void main(){
         vec2 q=p.xz+base;
-        vec3 eye=normalize(cameraPosition-p);
+        vec3 sight=cameraPosition-p;
+        float range=length(sight);
+        vec3 eye=sight/range;
         float edgeDist=edge.y-abs(edge.x);
         float rain=ecology.x;
         vec3 a=swell(q*vec2(3.,6.)-vec2(.31*time,.53*flow));
         vec3 b=dye(q*vec2(6.,15.)+a.xy*1.42-vec2(0.,2.7*flow));
         vec3 c=dye(q*vec2(8.,51.)+b.yz*1.63-vec2(.4*time,4.*flow));
         vec3 film=dye(q*vec2(26.,146.)+c.rg*1.71-vec2(.2*time,5.1*flow));
-        vec3 mask=solarUV(p);
-        mask.z-=.0008;
         float direct=fieldTap(mask);
         float key=sunlight.x*direct;
         float chop=.38*a.x+.34*b.y+.28*c.x;
@@ -104,9 +110,9 @@ export function creek(uniforms,plate){
         vec3 silt=dye(q*vec2(23.,39.)+slope*3.);
         bed*=.76+.43*silt.x+.18*smoothstep(.71,.85,silt.b);
         vec3 sky=mix(mix(air,light,b.z),cloud,shelf);
-        float range=length(cameraPosition-p);
         sky=mirror(reflected,sky,range);
-        float fresnel=pow(1.-clamp(dot(normal,eye),0.,1.),3.);
+        float f=1.-clamp(dot(normal,eye),0.,1.);
+        float fresnel=f*f*f;
         vec3 col=mix(bed,sky,(.78-.35*angle+.29*fresnel)*bank);
         col*=mix(vec3(.63,.73,.86),vec3(1.),1.-sunlight.x*(1.-direct));
         col+=.13*(b.x-.5)+.123*(c.r-.5)+.081*(film.b-.5);

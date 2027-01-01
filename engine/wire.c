@@ -26,6 +26,8 @@ static_assert(72*200+200*160+160*98+98*20+200+160+98+20 < 65536);
 #define WORD(field) +1
 static_assert(32+4*(0 WORLD_FIELDS(WORD) PROGRESS_FIELDS(WORD))<=ENVELOPE);
 enum {
+    BOND_MAGIC=0x444e4f42, BOND_VERSION=1,
+    BOND_START=244, BOND_DATA=BOND_START+12, BOND_WORDS=0 BOND_FIELDS(WORD),
     PHYS_MAGIC=0x53594850, PHYS_VERSION=1,
     PHYS_WORDS=0 PHYSICS_FIELDS(WORD), PHYS_DATA=SNAPSHOT+12,
     HAND_MAGIC=0x444e4148, HAND_VERSION=1,
@@ -33,6 +35,8 @@ enum {
     ATLAS_MAGIC=0x534c5441, ATLAS_VERSION=1, ATLAS_DATA=HANDLING_SNAPSHOT+16,
     ATLAS_WORDS=0 ATLAS_FIELDS(WORD)
 };
+static_assert(136+4*(0 RESIDENT_FIELDS(WORD))==BOND_START);
+static_assert(BOND_WORDS>0 && BOND_DATA+4*BOND_WORDS<=RELATIONS);
 static_assert(PHYS_WORDS>0 && PHYS_DATA+4*PHYS_WORDS<=PHYSICAL_SNAPSHOT);
 static_assert(HAND_COUNT>0 && HAND_DATA+4*HAND_COUNT<=HANDLING_SNAPSHOT);
 static_assert(ATLAS_DATA+4*ATLAS_WORDS<=ATLAS_SNAPSHOT);
@@ -82,6 +86,15 @@ uint32_t digest(const uint8_t *data, int length) {
 
 static uint64_t uid(int id) { return 0x4752444e00000001ULL+(unsigned)id; }
 
+// BOND occupies reserved STATE bytes only. Never add a header to an
+// untouched resident: the canonical old record remains byte-for-byte
+// identical, including its digest and the independently owned link table.
+static int has_bond(const Bond *bond) {
+#define NONZERO(field) | bond->field
+    return (0 BOND_FIELDS(NONZERO))!=0;
+#undef NONZERO
+}
+
 void resident_encode(uint8_t *p, const Resident *r, int id) {
     put32(p,0x53455247); // GRES
     put32(p+4,SCHEMA);
@@ -95,6 +108,15 @@ void resident_encode(uint8_t *p, const Resident *r, int id) {
 #define WRITE(field) put32(p+k,r->field); k+=4;
     RESIDENT_FIELDS(WRITE)
 #undef WRITE
+    if (has_bond(&r->bond)) {
+        put32(p+BOND_START,BOND_MAGIC);
+        put32(p+BOND_START+4,BOND_VERSION);
+        put32(p+BOND_START+8,BOND_WORDS);
+        k=BOND_DATA;
+#define WRITE(field) put32(p+k,r->bond.field); k+=4;
+        BOND_FIELDS(WRITE)
+#undef WRITE
+    }
     while (k<RELATIONS) p[k++]=0;
     k=RELATIONS;
     for (int slot=0;slot<32;++slot,k+=32) {
@@ -127,6 +149,19 @@ int resident_decode(Resident *r, const uint8_t *p, int length, int id) {
 #define READ(field) r->field=(int32_t)get32(p+k); k+=4;
     RESIDENT_FIELDS(READ)
 #undef READ
+    // Reuse of staging storage must not carry a previous resident's bond
+    // into a legacy load. A present extension has one canonical encoding.
+    if (get32(p+BOND_START)) {
+        if (get32(p+BOND_START)!=BOND_MAGIC || get32(p+BOND_START+4)!=BOND_VERSION ||
+            get32(p+BOND_START+8)!=BOND_WORDS) return 0;
+        k=BOND_DATA;
+#define READ(field) r->bond.field=(int32_t)get32(p+k); k+=4;
+        BOND_FIELDS(READ)
+#undef READ
+        if (!has_bond(&r->bond)) return 0;
+    } else {
+        r->bond=(Bond){0};
+    }
     int left=id ? 1050 : -1840, right=id ? 1840 : -1050;
     if (!training_valid(r) || !zeroes(p+k,RELATIONS-k) || !between(r->x,left,right) || !between(r->target_x,left,right) ||
         !between(r->z,-1000,1100) || !between(r->target_z,-1000,1100) ||
@@ -152,6 +187,7 @@ int resident_decode(Resident *r, const uint8_t *p, int length, int id) {
                             j==0 || j==4 ? -1 : 0, j==5 ? (float)MAX_TICK : 1)) return 0;
         }
     }
+    if (!bond_resident_valid(r)) return 0;
     copy(r->adapter,p+MOTOR,4032);
     for (int i=0;i<16;++i)
         if (!take_float(p+MOTOR+4032+4*i,&r->scales[i],FLT_MIN,FLT_MAX)) return 0;
@@ -329,6 +365,7 @@ int garden_load(int length) {
         if (!resident_decode(&staging.residents[i],bytes+ENVELOPE+i*WIRE,WIRE,i)) return 0;
     static const Handling empty;
     if (!consistent(&staging) || !progress_valid(&staging) || !practice_valid(&staging) ||
+        !bond_valid(&staging) ||
         (length>=PHYSICAL_SNAPSHOT && !physics_valid(&staging)) ||
         (staging.handling.ready ? !handling_valid(&staging) : memcmp(&staging.handling,&empty,sizeof empty)) ||
         (schema==4 && !atlas_valid(&staging))) return 0;
@@ -348,6 +385,9 @@ const char *wire_field(int offset) {
     static const char *atlas[] = { ATLAS_FIELDS(NAME) };
     static const char *patch[] = { PATCH_FIELDS(NAME,patch) };
 #undef NAME
+#define BOND_NAME(field) "bond." #field,
+    static const char *bond[] = { BOND_FIELDS(BOND_NAME) };
+#undef BOND_NAME
     if (offset<32) return "header or release";
     if (offset<ENVELOPE) {
         unsigned i=(unsigned)(offset-32)/4;
@@ -372,6 +412,11 @@ const char *wire_field(int offset) {
     offset=(offset-ENVELOPE)%WIRE;
     if (offset<40) return "resident header / identity / adapter shape / socket";
     if (offset<136) return "morph";
+    if (offset>=BOND_START && offset<RELATIONS) {
+        if (offset<BOND_DATA) return "bond header";
+        unsigned i=(unsigned)(offset-BOND_DATA)/4;
+        return i<BOND_WORDS ? bond[i] : "state padding";
+    }
     if (offset<RELATIONS) {
         unsigned i=(unsigned)(offset-136)/4;
         return i<sizeof(resident)/sizeof(*resident) ? resident[i] : "state padding";

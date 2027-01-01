@@ -261,6 +261,14 @@ static void decide(const Island *area,int i){
             score+=g.handling.outside?645:260;
             if(o.mass>9000&&action==SHOVE)score-=175;
         }
+        // A pupil tries the leap on real furniture. A wary resident
+        // favours an object clear of the companion's working area.
+        const Bond *bond=&g.residents[i].bond;
+        if(bond->lessons>=2 && bond->respect>=45 && action==SHOVE && distance-o.r>680)
+            action=CLIMB;
+        if(bond->strain>=30 && dist(o.x-g.physics.pet[1-i].x,o.z-g.physics.pet[1-i].z)<1550)
+            score-=2100;
+        if(bond->trust>=55 && !bond->strain && id==other->last)score+=1050;
         // Prefer nearby things on the open floor. If everything has
         // drifted onto the porch, favour fetching a load back to it.
         if(g.handling.outside&&!deck(o.x)){

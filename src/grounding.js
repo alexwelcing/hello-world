@@ -23,6 +23,14 @@ void main(){
   gl_Position=projectionMatrix*modelViewMatrix*vec4(v,1.);
 }`
 
+// Both the analytic habitat shadows and the home mask share the same
+// skeleton. Each row names two anchors, radius and minimum penumbra.
+const segments=[
+  [6,3,.208,.047],[3,2,.16,.04],[2,11,.142,.02],
+  [6,7,.098,.027],[7,8,.066,.031],[2,9,.063,.02],[2,10,.063,.02],
+  [0,3,.058,.032],[1,3,.058,.032],[4,6,.072,.022],[5,6,.072,.022]
+]
+
 const fragmentShader=`
   varying vec2 plane;
   uniform vec3 anchors[12];
@@ -30,10 +38,13 @@ const fragmentShader=`
   uniform float power,size;
 #ifdef PLATE
   uniform bool platform;
+  uniform vec4 bounds;
+  uniform sampler2D silhouette;
   ${projectReceiver}
 #endif
   vec2 p,projected;
   float altitude;
+#ifndef PLATE
   float pen(vec3 a,vec3 b,float w,float soft){
     vec2 begin=a.xz+a.y*shadowRay;
     vec2 axis=b.xz+b.y*shadowRay-begin;
@@ -45,6 +56,7 @@ const fragmentShader=`
     return (1.-smoothstep(max(0.,w-blur*.57),w+blur,x))
       *smoothstep(-w-.055,.028,height)*min(1.,1.82*w/blur);
   }
+#endif
   float paw(vec3 foot){
     float lift=max(0.,abs(foot.y-altitude)-.045);
     float r=length(p-foot.xz);
@@ -68,15 +80,17 @@ const fragmentShader=`
     altitude=0.;
 #endif
     projected=p+altitude*shadowRay;
-    vec3 skull=anchors[2],chest=anchors[3],hip=anchors[6];
-    float body=pen(hip,chest,.208*size,.047);
-    float neck=pen(chest,skull,.16*size,.04);
-    float face=pen(skull,anchors[11],.142*size,.02);
-    float tail=max(pen(hip,anchors[7],.098*size,.027),pen(anchors[7],anchors[8],.066*size,.031));
-    float horn=max(pen(skull,anchors[9],.063*size,.02),pen(skull,anchors[10],.063*size,.02));
-    float fore=max(pen(anchors[0],chest,.058*size,.032),pen(anchors[1],chest,.058*size,.032));
-    float hind=max(pen(anchors[4],hip,.072*size,.022),pen(anchors[5],hip,.072*size,.022));
-    float footprint=max(max(body,max(neck,face)),max(max(horn,tail),max(fore,hind)));
+    vec3 chest=anchors[3],hip=anchors[6];
+#ifdef PLATE
+    vec4 mask=texture2D(silhouette,(projected-bounds.xy)/(bounds.zw-bounds.xy));
+    float footprint=altitude<0.?mix(mask.g,mask.r,min(1.,-altitude/.56)):
+      (altitude<.21?mix(mask.g,mask.b,altitude/.21):mix(mask.b,mask.a,(altitude-.21)/.47));
+#else
+    float footprint=0.;
+    ${segments.map(([a,b,w,soft])=>
+      `footprint=max(footprint,pen(anchors[${a}],anchors[${b}],${w}*size,${soft}));`
+    ).join('\n    ')}
+#endif
     float toes=max(max(paw(anchors[0]),paw(anchors[1])),max(paw(anchors[4]),paw(anchors[5])));
     vec2 center=mix(hip.xz,chest.xz,.58);
     float lift=max(0.,chest.y-altitude);
@@ -98,6 +112,73 @@ export function jointPoint(out,q,d,x,y,z){
     z+2*(q.w*(az+d.z)+q.x*(ay+d.y)-q.y*(ax+d.x)-d.w*q.z))
 }
 
+// Build the small shadow once per pose in the light's plane. Each channel
+// is the silhouette at a receiver elevation. Keep ground level exact and
+// interpolate the penumbra on slopes and steps. The depth lookup and paw
+// contacts still run at display resolution, independent of camera scale.
+const levels=[-.56,0,.21,.68]
+function smooth(a,b,x){
+  const t=Math.max(0,Math.min(1,(x-a)/(b-a)))
+  return t*t*(3-2*t)
+}
+function makeSilhouette(anchors,bounds,ray){
+  const n=96,pixels=new Uint8Array(n*n*4)
+  const texture=new T.DataTexture(pixels,n,n)
+  texture.minFilter=texture.magFilter=T.LinearFilter
+  // A held pose can be rendered many times while a camera orbits it.
+  // Compare coordinates exactly so a single moving joint invalidates
+  // the mask and a replay never inherits a previous frame's rounding.
+  const last=anchors.map(()=>new T.Vector3()),direction=new T.Vector2()
+  let scale
+  function draw(size){
+    let dirty=size!==scale||!direction.equals(ray)
+    for(let i=0;i<anchors.length;i++){
+      if(!last[i].equals(anchors[i]))dirty=true
+      last[i].copy(anchors[i])
+    }
+    if(!dirty)return
+    direction.copy(ray)
+    scale=size
+    pixels.fill(0)
+    const dx=(bounds.z-bounds.x)/n,dz=(bounds.w-bounds.y)/n
+    for(const segment of segments){
+      const a=anchors[segment[0]],b=anchors[segment[1]]
+      const w=segment[2]*size,soft=segment[3]
+      const x=a.x+a.y*ray.x,z=a.z+a.y*ray.y
+      const vx=b.x+b.y*ray.x-x,vz=b.z+b.y*ray.y-z
+      const inv=1/Math.max(.0001,vx*vx+vz*vz)
+      // Visit only texel centres within this segment's widest penumbra.
+      const r=w+soft+Math.min(.32,.119*Math.max(0,a.y-levels[0],b.y-levels[0]))
+      const left=Math.max(0,Math.floor((x+Math.min(0,vx)-r-bounds.x)/dx))
+      const end=Math.min(n,Math.ceil((x+Math.max(0,vx)+r-bounds.x)/dx))
+      const top=Math.max(0,Math.floor((z+Math.min(0,vz)-r-bounds.y)/dz))
+      const stop=Math.min(n,Math.ceil((z+Math.max(0,vz)+r-bounds.y)/dz))
+      for(let row=top;row<stop;row++){
+        const pz=bounds.y+(row+.5)*dz-z
+        for(let col=left;col<end;col++){
+          const px=bounds.x+(col+.5)*dx-x
+          const t=Math.max(0,Math.min(1,(px*vx+pz*vz)*inv))
+          const u=px-t*vx,v=pz-t*vz
+          if(u*u+v*v>r*r)continue
+          const distance=Math.sqrt(u*u+v*v),y=a.y+(b.y-a.y)*t
+          const offset=4*(row*n+col)
+          for(let k=0;k<4;k++){
+            const h=y-levels[k]
+            if(h<=-w-.055||pixels[offset+k]===255)continue
+            const blur=soft+Math.min(.32,.119*Math.max(0,h))
+            if(distance>=w+blur)continue
+            const amount=(1-smooth(Math.max(0,w-blur*.57),w+blur,distance))*
+              smooth(-w-.055,.028,h)*Math.min(1,1.82*w/blur)
+            pixels[offset+k]=Math.max(pixels[offset+k],Math.round(amount*255))
+          }
+        }
+      }
+    }
+    texture.needsUpdate=true
+  }
+  return {texture,draw}
+}
+
 export function shade(plate){
   const anchors=Array.from({length:12},()=>new T.Vector3())
   const shadowRay=new T.Vector2(),bounds=new T.Vector4(-.55,-.55,.55,.55)
@@ -108,7 +189,12 @@ export function shade(plate){
     uniforms,vertexShader,fragmentShader})
   const shadow=new T.Mesh(plate?new T.BoxGeometry(1,1,1):new T.PlaneGeometry(1,1),mat)
   shadow.frustumCulled=false
-  if(plate)bindReceiver(shadow,plate)
+  const mask=plate&&makeSilhouette(anchors,bounds,shadowRay)
+  if(plate){
+    bindReceiver(shadow,plate)
+    uniforms.silhouette={value:mask.texture}
+    mat.addEventListener('dispose',()=>mask.texture.dispose())
+  }
   shadow.userData.fit=(resident,light=1,indoors=0,platform=false)=>{
     uniforms.platform.value=platform
     const {root,occluders,mesh,measurements:m}=resident
@@ -141,6 +227,7 @@ export function shade(plate){
     }
     const r=.52*size*scale
     bounds.set(x0-r,z0-r,x1+r,z1+r)
+    if(mask)mask.draw(uniforms.size.value)
   }
   return shadow
 }

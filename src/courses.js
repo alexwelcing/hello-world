@@ -120,18 +120,23 @@ function course(crossing,level,recipe,low) {
     }
     return result
   }
-  return {render,dispose,lane,lower}
+  function setHabits(masks){
+    world.crew?.forEach(({resident},i)=>resident.setHabits(masks[i]))
+  }
+  return {render,dispose,lane,lower,setHabits}
 }
 
 export function createCourses(renderer,recipe,low=false){
-  let active,key
+  let active,key,habits
   return {
+    setHabits(masks){habits=masks;active?.setHabits(masks)},
     lower(){low=true;active?.lower()},
     render(s,dt,reduced){
       const next=s[64]*4+s[65]
       if(!active||next!==key){
         active?.dispose()
         active=course(s[64]===5,s[65],recipe,low)
+        if(habits)active.setHabits(habits)
         key=next
       }
       active.render(renderer,s,dt,reduced)

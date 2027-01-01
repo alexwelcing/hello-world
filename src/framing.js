@@ -46,9 +46,45 @@ export function framing(camera,button){
     }
     if(!roam)elapsed+=dt
   }
+  // The two-shot and the crossing share a vanishing point and eye.
+  // Only a change of plate size requires redrawing the landscape. The
+  // push in for quiet exchanges is a crop, including during the leap.
+  function twoShot(ox,oz,s,reduced){
+    const phase=s[450],kind=s[453],p=s[451]/Math.max(1,s[452])
+    const crossing=phase===1||phase===7
+    const approach=crossing?ramp(.18,.97,phase===1?p:1-p):1
+    const close=kind===1||kind===3||kind===4||kind===8
+    const action=reduced||s[455]===2||s[455]===3?0:phase===3?ramp(0,1,p):phase===4?1:phase===6?1-ramp(0,1,p):0
+    const linger=close?action:0
+    const lift=kind===5||kind===7?(reduced?.42:action*.42):0
+    const plate=crossing?Math.max(7.84,6.62*aspect):Math.max(4.83,5.96*aspect)
+    const shift=crossing?1.14/plate:0
+    const far=Math.max(5.41,5.97*aspect)
+    const near=Math.max(4.06-linger*(kind===3?1.19:.79),(4.75-linger*1.26)*aspect)
+    span=far*(1-approach)+near*approach
+    wide.position.set(-2.12-ox,2.36,6.5-oz)
+    wide.rotation.set(-.282,0,0,'YXZ')
+    wide.aspect=aspect
+    wide.fov=2*Math.atan(plate/(13.25*aspect))*180/Math.PI
+    wide.updateProjectionMatrix()
+    if(crossing)wide.setViewOffset(width,height,shift*width,0,width,height)
+    wide.updateMatrixWorld()
+    point.set(-2.12*approach-ox,.88-.06*linger+lift,.1-oz).project(wide)
+    zoom=span/plate
+    const margin=(1-zoom)*.5
+    u=clamp(point.x*.5,-margin,margin)
+    v=clamp(.08*zoom-point.y*.5,-margin,margin)
+    camera.copy(wide)
+    camera.setViewOffset(width,height,(shift+margin+u)*width,(margin+v)*height,width*zoom,height*zoom)
+    camera.updateMatrixWorld()
+    elapsed=0;cut=true
+    return span
+  }
   let tracking=false
   function orient(world,ox,oz,s,actors,dt,reduced,shot){
     tracking=!!shot?.moving
+    if(wide.view?.enabled)wide.clearViewOffset()
+    if(!shot&&!roam&&s[449]===1)return twoShot(ox,oz,s,reduced)
     if(shot){
       const {eye,aim}=shot
       const lens=gate(eye,aim,shot.span,shot.height,aspect)

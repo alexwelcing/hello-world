@@ -41,12 +41,15 @@ function restore(core, bytes, flags) {
 
 function publish(events = 0, recipe = false) {
   const { core, flags, rehearsal, revision } = current
-  const s = new Int32Array(core.garden_get(448) ? 448 : core.garden_get(HANDLING) > 0 ? 336 : core.garden_get(OBJECTS) > 0 ? 208 : 144)
+  const s = new Int32Array(core.garden_get(456) ? 592 : core.garden_get(448) ? 448 : core.garden_get(HANDLING) > 0 ? 336 : core.garden_get(OBJECTS) > 0 ? 208 : 144)
   for (let i = 0; i < s.length; i++) s[i] = core.garden_get(i)
   s[EVENTS] = events // never reissue a prior award on restore or resume
   const state = { type: 'state', s, events, flags, rehearsal, revision, paused: hidden }
   if (recipe || (events & AWARD)) {
-    state.morph = [0, 1].map(id => Int32Array.from({ length: 30 }, (_, i) => core.garden_morph(id, i)))
+    // Optional ornament channel is derived from saved habits. The
+    // 30 genetically stable native morphology fields remain unmodified.
+    state.morph = [0, 1].map(id => Int32Array.from({ length: s[456] ? 31 : 30 },
+      (_, i) => i === 30 ? s[480+64*id] : core.garden_morph(id, i)))
   }
   self.postMessage(state, [s.buffer])
 }
@@ -186,7 +189,7 @@ async function command(msg) {
   if (msg.type === 'visit') return visit()
   if (msg.type === 'input' && Number.isInteger(msg.intent) && inputs.length < 16) {
     const i = msg.intent
-    if ((i >= 1 && i <= 5) || (i >= 10 && i <= 67 && i !== 63) ||
+    if ((i >= 1 && i <= 5) || (i >= 10 && i <= 89 && i !== 63 && i !== 79) ||
         (i >= 0x20000000 && i <= 0x2fffffff) || // physical impulse
         i === 0x30000001 || i === 0x30000002 || // yard and den
         (i >= 0x34000000 && i <= 0x36ffffff) || // deck compound impulse

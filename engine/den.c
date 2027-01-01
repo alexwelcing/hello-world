@@ -31,7 +31,7 @@ static void mark(int phase) {
     Progress *p=&g.progress;
     p->den_phase=phase;
     p->den_since=phase ? g.tick : 0;
-    if (phase==IN_DEN) p->den_claimed=1;
+    if (phase==IN_DEN && !p->den_claimed) { bond_journey(DEN_HOME,0); p->den_claimed=1; }
     for (int i=0;i<2;i++) {
         Resident *r=&g.residents[i];
         if (phase==IN_DEN) settle(i);

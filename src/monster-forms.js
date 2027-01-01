@@ -229,6 +229,10 @@ export function beastForms(m,tools){
     })
   }
   function horns(s){
+    // Fractional hard-surface IDs label the two main beams only. Pip
+    // favours the chipped horn, Brin the opposite side. Neither tines nor
+    // teeth inherit their fittings. No extra attributes or material draws.
+    const beam=HORN+((s<0)===pip?.125:.25)
     if(pip){
       // Curved, banded keratin. A fine ripple in the cross-section breaks
       // the rim into growth rings at grazing angles.
@@ -248,7 +252,7 @@ export function beastForms(m,tools){
         const tint=paint(base,ivory,clamp((u-.39)*2)+.51*band)
         rows.push([x,y,z,r,.88*r,tint])
       }
-      sweep(J.head,rows,X,13,HORN,(col,x,y,t,a)=>
+      sweep(J.head,rows,X,13,beam,(col,x,y,t,a)=>
         paint(col,ochre,.28*clamp(.4+cos(PI*16*t))*clamp(1-t),
           1-.25*max(0,sin(5*a+4*t))**2),antler)
     }else{
@@ -259,7 +263,7 @@ export function beastForms(m,tools){
         [s*.155,.221,.017,.055,.045,bone],[s*.170,.289,-.057,.045,.043,ivory],
         [s*.211,.333,-.126,.039,.03,bone],[s*.278,.396,-.211,.024,.023,ivory],
         [s*.317,.47,-.254,.016,.014,cream],[s*.309,.505,-.243,.002,.002,cream]
-      ],X,11,HORN,(col,x,y,t,a)=>paint(col,dark,.4*max(0,sin(4*a+t*5))**2),antler)
+      ],X,11,beam,(col,x,y,t,a)=>paint(col,dark,.4*max(0,sin(4*a+t*5))**2),antler)
       // The raised burr casts a dark collar at the base of each beam.
       sweep(J.head,[
         [s*.117,.121,.049,.066,.069,dark],[s*.126,.139,.047,.079,.073,bone],

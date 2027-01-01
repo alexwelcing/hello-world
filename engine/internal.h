@@ -4,6 +4,7 @@
 #include "handling.h"
 #include "atlas.h"
 #include "moves.h"
+#include "bond.h"
 
 // One list is shared by the codec and checkpoint mismatch reporter. Wire fields
 // have fixed widths. Their order must stay frozen for save version 1.
@@ -63,6 +64,7 @@ typedef struct {
 #define DECLARE(field) int32_t field;
 typedef struct {
     RESIDENT_FIELDS(DECLARE)
+    Bond bond;
     int32_t morph[24];
     uint8_t socket[6];
     // Exact IDs and values are separate from current needs and morphology.
@@ -105,6 +107,7 @@ static inline int snapshot_schema(int length) {
 }
 
 extern Garden g;
+uint32_t garden_draw(uint32_t stream,uint32_t counter);
 void put32(uint8_t *p, uint32_t word);
 const char *wire_field(int offset);
 uint32_t digest(const uint8_t *data, int bytes);
@@ -146,3 +149,12 @@ int practice_valid(const Garden *s);
 int training_valid(const Resident *r);
 int practice_record(void);
 void practice_invalidate(void);
+int bond_valid(const Garden *s);
+int bond_resident_valid(const Resident *r);
+int bond_active(void);
+int bond_intent(int intent);
+int bond_get(int field);
+void bond_tick(void);
+int bond_record(void);
+void bond_journey(int kind, int i);
+void progress_begin(void);

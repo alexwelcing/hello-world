@@ -7,7 +7,7 @@ const profile=mkdtempSync('test-results/probe-')
 function launch(offline=false) {
   return chromium.launchPersistentContext(profile,{
     executablePath:process.env.CHROMIUM||'/usr/bin/chromium',args:['--enable-unsafe-swiftshader'],
-    viewport:{width:390,height:844},hasTouch:true,isMobile:true,offline
+    viewport:{width:390,height:844},deviceScaleFactor:Number(process.env.SWIPE_SCALE||1),hasTouch:true,isMobile:true,offline
   })
 }
 let context=await launch()
@@ -19,7 +19,7 @@ function ok(value,what){
 }
 const probe=page=>page.evaluate(()=>gardenProbe())
 const wait=async(p,f)=>{
-  try{return await p.waitForFunction(f,null,{timeout:24000,polling:80})}
+  try{return await p.waitForFunction(f,null,{timeout:60000,polling:'raf'})}
   catch(e){
     console.error('Unexpected garden state',await p.evaluate(()=>({state:window.gardenProbe?.().s.slice(0,64),
       hidden:document.hidden,display:document.body.innerText.slice(-350)})),failures)
@@ -44,7 +44,7 @@ async function checkSize(page){
     return [e.id,r.width,r.height,r.x,r.y,r.right,r.bottom]
   }).filter(([,width,height])=>width||height))
   const {width,height}=page.viewportSize()
-  const expected=9+3*Number(!!(await probe(page)).s[118])
+  const expected=9+3*Number(!!(await probe(page)).s[118])+Number(await page.locator('#together').isVisible())
   ok(sizes.length===expected && sizes.every(([,w,h,x,y,r,b])=>w>=48&&h>=48&&x>=0&&y>=0&&r<=width&&b<=height),
     'WEB-06 '+width+'×'+height+' controls visible and at least 48 × 48')
 }
@@ -77,8 +77,19 @@ async function offerThroughChooser(page){
     canvas.style.width='';canvas.style.height=''
     dispatchEvent(new Event('resize'))
   })
+  // Record the actual committed callback per DOM change. A slow compositor
+  // may acknowledge a tap after the next several phases are already past.
+  await page.evaluate(()=>{
+    window.observed=[]
+    const observe=new MutationObserver(()=>{
+      const {s}=gardenProbe()
+      window.observed.push({phase:s[4],tick:s[0],text:document.querySelector('#action span').textContent})
+      if(s[4]===5)observe.disconnect()
+    })
+    observe.observe(document.querySelector('#action'),{attributes:true,childList:true,subtree:true})
+  })
   await choices.filter({hasText:'Pip'}).tap()
-  await wait(page,()=>gardenProbe().s[4]===1)
+  await wait(page,()=>observed.some(p=>p.phase===1&&p.text==='Recall reed'))
   ok(!await page.locator('#sheet').isVisible(),'WEB-02 chooser resumes the worker before offering the reed')
 }
 try{
@@ -147,7 +158,9 @@ try{
   await second.getByText('Start practice').click()
   await wait(second,()=>gardenProbe().s[3]===1)
   await offerThroughChooser(second)
-  await wait(second,()=>gardenProbe().s[4]===5)
+  await wait(second,()=>observed.some(p=>p.phase===5&&p.text==='Holding steady'))
+  results.observed=await second.evaluate(()=>observed)
+  console.log('Offer phases',JSON.stringify(results.observed))
   await screenshot(second,'screened')
   await wait(second,()=>gardenProbe().s[14]===1)
   const screened=await probe(second)

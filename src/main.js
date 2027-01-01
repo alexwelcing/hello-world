@@ -1,3 +1,4 @@
+import {companions} from './bonds.js'
 import {denInterface} from './den/interface.js'
 import {paper} from './plains/paper.js'
 import {createWorld} from './world.js'
@@ -36,6 +37,7 @@ const world=createWorld({canvas,modal,close:dismiss,send,message,view:()=>view,w
   resume:()=>{paused=false;syncPause();update()}})
 const den=denInterface({view:()=>view,send,watch,message,pet,modal,
   resume:()=>{if(!lost){paused=false;syncPause();update()}}})
+const pair=companions({send,modal,message})
 function modal(title,body,page=''){
   sheet.className=page
   sheet.scrollTop=0
@@ -48,7 +50,7 @@ function btn(label,id,primary=false){
 }
 const row=(...b)=>'<div class="row">'+b.join('')+'</div>'
 function pet(i){
-  if(!ready||paused||lost||s?.[64]||s?.[78])return
+  if(!ready||paused||lost||s?.[449]||s?.[64]||s?.[78])return
   view?.framing.pick(i)
   send('input',{intent:i+3})
   const el=$('#'+keys[i])
@@ -71,6 +73,7 @@ function journal(){
     s[3]===4?'No reed was offered to Pip.':'A seed keeps slipping past the bend. Pip can reach it with a reed.'
   const returnNote=s[2]===1?'':s[13]&2?'Brin steadied the seed with a new green reed.':s[12]&2?(s[4]===10?'Brin tried a new reed. The seed slipped past.':'Brin is trying a new reed.'):(s[22]?'Brin left the new reed alone.':'A green reed lies on Brin’s bank. The first reed is gone.')
   modal('Field journal',row(btn(portrait(0)+'Pip','friend0'),btn(portrait(1)+'Brin','friend1'))+
+    (s[456]?row(btn(icon('book')+' Shared memories','kin0')):'')+
     row(btn('Explore','atlas',true),btn('Star collection','discoveries'))+'<small>'+conditions[s[3]]+' · '+(session.rehearsal?'Practice':'Home garden')+'</small>'+
     '<h3>First visit</h3><p>'+story+'</p>'+(returnNote?'<h3>Return visit</h3><p>'+returnNote+'</p>':'')+
     '<div class="entry"><h3>Say hello</h3><p>Pip likes to explore. Brin takes a little longer to approach.</p>'+
@@ -121,6 +124,7 @@ function error(text,retryable=false,stale=false){
   $('#problem').textContent=text
 }
 function accept(id){
+  if(id.startsWith('kin'))return pair.book(+id.slice(3))
   if(id==='reload')return location.reload()
   if(world.route(id))return
   if(id==='experiments')return experiments()
@@ -187,7 +191,7 @@ action.onclick=()=>{
   if(mode==='cue'){send('input',{intent:5});message('You pointed to the seed.')}
   if(mode==='resume'){paused=false;syncPause();update()}
 }
-bindIntent({canvas,reedButton:action,enabled:()=>!s?.[64]&&!s?.[78]&&!s?.[115]&&!s?.[120],hit(x,y){
+bindIntent({canvas,reedButton:action,enabled:()=>!s?.[449]&&!s?.[64]&&!s?.[78]&&!s?.[115]&&!s?.[120],hit(x,y){
   if(!view||lost||paused)return []
   return Object.keys(view.points).filter(key=>{
     const p=view.points[key]
@@ -202,7 +206,8 @@ function update(){
   if(!s)return
   world.update(s,paused)
   den.update(s,paused||lost)
-  if(s[64])return
+  pair.update(s,ready&&!paused&&!lost&&!session.rehearsal)
+  if(s[449]||s[64])return
   const phase=s[4],who=names[s[2]-1]
   let mode='cue',title='Point to seed',glyph='eye',caption=''
   if(s[23]){mode='offer';title='Offer reed';glyph='reed'}
@@ -272,7 +277,7 @@ function frame(now){
   den.draw(canvas.clientWidth,canvas.clientHeight)
   for(const k of keys){
     const label=$('#'+k)
-    if(s[64]||s[115]||s[120]){label.hidden=true;continue}
+    if(s[449]||s[64]||s[115]||s[120]){label.hidden=true;continue}
     const p=view.points[k]
     label.hidden=!showNames||!!s[64]
     const y=Math.max(32,p.y-p.r*1.47-21)

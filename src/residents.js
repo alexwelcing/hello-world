@@ -34,10 +34,21 @@ export function createResident(index,recipe,room=0,low=false){
   const qr=palette(),qd=palette()
   const gaze=new Vector2(),expression=new Vector4(),skull=vec(),chest=vec()
   const occluders=[vec(),vec(),skull,chest,vec(),vec()]
+  // The portable morphology remains unchanged. A renderer-only trailing
+  // mask holds the eight earned habits. Each pair seats a copper cuff,
+  // then adds a brass wire. Keep that wear on the individual material,
+  // since residents with different histories can share the same mesh.
+  const cuffs=new Vector4()
+  function setHabits(mask=0){
+    let n=0
+    for(let bits=mask&255;bits;bits&=bits-1)n++
+    cuffs.set(min(n,2),clamp(n-2,0,2),clamp(n-4,0,2),max(0,n-6))
+  }
+  setHabits(recipe?.[30])
   const material=new ShaderMaterial({
     vertexShader,fragmentShader,
     uniforms:{...receivers(),roomFromWorld:{value:new Matrix4()},...lenses[room],qr:{value:qr},qd:{value:qd},gaze:{value:gaze},
-      expression:{value:expression},species:{value:index},skull:{value:skull},chest:{value:chest}}
+      expression:{value:expression},species:{value:index},cuffs:{value:cuffs},skull:{value:skull},chest:{value:chest}}
   })
   let lease=acquireRig(m,low)
   const mesh=new Mesh(lease.geometry,material)
@@ -107,14 +118,15 @@ export function createResident(index,recipe,room=0,low=false){
   let compression=0,brace=0
   function animate({
     t=0,dt=1/60,walk=0,look,grip=0,joy=0,shy=0,blink=0,
-    rest=0,curious=0,pet=0,reduced=false,grasp=null,ground=null,carrying=false,flight=0,pose=null
+    rest=0,curious=0,pet=0,reduced=false,grasp=null,ground=null,carrying=false,flight=0,pose=null,pair=null
   }={}){
     const f=reduced?.10:1,phase=pip?0:2.19
     // PoseChannel order in engine/pose.h. On a legacy frame or scene change
     // all channels clear immediately. Never advance a move on the render clock.
     if(pose&&pose.length>=base+channels.length){
       for(let j=0;j<channels.length;j++)channels[j]=pose[base+j]*.001*(reduced&&j!==4&&j!==0?.38:1)
-    }else channels.fill(0)
+    }else if(pair)channels.set(pair.channels)
+    else channels.fill(0)
     const [weight,heave,surge,tip,spin,bank,flex,nose,scan,gape,ears,crest,
       rootX,rootY,midX,midY,tipY,frontUp,frontOut,hindUp,hindOut,spread,offset,curl]=channels
     const idle=1-weight
@@ -130,7 +142,7 @@ export function createResident(index,recipe,room=0,low=false){
     const pace=clamp(walk,0,1)*f*idle
     if(stance)stride=stance.phase*2*PI
     else stride+=dt*(pip?11.1:12.4)*pace
-    const hop=joy*.034*abs(sin(8.8*t))*f
+    const hop=pair?0:joy*.034*abs(sin(8.8*t))*f
     const rise=hop+.009*breath+(.022*abs(sin(stride))-.051)*pace
     const ease=first?1:1-exp(-dt*(pip?8.4:6.3))
     if(look)root.worldToLocal(aim.copy(look)).multiplyScalar(1/SCALE)
@@ -184,12 +196,38 @@ export function createResident(index,recipe,room=0,low=false){
     gaze.x+=(clamp((bearing-yaw*.71)*.34,-.39,.39)-gaze.x)*dart
     gaze.y+=(clamp(elevation*.24,-.18,.17)-gaze.y)*dart
     const nod=.078*sniff+.074*shy+.19*rest+.19*grip-.17*pet+.018*breath-.043*joy+.27*forage-.435*brace
-    const bend=.48+(-.44*pitch+nod+.27*rest+.198*forage)*idle+.113*pace+flex
-    neckQ.copy(rotate(bend-(stance?.slope||0)*.36,yaw*.74*idle+scan*.54,-.063*sin(stride)*pace+bank*.68))
-    joint(J.neck,neck,neckQ)
-    head.set(0,.351*size,.03*size).applyQuaternion(neckQ).add(neck)
+    const neckBend=.48+(-.44*pitch+nod+.27*rest+.198*forage)*idle+.113*pace+flex
+    neckQ.copy(rotate(neckBend-(stance?.slope||0)*.36,yaw*.74*idle+scan*.54,-.063*sin(stride)*pace+bank*.68))
     headQ.copy(rotate(.052+(-.62*pitch+nod)*idle+nose,(yaw+.019*breath)*idle+scan,
       ((pip?-.106:.14)*curious+.032*breath+pet*.184)*idle+bank*.37))
+    head.set(0,.351*size,.03*size).applyQuaternion(neckQ).add(neck)
+    if(pair){
+      // Two rigid links from withers to nose. Guide the end effector to
+      // the shared contact point and keep each muzzle on its own side of
+      // the dividing plane during approach, even if only one has grown.
+      const muzzle=pair.muzzle.set(0,-.042*face,.341*face).applyQuaternion(headQ).add(head)
+      target.lerpVectors(muzzle,pair.target,pair.contact)
+      const overlap=target.dot(pair.normal)-pair.limit
+      if(overlap>0)target.addScaledVector(pair.normal,-overlap)
+      if(pair.contact||overlap>0){
+        const a=head.distanceTo(neck),b=head.distanceTo(muzzle)
+        axis.subVectors(target,neck)
+        const d=clamp(axis.length(),abs(a-b)+.001,a+b-.0001)
+        axis.normalize()
+        const along=(a*a-b*b+d*d)/(2*d)
+        bend.subVectors(head,neck)
+        bend.addScaledVector(axis,-bend.dot(axis)).normalize()
+        elbow.copy(axis).multiplyScalar(along).addScaledVector(bend,sqrt(max(0,a*a-along*along)))
+        // Preserve yaw and roll through the solve. Each rotation is the
+        // shortest correction from that link's animated direction.
+        neckQ.premultiply(q.setFromUnitVectors(tmp.subVectors(head,neck).normalize(),bend.copy(elbow).normalize()))
+        headQ.premultiply(q.setFromUnitVectors(tmp.subVectors(muzzle,head).normalize(),axis.multiplyScalar(d).sub(elbow).normalize()))
+        head.copy(elbow).add(neck)
+        muzzle.set(0,-.042*face,.341*face).applyQuaternion(headQ).add(head)
+      }
+      muzzle.multiplyScalar(SCALE).applyQuaternion(root.quaternion).add(root.position)
+    }
+    joint(J.neck,neck,neckQ)
     joint(J.head,head,headQ)
     hinge(J.jaw,headQ,head,0,-.055*face,.034*face,gape)
     skull.copy(head)
@@ -266,5 +304,5 @@ export function createResident(index,recipe,room=0,low=false){
   function dispose(){lease.release();material.dispose()}
   animate()
   first=true
-  return {root,hand,mesh,support,occluders,animate,setLowDetail,dispose,measurements:m}
+  return {root,hand,mesh,support,occluders,animate,setHabits,setLowDetail,dispose,measurements:m}
 }

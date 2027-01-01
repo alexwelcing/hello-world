@@ -95,6 +95,9 @@ export function createHabitat(renderer,recipe,mode,low=false) {
       motion:{walk:0,pet:0,rest:0,grip:0,curious:0,shy:0,joy:0},mood:0}
   })
   const treasures=createTreasure(scene,uniforms,mode,route,actors[0].body.root.position)
+  function setHabits(masks){
+    actors.forEach(({body},i)=>body.setHabits(masks[i]))
+  }
   function setForms(next){
     for(let i=0;i<2;i++){
       const r=actors[i],body=createResident(i,next[i],mode,low)
@@ -289,5 +292,5 @@ export function createHabitat(renderer,recipe,mode,low=false) {
     for(const g of geometry)g.dispose()
   }
   function lower(){low=true;actors.forEach(a=>a.body.setLowDetail(true))}
-  return {render,pan,tap,focus,seek,setForms,dispose,lower}
+  return {render,pan,tap,focus,seek,setForms,setHabits,dispose,lower}
 }

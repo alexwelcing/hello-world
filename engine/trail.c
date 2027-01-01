@@ -335,6 +335,7 @@ int trail_motor(FarmWalk *w){
     }
     p->phase=rest?STAY:EXPLORE;
     ++p->legs;
+    bond_journey(ON_TRAIL,p->legs%2);
     int id=trail_home(i,j);
     if(id<DYNAMIC){
         int shift=3*(id-1);

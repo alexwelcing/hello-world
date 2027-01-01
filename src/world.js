@@ -89,7 +89,8 @@ export function createWorld({canvas,modal,close,send,message,view,watch,resume,p
     const info=i?'Brin likes a little space before joining in.':'Pip is usually first to try something new.'
     const state=s[b+6]<300?'Full':s[b+6]>650?'Hungry':'Peckish'
     say('Meet the residents','<div class="row">'+cards+'</div>'+
-      hint(info)+'<div class="readings">'+art('heart')+Math.round(s[b+8]/10)+'% trust · '+state+' · '+Math.round((1000-s[b+7])/10)+'% energy</div>'+
+      hint(info)+'<div class="readings">'+art('heart')+Math.round(s[b+8]/10)+'% keeper trust · '+state+' · '+Math.round((1000-s[b+7])/10)+'% energy</div>'+
+      (s[456]?'<div class="row">'+label('kin'+i,'Memories with '+names[1-i])+'</div>':'')+
       care+'<div class="skills">'+bars+'</div>'+practiceLink(s,i)+
       '<h3>'+identities[s[a+5]]+' · '+done+' projects</h3>'+meter(done*100/12)+
       hint(s[a]+' light · '+s[a+1]+' shelter. '+(done<12?'Finish twelve projects to settle a mantle. Nine of one kind shape a fan or hood. A mix forms a split edge.':'The first pattern stays, even as new skills grow.'))+

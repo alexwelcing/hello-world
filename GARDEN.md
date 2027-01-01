@@ -8,6 +8,19 @@ Pip and Brin live on opposite banks of Reed Bend. Raise them together, travel al
 
 For local play, the packaged build only needs Node 24. From its extracted folder run `node tools/serve.mjs` and open [the garden](http://127.0.0.1:4173/). Keep the same browser profile, hostname and port for both visits. IndexedDB and the service worker are origin-specific. A current WebGL 2 browser with site storage enabled is required.
 
+### Together at Reed Bend
+
+Tap **Together** at a quiet bend. Brin crosses to Pip’s bank. Choose a portrait to suggest which monster acts first. Leave them to themselves for a few seconds or tap **Free will** for an immediate decision. The eye hides the controls and the arrow finishes the current encounter and takes Brin home. A saved encounter resumes in place.
+
+Try **Pip → Share**, **Brin → Play**, **Pip → Teach**, then **Rest**. A full monster can refuse the apple. Try **Space** for a hungry pair if the bag is empty. A tired partner may prefer sleep and a wary one may need room before **Mend**. Repeating an exercise can start a quarrel. Watch who gives the next gift or asks for another bout.
+
+The book opens both accounts of the last eight encounters. The home field journal and resident pages keep the book available after they part. Keeper trust is independent. Each monster carries lifetime counts and develops preferences. The **Growth** tab shows the eight lasting habits and progress toward **Tandem**. New habits alternate weathered copper cuffs and brass inlays on the existing horns.
+
+* Each must initiate, reach 50 trust and 35 joy, and stay below 35 strain. One completed lesson opens the last gate for a tandem leap. Three leaps add 4 crew strength at Dusk Crossing.
+* A fresh lesson trains the pupil’s agility. A practiced teacher also builds the pupil’s stamina. Two lessons and 45 respect help a pupil choose a climb over a shove in the den and outdoors.
+* A course result, trail arrival, newly claimed den, shared celebration and successful second-visit reed recall can all change the pair’s memories after their first time together. Five trail arrivals add another 2 crew strength.
+* Each new invitation is evaluated by a deterministic utility policy in FTLC. History, temperament, energy, hunger and skill shape the decision. This release contains no trained social model.
+
 ### Practice with Pip and Brin
 
 Tap **Moves** at Reed Bend to head straight to a farm. You can also open **Moves** in the den or during a walk. Choose Pip or Brin and tap the XP book to see their own record. Leave practice open to watch them try moves on their own. Close it with the × to go back to regular play.

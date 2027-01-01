@@ -91,3 +91,39 @@ test('Both active rigs project within the volume and transfer paw contacts to fu
   furniture.pads([])
   assert.equal(u.footCount.value,0)
 })
+
+test('The light-plane mask follows a leap, reuses a held pose and is independent of frame history',async t=>{
+  const core=await instantiate(readFileSync('engine/build/garden.wasm'))
+  const {recipe,frames}=trainingTrace(core,0)
+  const depth=new T.DepthTexture(1,1),s=shade({crop:new T.Vector4(),depth})
+  const r=createResident(0,recipe)
+  const u=s.material.uniforms,texture=u.silhouette.value
+  let disposed=0
+  texture.addEventListener('dispose',()=>disposed++)
+  t.after(()=>{
+    r.dispose();s.geometry.dispose();s.material.dispose();depth.dispose()
+    assert.equal(disposed,1)
+  })
+  const jump=frames.find(f=>f.kind===1&&f.stage===2&&f.u>=500)
+  r.animate({t:jump.t/60,pose:jump.s,ground:null})
+  r.root.rotation.y=-.43
+  const render=y=>{
+    r.root.position.y=y
+    s.userData.fit(r,.8)
+    return texture.image.data
+  }
+  const floor=render(0).slice()
+  const version=texture.version
+  render(0)
+  assert.equal(texture.version,version,'camera-only redraw reused the mask')
+  const lifted=render(1.2)
+  assert.equal(texture.version,version+1)
+  assert.notDeepEqual(floor,lifted)
+  assert.deepEqual(floor,render(0),'returning to the same pose reproduces every texel')
+  // The four independent altitude channels must include ground, a lower
+  // slope and receivers above the paws, not a copied flat shadow.
+  const sums=[0,0,0,0]
+  for(let i=0;i<floor.length;i++)sums[i%4]+=floor[i]
+  assert.ok(sums.every(v=>v>0))
+  assert.equal(new Set(sums).size,4)
+})

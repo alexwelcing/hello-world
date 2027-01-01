@@ -1,8 +1,43 @@
+import {DataTexture,RedFormat,RepeatWrapping,LinearFilter} from 'three'
 import {J} from './resident-geometry.js'
 import {receiverGLSL} from './den/window-light.js'
 import {fieldVertex,fieldFragment} from './plains/solar.js'
+// Tabulate integer samples of the same paint noise as the portrait shader.
+// The repeat is larger than the coat, so colour follows its chart across
+// changes of season, world seed, pose and detail level. One 128 KiB tile
+// per landscape replaces twelve repeated hashes per lit coat fragment.
+export function coatPaper(){
+  const n=512,m=256,bytes=new Uint8Array(n*m)
+  const f=Math.fround,fract=x=>f(x-Math.floor(x))
+  for(let j=0;j<m;j++)for(let i=0;i<n;i++){
+    const x=i-n/2,y=j-m/2
+    const a=fract(f(x*f(.1031))),b=fract(f(y*f(.103))),c=fract(f(x*f(.0973)))
+    const k=f(33.33),d=f(f(f(a*f(b+k))+f(b*f(c+k)))+f(c*f(a+k)))
+    bytes[j*n+i]=Math.round(255*fract(f(f(f(a+d)+f(b+d))*f(c+d))))
+  }
+  const paper=new DataTexture(bytes,n,m,RedFormat)
+  paper.minFilter=paper.magFilter=LinearFilter
+  paper.wrapS=paper.wrapT=RepeatWrapping
+  paper.needsUpdate=true
+  return paper
+}
+
+// Both programs sample the same two seats on each curved horn. Distances
+// are in the cylindrical chart so the fittings follow growth and LOD.
+const hornFinish=/* glsl */`
+uniform vec4 cuffs;
+uniform float species;
+vec2 fitting(float code,float run){
+  vec2 levels=mix(cuffs.xz,cuffs.yw,step(1.1875,code));
+  vec2 seats=mix(vec2(.244,.433),vec2(.345,.579),species);
+  float outer=step(.5*(seats.x+seats.y),run);
+  float center=mix(seats.x,seats.y,outer);
+  return vec2(mix(levels.x,levels.y,outer),(run-center)/mix(.048,.078,species));
+}
+`
 // All animal surfaces share one opaque draw and a dual-quaternion palette.
 export const vertexShader = /* glsl */`
+${hornFinish}
 uniform mat4 roomFromWorld;
 varying vec3 vRoomPos,vRoomNormal;
 attribute vec3 skin, chart, tint;
@@ -25,7 +60,14 @@ void main(){
   r *= inv;
   d *= inv;
   vec3 translation = 2.0 * (r.w*d.xyz - d.w*r.xyz + cross(r.xyz,d.xyz));
-  vec3 p = rotateBy(r,position) + translation;
+  vec3 local=position;
+  if(cuffs.x>0. && kind>1.0625 && kind<1.375){
+    vec2 seat=fitting(kind,chart.z-2.);
+    // A shallow rolled lip over the fluting. Stay clear of the socket,
+    // broken ends and tips, even on the coarse antler.
+    local+=normal*(.006*step(.5,seat.x)*(1.-smoothstep(.72,1.31,abs(seat.y))));
+  }
+  vec3 p = rotateBy(r,local) + translation;
   vec4 world = modelMatrix * vec4(p,1.0);
   sampleField(world.xyz);
   vWorldNormal = mat3(modelMatrix) * rotateBy(r,normal);
@@ -62,13 +104,20 @@ varying vec3 vChart,vTint,vWorldNormal,vView;
 varying float vKind;
 ${receiverGLSL}
 varying vec3 vRoomPos,vRoomNormal;
-uniform float species;
+${hornFinish}
 uniform vec2 gaze;
 uniform vec4 expression;
 uniform vec3 sunDir,sunTone,shadeTone,bounceTone,rimTone;
 ${fieldFragment}
 
 float sat(float v){return clamp(v,0.,1.);}
+#ifdef HOME_LIGHT
+uniform sampler2D paperTile;
+float paper(vec2 p){
+  vec2 f=fract(p);
+  return texture2D(paperTile,(floor(p)+f*f*(3.-2.*f)+vec2(256.5,128.5))/vec2(512.,256.)).r;
+}
+#else
 float hash(vec2 p){
   vec3 q=fract(p.xyx*vec3(.1031,.1030,.0973));
   q+=dot(q,q.yzx+33.33);
@@ -80,6 +129,7 @@ float paper(vec2 p){
   return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),
     mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.)),f.x),f.y);
 }
+#endif
 vec3 eye(){
   vec2 e=vChart.xy;
   float lid=expression.x;
@@ -161,6 +211,25 @@ void main(){
   vec3 tint=vTint*(1.+grain+ring*.31);
   tint+=vec3(.047,.025,.004)*max(0.,ring);
   tint+=vec3(.132,.045,.009)*ear*sat(1.-abs(p.x))*(.9+.4*comb);
+  // Dull copper, verdigris pooled under the lip, a polished brass
+  // inlay at the second milestone. Reuse the existing paint samples.
+  float brightMetal=0.;
+  float bandPixel=clamp(fwidth(run)*mix(10.4,6.41,species),.018,.44);
+  if(cuffs.x>0. && vKind>1.0625 && vKind<1.375){
+    vec2 seat=fitting(vKind,run);
+    float d=abs(seat.y+.039*p.x-.024*p.y);
+    float band=step(.5,seat.x)*(1.-smoothstep(1.-bandPixel,1.+bandPixel,d));
+    float wire=step(1.5,seat.x)*(1.-smoothstep(.32-bandPixel,.32+bandPixel,d));
+    float lip=smoothstep(.53,.92,d);
+    float worn=smoothstep(.48,.83,broad+.17*stroke+.17*lip);
+    vec3 copper=mix(vec3(.75,.398,.21),vec3(.237,.42,.36),worn);
+    vec3 alloy=mix(copper,vec3(1.,.82,.405),wire);
+    // A dark chased groove catches grime along either side of the wire.
+    float grooveWear=1.-smoothstep(.025,.122,abs(d-.4));
+    alloy*=1.+.23*(stroke-.5)-.58*lip-.29*grooveWear*step(1.5,seat.x)*hatch;
+    tint=mix(tint,alloy,band);
+    brightMetal=band*(1.-.67*worn+.54*wire);
+  }
   vec3 light=mix(shadeTone,sunTone,key)+bounceTone*max(-n.y,0.);
   vec3 rgb=tint*light;
   float cut=(1.-smoothstep(.04,.14,abs(form-.04)))*(.74+.26*nearInk*dry);
@@ -168,6 +237,7 @@ void main(){
   rgb+=vec3(.018,.021,.035)*(1.-key);
   float spec=sat(dot(normalize(sunDir+view),n));
   float polish=smoothstep(.91,1.,spec)*(.019+hard*.112+membrane*.025);
+  polish+=brightMetal*.41*smoothstep(.79,.993,spec);
   rgb+=sunTone*polish*(.91+comb*.7+ring*.27);
   // The ends of the guard hairs turn gold on the sunward rim. Use
   // a broader lobe than the hard glint on exposed horn and claws.

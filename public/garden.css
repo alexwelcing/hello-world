@@ -423,3 +423,91 @@ svg.fieldMark{width:46px;height:29px;stroke:none;fill:currentColor}
   #moveBook span{font-size:12px}
   .moveRecord [aria-pressed=true]:before{display:none}
 }
+
+/* Companion controls. Keep the two-shot clear, including both leap arcs. */
+#hud.paired,#companions.quiet :is(.kinHead,#kinDock){display:none}
+#together{display:flex;align-items:center;justify-content:center;gap:8px;font:600 17px Garden,Georgia,serif;
+  padding:0 20px;border:1px solid #ebcb93b8;background:linear-gradient(105deg,#30251df5,#3d3429ed);box-shadow:0 3px 12px #160f08a1,inset 0 0 0 3px #30261d}
+#together svg,.kinActs svg{color:#eed097}
+footer:has(#together:not([hidden])){gap:9px}
+#companions,#kinShow{position:absolute;inset:0;width:100%;height:100%}
+#companions{background:linear-gradient(#160f08a6,transparent 20%,transparent 63%,#1f1408a3);pointer-events:none}
+#companions.quiet{background:none}
+#companions button{pointer-events:auto}
+.kinHead,#kinDock{position:absolute;left:50%;transform:translateX(-50%);width:min(100% - 24px,490px)}
+.kinHead{display:flex;align-items:center;gap:8px;top:calc(14px + env(safe-area-inset-top))}
+.kinHead>div{display:grid;flex:1;text-shadow:0 2px 5px #140d07}
+.kinHead b{font:600 clamp(19px,5.6vw,25px) Garden,Georgia,serif}
+.kinHead span{font-size:12px;color:#ffe1a7}
+#kinDock{bottom:calc(12px + env(safe-area-inset-bottom))}
+#kinCaption{width:max-content;max-width:100%;margin:0 auto 10px;padding:8px 17px;display:grid;gap:2px;text-wrap:balance;text-align:center;
+  background:#251c14eb;box-shadow:0 2px 15px #170e07a1;border-block:1px solid #e3bf7994}
+#kinCaption strong{font:600 clamp(15px,4.4vw,18px)/1.22 Garden,Georgia,serif}
+#kinCaption span{font-size:13px;color:#f6d9a3}
+.kinPad{background:#241d16f2;border:1px solid #ebca92b0;box-shadow:0 3px 15px #160f08aa,inset 0 0 0 3px #211810;padding:5px}
+.kinLeads,.kinActs{display:grid;gap:3px}
+.kinLeads{grid-template-columns:1fr 1fr;margin-bottom:4px}
+.kinLeads button,.kinTabs button{display:flex;align-items:center;gap:6px;justify-content:center}
+.kinLeads button{background:#453c31;border:1px solid #dec18e33}
+.kinLeads button[aria-pressed=true]{background:linear-gradient(155deg,#f3deb2,#d2a66d);color:#322216;border-color:#ffe7b7;box-shadow:inset 0 0 0 2px #ddbc88,inset 0 0 0 3px #886038}
+.kinLeads b{font:600 18px Garden,Georgia,serif}
+.kinLeads svg.portrait,.kinTabs svg.portrait{width:37px;height:36px}
+.kinLeads span{font-size:13px}
+.kinActs{grid-template-columns:repeat(5,1fr)}
+.kinActs button{position:relative;display:flex;flex-direction:column;gap:3px;align-items:center;justify-content:center;min-height:56px;background:#f5dcaa0d;font-size:13px}
+.kinActs button.locked{color:#c0ae96}
+.kinActs .locked svg{opacity:.52}
+.kinActs button.locked:after{content:"";position:absolute;right:9%;top:12px;width:7px;height:6px;background:#dcc8a4;box-shadow:0 -3px 0 -1px #463d32,0 -4px 0 0 #dcc8a4}
+.kinActs button:disabled:not(.inUse){opacity:.61}
+.kinActs button.inUse,.kinActs button:not(:disabled):hover{background:#705337}
+.kinActs button:last-child{background:#4b4936}
+.kinPage .kinTabs{position:sticky;top:-19px;background:#f0e4c7;padding-block:5px;z-index:1}
+.kinPage .kinScores{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;font-size:13px}
+.kinScores b{display:block;font:600 24px Garden,Georgia,serif}
+.kinScores i{display:block;height:4px;margin-top:4px;background:linear-gradient(to right,#826632 var(--score),#d4c397 var(--score))}
+.kinScores div:last-child i{background:linear-gradient(to right,#a04128 var(--score),#d4c397 var(--score))}
+.kinHistory{list-style:none;padding:0}
+.kinHistory li{padding:5px 0 12px 16px;border-left:1px solid #bc9e70;position:relative}
+.kinHistory li:before{content:"";width:7px;height:7px;background:#986333;position:absolute;left:-4px;top:12px;transform:rotate(45deg)}
+.kinHistory h3,.kinHabit h3{margin:1px 0;font:600 17px Garden,Georgia,serif}
+.kinHistory span,.kinHistory strong{font-size:13px;display:block;color:#65462b}
+.kinGoal{padding:12px 14px;background:#dfcea8;margin:12px auto}
+.kinGoal h3{margin:0 0 6px}
+.kinGoal div,.kinHabit div{display:flex;gap:10px;align-items:center;font-size:14px}
+.kinGoal svg{width:17px;height:21px}
+.kinHabit{padding-top:10px;border-top:1px solid #c3aa7a}
+.kinHabit div{margin:5px 0;color:#764522}
+.kinHabit p{font-size:14px}
+@media(max-height:700px),(max-width:360px){
+  .kinHead{top:calc(6px + env(safe-area-inset-top));gap:5px}
+  #kinDock{bottom:calc(5px + env(safe-area-inset-bottom))}
+  .kinLeads{margin-bottom:2px}.kinPad{padding:2px}
+  .kinLeads button,.kinTabs button{gap:4px}
+  .kinLeads span,.kinActs button{font-size:12px}
+  .kinLeads svg.portrait,.kinTabs svg.portrait{width:29px;height:29px}
+  .kinActs button{min-height:48px;gap:0}
+  .kinActs svg{width:21px;height:21px}
+  #kinCaption{padding:5px 9px;margin-bottom:4px}
+  #kinCaption span{font-size:12px}
+}
+@media(orientation:landscape) and (max-height:570px){
+  .kinHead{left:max(8px,env(safe-area-inset-left));transform:none;flex-direction:column;width:50px}
+  .kinHead>div{display:none}
+  #kinDock{width:min(100% - 20px,760px)}
+  .kinPad{display:flex;align-items:center;gap:4px}
+  .kinLeads{grid-template-columns:1fr;margin-bottom:0}
+  .kinLeads button{padding-inline:7px}
+  .kinLeads span{display:none}
+  .kinActs{flex:1}
+  #kinCaption{position:fixed;left:50%;transform:translateX(-50%);bottom:101px}
+}
+@media(orientation:landscape) and (min-width:730px) and (max-height:570px){
+  .kinActs{grid-template-columns:repeat(10,1fr)}
+  .kinLeads{grid-template-columns:1fr 1fr}
+  .kinLeads svg.portrait{display:none}
+  #kinCaption{bottom:59px}
+}
+@media(orientation:landscape) and (max-width:729px) and (max-height:570px){
+  #kinCaption{bottom:calc(100dvh - 59px);max-width:calc(100% - 108px)}
+  #kinCaption span{font-size:11px}
+}

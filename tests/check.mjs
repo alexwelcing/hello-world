@@ -10,7 +10,7 @@ const explore=process.argv.includes('--world')
 if(!benchmark&&!explore){
   execFileSync('make',['-C','engine','versions','test','gcc','stress'],{stdio:'inherit'})
   node('tools/footprints.mjs','--check')
-  node('--test','tests/survey-match.mjs','tests/locomotion.mjs','tests/ecology.mjs','tests/intent.mjs','tests/plains.mjs','tests/lines.mjs','tests/porch.mjs','tests/buildings.mjs','tests/director.mjs','tests/tumble-render.mjs','tests/district.mjs','tests/skylight.mjs','tests/field-art.mjs','tests/grounding.mjs','tests/room-contact.mjs','tests/coat.mjs')
+  node('--test','tests/survey-match.mjs','tests/locomotion.mjs','tests/ecology.mjs','tests/intent.mjs','tests/plains.mjs','tests/lines.mjs','tests/porch.mjs','tests/buildings.mjs','tests/director.mjs','tests/tumble-render.mjs','tests/district.mjs','tests/skylight.mjs','tests/field-art.mjs','tests/grounding.mjs','tests/room-contact.mjs','tests/coat.mjs','tests/pair-motion.mjs')
   execFileSync('python3',['-B','tools/catalog.py','check'],{stdio:'inherit'})
   execFileSync('python3',['-B','tests/catalog_test.py'],{stdio:'inherit'})
   execFileSync('python3',['-B','tests/study_test.py'],{stdio:'inherit'})
@@ -48,6 +48,7 @@ try{
     node('tests/discoveries.mjs')
   } else {
     node('tests/worker.mjs')
+    node('tests/bond-touch.mjs')
     node('tests/power-touch.mjs')
     node('tests/play.mjs')
     node('tests/survey.mjs')

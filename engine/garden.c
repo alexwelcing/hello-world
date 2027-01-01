@@ -5,7 +5,7 @@ Garden g;
 
 // Counter-based streams. Neither draw order nor cosmetic effects advance
 // another actor's generator. Unsigned products deliberately wrap modulo 2^32.
-static uint32_t draw(uint32_t stream, uint32_t counter) {
+uint32_t garden_draw(uint32_t stream, uint32_t counter) {
     uint32_t n = (uint32_t)g.seed ^ (stream * 0x9e3779b9u) ^ (counter * 0xb5297a4du);
     n ^= n >> 16;
     n *= 0x7feb352du;
@@ -23,9 +23,9 @@ static int actor(void) { return g.visit - 1; }
 static int age(void) { return g.tick - g.since; }
 static int visit_age(void) { return g.tick - g.arrival; }
 static int screen(void) { return g.visit == 1 && (g.flags & SCREENED); }
-static int offer_ok(void) { return !g.walk.site && !g.progress.mode && !g.progress.den_phase && !g.progress.activity && g.phase == FREE && !(g.flags & NO_DEMO); }
+static int offer_ok(void) { return !bond_active() && !g.walk.site && !g.progress.mode && !g.progress.den_phase && !g.progress.activity && g.phase == FREE && !(g.flags & NO_DEMO); }
 static int can_visit(void) {
-    return !g.walk.site && !g.progress.mode && !g.progress.den_phase && !g.progress.activity && g.visit == 1 && (g.outcome_tick || ((g.flags & NO_DEMO) && visit_age()-g.progress.away_ticks >= 180));
+    return !bond_active() && !g.walk.site && !g.progress.mode && !g.progress.den_phase && !g.progress.activity && g.visit == 1 && (g.outcome_tick || ((g.flags & NO_DEMO) && visit_age()-g.progress.away_ticks >= 180));
 }
 
 static void phase(int value) {
@@ -147,18 +147,24 @@ static void interact(int intent) {
 // Utility baseline: choice precedes authored movement. Independent foraging,
 // sociability and repose take turns as the drives recover or become urgent.
 static int idle_choice(const Resident *r, int i) {
-    int sample = (int)(draw(1+i,g.tick) % 100u);
+    int sample = (int)(garden_draw(1+i,g.tick) % 100u);
     int curiosity = 210 + sample*4 + r->temperament/7;
     int social = 310 + (99-sample)*2 + (int)(r->relationships[0].values[0]*100);
     if (r->hunger >= r->fatigue && r->hunger >= 540) return FORAGE;
     if (r->fatigue >= 540) return NAP;
+    // After time together, the same two banks can be a refuge or a
+    // boundary. A companion's overture matters separately from the keeper.
+    if(r->bond.episodes) {
+        if(r->bond.strain>=30 && sample<65)return WANDER;
+        if(r->bond.trust>=50 && sample<r->bond.trust/2)return WATCH;
+    }
     if (sample < 15) return IDLE;
     if (curiosity > social) return WANDER;
     return sample < 37 ? WATCH : GAZE;
 }
 
 static void ambient(Resident *r, int i, int action) {
-    int jitter = (int)(draw(3+i, g.tick)%31u);
+    int jitter = (int)(garden_draw(3+i, g.tick)%31u);
     int duration = (i ? 51 : 38) + jitter;
     switch (action) {
         case FORAGE:
@@ -174,13 +180,18 @@ static void ambient(Resident *r, int i, int action) {
             break;
         case WANDER:
             behavior(r, WANDER, EXPLORING, duration+15);
-            r->target_x = side(i)*(1100+(int)(draw(5+i,g.tick)%651u));
-            r->target_z = -890+(int)(draw(7+i,g.tick)%1870u);
+            r->target_x = side(i)*(1100+(int)(garden_draw(5+i,g.tick)%651u));
+            r->target_z = -890+(int)(garden_draw(7+i,g.tick)%1870u);
+            if (r->bond.strain>=30)r->target_x=side(i)*1820;
             r->look_x = r->target_x;
             r->look_z = r->target_z+320;
             break;
         case WATCH:
             behavior(r, WATCH, SOCIAL, duration);
+            if (r->bond.trust>=50 && r->bond.strain<30) {
+                r->target_x=side(i)*1110;
+                r->target_z=g.residents[1-i].z;
+            }
             break;
         case GAZE:
             behavior(r, GAZE, EXPLORING, duration);
@@ -289,7 +300,7 @@ static void notice(void) {
     g.trail_z = g.seed_z;
     g.seed_z = -2200;
     g.flow = 1000;
-    g.grip_error = (int)(draw(13,g.visit) % (g.visit == 1 ? 61u : 191u))
+    g.grip_error = (int)(garden_draw(13,g.visit) % (g.visit == 1 ? 61u : 191u))
                      - (g.visit == 1 ? 30 : 95);
 }
 
@@ -303,7 +314,7 @@ static void choose_tool(void) {
     g.recalled = (g.remembered_bend == BEND) && g.episode && !(g.flags & NO_MEMORY)
                ? g.episode : 0;
     g.utility = replay ? (int)((input>>10) & 127u)
-                       : (int)(draw(11,BEND)%60u) + (g.recalled ? 42 : 0);
+                       : (int)(garden_draw(11,BEND)%60u) + (g.recalled ? 42 : 0);
     g.competitor = 44 + r->hunger/100;
     int selected = replay ? (int)(input & SELECTED) : g.utility >= g.competitor;
     g.record |= g.utility << 10;
@@ -340,6 +351,7 @@ static void outcome(void) {
         g.flow = 300;
         g.events |= AWARD;
         phase(CELEBRATE);
+        if (g.visit==2 && g.episode) bond_journey(LEARN_REED,0);
     } else {
         g.flow = 1000;
         phase(MISSED);
@@ -442,14 +454,17 @@ static int advance(int intent) {
     g.record = 0;
     if (g.tick >= MAX_TICK) return 0;
     practice_invalidate();
-    if ((intent & 0x60000000)!=0x20000000 && !practice_intent(intent)) interact(intent);
-    if (!g.walk.site && !g.progress.den_phase) motor();
+    if (!bond_intent(intent) && (intent & 0x60000000)!=0x20000000 && !practice_intent(intent)) interact(intent);
+    if (!bond_active() && !g.walk.site && !g.progress.den_phase) motor();
     if (++g.substep == 3) {
         g.substep = 0;
         ++g.tick;
         g.events |= COMMIT;
         if (g.tick % 5 == 0) g.events |= DECISION;
-        if (g.walk.site) {
+        if (bond_active()) {
+            progress_tick();
+            bond_tick();
+        } else if (g.walk.site) {
             walk_tick();
         } else if (g.progress.den_phase) {
             den_tick();
@@ -474,7 +489,7 @@ static int advance(int intent) {
         g.record |= (g.progress.den_phase<<10) | (g.residents[0].action+1)
                     | ((g.residents[1].action+1)<<5);
     }
-    g.record ^= physics_record() ^ practice_record();
+    g.record ^= bond_record() ^ physics_record() ^ practice_record();
     g.record |= (g.phase<<20) | (g.owner<<24) | ((uint32_t)(g.events>>1)<<26);
     return g.events;
 }
@@ -495,6 +510,7 @@ int garden_replay(int intent, uint32_t record) {
 }
 
 int garden_get(int field) {
+    if (field>=TOGETHER_ACTIVE) return bond_get(field);
     if (field>=MOVE_PIP) return practice_get(field);
     if (field>=BODY_SCENE) return physics_get(field);
     switch (field) {

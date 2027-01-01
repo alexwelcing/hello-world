@@ -19,13 +19,14 @@ export function plate({recipes,width,height,poses}){
   renderer.setClearColor(0,0)
   const stats=[]
   renderer.setScissorTest(true)
-  for(const {x=0,y=0,w=width,h=height,who,rot=0,offset=0,time=1.12,low=false,room=0,age,mantle,span=2.08,aim,steps=1,...action} of poses){
+  for(const {x=0,y=0,w=width,h=height,who,rot=0,offset=0,time=1.12,low=false,room=0,age,mantle,habits,span=2.08,aim,steps=1,...action} of poses){
     const scene=new T.Scene(),camera=new T.OrthographicCamera(-span*w/h/2,span*w/h/2,span/2,-span/2,.01,50)
     camera.position.set(0,1.63,5)
     camera.lookAt(0,poses.length===2?.66:.76,0)
     const recipe=recipes[who].slice()
     if(age!==undefined)recipe[1]=age
     if(mantle)recipe[26]=mantle
+    if(habits!==undefined)recipe[30]=habits
     const r=createResident(who,recipe,room)
     scene.add(r.root)
     r.root.rotation.y=rot
@@ -96,7 +97,7 @@ for(const [who,raw] of recipes.entries())for(const low of [false,true]){
       if(skin.getX(i)!==J.head)continue
       for(const layer of [chart,tint])marks.push(layer.getX(i),layer.getY(i),layer.getZ(i))
       const y=position.getY(i)/m.face
-      if(kind.getX(i)!==1||y<.18)continue
+      if(Math.round(kind.getX(i))!==1||y<.18)continue
       high=Math.max(high,y)
       const depth=-position.getZ(i)/m.face
       if(position.getX(i)<0)left=Math.max(left,depth)
@@ -134,6 +135,16 @@ async function sheet(name,width,height,poses) {
 try{
   const pair=(w,h,n,describe)=>[0,1].flatMap(who=>Array.from({length:n},(_,i)=>({who,w,h,x:(i+n*who)*w,y:0,...describe(i,who)})))
   await sheet('duo',1200,630,pair(600,630,1,(_,i)=>({rot:i?-.60:.59,offset:i?-.20:.277,span:2.08})))
+  if(process.argv.includes('--habits')||!process.argv.includes('--quick')){
+    await sheet('cuffs',1200,630,pair(600,630,1,(_,i)=>({rot:i?-.60:.59,offset:i?-.20:.277,span:2.08,habits:255})))
+    assert.deepEqual(stats.cuffs.map(r=>r.triangles),stats.duo.map(r=>r.triangles))
+    assert.ok(stats.cuffs.every((r,i)=>r.visible>stats.duo[i].visible),
+      'the rolled lip raises each horn silhouette on the existing mesh')
+    const stages=[0,1,3,15,255]
+    await sheet('habits',1300,556,[0,1].flatMap(who=>stages.map((habits,i)=>({
+      who,x:i*260,y:who*278,w:260,h:278,habits,low:true,rot:who?-.39:.42,span:2.13,offset:who?-.12:.17
+    }))))
+  }
   if(!process.argv.includes('--quick')){
     await sheet('broadside',1440,482,pair(720,482,1,(_,who)=>({span:1.86,rot:who?-1.35:1.35,offset:who?-.19:.26})))
     await sheet('turn',1680,214,pair(280,214,3,i=>({rot:[0,1.22,2.91][i],span:2.01,offset:i===1?.262:0})))

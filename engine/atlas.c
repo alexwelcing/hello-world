@@ -229,7 +229,8 @@ static void approach(Patch *p,Playmate *r,Handler *h,int speed,int i){
         int forward=(x*r->vx+z*r->vz)/speed;
         if(forward<0)continue;
         // Brin often shoulders a stool that Pip prefers to clear.
-        int climb=(compound_class(c->kind)==LOW_BENCH||!i||g.residents[i].temperament>700);
+        int climb=(compound_class(c->kind)==LOW_BENCH||!i||g.residents[i].temperament>700||
+            (g.residents[i].bond.lessons>=2 && g.residents[i].bond.respect>=45));
         int height=compound_top(c);
         int lift=round_i(sqrt(19680.*(max(height,0)+98)));
         int flight=(lift+1390)*1000/9840;

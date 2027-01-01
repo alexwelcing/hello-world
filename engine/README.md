@@ -39,7 +39,9 @@ All integer and IEEE 754 binary32 values use little-endian byte order. [wire.c](
 | Bytes, inclusive | Meaning |
 | --- | --- |
 | 0–15 | GRES, version 1, length 65,536 and FNV-1a over bytes 16 through 65,535, each field four bytes |
-| 16–527 | 64-bit identity, 9 model shape bytes, 6 socket IDs, one zero byte, 24 signed 32-bit morphology values in thousandths, the ordered resident fields from [internal.h](internal.h), then zeros |
+| 16–243 | 64-bit identity, 9 model shape bytes, 6 socket IDs, one zero byte, 24 signed 32-bit morphology values in thousandths, the ordered resident fields from [internal.h](internal.h) |
+| 244–255 | Optional BOND tag, extension version 1 and word count 68 |
+| 256–527 | Optional perspective, counters, in-flight state and eight five-word memories |
 | 528–1,551 | 32 relationships of one exact 64-bit ID and six binary32 values for trust, fear, familiarity, gift response, synergy and last seen seconds |
 | 1,552–5,647 | 4,032 signed byte adapter deltas and 16 positive binary32 scales |
 | 5,648–54,799 | Reserved utility weight bytes |
@@ -49,6 +51,16 @@ All integer and IEEE 754 binary32 values use little-endian byte order. [wire.c](
 V1 reserves six fixed keeper slots, one peer and empty slots. No active relationship is evicted. The two identity recipes fix socket IDs for ears, crest, mantle, arms, legs and tail. The 24 morphology inputs cover roundness, maturity, settled fan and hood, two recent practice axes, six socket weights, leg retraction, clearance, torso, shoulder, wing, crest, tail, translucency, trunk, arm reach, grip and mantle spread. The original maturity value remains the base of each recipe. The renderer can derive growth from project counts and the settled mantle field. Project affinity can change without replacing the settled style.
 
 The selected rank-four adapter fixture covers widths 72, 200, 160, 98 and 20. Four pairs of low-rank matrices require 4 × (272 + 360 + 258 + 118) = 4,032 bytes, with one scale per layer per rank. The 72 inputs reserve 68 active values and four padding values. The 20 outputs include 18 joint channels. This is a footprint and persistence test. Weights are dormant and there is no tensor inference or learning update.
+
+## Companion growth
+
+`bond.c` advances one shared interaction and two independent appraisals. Start at a quiet ordinary bend with input 68. Input 69 schedules departure. Inputs 70–78 and 80–88 nominate Pip and Brin respectively for sharing, chasing, resting, nuzzling, teaching, sparring, leaping together, repairing and making space. Input 89 delegates the next bid. Arrival and settling accept one pending bid. The reply is separate from the suggestion. The two motors return to their parked bank positions when they part.
+
+The worker publishes 592 words only for an initialized pair. Words 449–463 encode active state, phase, age, duration, bid, initiator, reply, initialization, reason, pending input, available actions, winner, crew bonus and each resident’s preference. Each 64-word resident projection starts at 464 or 528. Offsets 0–4 hold pose and motion, 5–8 the four directed measures, 9–23 accumulated history and initiative, 24–63 the eight most recent memories in reverse chronological order.
+
+Each GRES retains the existing 65,536-byte footprint. Reserved bytes stay zero until the first meeting. Earlier readers can reject a populated extension. The optional v1 payload uses 68 signed 32-bit words ordered by `BOND_FIELDS`. The companion slot mirrors trust, strain, accumulated familiarity, an outstanding gift, joy and last time in seconds. Respect remains in the extension. Each five-word encounter stores the kind at bits 0–3, initiator at 4, reply at 5–7, reason at 8–11 and winner at 12–13 of word 0. The next words hold world tick, visit, four 7-bit impression changes biased by 64 and newly earned habit bits. Resident validation precedes the paired timeline and stage checks. No save format, sensor or stimulus changes when this feature stays dormant.
+
+`make -C engine test` includes behavioral contrasts, 1,000 autonomous encounters, malformed imports and native/Wasm replay. Run `node tests/bond-touch.mjs` against a local build on port 4173 for four viewport sizes, shared food, chase, teaching, rest, a paired leap and offline recovery. `node tests/lighting-pairs.mjs OLD_SOURCE` compares the previous and current renderer with the same reactor and matched motor states. `PLATES=test-results/habits node tests/fidelity.mjs --quick --habits` isolates the material progression with staged habit masks.
 
 ## Garden snapshots
 

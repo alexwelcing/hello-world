@@ -13,7 +13,52 @@ import {land,flora} from './plains/earth.js'
 import {farm} from './plains/settlement.js'
 import {lines} from './plains/lines.js'
 import {plate} from './plains/plate.js'
+import {coatPaper} from './resident-shader.js'
 import {creek} from './water.js'
+
+// A 32 m cell can surround the entire phone view. Keep a single draw per
+// cell, but only transform and light the clumps that can reach the lens.
+// Bin whole triangles and reserve the full wind and seasonal displacement.
+// No vertex buffer copies. Only a change of visible bins uploads indices.
+function grassWindow(mesh){
+  const g=mesh.geometry,p=g.attributes.position.array,index=g.index
+  const regions=new Map(),v=new T.Vector3(),padding=new T.Vector3(1,1.6,.26)
+  const bin=x=>Math.floor(x/4)
+  for(let i=0;i<index.count;i+=3){
+    const k=3*index.array[i],id=bin(p[k])+32*bin(p[k+2])
+    if(!regions.has(id))regions.set(id,{bounds:new T.Box3(),list:[],visible:false})
+    const {bounds,list}=regions.get(id)
+    for(let j=i;j<i+3;j++){
+      const a=index.array[j]
+      bounds.expandByPoint(v.fromArray(p,3*a))
+      list.push(a)
+    }
+  }
+  const cells=Array.from(regions.values())
+  for(const cell of cells){
+    cell.bounds.expandByVector(padding)
+    cell.list=new index.array.constructor(cell.list)
+  }
+  g.setDrawRange(0,0)
+  index.setUsage(T.DynamicDrawUsage)
+  return (lens,box)=>{
+    let changed=false
+    for(const cell of cells){
+      const visible=lens.intersectsBox(box.copy(cell.bounds).translate(mesh.position))
+      if(visible!==cell.visible){cell.visible=visible;changed=true}
+    }
+    if(changed){
+      let count=0
+      for(const cell of cells)if(cell.visible){
+        index.array.set(cell.list,count)
+        count+=cell.list.length
+      }
+      g.setDrawRange(0,count)
+      index.needsUpdate=true
+    }
+    return g.drawRange.count>0
+  }
+}
 
 export function landscape(renderer,parent,view,time){
   const stage=new T.Group()
@@ -47,9 +92,11 @@ export function landscape(renderer,parent,view,time){
   const sky=storm(uniforms)
   staticScene.add(sky)
   const depth=shadowField(renderer,staticScene,uniforms)
+  const paperTile={value:coatPaper()}
   function receiver(material){
     material.defines.HOME_LIGHT=1
     const u=material.uniforms
+    u.paperTile=paperTile
     u.solar=uniforms.solar
     u.occluder=uniforms.occluder
     u.exteriorKey={value:0}
@@ -103,7 +150,10 @@ export function landscape(renderer,parent,view,time){
       return rotor
     })
     const grass=lod<2?new T.Mesh(seedHeads(world,i,j),living):null
-    if(grass)stage.add(grass)
+    if(grass){
+      grass.frustumCulled=false
+      stage.add(grass)
+    }
     const tile=m.finish()
     // Near a farmhouse, etching the clay under every plank and bush
     // wastes the most expensive fragment work. Submit the structures
@@ -209,10 +259,13 @@ export function landscape(renderer,parent,view,time){
     const breeze=wind*(.6+ecology.wind)*(reduced?.12:1)
     air(dt,breeze)
     uniforms.breezeTime.value+=dt*breeze
+    const lens=view.wide
+    frustum.setFromProjectionMatrix(cut.multiplyMatrices(lens.projectionMatrix,lens.matrixWorldInverse))
     for(const {value:{grass}} of grid.live.values())if(grass){
       // Reject entire cells before issuing a draw on the mobile GPU.
       const p=view.wide.position
-      grass.visible=Math.abs(grass.position.x-p.x)<32&&Math.abs(grass.position.z-p.z)<32&&p.y<36
+      grass.visible=Math.abs(grass.position.x-p.x)<32&&Math.abs(grass.position.z-p.z)<32&&p.y<36&&
+        (grass.userData.window??=grassWindow(grass))(frustum,box)
     }
     for(const r of turbines)r.rotation.z+=wind*dt*(reduced?.06:.81+.22*Math.sin(.8*time.value))
     return span

@@ -35,10 +35,10 @@ static int elapsed(const Progress *p) {
 static int crew(const Progress *p) {
     int xp=3*count(g.successes);
     for (int i=0;i<2;++i) for (int j=AGILITY;j<=STAMINA;++j) xp+=p->stats[i][j];
-    return xp;
+    return xp+bond_get(BOND_BONUS);
 }
 static int permitted(void) {
-    return (g.phase==FREE || g.phase==SETTLED) && !g.progress.activity && !g.progress.den_phase && !g.walk.site;
+    return !bond_active() && (g.phase==FREE || g.phase==SETTLED) && !g.progress.activity && !g.progress.den_phase && !g.walk.site;
 }
 
 // Old saves and untouched replay fixtures have only zeroes in the extension.
@@ -49,6 +49,8 @@ static Progress starter(void) {
     p.rush_ticks=g.tick%REGROW;
     return p;
 }
+
+void progress_begin(void) { if(!g.progress.version) g.progress=starter(); }
 
 int progress_get(int field) {
     if (field>=WALK_SITE) return walk_get(field);
@@ -238,6 +240,7 @@ void progress_intent(int intent) {
 
 static void complete(Progress *p) {
     if (ritual(p->activity)) {
+        bond_journey(RITUAL,p->selected);
         for (int i=0;i<2;++i) behavior(&g.residents[i],IDLE,RESTING,15);
         p->activity=p->started=0;
         g.events|=CHANGE;
@@ -284,6 +287,7 @@ static void complete(Progress *p) {
 }
 
 static void finish(Progress *p,int won) {
+    bond_journey(won?COURSE_WIN:COURSE_LOSS,p->selected);
     if (won) p->wins[p->mode-BASKET]|=1<<p->tier;
     p->result=won ? 1 : 2;
     for (int i=0;i<2;++i) {
