@@ -3,6 +3,14 @@
 const stores = ['heads', 'previous', 'pending']
 let db
 
+// Preserve the v1 resident offsets. Only worlds retaining physical objects
+// have the optional 512-byte block after the second resident. The reactor
+// still checks the version, contents and integrity of the entire packet.
+export function validSnapshotSize(size) {
+  const base=512+2*65536
+  return size===base || size===base+512
+}
+
 async function open() {
   if (db) return db
   return new Promise((resolve, reject) => {

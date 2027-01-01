@@ -30,7 +30,7 @@ Motor substeps run at 60 Hz. Every third substep commits one world tick and ever
 
 `build/native.bin` contains ten snapshot images, one per hundred world ticks. The comparison reports the first differing payload field, falling back to the checksum field if only that differs. Run `engine/build/garden field 40` from the repository root to see an example field lookup.
 
-In the reference run, the 77,026-byte Wasm reactor imported 28 WASI symbols. [host.mjs](host.mjs) permits four host functions to handle startup. FTLC queries preopened descriptors once, checks for arguments and environment strings, then requests entropy twice. The host supplies no files, descriptors, arguments or environment. Simulation uses its own seeded draws. Unexpected host calls throw. The replay invoked no host functions. Linear memory stayed at 160 pages (10 MiB) with a 256-page maximum.
+The current reactor size, WASI imports and memory pages appear in `build/evidence.json`. [host.mjs](host.mjs) permits four host functions to handle startup. FTLC queries preopened descriptors, checks arguments and environment strings, then requests entropy. The host supplies no files, descriptors, arguments or environment. Simulation uses its own seeded draws. Unexpected host calls throw. The baseline replay checks that the reactor makes no further host calls and uses no additional pages.
 
 ## Portable resident schema 1
 
@@ -50,7 +50,21 @@ V1 reserves six fixed keeper slots, one peer and empty slots. No active relation
 
 The selected rank-four adapter fixture covers widths 72, 200, 160, 98 and 20. Four pairs of low-rank matrices require 4 × (272 + 360 + 258 + 118) = 4,032 bytes, with one scale per layer per rank. The 72 inputs reserve 68 active values and four padding values. The 20 outputs include 18 joint channels. This is a footprint and persistence test. Weights are dormant and there is no tensor inference or learning update.
 
-The 131,584-byte garden snapshot starts with a 512-byte envelope, then Pip and Brin in that order. Its header holds GRDN, version, byte length and FNV-1a over the bytes from offset 16 onward. Policy, motor model, basis and material version IDs occupy bytes 16 through 31. The original 35 ordered world fields fill bytes 32–171. Bytes 172–479 carry an optional progress extension. Bytes 480–511 must be zero. Ownership, the witnessed contact and outcome, bend, choice and milestone IDs are independent of the resident's rolling record. The local browser journal separately stores parent revision, operation ID, command trace and the prior complete generation.
+## Garden snapshots
+
+The 131,584-byte base starts with a 512-byte envelope, then Pip and Brin in that order. Its header holds GRDN, world schema, total byte length and FNV-1a over all bytes from offset 16 onward. Policy, motor model, basis and material version IDs occupy bytes 16 through 31. The original 35 ordered world fields fill bytes 32–171. Bytes 172–479 carry progression and farm walks. Bytes 480–511 carry trail state. Ownership, the witnessed contact and outcome, bend, choice and milestone IDs are independent of the resident's rolling record. The local browser journal separately stores parent revision, operation ID, command trace and the prior complete generation.
+
+A world with no stored physical state keeps this exact schema 1 encoding. A world retaining objects uses schema 2 and appends a 512-byte block **after** Brin, bringing the total to 132,096 bytes. The resident layout, version and offsets stay unchanged. Old readers reject the larger packet. When reading a schema 1 save, the decoder clears the physical state. An active scene acquires its objects at the next motor step. Both snapshot sizes can appear in one replay. Each checkpoint's little-endian length at offset 8 determines where the next begins.
+
+| Bytes, inclusive | Schema 2 extension |
+| --- | --- |
+| 131,584–131,595 | PHYS, block version 1 and word count 125, four bytes each |
+| 131,596–131,719 | Furnished flag and three den bodies |
+| 131,720–131,791 | Two nine-word resident play states |
+| 131,792–132,055 | Two farm records, each with a validity flag, cell coordinates and three bodies |
+| 132,056–132,095 | One ball during a creek play session |
+
+[physics.h](physics.h) defines the exact word order. A body stores centre XYZ in millimetres, velocity XYZ in millimetres per second, three rolling angles in milliradians and a rest counter, all as 32-bit integers. Pending impulses enter through the ordered input journal. Render interpolation, shadow placement and camera state stay out of the snapshot.
 
 The decoder validates lengths, versions, checksums, dimensions, exact IDs, ranges and event consistency in staging. Only a successful import replaces the current instance. Checksums detect accidental damage. They do not authenticate a client save.
 
@@ -102,7 +116,7 @@ The home reed stops moving while the pair is away. Global ticks continue and the
 | 6, inside | Pet Pip (3) or Brin (4) with the usual individual cooldown, or leave (52) |
 | 7, leaving | After 90 ticks, resume the creek with the claim intact |
 
-Return to bend (53) cancels phases 1–5. Cancellation preserves any earlier claim. The mode remains GARDEN. While inside or travelling to the door, the seed, reed, active creek time, resident world positions, needs and regrowth stay fixed. This also pauses the no-demonstration control's 180-tick visit timer. The global clock continues and the pair follows separate idle rhythms inside. A saved den scene suppresses automatic advancement to visit two. Replay words encode both den poses in bits 0–9 and the phase in bits 10–12 during den phases 1–7, when there is no tool choice.
+Return to bend (53) cancels phases 1–5. Cancellation preserves any earlier claim. The mode remains GARDEN. While inside or travelling to the door, the seed, reed, active creek time, resident world positions, needs and regrowth stay fixed. This also pauses the no-demonstration control's 180-tick visit timer. The global clock continues and each resident can pursue or watch physical objects in the den. A saved den scene suppresses automatic advancement to visit two. Replay words encode both den poses in bits 0–9 and the phase in bits 10–12 during den phases 1–7, when there is no tool choice.
 
 Bytes 364–375 store three little-endian words for den phase, the tick at the start of the phase and whether the house was ever claimed. Earlier releases wrote these bytes as zeroes. They load at the creek or their existing destination with no claim. A reader predating the den rejects nonzero values in its old padding. The den state belongs to the garden, and neither resident file grows.
 
@@ -129,7 +143,21 @@ Follow trail (56) moves an ordinary visit or a stopped visit to gathering. Durin
 
 [The survey](survey.c) uses land seed 42 independently of the trial seed. [The planner](trail.c) applies deterministic A* search on a metre lattice with grade costs, padded obstructions and a blocked creek corridor. It pulls clear sections taut and quantizes vertices to millimetres. Scratch space has fixed capacity and can be discarded on restore. When travelling, each walker’s target X stores the committed distance along the polyline. The renderer rebases around each departure cell, transfers the camera between frames, and samples its own ground height. A route failure during departure reverts to a stay. If the last possible leg ends at a roadside waypoint with no continuation, the pair return to the creek.
 
-Snapshot bytes 376–387 store the start counter and two persistent site memories. Bytes 388–479 store the site, elapsed time, door aperture, and each resident's position, velocity, goal, destination, pause, current circuit memory and blocked time. Leaving clears these transient fields. Older snapshots supply all zeroes for the new data. While walking, bit 19 of the replay word is set. Bits 0–7 hold two four-bit goals. On the original three walks bits 8–9 carry the site and bits 10–14 the door opening divided by 40. For a coordinate walk bits 8–10 carry the phase and bits 11–18 carry an address check. The last eight words in bytes 480–511 hold the two addresses, phase, arrival count, current room bits and previous offset with room bits. The 131,584-byte snapshot and both resident records keep their previous sizes. Live and replay runs recompute the movement and choices and check the recorded word at every motor step.
+Snapshot bytes 376–387 store the start counter and two persistent site memories. Bytes 388–479 store the site, elapsed time, door aperture, and each resident's position, velocity, goal, destination, pause, current circuit memory and blocked time. Leaving clears these transient fields. Older snapshots supply all zeroes for the new data. Before the physics check is mixed in, the walk sets bit 19 of the replay word. Bits 0–7 hold two four-bit goals. On the original three walks bits 8–9 carry the site and bits 10–14 the door opening divided by 40. For a coordinate walk bits 8–10 carry the phase and bits 11–18 carry an address check. The last eight words in bytes 480–511 hold the two addresses, phase, arrival count, current room bits and previous offset with room bits. Live and replay runs recompute the movement and choices and check the recorded word at every motor step.
+
+### Physical objects
+
+[physics.c](physics.c) assigns each active room a set of moving spheres and uses [dynamics.c](dynamics.c) to resolve contacts at the 60 Hz motor clock. A thumb impulse encodes `0x20000000 | (scene << 26) | (id << 24) | (lift << 18) | ((z+256) << 9) | (x+256)`. The native engine checks the scene, object index and action availability. X and Z range from −256 to 255, with lift from 0 to 63. The solver limits the resulting velocity. The replay word mixes seven bits of a body-state check into bits 13–19 using XOR. The full checkpoint comparison still covers every field.
+
+The worker sends 144 integers when there are no active objects and 208 otherwise. Slots 0–143 retain their original meanings. A state can retain an inactive room on disk without sending its bodies to the renderer.
+
+| World field | Meaning |
+| --- | --- |
+| 144 | Active scene from `garden_get`. Zero when absent, 1 for the den, 2 for a farm and 3 for the creek |
+| 145–174 | Up to three ten-word body states in wire order |
+| 175–192 | Den playmates, nine words each for X, Z, VX, VZ, focus, delay, effort, reach and hit count |
+| 193–195 | Radii in millimetres |
+| 196–207 | Reserved |
 
 ### Costs and rewards
 

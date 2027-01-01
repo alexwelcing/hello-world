@@ -123,6 +123,38 @@ try {
     check(next.s[4] === 1 && next.s[0] === head.tick && next.s[1] === head.substep &&
       next.events === 0 && next.revision === head.revision, 'WEB-08 • forced worker termination restores offer once')
     reload.stop()
+
+    // A farm walk exercises both packet sizes, including a mid-flight body.
+    // Use a separate rehearsal journal so the interrupted offer stays intact.
+    const farm = client()
+    await farm.send({ type: 'init', rehearsal: true })
+    const entered = await farm.send({ type: 'input', intent: 54 }, m => m.s?.[144] === 2)
+    const impulse = 0x28000000 | (30 << 18) | (256 << 9) | 352
+    const moving = await farm.send({ type: 'input', intent: impulse }, m => m.events & 4)
+    const thrown = await read('heads', 'practice:0')
+    check(entered.s.length === 208 && moving.s[148] > 0 && moving.s[149] > 0 &&
+      thrown.trace.at(-2) === impulse && thrown.bytes.byteLength === 132096,
+      'Physics • impulse, velocity and trace persisted before display')
+    farm.stop()
+    const reader = client()
+    await reader.send({ type: 'init', rehearsal: true, hidden: true })
+    const landed = await reader.send({ type: 'import', bytes: thrown.bytes })
+    const same = async source => {
+      const now = new Uint8Array(await reader.snapshot())
+      return now.length === source.byteLength && new Uint8Array(source).every((v, i) => now[i] === v)
+    }
+    check(moving.s.slice(144).every((v, i) => v === landed.s[144+i]) && await same(thrown.bytes),
+      'Physics • fresh worker restores all physical fields and exact bytes')
+    const bad = thrown.bytes.slice(0)
+    new Uint8Array(bad)[bad.byteLength-1] ^= 1
+    await reader.send({ type: 'import', bytes: bad }, error)
+    await reader.send({ type: 'import', bytes: thrown.bytes.slice(0, 131584) }, error)
+    check((await read('heads', 'practice:0')).revision === landed.revision && await same(thrown.bytes),
+      'Physics • damaged or truncated trailer preserves both heads')
+    const old = await reader.send({ type: 'import', bytes })
+    check(old.s.length === 144 && await same(bytes) && (await read()).id === head.id,
+      'Physics • returning to a v1 snapshot clears the rehearsal bodies')
+    reader.stop()
     db.close()
     return passed
   })

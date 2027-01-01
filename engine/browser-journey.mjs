@@ -21,10 +21,11 @@ try {
     const size=512+65536*2;
     async function verify(fixture,expected,steps){
       const records=new DataView(fixture.buffer);
-      if (fixture.length!==steps*8 || expected.length!==size*steps/300) throw Error('Truncated journey fixtures');
+      if (fixture.length!==steps*8) throw Error('Truncated journey fixtures');
+      const packets=new DataView(expected.buffer);
       const runs=[];
       for(const replay of [false,true]) {
-        let core=await reactor.instantiate(module);
+        let core=await reactor.instantiate(module),base=0;
         core.garden_init(42,0);
         const run={mode:replay?'recorded':'live',restoredAtTicks:[]};
         runs.push(run);
@@ -36,26 +37,30 @@ try {
           const event=replay ? core.garden_replay(intent,word) : core.garden_step(intent);
           if(event<0 || core.garden_record()>>>0!==word)throw Error('Decision divergence at motor '+n);
           if((n+1)%300!==0)continue;
-          const base=Math.floor(n/300)*size;
+          const length=packets.getUint32(base+8,true);
+          if ((length!==size && length!==size+512) || base+length>expected.length)
+            throw Error('Invalid journey checkpoint at motor '+n);
           for (let generation=0;generation<2;generation++) {
-            if (core.garden_save()!==size)throw Error('Invalid snapshot size');
-            const state=new Uint8Array(core.memory.buffer,core.garden_buffer(),size);
+            if (core.garden_save()!==length)throw Error('Invalid snapshot size at motor '+n);
+            const state=new Uint8Array(core.memory.buffer,core.garden_buffer(),length);
             let checksum=-1;
-            for(let i=0;i<size;i++) {
+            for(let i=0;i<length;i++) {
               if (state[i]===expected[base+i]) continue;
-              const local=i<512 ? i : (i-512)%65536;
+              const local=i<512 || i>=size ? i : (i-512)%65536;
               if(local>=12 && local<16) {checksum=i; continue;}
               return {offset:i,replay,motor:n,generation};
             }
             if(checksum>=0)return {offset:checksum,replay,motor:n,generation};
             if(generation===0){
               core=await reactor.instantiate(module);
-              new Uint8Array(core.memory.buffer,core.garden_buffer(),size).set(state);
-              if (!core.garden_load(size))throw Error('Fresh reactor rejected checkpoint at motor '+n);
+              new Uint8Array(core.memory.buffer,core.garden_buffer(),length).set(state);
+              if (!core.garden_load(length))throw Error('Fresh reactor rejected checkpoint at motor '+n);
               run.restoredAtTicks.push(core.garden_get(0));
             }
           }
+          base+=length;
         }
+        if (base!==expected.length) throw Error('Trailing journey checkpoint data');
       }
       return {runs};
     }

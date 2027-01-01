@@ -63,6 +63,12 @@ export function blocking(world,frame,s,phase,t,i){
   }
   if(phase===7){
     ;[x,z]=out[i](t)
+    if(s[144]===1){
+      // Join the exit from wherever the last contact left this resident.
+      const k=175+i*9,remaining=1-ramp(i?.76:0,i?2.36:1.64,t)
+      x+=remaining*(s[k]*.001-rest[0])
+      z+=remaining*(s[k+1]*.001-rest[1])
+    }
     yaw=lerp(rest[2],i?-.03:.04,ramp(0,1.45,t))
     walk=ramp(i?.76:0,i?1.1:.52,t)
     look=[0,.55,z+2.9]

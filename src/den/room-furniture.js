@@ -137,16 +137,65 @@ function kitchen(g){
   radio(g)
 }
 
+// A shipping crate reused for pine splints. The top front slat has a
+// handhold. The split faces are pale against the remaining strips of bark.
+function kindling(g){
+  const {box,rod,quad,tri,rnd}=g.at(-.265,-5.52)
+  box(0,.027,0,.628,.047,.916,dark)
+  box(0,.17,0,.56,.239,.79,0x442811)
+  box(0,.23,-.433,.625,.402,.032,dark)
+  for(const side of [-1,1]){
+    box(.295*side,.237,0,.036,.423,.886,oak)
+    box(.294*side,.453,0,.049,.021,.891,honey)
+    box(0,.14+side*.064,.425,.629,.119,.035,side>0?oak:0x774729)
+    box(.208*side,.337,.425,.209,.146,.035,oak)
+    box(.247*side,.225,.454,.049,.413,.023,metal,IRON)
+    for(const y of [.069,.204,.416])
+      rod([.247*side,y,.465],[.247*side,y,.473],.011,iron,IRON,.008,6)
+  }
+  box(0,.294,.425,.216,.059,.035,oak)
+  box(0,.421,.425,.628,.061,.037,honey)
+  // A faded grain mark on the wide board, distressed at its edge.
+  for(let j=0;j<3;j++)for(const s of [-1,1]){
+    const h=.149+.031*j
+    tri([0,h,.444],[s*.045,h+.031,.444],[s*.018,h+.032,.444],slate,PAINT)
+  }
+  // Stagger the cleft faces. Leave one side dark and a sliver of
+  // bark on top where the axe split away from the grain.
+  for(let j=0;j<3;j++)for(let i=0;i<6;i++){
+    const x=(i-2.5)*.086,y=.312+j*.083+rnd(-.012,.009)
+    const d=rnd(.253,.4),a=rnd(-.79,.82),r=rnd(.055,.063)
+    const cut=(angle,z)=>[x+r*sin(angle+a)+.023*(z-d)*sin(j+i),y+r*cos(angle+a),z]
+    const A=cut(.19,d),B=cut(1.62,d),C=cut(3.85,d),D=cut(5.36,d)
+    const E=cut(.19,-.394),F=cut(1.62,-.394),G=cut(3.85,-.394),H=cut(5.36,-.394)
+    const pine=blend(0xa06a32,0xe9bf7a,rnd())
+    quad(A,B,C,D,pine,WOOD,.078,.086)
+    quad(E,F,G,H,oak,WOOD,.078,.086)
+    quad(E,A,B,F,pine,WOOD,.76,.08)
+    quad(F,B,C,G,dark,WOOD,.76,.08)
+    quad(G,C,D,H,i%3?oak:honey,WOOD,.76,.08)
+    quad(H,D,A,E,i%2?0x714826:0x563321,WOOD,.76,.08)
+    tri([x,y,d+.001],[B[0],B[1],d+.001],[x+.004,y-.005,d+.001],dark)
+  }
+  for(let i=0;i<4;i++){
+    const z=(i-1.5)*.163,y=rnd(.545,.57),s=rnd(-.121,.102)
+    rod([-.23,y,z-s],[.231,y+rnd(-.029,.024),z+s],.044,i%2?oak:honey,WOOD,.031,5)
+  }
+}
+
 export function furnish(g){
   rug(g)
   hearth(g)
   kitchen(g)
+  const pieces=household(g)
+  kindling(g)
   // Collision bounds describe solid floor pieces, not decorative wall
   // fixtures or floor coverings. Keep the whole walking corridor open.
   return [
-    ...household(g),
+    ...pieces,
     {x:-1.327,z:-5.405,width:1.473,depth:1.063,height:2.72},
     {x:-2.547,z:-5.371,width:.91,depth:.686,height:.84},
-    {x:1.154,z:-5.501,width:2.188,depth:.936,height:1.42}
+    {x:1.154,z:-5.501,width:2.188,depth:.936,height:1.42},
+    {x:-.265,z:-5.52,width:.64,depth:.95,height:.64}
   ]
 }

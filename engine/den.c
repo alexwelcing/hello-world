@@ -15,21 +15,16 @@ int den_duration(int phase) {
     }
 }
 
-// The residents remain on fixed anchors. The independent rhythms can be
-// interrupted by an ordinary greeting without affecting the other's pose.
+// The creek pose stays parked in the save. The separate room motor
+// supplies locomotion, gaze targets, exertion and recovery.
 static void settle(int i) {
-    static const int gestures[2][5]={
-        {GAZE, WATCH, IDLE, GAZE, NAP},
-        {IDLE, GAZE, NAP, WATCH, NAP}
-    };
-    Resident *r=&g.residents[i];
-    int period=i ? 117 : 87;
-    int age=g.tick-g.progress.den_since;
-    int gesture=gestures[i][age/period%5];
+    Playmate *p=g.physics.pet+i;
+    Resident *r=g.residents+i;
+    int gesture=p->focus?GAZE:p->delay>150?NAP:g.physics.pet[1-i].focus?WATCH:IDLE;
     int why=gesture==WATCH ? PEER : gesture==GAZE ? EXPLORING : RESTING;
-    behavior(r,gesture,why,period-age%period);
+    behavior(r,gesture,why,10);
     if (gesture==WATCH) focus(r,g.residents[1-i].x,g.residents[1-i].z);
-    else focus(r,gesture==GAZE ? (i ? -600 : 600) : r->x,1900);
+    else focus(r,r->x,1900);
 }
 
 static void mark(int phase) {

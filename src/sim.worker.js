@@ -1,12 +1,12 @@
 import { instantiate } from '../engine/host.mjs'
-import { commitHead, readHead, StaleHead } from './journal.js'
+import { commitHead, readHead, StaleHead, validSnapshotSize } from './journal.js'
 
 // Numeric fields and events from engine/api.h. Only this worker advances time.
 const TICK = 0, SUBSTEP = 1, VISIT = 2, FLAGS = 3, REED = 6, OWNER = 7
 const SUCCESSES = 13, CAN_VISIT = 14, EVENTS = 21
 const COMMIT = 1, ACCEPT = 4, CHANGE = 8, AWARD = 16, RESOLVED = 32
 const MODE = 64
-const snapshotSize = 512 + 2 * 65536
+const OBJECTS = 144
 const motorMs = 1000 / 60
 const inputs = []
 let wasm, current, blocked, timer, due, hidden = true
@@ -22,7 +22,7 @@ async function engine() {
 
 function snapshot(core) {
   const size = core.garden_save()
-  if (size !== snapshotSize) throw new Error('The garden snapshot could not be encoded.')
+  if (!validSnapshotSize(size)) throw new Error('The garden snapshot could not be encoded.')
   const start = core.garden_buffer()
   return core.memory.buffer.slice(start, start + size)
 }
@@ -30,10 +30,10 @@ function snapshot(core) {
 // WEB-15. Always decode into a separate instance. No browser state or prior
 // journal entry changes if validation fails, including a wrong control arm.
 function restore(core, bytes, flags) {
-  if (!(bytes instanceof ArrayBuffer) || bytes.byteLength !== snapshotSize)
+  if (!(bytes instanceof ArrayBuffer) || !validSnapshotSize(bytes.byteLength))
     throw new Error('This file has the wrong garden snapshot size.')
-  new Uint8Array(core.memory.buffer, core.garden_buffer(), snapshotSize).set(new Uint8Array(bytes))
-  if (!core.garden_load(snapshotSize))
+  new Uint8Array(core.memory.buffer, core.garden_buffer(), bytes.byteLength).set(new Uint8Array(bytes))
+  if (!core.garden_load(bytes.byteLength))
     throw new Error('This save is damaged or uses an incompatible garden version.')
   if (core.garden_get(FLAGS) !== flags)
     throw new Error('This save belongs to a different experiment. Select its condition first.')
@@ -41,7 +41,7 @@ function restore(core, bytes, flags) {
 
 function publish(events = 0, recipe = false) {
   const { core, flags, rehearsal, revision } = current
-  const s = new Int32Array(144)
+  const s = new Int32Array(core.garden_get(OBJECTS) > 0 ? 208 : 144)
   for (let i = 0; i < s.length; i++) s[i] = core.garden_get(i)
   s[EVENTS] = events // never reissue a prior award on restore or resume
   const state = { type: 'state', s, events, flags, rehearsal, revision, paused: hidden }
@@ -173,8 +173,12 @@ async function command(msg) {
   }
   if (hidden) return
   if (msg.type === 'visit') return visit()
-  if (msg.type === 'input' && Number.isInteger(msg.intent) &&
-      ((msg.intent >= 1 && msg.intent <= 5) || (msg.intent >= 10 && msg.intent <= 57) || (msg.intent>=0x40000000 && msg.intent<=0x7fffffff)) && inputs.length < 16) inputs.push(msg.intent)
+  if (msg.type === 'input' && Number.isInteger(msg.intent) && inputs.length < 16) {
+    const i = msg.intent
+    if ((i >= 1 && i <= 5) || (i >= 10 && i <= 57) ||
+        (i >= 0x20000000 && i <= 0x2fffffff) || // physical impulse
+        (i >= 0x40000000 && i <= 0x7fffffff)) inputs.push(i) // survey address
+  }
 }
 
 // One serialized command stream, one outstanding timer. A visibility message

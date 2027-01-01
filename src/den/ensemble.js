@@ -1,3 +1,4 @@
+import {roomPlay} from './playfield.js'
 import * as T from 'three'
 import {footfalls} from '../audio.js'
 import {lenses} from '../character-light.js'
@@ -32,7 +33,7 @@ function incident(pos,frame,fixtures,open,main){
 export function ensemble(stage,scene,plains){
   const company=new T.Group(),p=new T.Vector3()
   stage.add(company)
-  const follow=tracker()
+  const follow=tracker(),play=roomPlay(company)
   const ground=(x,z)=>footing(plains.world,x,z)
   let lastPlan,fixtures
   let story=null,lastPhase=0,lastAge=0,sub=0
@@ -44,6 +45,7 @@ export function ensemble(stage,scene,plains){
       for(const k of keys)r.mesh.material.uniforms[k]=lenses[0][k]
     }
     story=null;lastPhase=0;follow.clear()
+    play.hide()
     scene.visible=true
   }
   function stageActors(s,residents,clock,dt,reduced){
@@ -63,6 +65,7 @@ export function ensemble(stage,scene,plains){
     company.position.set(frame.x,frame.y,frame.z)
     company.rotation.y=frame.rotation
     company.scale.setScalar(frame.scale)
+    play.pose(s,story,dt,reduced,fixtures,frame)
     for(const [i,r] of residents.entries()){
       if(r.root.parent!==company){
         company.add(r.root,r.shadow)
@@ -80,7 +83,7 @@ export function ensemble(stage,scene,plains){
       r.motion.rest+=((story.site?Number(story.cast[i].rest):behavior===3?1:0)-r.motion.rest)*(1-Math.exp(-dt*3.7))
       r.motion.pet+=((pet?.75:0)-r.motion.pet)*(1-Math.exp(-dt*7))
       r.animate({t:clock,dt,walk,ground:story.ground||ground,look:company.localToWorld(r.look.fromArray(look)),
-        rest:r.motion.rest,pet:r.motion.pet,joy:pet?.69:.04,curious:interest,reduced})
+        rest:r.motion.rest,pet:r.motion.pet,grip:story.cast[i].reach,grasp:play.paw(story.cast[i].grasp),joy:pet?.69:.04,curious:interest,reduced})
       r.shadow.position.copy(r.root.position)
       r.shadow.position.y+=inside>.3?.051:.013
       r.shadow.userData.fit(r)
@@ -103,7 +106,7 @@ export function ensemble(stage,scene,plains){
     const journey=story?.site
     return {...h,site:journey?.id,cell:journey?[journey.i,journey.j]:null,focus:story?.focus,room:story?.room||h.room,shot:h.tour?'walk':story?.shot.name||'bend',
       open:story?.open||0,phase:lastPhase,age:lastAge,
-      eye:story?.shot.eye,aim:story?.shot.aim,cast:story?.cast.map(a=>a.pos)}
+      eye:story?.shot.eye,aim:story?.shot.aim,objects:play.hits,cast:story?.cast.map(a=>a.pos)}
   }
-  return {stageActors,project,stats,release,follow:follow.follow,get active(){return !!story}}
+  return {play,stageActors,project,stats,release,follow:follow.follow,get active(){return !!story}}
 }

@@ -438,7 +438,7 @@ static int advance(int intent) {
     g.events = 0;
     g.record = 0;
     if (g.tick >= MAX_TICK) return 0;
-    interact(intent);
+    if ((intent & 0x70000000)!=0x20000000) interact(intent);
     if (!g.walk.site && !g.progress.den_phase) motor();
     if (++g.substep == 3) {
         g.substep = 0;
@@ -460,6 +460,7 @@ static int advance(int intent) {
             }
         }
     }
+    physics_step(intent);
     // The tool chooser is dormant in the house. Its score bits instead
     // encode the den phase, with the two deterministic poses in bits 0–9.
     if (g.walk.site) {
@@ -468,6 +469,7 @@ static int advance(int intent) {
         g.record |= (g.progress.den_phase<<10) | (g.residents[0].action+1)
                     | ((g.residents[1].action+1)<<5);
     }
+    g.record ^= physics_record();
     g.record |= (g.phase<<20) | (g.owner<<24) | ((g.events>>1)<<26);
     return g.events;
 }
@@ -488,6 +490,7 @@ int garden_replay(int intent, uint32_t record) {
 }
 
 int garden_get(int field) {
+    if (field>=BODY_SCENE) return physics_get(field);
     switch (field) {
         case TICK: return g.tick;
         case SUBSTEP: return g.substep;

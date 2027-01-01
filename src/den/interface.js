@@ -1,3 +1,4 @@
+import {impulse} from './playfield.js'
 const get=id=>document.getElementById(id)
 const actions={2:['Open door',50],4:['Move in',51],6:['Step outside',52]}
 
@@ -47,7 +48,43 @@ export function denInterface({view,send,watch,message,pet,resume}){
   }
   look.onclick=()=>inspect(true)
   tour.onclick=()=>inspect(false)
-  get('garden').addEventListener('click',e=>{
+  // Select the object at pointer-down. A moving ball can leave the
+  // fingertip before release. A cancellation must never become a shove.
+  const canvas=get('garden')
+  let held,suppress=false,hinted=false
+  function canThrow(){
+    return s?.[144]&&!paused&&!hud.hidden&&!s[64]&&
+      (s[115]===6||s[120]||s[78]===23)
+  }
+  canvas.addEventListener('pointerdown',e=>{
+    if(!e.isPrimary||e.button!==0)return
+    held=null;suppress=false
+    if(!canThrow())return
+    const {hits}=view().den.play
+    let best=1
+    for(let id=0;id<(s[144]===3?1:3);id++){
+      const h=hits[id]
+      if(!h.shown)continue
+      const score=Math.hypot(e.clientX-h.x,e.clientY-h.y)/h.r
+      if(score>best)continue
+      if(s[144]!==3&&view().plains.houses.obstructed(h.local))continue
+      held={pointer:e.pointerId,x:e.clientX,y:e.clientY,time:e.timeStamp,h:{...h},scene:s[144],id}
+      best=score
+    }
+    if(held)canvas.setPointerCapture(e.pointerId)
+  })
+  canvas.addEventListener('pointerup',e=>{
+    if(!held||e.pointerId!==held.pointer)return
+    const a=held
+    held=null;suppress=true
+    if(canThrow()&&a.scene===s[144])
+      command(impulse(a.scene,a.id,a.h,e.clientX-a.x,e.clientY-a.y,e.timeStamp-a.time))
+  })
+  function drop(e){if(held?.pointer===e.pointerId)held=null}
+  canvas.addEventListener('pointercancel',drop)
+  canvas.addEventListener('lostpointercapture',drop)
+  canvas.addEventListener('click',e=>{
+    if(suppress){suppress=false;return}
     if(!s?.[115]||paused||get('hud').hidden)return
     if(s[115]===2||s[115]===4){
       const p=view().doorPoint
@@ -62,6 +99,7 @@ export function denInterface({view,send,watch,message,pet,resume}){
     const changed=paused!==locked
     s=state;paused=locked
     const walking=!!s[120],phase=walking?8:s[115]
+    if(!canThrow())held=null
     marker.hidden=!!s[64]||!s[118]||paused
     trail.hidden=marker.hidden
     travel.hidden=panel.hidden=!walking||paused
@@ -101,6 +139,10 @@ export function denInterface({view,send,watch,message,pet,resume}){
     if(walking){
       const title=s[136]===3||s[136]===5?'Open country':s[141]?'Farm '+(s[141]+1):'Farm walk'
       if(house.textContent!==title)house.textContent=title
+    }
+    if(phase===6&&!paused&&!hinted&&s[144]){
+      hinted=true
+      message('Flick a ball or tap the apple to toss it.',3200)
     }
     cancel.disabled=look.disabled=paused
   }

@@ -152,7 +152,15 @@ try{
   assert.deepEqual(creek(seated),creek(approach))
   pass('First-person inspection, touch steering and return leave both residents undisturbed')
 
-  await page.touchscreen.tap(99,442)
+  // Pip can be across the rug or behind a moving ball on return.
+  const pick=await page.waitForFunction(()=>{
+    const {points,den}=gardenProbe(),p=points.pip
+    if(p.x<12||p.x>innerWidth-12||p.y<96||p.y>innerHeight-120)return
+    if(den.objects.some(h=>h.shown&&Math.hypot(h.x-p.x,h.y-p.y)<h.r+20))return
+    return [p.x,p.y]
+  })
+  await page.touchscreen.tap(...await pick.jsonValue())
+  await pick.dispose()
   await frame('greeting',6,{shot:'pip'})
   await frame('both',6,{shot:'hearth',photo:false})
   pass('A touch on Pip pulls the camera in and then restores the pair')

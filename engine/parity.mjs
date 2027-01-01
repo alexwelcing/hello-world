@@ -18,14 +18,17 @@ const core = await instantiate(module,name=>calls.push(name));
 const initialPages = core.memory.buffer.byteLength/65536;
 const startup = calls.splice(0);
 
-function save() {
-  assert.equal(core.garden_save(),bytes);
-  return Buffer.from(core.memory.buffer,core.garden_buffer(),bytes);
+function save(expectedSize=bytes) {
+  const size=core.garden_save();
+  assert.ok(size===bytes || size===bytes+512,'unexpected snapshot size');
+  if (expectedSize!==null) assert.equal(size,expectedSize);
+  return Buffer.from(core.memory.buffer,core.garden_buffer(),size);
 }
 function difference(actual, expected) {
   let checksum = -1;
-  for (let n=0;n<bytes;n++) if (actual[n] !== expected[n]) {
-    const local=n<512 ? n : (n-512)%65536;
+  assert.equal(actual.length,expected.length);
+  for (let n=0;n<actual.length;n++) if (actual[n] !== expected[n]) {
+    const local=n<512 || n>=bytes ? n : (n-512)%65536;
     if (local<12 || local>=16) return n;
     checksum = n;
   }
@@ -159,12 +162,11 @@ function verify(name,motors,snapshots,check) {
   const fixture=read(name+'.fixture');
   const stages=read(name+'.bin');
   assert.equal(fixture.length,motors*8);
-  assert.equal(stages.length,motors/300*bytes);
   assert.equal(hash(stages),snapshots,name+' byte reference changed');
   const proof={fixture:hash(fixture),snapshots,motors,checkpoints:motors/300};
   for (const replay of [false,true]) {
     core.garden_init(42,0);
-    let resets=0;
+    let resets=0,base=0;
     for(let n=0;n<motors;n++) {
       const command=fixture.readUInt32LE(n*8),record=fixture.readUInt32LE(n*8+4);
       if(command===6)assert.equal(core.garden_visit(),1);
@@ -173,8 +175,11 @@ function verify(name,motors,snapshots,check) {
       assert.ok(event>=0,name+' event divergence at '+n);
       assert.equal(core.garden_record()>>>0,record,name+' decision mismatch at '+n);
       if ((n+1)%300===0) {
-        const base=Math.floor(n/300)*bytes;
-        const bad=difference(save(),stages.subarray(base,base+bytes));
+        // Checkpoint size can change on the first acquisition of a body.
+        // The native packet carries its exact length as a little-endian u32.
+        const size=stages.readUInt32LE(base+8);
+        const bad=difference(save(size),stages.subarray(base,base+size));
+        base+=size;
         if (bad>=0) {
           const field=execFileSync('build/garden',['field',String(bad)]).toString();
           throw Error(name+' motor '+n+' event '+record+' diverged at '+field+' byte '+bad);
@@ -182,12 +187,13 @@ function verify(name,motors,snapshots,check) {
         check(Math.floor(n/300));
       }
       if ((event&60) || n%173===0) {
-        save();
+        const size=save(null).length;
         core.garden_init(777,1);
-        assert.equal(core.garden_load(bytes),1);
+        assert.equal(core.garden_load(size),1);
         resets++;
       }
     }
+    assert.equal(base,stages.length,'trailing '+name+' checkpoint data');
     if (replay) assert.equal(proof.restoresPerRun,resets);
     proof.restoresPerRun=resets;
   }
@@ -202,13 +208,13 @@ evidence.journey=verify('journey',5400,'3fdd02bed573da73441e3d76a0b5c7867549c5b9
     assert.equal(core.garden_get(13),3);
   }
 });
-evidence.den=verify('den',2700,'2b3947bbaf71e27fcfaeb2e1583deb6c436246ea3539cf87613cead6643c056f',index=>{
+evidence.den=verify('den',2700,'912b317bb76aa45820dc1f65738eb649b32d8e6a54872af5775b213fbb794e91',index=>{
   assert.equal(core.garden_get(115),[1,2,3,4,5,6,6,7,0][index]);
   assert.equal(core.garden_get(117),Number(index>=5));
   if(index===6)assert.equal(core.garden_get(50),5);
   if(index===8)assert.equal(core.garden_get(18),61);
 });
-evidence.walk=verify('walk',9300,'236bfd206b8868a6c4f7af2015b3895cab77f7dc5a51d5b9cde6991dc6312afa',index=>{
+evidence.walk=verify('walk',9300,'430bfbb7e8240884a5d5ec17c0b8f082a59dd8ad29422d34971fc3049c42f17a',index=>{
   const site=1+Math.floor(index/10)%3;
   assert.equal(core.garden_get(120),index%10===9 ? 0 : site);
   assert.equal(core.garden_get(134),1+Math.floor(index/10));
@@ -216,7 +222,7 @@ evidence.walk=verify('walk',9300,'236bfd206b8868a6c4f7af2015b3895cab77f7dc5a51d5
     for(const field of [132,133])assert.equal(core.garden_get(field),[7,5,3][site-1]);
   }
 });
-evidence.trail=verify('trail',7200,'b08a7efaf04dfa947bc90d94ac4903074ebfae7bc257006d473d2df1bb325ea2',index=>{
+evidence.trail=verify('trail',7200,'b2e70ddd99707f16bc79b6233185038258d694eaf90873decfd924ec61d0f6d1',index=>{
   const get=core.garden_get;
   assert.equal(get(120),4);
   assert.equal(get(141),Number(index>=5));

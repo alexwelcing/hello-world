@@ -48,10 +48,13 @@ static int separation(const Walker *a,const Walker *b){
 }
 static int reload(void){
     FarmWalk expected=g.walk;
-    if(garden_save()!=SNAPSHOT)return 0;
+    Physics objects=g.physics;
+    int length=garden_save();
+    if(length!=SNAPSHOT && length!=PHYSICAL_SNAPSHOT)return 0;
     garden_init(999,SCREENED);
     ++reloads;
-    return garden_load(SNAPSHOT) && !memcmp(&expected,&g.walk,sizeof expected);
+    return garden_load(length) && !memcmp(&expected,&g.walk,sizeof expected) &&
+        !memcmp(&objects,&g.physics,sizeof objects);
 }
 static const char *run(Start s,int legs){
     garden_init(42,0);

@@ -29,7 +29,7 @@ export async function measure(wasm,step,walk){
   for(let tick=0;tick<=(walk?247:394);tick++){
     const cmd=walk?(tick?0:54):tick===0?49:tick===190?50:tick===246?51:0
     core.garden_step(cmd);core.garden_step(0);core.garden_step(0)
-    const s=Int32Array.from({length:144},(_,k)=>core.garden_get(k))
+    const s=Int32Array.from({length:core.garden_get(144)>0?208:144},(_,k)=>core.garden_get(k))
     const age=s[116],phase=s[115]
     if(!walk&&phase===1&&age>4&&age<139)continue
     if(walk&&tick>5&&tick<75)continue

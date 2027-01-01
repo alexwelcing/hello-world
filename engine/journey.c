@@ -15,10 +15,16 @@ enum { VISIT_INPUT=6 };
 static FILE *trace, *expected;
 static int motors;
 
+static int snapshot(void) {
+    int length=garden_save();
+    REQUIRE(length==SNAPSHOT || length==PHYSICAL_SNAPSHOT);
+    return length;
+}
+
 static void reload(void) {
-    REQUIRE(garden_save()==SNAPSHOT);
+    int length=snapshot();
     garden_init(999,SCREENED);
-    REQUIRE(garden_load(SNAPSHOT));
+    REQUIRE(garden_load(length));
 }
 
 // One command per span, consumed before motion on its first motor step.
@@ -36,8 +42,8 @@ static int span(int command,int ticks) {
             put32(record+4,garden_record());
             REQUIRE(fwrite(record,8,1,trace)==1);
             if (++motors%300==0) {
-                REQUIRE(garden_save()==SNAPSHOT);
-                REQUIRE(fwrite(garden_buffer(),SNAPSHOT,1,expected)==1);
+                int length=snapshot();
+                REQUIRE(fwrite(garden_buffer(),length,1,expected)==1);
             }
         }
         if (event & (AWARD|CHANGE|ACCEPT|RESOLVED)) reload();
@@ -419,17 +425,17 @@ static void den_rejections(void) {
     accept(FIND_HOUSE,180);
     accept(OPEN_DOOR,35);
     uint8_t *bytes=garden_buffer();
-    static uint8_t valid[SNAPSHOT];
-    REQUIRE(garden_save()==SNAPSHOT);
-    memcpy(valid,bytes,SNAPSHOT);
+    static uint8_t valid[PHYSICAL_SNAPSHOT];
+    int length=snapshot();
+    memcpy(valid,bytes,length);
     enum { PH=364, SINCE=368, CLAIMED=372 };
     const int changes[][2]={{PH,AT_BEND},{PH,IN_DEN},{PH,8},{SINCE,216},{SINCE,169},
                             {CLAIMED,1},{CLAIMED,2},{176,GROVE},{228,PLAY}};
     for (unsigned i=0;i<sizeof(changes)/sizeof(changes[0]);++i) {
         put32(bytes+changes[i][0],changes[i][1]);
-        put32(bytes+12,digest(bytes+16,SNAPSHOT-16));
-        REQUIRE(!garden_load(SNAPSHOT));
-        REQUIRE(garden_save()==SNAPSHOT && !memcmp(valid,bytes,SNAPSHOT));
+        put32(bytes+12,digest(bytes+16,length-16));
+        REQUIRE(!garden_load(length));
+        REQUIRE(garden_save()==length && !memcmp(valid,bytes,length));
     }
     garden_init(42,0);
     REQUIRE(garden_step(FIND_HOUSE)&ACCEPT);
@@ -437,6 +443,42 @@ static void den_rejections(void) {
     garden_init(42,0);
     REQUIRE(garden_replay(FIND_HOUSE,record^(1u<<10))<0);
     puts("Den PASS staged rejection of invalid saves and divergent recorded phase");
+}
+
+// An older garden can arrive immediately after a failed import, even in
+// the same room. Its decode must never inherit a body from staging.
+static void physics_packets(void) {
+    garden_init(42,0);
+    accept(FIND_HOUSE,180);
+    accept(OPEN_DOOR,46);
+    accept(MOVE_IN,138);
+    uint8_t *bytes=garden_buffer();
+    static uint8_t valid[PHYSICAL_SNAPSHOT];
+    REQUIRE(garden_save()==PHYSICAL_SNAPSHOT && GET(BODY_SCENE)==DEN_OBJECTS);
+    memcpy(valid,bytes,PHYSICAL_SNAPSHOT);
+    REQUIRE(!garden_load(SNAPSHOT) && !garden_load(PHYSICAL_SNAPSHOT-1) &&
+            !garden_load(PHYSICAL_SNAPSHOT+1));
+    const int changes[][2]={{4,SCHEMA},{8,SNAPSHOT},{SNAPSHOT,0},{SNAPSHOT+4,2},
+                            {SNAPSHOT+8,0},{SNAPSHOT+12,2},{SNAPSHOT+16,0x7fffffff}};
+    for (unsigned i=0;i<sizeof(changes)/sizeof(*changes);i++) {
+        put32(bytes+changes[i][0],changes[i][1]);
+        put32(bytes+12,digest(bytes+16,PHYSICAL_SNAPSHOT-16));
+        REQUIRE(!garden_load(PHYSICAL_SNAPSHOT));
+        REQUIRE(garden_save()==PHYSICAL_SNAPSHOT && !memcmp(bytes,valid,PHYSICAL_SNAPSHOT));
+    }
+    bytes[PHYSICAL_SNAPSHOT-1]^=1;
+    REQUIRE(!garden_load(PHYSICAL_SNAPSHOT));
+    REQUIRE(garden_save()==PHYSICAL_SNAPSHOT && !memcmp(bytes,valid,PHYSICAL_SNAPSHOT));
+    REQUIRE(garden_load(PHYSICAL_SNAPSHOT));
+    put32(bytes+4,SCHEMA);
+    put32(bytes+8,SNAPSHOT);
+    put32(bytes+12,digest(bytes+16,SNAPSHOT-16));
+    REQUIRE(garden_load(SNAPSHOT));
+    REQUIRE(garden_save()==SNAPSHOT && !memcmp(bytes+16,valid+16,SNAPSHOT-16));
+    memcpy(bytes,valid,PHYSICAL_SNAPSHOT);
+    REQUIRE(garden_load(PHYSICAL_SNAPSHOT));
+    REQUIRE(garden_save()==PHYSICAL_SNAPSHOT && !memcmp(bytes,valid,PHYSICAL_SNAPSHOT));
+    puts("Physics PASS trailer integrity, malformed fields, staged rejection and v1 restore");
 }
 
 // Checkpoints at ticks 100, 200, ... exercise every moving stage as well
@@ -553,17 +595,17 @@ static void walk_tours(int endurance) {
 static void walk_rejections(void) {
     garden_init(42,0);
     accept(START_WALK,140);
-    static uint8_t valid[SNAPSHOT];
+    static uint8_t valid[PHYSICAL_SNAPSHOT];
     uint8_t *bytes=garden_buffer();
-    REQUIRE(garden_save()==SNAPSHOT);
-    memcpy(valid,bytes,SNAPSHOT);
+    int length=snapshot();
+    memcpy(valid,bytes,length);
     const int changes[][2]={{376,2},{380,2},{384,8},{388,0},{388,4},{392,200},{396,640},
                             {396,999},{400,850},{404,0x7fffffff},{408,400},{416,12},{428,222}};
     for (unsigned i=0;i<sizeof(changes)/sizeof(*changes);i++) {
         put32(bytes+changes[i][0],changes[i][1]);
-        put32(bytes+12,digest(bytes+16,SNAPSHOT-16));
-        REQUIRE(!garden_load(SNAPSHOT));
-        REQUIRE(garden_save()==SNAPSHOT && !memcmp(valid,bytes,SNAPSHOT));
+        put32(bytes+12,digest(bytes+16,length-16));
+        REQUIRE(!garden_load(length));
+        REQUIRE(garden_save()==length && !memcmp(valid,bytes,length));
     }
     garden_init(42,0);
     garden_step(START_WALK);
@@ -600,17 +642,17 @@ static void reach_phase(int phase,int limit) {
 // Check that a replay has to follow the terrain, including after a reload.
 // Replace valid fields on a moving route and recompute the outer checksum.
 static void trail_rejections(void) {
-    static uint8_t valid[SNAPSHOT];
+    static uint8_t valid[PHYSICAL_SNAPSHOT];
     uint8_t *bytes=garden_buffer();
-    REQUIRE(garden_save()==SNAPSHOT);
-    memcpy(valid,bytes,SNAPSHOT);
+    int length=snapshot();
+    memcpy(valid,bytes,length);
     const int changes[][2]={{400,0},{420,-1},{480,CELL_LIMIT+1},{484,-CELL_LIMIT-1},
                             {488,10},{492,11},{496,STAY},{500,-1},{504,64},{508,1<<18}};
     for (unsigned i=0;i<sizeof(changes)/sizeof(*changes);i++) {
         put32(bytes+changes[i][0],changes[i][1]);
-        put32(bytes+12,digest(bytes+16,SNAPSHOT-16));
-        REQUIRE(!garden_load(SNAPSHOT));
-        REQUIRE(garden_save()==SNAPSHOT && !memcmp(valid,bytes,SNAPSHOT));
+        put32(bytes+12,digest(bytes+16,length-16));
+        REQUIRE(!garden_load(length));
+        REQUIRE(garden_save()==length && !memcmp(valid,bytes,length));
     }
 }
 
@@ -727,6 +769,7 @@ int main(int argc,char **argv) {
     stamps();
     den_checks();
     den_rejections();
+    physics_packets();
     walk_checks();
     walk_tours(0);
     walk_rejections();

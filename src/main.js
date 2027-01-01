@@ -4,6 +4,7 @@ import {createWorld} from './world.js'
 import {portrait} from './atlas.js'
 import {makeScene} from './scene.js'
 import {bindIntent} from './intent.js'
+import {validSnapshotSize} from './journal.js'
 import {toggleSound,call,acoustics} from './audio.js'
 const $=s=>document.querySelector(s)
 const worker=new Worker('/sim.js')
@@ -144,7 +145,7 @@ function accept(id){
 }
 async function loadFile(){
   const file=$('#file').files[0]
-  if(file?.size!==131584)return error('Incompatible garden file. Your saved visit is intact.')
+  if(!validSnapshotSize(file?.size))return error('Incompatible garden file. Your saved visit is intact.')
   const bytes=await file.arrayBuffer()
   send('import',{bytes})
 }
@@ -322,7 +323,7 @@ if(navigator.gpu)navigator.gpu.requestAdapter().then(a=>a?.requestDevice()).then
   samples.webgpu=d?'device acquired':'no device';d?.destroy()
 }).catch(()=>samples.webgpu='device unavailable')
 if(location.hostname==='127.0.0.1'||location.hostname==='localhost')
-  window.gardenProbe=()=>({ready,s:Array.from(s||[]),session,samples,span:view?.framing.span,plains:view?.plains.stats(),den:view?.den.stats(),
+  window.gardenProbe=()=>({ready,s:Array.from(s||[]),session,samples,span:view?.framing.span,plains:view?.plains.stats(),den:view?.den.stats(),points:view?.points,
     calls:view?.renderer.info.render.calls,triangles:view?.renderer.info.render.triangles,low:view?.low})
 
 // Local renderer workbench. Replacing the visual world must never move

@@ -157,6 +157,7 @@ export function makeScene(canvas,recipe,notify){
       const story=den.stageActors(s,residents,active,dt,reduced)
       span=plains.draw(s,residents,dt,reduced,story)
       den.project(place,points,residents)
+      den.play.project(camera,width,height)
       place(doorPoint,sill.x,sill.y+1.03,sill.z,.79)
       renderer.render(stage,camera)
       fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)
@@ -184,12 +185,14 @@ export function makeScene(canvas,recipe,notify){
       residents.forEach(r=>r.setLowDetail(low||far))
     }
     celebrate(s,density,reduced)
-    toy.visible=s[78]===23
+    toy.visible=s[144]===3
     if(toy.visible){
-      const step=s[79]/20
-      const v=.5-.5*Math.cos(step*3.77)
-      toy.position.set((s[32]*(1-v)+s[48]*v)/1000,.62+abs(sin(step*3.77))*.89,(s[33]*(1-v)+s[49]*v)/1000+.51)
-      toy.rotation.z=step*4
+      const t=.5+s[145]*.0005
+      const x=(s[32]*(1-t)+s[48]*t)*.001,z=(s[33]*(1-t)+s[49]*t+s[147])*.001
+      toy.position.set(x,Math.max(.025,ground(x,z))+s[146]*.001,z)
+      toy.rotation.set(s[151]*.001,s[152]*.001,s[153]*.001,'XZY')
+      place(den.play.hits[0],x,toy.position.y,z,.18)
+      Object.assign(den.play.hits[0],{shown:true,dx:1,dz:0})
     }
     const phase=s[4],age=s[5]/20,actor=visit-1,side=actor?1:-1
     const z=s[8]/1000
@@ -243,6 +246,7 @@ export function makeScene(canvas,recipe,notify){
       if(a===5 && phase!==7)target.joy=target.pet*.68
       for(const key in m)m[key]=damp(m[key],target[key],key==='pet'?14:7,first?1:dt)
       r.look.set(gazeX,a===4&&phase===7?1.07:face?.53:a===2?.15:1.95,gazeZ)
+      if(toy.visible)r.look.copy(toy.position)
       if(ritual)r.look.set(.7*sin(beat*.42),s[78]===48?3:.9+.42*sin(beat),1.6)
       r.animate({t:active,dt,look:r.look,...m,reduced,ground:busy||ritual?null:ground})
       r.shadow.userData.fit(r)

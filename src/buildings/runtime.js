@@ -187,6 +187,18 @@ export function buildings(stage,prepare){
     if(gate)gate.covered=covered
     return gate
   }
+  // Test only on a touch. A projected apple behind the stove must not
+  // become a target through the iron, a partition or a closed door.
+  function obstructed(body){
+    if(!occupied||!body||!occupied.interior.root.visible)return true
+    const end=new T.Vector3(body.x,body.y+.04,body.z)
+    const ray=new T.Raycaster(lens.clone(),end.clone().sub(lens).normalize(),0,lens.distanceTo(end)-body.radius)
+    ray.ray.applyMatrix4(occupied.group.matrix)
+    ray.far*=occupied.frame.scale
+    const {opaque}=occupied.interior
+    opaque.updateWorldMatrix(true,false)
+    return !!ray.intersectObject(opaque,false).length||!!ray.intersectObject(occupied.leaf.root,true).length
+  }
   function stats(){
     return {doors:entries.size,tour:!!walker,near:!!nearest,loaded:occupied?1:0,
       room:walker?roomAt(walker.entry.plan,walker.x,walker.z):occupied?'main':'outside',
@@ -201,7 +213,7 @@ export function buildings(stage,prepare){
     if(walker&&!walker.native)vacant()
     walker=null
   }
-  return {register,retire,draw,inspect,explore,stats,stop,obscures,
+  return {obstructed,register,retire,draw,inspect,explore,stats,stop,obscures,
     get address(){
       if(!nearest||nearest.primary||[nearest.i,nearest.j].some(v=>v< -16384||v>=16384))return 0
       return 0x40000000|((nearest.i+16384)<<15)|(nearest.j+16384)

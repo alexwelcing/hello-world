@@ -1,10 +1,9 @@
 import * as T from 'three'
 import {Patch,TAU,clamp,smooth} from './habitat-shapes.js'
 import {orchardFruit} from './habitat-landmarks.js'
-import {shade} from './props.js'
-const {cos,sin,abs,max}=Math
+const {cos,sin,max}=Math
 
-// Timelines only pose the objects. The C simulation owns the inventory debit,
+// The C simulation owns the ball, inventory debit,
 // eligibility, timers and award, including a rejection for a full resident.
 export function createActions(scene,uniforms,ground){
   function object(draw){
@@ -23,8 +22,19 @@ export function createActions(scene,uniforms,ground){
       b.lathe(0,0,0,[[s*.031,.254,0xd09f62],[s*.076,.24,0xc39968]],14)
     b.ball(0,.243,0,.069,.017,.069,0xd5b779)
   })
-  const ballShade=shade()
-  ballShade.scale.set(.53,.56,.54)
+  const radius=.175
+  ball.scale.setScalar(radius/.254)
+  // A ball's footprint broadens and fades as it rises off the field.
+  const opacity={value:0}
+  const ballShade=new T.Mesh(new T.PlaneGeometry(1,1),new T.ShaderMaterial({
+    transparent:true,depthWrite:false,uniforms:{opacity},
+    vertexShader:`varying vec2 p;
+      void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:`varying vec2 p;
+      uniform float opacity;
+      void main(){gl_FragColor=vec4(.108,.085,.066,opacity*(1.-smoothstep(.034,.25,dot(p,p))));}`
+  }))
+  ballShade.rotation.x=-Math.PI/2
   scene.add(ballShade)
   const shelter=object(b=>{
     // Sloped loom with woven willow slats and a rawhide lashing.
@@ -60,7 +70,7 @@ export function createActions(scene,uniforms,ground){
   return (s,actors,t,dt)=>{
     const task=s[78],i=s[69],age=s[79]/20
     const u=clamp(age/([3,5,6,4,5,5][task-22]||1))
-    const r=actors[i],p=r.body.root.position,q=actors[1-i].body.root.position
+    const r=actors[i],p=r.body.root.position
     const side=i?-1:1
     r.body.hand.getWorldPosition(pad)
     bed.visible=!!s[104]
@@ -80,15 +90,20 @@ export function createActions(scene,uniforms,ground){
       f.scale.setScalar(smooth((u-.13*j)*9)*smooth((1-v)*4))
       f.rotation.z=t*2
     }
-    ball.visible=ballShade.visible=task===23
+    ball.visible=ballShade.visible=task===23&&s[144]===3
     if(ball.visible) {
-      const v=(1-cos(u*TAU*3))*.5
-      ball.position.lerpVectors(p,q,v)
-      const g=ground(ball.position.x,ball.position.z+.54)
-      ball.position.z+=.54
-      ball.position.y=g+.32+1.06*abs(sin(u*TAU*3))
-      ball.rotation.z=u*TAU*4
-      ballShade.position.set(ball.position.x,g+.035,ball.position.z)
+      // Map the simulation's two-metre baseline to the current pair,
+      // preserving overshoot and the independent depth of the throw.
+      ball.position.lerpVectors(actors[0].body.root.position,actors[1].body.root.position,
+        (s[145]+1000)/2000)
+      ball.position.z+=s[147]/1000
+      const {x,z}=ball.position,g=ground(x,z),height=s[146]/1000
+      ball.position.y=g+height
+      ball.rotation.set(s[151]/1000,s[152]/1000,s[153]/1000,'XZY')
+      const gap=max(0,height-radius)
+      ballShade.position.set(x,g+.035,z)
+      ballShade.scale.setScalar(.57+.25*gap)
+      opacity.value=.71/(1+2.82*gap)
     }
     if(task===27) {
       shelter.visible=true
