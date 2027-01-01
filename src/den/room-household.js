@@ -232,6 +232,11 @@ export function household(g){
   chair(g.at(-2.647,-2.638,-1.793))
   chair(g.at(-3.34,-4.086,.451))
   pantry(g.at(-3.201,-.592,PI))
+  // A narrow end cupboard against the wall closes the gap beside the safe.
+  box(-3.984,.788,-.592,.192,1.516,.617,0x704934)
+  box(-3.986,.793,-.913,.18,1.473,.029,0x9d7146)
+  box(-3.985,1.564,-.592,.202,.045,.639,0x81432c)
+  for(const y of [.126,1.43])box(-4.05,y,-.932,.046,.115,.019,0x3c3731,IRON)
   chair(g.at(2.644,-.871,-2.551))
   coat(g.at(-1.239,-.123,PI))
   boots(g.at(-2.201,-.457,PI-.27))
@@ -277,7 +282,7 @@ export function household(g){
     {x:-3.53,z:-2.623,width:.826,depth:1.791,height:.866},
     {x:-2.647,z:-2.638,width:.66,depth:.663,height:1.101},
     {x:-3.34,z:-4.086,width:.701,depth:.705,height:1.101},
-    {x:-3.201,z:-.592,width:1.376,depth:.641,height:1.597},
+    {x:-3.301,z:-.592,width:1.576,depth:.641,height:1.597},
     {x:2.644,z:-.871,width:.735,depth:.721,height:1.101},
     {x:-2.218,z:-.457,width:.422,depth:.453,height:.371}
   ]
