@@ -2,6 +2,19 @@
 
 A definition sets the **initial pose** of one physical object in a farmyard. Pip, Brin and player gestures can move it from there. The browser runs the native simulation compiled to WebAssembly. It reads the catalogue bundled into the release and keeps the player's world on the device.
 
+## Lay out a yard visually
+
+After building the current game with `make -C engine all` and `npm run build`, run the following commands at the repository root.
+
+```sh
+node tools/workshop.mjs
+python3 -m http.server 4174 --bind 127.0.0.1 --directory test-results/workshop
+```
+
+Open [Yard Workshop](http://127.0.0.1:4174/Yard-Workshop.html). The generated HTML is self-contained. The local server lets a browser open it when local file navigation is restricted. Choose a surveyed farm, a template and an available slot. Tap or drag on the plan, set the rotation, pick a unique name and download the JSON. The editor runs a copy of the native survey through Wasm and uses the catalogue snapshot from the time you generated it. Rebuild it after pulling new work. A downloaded draft stays local until an authorized teammate publishes it.
+
+Run `node tests/workshop.mjs` to verify desktop drag, mobile touch, conflict warnings and actual downloaded files with Chromium and the Python validator. The test serves the editor on loopback, switches offline and rejects unexpected HTTP requests.
+
 ## Write a definition
 
 Use one UTF-8 JSON file per object in [objects](objects), named after its ID. [Orchard fork](objects/orchard-fork.json) is an existing example. Its slot is already occupied.
