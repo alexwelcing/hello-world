@@ -25,6 +25,9 @@
     F(walk.agent[i].seen) F(walk.agent[i].stuck)
 #define WALK_FIELDS(F) \
     F(walk.site) F(walk.age) F(walk.open) WALKER_FIELDS(F,0) WALKER_FIELDS(F,1)
+#define TRAIL_FIELDS(F) \
+    F(walk.path.i) F(walk.path.j) F(walk.path.to_i) F(walk.path.to_j) \
+    F(walk.path.phase) F(walk.path.legs) F(walk.path.rooms) F(walk.path.previous)
 #define PROGRESS_FIELDS(F) \
     F(progress.version) F(progress.mode) F(progress.tier) F(progress.entered) \
     F(progress.result) F(progress.selected) F(progress.bag[0]) F(progress.bag[1]) \
@@ -35,13 +38,14 @@
     F(progress.noticed) F(progress.best) F(progress.tries) F(progress.bed) F(progress.blocked) \
     F(progress.refused) F(progress.rush_ticks) F(progress.departure) F(progress.away_ticks) F(progress.armed) F(progress.stamps) \
     F(progress.den_phase) F(progress.den_since) F(progress.den_claimed) \
-    F(walk.starts) F(walk.memory[0]) F(walk.memory[1]) WALK_FIELDS(F)
+    F(walk.starts) F(walk.memory[0]) F(walk.memory[1]) WALK_FIELDS(F) TRAIL_FIELDS(F)
 typedef struct {
     int32_t x,z,vx,vz,goal,tx,tz,pause,seen,stuck;
 } Walker;
 typedef struct {
     int32_t starts,memory[2],site,age,open;
     Walker agent[2];
+    struct Trail { int32_t i,j,to_i,to_j,phase,legs,rooms,previous; } path;
 } FarmWalk;
 typedef struct {
     int32_t version, mode, tier, entered, result, selected, bag[5], wins[2], decor;

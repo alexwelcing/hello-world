@@ -2,6 +2,8 @@
 // standing-seam tin. Each surface has its own grain direction. Cast-offs and
 // spalls are strokes of geometry in that plane, not a repeating image.
 import {site} from './plains/landform.js'
+import {dressPorch,vane} from './farm-details.js'
+import {shakes,coping,patch,saddle} from './farm-roof.js'
 const {sin,cos,min,max,abs,ceil,floor}=Math
 
 // Probe the edges as well as the corners, particularly on a bluff.
@@ -40,7 +42,7 @@ function face(g,x,z,nx,nz,opening=false){
   return {sheet,at,trim,chip}
 }
 
-function siding(g,p,w,bottom,top,paint,vertical=false){
+function siding(g,p,w,bottom,top,paint,vertical=false,shade=false){
   const {wear,fade,far}=g
   const n=far?4:ceil((vertical?2*w:top-bottom)/(vertical?.26:.173))
   // Continuous backing in the shadow of the split ends.
@@ -50,13 +52,24 @@ function siding(g,p,w,bottom,top,paint,vertical=false){
     const l=vertical?w*(a*2-1): -w, r=vertical?w*(b*2-1):w
     const base=vertical?bottom:bottom+(top-bottom)*a
     const high=vertical?top:bottom+(top-bottom)*b
-    const bright=vertical?1:1-.34*a**8-.26*(1-a)**5
-    const c=fade(paint,bright*wear(far?.94:.78,far?1.06:1.11))
+    const bright=vertical?1:(1-.34*a**8-.26*(1-a)**5)*(shade?.71:1)
+    // Replacement planks come from the lee side of an old shed.
+    const repair=vertical&&(k+g.key)%13===0
+    const c=fade(repair?0x866a50:paint,bright*wear(far?.94:.78,far?1.06:1.11))
     if(far){p.sheet(l,base,r,high,0,c);continue}
     if(vertical){
       const drop=wear()<.07?wear(.08,.42):wear(.01,.065)
       p.sheet(l+.006,base+drop,r-.004,high,0,c)
       p.sheet(l+.006,base+drop,l+.027,high,.003,fade(c,1.22))
+      // Rain lifts the paint from the ends of the boards. Leave a
+      // broken tide line of silver wood just above the foundation.
+      const foot=base+drop
+      const oak=fade(0x886d53,wear(.69,.9))
+      const cleft=wear(.17,.58)
+      g.quad(p.at(l+.006,foot,.004),p.at(r-.004,foot,.004),
+        p.at(r-.004,foot+wear(.06,.24),.004),p.at(l+.006,foot+cleft,.004),oak)
+      g.tri(p.at(l+.05,foot+.07,.005),p.at(l+.12,foot+.093,.005),
+        p.at(l+.089,foot+cleft+.223,.005),fade(oak,1.18))
       for(let t=0;t<3;t++){
         p.chip(wear(l+.04,r-.04),wear(base+.62,high-.43),.006+t*.002,
           wear(.018,.077),wear(.31,1.19),fade(c,t===2?1.18:.71))
@@ -67,7 +80,7 @@ function siding(g,p,w,bottom,top,paint,vertical=false){
       p.sheet(l,base+.009,join-.006,high,0,c)
       p.sheet(join+.006,base+.009,r,high,0,fade(c,wear(.86,1.12)))
       p.sheet(l,base+.009,r,base+.031,.004,fade(c,1.17))
-      for(let t=0;t<5;t++) {
+      for(let t=0;t<4;t++) {
         const u=wear(-w+.31,w-.31)
         p.chip(u,base+wear(.054,.124),.006+t*.001,wear(.09,.61),wear(.011,.067),
           wear()<.61?fade(c,wear(.53,.86)):fade(0xcfbfa1,bright))
@@ -80,11 +93,11 @@ function siding(g,p,w,bottom,top,paint,vertical=false){
   }
 }
 
-function windowFrame(g,p,u,y,w,h,trim,shut=false){
+function windowFrame(g,p,u,y,w,h,trim,shut=false,front=false){
   const b=y-h*.5,t=y+h*.5,l=u-w*.5,r=u+w*.5
   const {wear,fade,far}=g
   p.sheet(l-.09,b-.08,r+.09,t+.08,.042,fade(trim,.66))
-  p.sheet(l,b,r,t,.057,0x242320)
+  p.sheet(l,b,r,t,.057,0x211d1a)
   if(far)return
   for(const x of [l-.032,r+.032])p.trim(x,y,.073,.093,h+.16,.078,trim)
   p.trim(u,t+.058,.079,w+.25,.122,.092,fade(trim,.95))
@@ -105,6 +118,20 @@ function windowFrame(g,p,u,y,w,h,trim,shut=false){
     p.sheet(x+.016,v+.017,x+w/2-.018,v+h/3-.019,.061,c)
     if(wear()<.3)g.tri(p.at(x+.03,v+h*.31,.066),p.at(x+.14,v+.045,.066),p.at(x+w*.47,v+h*.31,.066),fade(c,1.19))
   }
+  if(front){
+    // A cotton curtain tucked against one sash, reflected light at the
+    // head, and pale chips down the jamb where the paint is lifting.
+    const out=u>0?r:l,s=u>0?-1:1
+    const light=g.key%7!==0
+    if(light)for(let j=0;j<4;j++){
+      const v=j*.064,a=(j+1)*.064
+      const pt=(x,k)=>p.at(out+s*x*(k===.5?.45:1),b+h*k,.068)
+      const c=fade(0xb69c77,wear(.62,1))
+      for(const k of [0,.5])g.quad(pt(v,k),pt(a,k),pt(a,k+.5),pt(v,k+.5),c)
+    }
+    g.tri(p.at(l+.021,t-.024,.069),p.at(r-.06,t-.027,.069),p.at(r-.038,t-.204,.069),0x75807b)
+    for(let j=0;j<12;j++)p.chip((j%2?l-.034:r+.033),wear(b+.054,t-.081),.113+j*.0007,wear(.021,.056),wear(.036,.251),fade(trim,wear(.57,1.41)))
+  }
   p.sheet(u-.017,b,u+.017,t,.072,trim)
   for(const j of [1,2])p.sheet(l,b+h*j/3-.019,r,b+h*j/3+.019,.077,fade(trim,.76))
   p.sheet(l,t-.07,r,t,.081,0x3f362c)
@@ -117,7 +144,7 @@ function windowFrame(g,p,u,y,w,h,trim,shut=false){
 
 // Sheet profiles run downslope from a to b, with the seam stepping from
 // one end of the eave to the other. A single board edge closes the gable.
-function roofing(g,at,span,base,aged){
+function roofing(g,at,span,base,aged,repair=false){
   const {wear,fade,far,quad}=g
   const n=far?4:ceil(span/.62)
   for(let i=0;i<n;i++){
@@ -128,16 +155,17 @@ function roofing(g,at,span,base,aged){
     const seam=.037/span
     quad(at(l,0,.01),at(l,end,.012),at(l+seam,end,.041),at(l+seam,0,.04),fade(color,1.45))
     quad(at(l+seam,0,.04),at(l+seam,end,.041),at(l+seam*2,end,.01),at(l+seam*2,0,.01),fade(color,.57))
-    for(let k=0;k<5;k++){
+    if(repair&&(i+g.key)%7===0)patch(g,at,i,n)
+    for(let k=0;k<4;k++){
       const u=wear(l+(r-l)*.16,r-(r-l)*.2),v=wear(.1,.94)
-      const dx=wear(.031,.135)/n,dy=wear(.022,.23),h=.006+k*.002
+      const dx=wear(.022,.087)/n,dy=wear(.022,.23),h=.006+k*.002
       quad(at(u,v-dy*.44,h),at(u-dx,v+.01,h),at(u+dx*.43,min(.984,v+dy),h),at(u+dx,v,h),
         k===1?fade(color,1.26):wear()<.58?fade(color,.79):fade(aged,wear(.81,1.2)))
     }
   }
   if(!far){
     for(const end of [0,1])quad(at(end,0,.017),at(end,1,.02),at(end,1,-.123),at(end,0,-.12),fade(base,.82))
-    for(const v of [.47,.964])quad(at(0,v,.02),at(1,v,.02),at(1,v+.009,.02),at(0,v+.009,.02),fade(base,.7))
+    if(!repair)for(const v of [.47,.964])quad(at(0,v,.02),at(1,v,.02),at(1,v+.009,.02),at(0,v+.009,.02),fade(base,.7))
   }
 }
 
@@ -204,7 +232,7 @@ function porch(g,front,door,wide,c){
     if(x>l+.1)rod([x,2.008,f],[x-.44,2.445,f],.057,.054,fade(c,.76))
     if(x<r-.1)rod([x,2.008,f],[x+.44,2.445,f],.057,.054,fade(c,.76))
     rod([x,2.023,f],[x,2.59,f-.54],.053,.053,fade(c,.7))
-    rod([x,2.486,f+.13],[x,3.014,front],.087,.085,0x433329)
+    rod([x,2.474,f+.13],[x,2.973,front],.087,.085,0x433329)
   }
   if(far)return
   for(let k=0;k<11;k++){
@@ -245,6 +273,7 @@ function porch(g,front,door,wide,c){
   }
   for(const s of [-1,1])rod([door+s*.837,site.floor-rise-.101,edge],
     [door+s*.837,lower-.101,edge+steps*site.tread],.104,.104,0x523e2e)
+  dressPorch(g,poles,front,f)
   // One rough chair pushed against the wall.
   const x=l+.66,z=front+.64
   for(const s of [-1,1]){
@@ -289,26 +318,39 @@ function crossing(g){
 export function frameHouse(g){
   const {box,tri,far,rand,wear,fade,rod}=g
   const w=4.3,f=site.front,b=-3.91,z=(f+b)/2,high=3.49,peak=rand(5.04,5.53)
-  const white=rand()<.68?0xc3b697:0x98876c
-  const trim=rand()<.59?0x7f7660:0xa09479
-  const tin=rand()<.46?0x6d6260:0x784f3f
-  const door=0,wide=rand()<.65||g.home,loft=rand()<.54
-  const end=rand()<.49?-1:1
+  // The same survey chooses a layout independently of the number of
+  // chips, repairs, shakes or rafters emitted at a given distance.
+  const white=rand()<.68?0xd4c4a6:0xb6a986
+  const trim=[0x9c6548,0x64766b,0xa19678,0x505f61,0xab9a76][g.key%5]
+  const tin=rand()<.46?0x615d59:0x86543c
+  const door=0,wide=rand()<.65||g.home
+  const style=g.key%11,end=rand()<.49?-1:1
+  const cedar=style<5,loft=style>=2&&style<8
+  const sag=saddle(g)
   foundation(g,w,b,f,.436)
   const front=face(g,0,f,0,1,true),rear=face(g,0,b,0,-1)
   for(const p of [front,rear]){
-    siding(g,p,w,.4,high,white)
+    siding(g,p,w,.4,high,white,false,p===front)
     p.sheet(-w,high-.342,w,high,.018,fade(white,.51))
     if(p===front){
-      // The porch casts a long, uneven shadow under the awning.
-      const radius=wide?4.022:2.82
-      p.sheet(-radius,1.012,radius,3.024,.021,fade(white,.54))
-      if(!far)for(let k=0;k<11;k++){
-        const y=1.026+k*.176
-        p.sheet(-radius,y,radius,y+.017,.025,fade(white,.32))
-      }
+      // Leave the shadow in the boards themselves. Weather marks and
+      // the shifting butt joints must still read under the porch roof.
       portal(g,p,trim)
-      for(const s of [-1,1])windowFrame(g,p,s*2.047,1.736,1.028,1.482,trim)
+      for(const s of [-1,1]){
+        const x=s*2.047
+        windowFrame(g,p,x,1.736,1.028,1.482,trim,false,true)
+        if(!far&&(style<4||style>5)){
+          // Shutter swinging from the top hinge. The mismatched colour
+          // is what remains of its old paint below a bleached rail.
+          const u=x+s*.626,h=1.508
+          const point=(k,v)=>p.at(u+s*k*.111+.154*(1-v)*s,1.001+h*v,.137+k*.009)
+          for(let j=0;j<5;j++)g.quad(point(j,wear(0,.034)),point(j+.95,.007),point(j+.95,1),point(j,1),fade(trim,wear(.67,1.13)))
+          for(const v of [.14,.79]){
+            const k=u+s*(.269+.15*(1-v))
+            p.sheet(k-.307,1.001+h*v,k+.307,1.103+h*v,.19,fade(trim,.69))
+          }
+        }
+      }
       if(!far&&wide){
         p.sheet(-3.88,.415,3.88,.64,.039,0x413429)
       }
@@ -329,31 +371,56 @@ export function frameHouse(g){
     for(const k of [-1,1])windowFrame(g,p,k*1.373,1.821,1.111,1.48,trim,s===end&&k===1)
     for(const k of [b,f])box(s*w,1.91,k,.151,3.214,.151,trim)
     const R=r+.292
-    const at=(u,v,h)=>[(2*u-1)*(w+.327),peak+.068-(peak-high+.176)*v+h,z+s*v*R]
-    roofing(g,at,2*w+.654,tin,0x974e31)
-    box(0,high-.157,z+s*R,2*w+.656,.152,.12,0x574737)
+    const at=(u,v,h)=>[(2*u-1)*(w+.327),peak+.068-(peak-high+.176)*v+h+sag(u,v),z+s*v*R]
+    if(cedar)shakes(g,at,2*w+.654,g.key%3===1?0x624f44:0x73665a)
+    else roofing(g,at,2*w+.654,tin,0x944f35,true)
+    coping(g,at,cedar?0x544131:0x674d3f)
     if(!far)for(const j of [-1,1])rod(at(j<0?0:1,0,-.081),at(j<0?0:1,1,-.082),.099,.096,trim)
     if(!far)for(let i=0;i<15;i++){
-      const x=.59*(i-7)
-      rod([x,high+.038,z+s*(r-.116)],[x,high-.232,z+s*(r+.281)],.086,.066,0x4d4033)
+      const u=.5+.59*(i-7)/(2*w+.654)
+      rod(at(u,1-.408/R,-.162),at(u,1-.011/R,-.107),.086,.066,0x4d4033)
     }
   }
-  box(0,peak+.073,z,2*w+.673,.112,.183,0x57443a)
-  chimney(g,end*2.94,peak-.96,z-.626,1.967)
+  if(style<2||style===7){
+    // A stove pipe with a rolled collar and a small, blackened rain cap.
+    const x=end*2.68
+    rod([x,peak-.96,z+.873],[x+.057,peak+.647,z+.873],.14,.14,0x493d35,far?4:8)
+    rod([x+.047,peak+.494,z+.873],[x+.05,peak+.576,z+.873],.176,.176,0x77513a,far?4:8)
+    rod([x+.057,peak+.641,z+.873],[x+.065,peak+.806,z+.873],.303,.029,0x534636,far?5:8,true)
+  }else chimney(g,end*2.94,peak-.96,z-.626,1.967)
   if(loft){
-    // Small gabled dormer with its own ridge and fascia.
-    const x=-end*1.163,y=peak-.813,Z=z+2.466
+    // The attic projects in front of the low ridge. A shallow check
+    // on the weather side is enough to give the roof a second silhouette.
+    const broad=style===4||style===5
+    const x=-end*(broad?.637:1.504),Z=z+(broad?3.104:2.562)
+    const span=broad?1.672:1.004,shoulder=peak-(broad?.876:.459)
+    const top=peak+(broad?.392:.147)
     const p=face(g,x,Z,0,1)
-    p.sheet(-.858,y-.876,.858,y+.46,0,fade(white,.94))
-    tri([x-.858,y+.46,Z],[x+.858,y+.46,Z],[x,y+.826,Z],white)
-    for(const s of [-1,1]){
-      const X=x+s*.858
-      g.quad([X,y-.861,Z],[X,y+.46,Z],[X,y+.46,z],[X,y-.24,z],fade(white,.69))
-      g.quad([x,y+.826,Z+.156],[x+s*1.02,y+.391,Z+.156],[x+s*1.02,y+.391,z],[x,y+.826,z],tin)
-      rod([x,y+.826,Z+.173],[x+s*1.02,y+.391,Z+.173],.079,.079,trim)
-      rod([x+s*1.02,y+.39,Z+.156],[x+s*1.02,y+.39,z],.066,.066,trim)
+    p.sheet(-span,high,span,shoulder,0,fade(white,.85))
+    tri([x-span,shoulder,Z],[x+span,shoulder,Z],[x,top,Z],fade(white,.97))
+    tri([x-span,shoulder,z],[x,top,z],[x+span,shoulder,z],fade(white,.78))
+    if(!far)for(let j=0;j<11;j++){
+      const y=high+(top-high)*(j+.55)/11
+      const a=span*min(1,(top-y)/(top-shoulder))
+      p.sheet(-a,y-.053,a,y-.012,.009,fade(white,wear(.54,.79)))
     }
-    windowFrame(g,p,0,y-.047,.72,.775,trim)
+    for(const s of [-1,1]){
+      const X=x+s*span
+      g.quad([X,high,Z],[X,shoulder,Z],[X,shoulder,z],[X,high,z],fade(white,.69))
+      const cap=(u,v,h)=>[x+s*(span+.179)*v,top+(shoulder-top-.12)*v+h,Z+.197-u*(Z-z+.482)]
+      g.quad(cap(0,0,0),cap(0,1,0),cap(1,1,0),cap(1,0,0),cedar?0x685549:tin)
+      rod(cap(0,0,-.026),cap(0,1,-.026),.102,.101,trim)
+      rod(cap(0,1,0),cap(1,1,0),.064,.065,trim)
+      if(!far){
+        for(let k=1;k<6;k++)g.quad(cap(0,k/6,.006),cap(1,k/6,.006),cap(1,k/6+.021,.008),cap(0,k/6+.021,.008),0x554538)
+        p.trim(s*(span-.058),shoulder-.221,.032,.108,.679,.081,trim)
+      }
+    }
+    if(style===2||style===3){
+      const y=shoulder+.023
+      p.sheet(-.339,y-.263,.339,y+.238,.061,0x302a24)
+      if(!far)for(let i=0;i<4;i++)p.sheet(-.33,y-.217+i*.117,.33,y-.149+i*.117,.068,trim)
+    }else windowFrame(g,p,0,shoulder-(broad?.034:.207),broad?.962:.679,broad?.939:.743,trim)
   }
   porch(g,f,door,wide,fade(white,.81))
   if(g.home)crossing(g)
@@ -456,4 +523,5 @@ export function gambrel(g){
     tri([s*.743,peak+.89,dz+.741],[s*.743,peak+.89,dz-.741],[0,peak+1.372,dz],roof)
     tri([.743,peak+.89,dz+s*.741],[-.743,peak+.89,dz+s*.741],[0,peak+1.372,dz],fade(roof,.82))
   }
+  if(g.key%5<3)vane(g,peak+1.372,dz)
 }

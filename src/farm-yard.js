@@ -1,5 +1,6 @@
 // The wind pump, dead cottonwoods, fences and dray share the metric basis
 // used by the house. All wire, timber and branches have real parallax.
+import {pickup} from './farm-truck.js'
 const {PI,sin,cos,hypot,max,min}=Math
 const tau=PI*2
 const iron=0x453e37,rust=0x78452e,wood=0x806347
@@ -172,7 +173,7 @@ export function cottonwood(g){
             [b[0]+v*tip,b[1],b[2]+w*tip],fade(color,1.57))
         }
       }else if(n>=1||!far){
-        twig(a,b,max(.013,radius*1.28),n+j<steps-1||n>0?max(.012,tip*1.28):0)
+        twig(a,b,max(far?.042:.026,radius*1.33),n+j<steps-1||n>0?max(far?.034:.021,tip*1.33):0)
         if(!far&&!n&&j===1){
           const t=wear(-1.27,1.27),d=dist*wear(.62,1.34)
           twig(a,[a[0]+sin(yaw+t)*d,a[1]+d*wear(.18,.96),a[2]+cos(yaw+t)*d],.013,0)
@@ -238,6 +239,7 @@ export function fenceLine(g){
 }
 
 export function cart(g){
+  if((g.key%100)<46)return pickup(g)
   const {rod,box,rand,wear,fade,far,quad,soil}=g
   // Horse-drawn dray left with one side board missing. Set each wheel on
   // its own contact patch. The plank bed spans the centres of the axles.

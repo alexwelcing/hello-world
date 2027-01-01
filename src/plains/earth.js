@@ -7,22 +7,22 @@ import {retention,encode} from './ecology.js'
 export function soil(world,x,z,row,h,survey=world.drainageAt(x,z,row)){
   const bank=Math.abs(x-row[0])-row[1],s=world.seed
   const broad=noise(x*.097,z*.08,s+21),dust=noise(x*.82,z*.48,s+4)
-  const clay=blend(0x4e3729,0xb08a5b,clamp(.51+.31*dust+.31*broad))
-  const wheat=blend(0x665233,0xceaa66,clamp(.58+broad*.56+.21*dust))
+  const clay=blend(0x502d25,0xcb8860,clamp(.51+.31*dust+.31*broad))
+  const wheat=blend(0x625234,0xe7b453,clamp(.58+broad*.56+.21*dust))
   const fallow=.5+.5*noise(x*.016,z*.016,s+31)
   const scoured=world.exposure(x,z)
-  const shale=blend(0x673f30,0xc58961,clamp(.45+.3*dust+.2*broad+.16*Math.cos(3.55*h)))
-  const stubble=blend(0x5a5439,wheat,clamp(.66+fallow-.25*scoured+.32*broad))
-  const pale=blend(stubble,clay,clamp(fallow*.73+broad*.51))
+  const shale=blend(0x64352d,0xd58050,clamp(.45+.3*dust+.2*broad+.16*Math.cos(3.55*h)))
+  const stubble=blend(0x514f39,wheat,ramp(.04,.82,fallow-.17*scoured+.39*broad))
+  const pale=blend(stubble,clay,ramp(.41,1,fallow*.82+broad*.49))
   const flat=blend(pale,shale,ramp(.47,.94,scoured)*.88)
-  const sand=blend(0x523c2e,0xc59f72,clamp(1.18*h+.36+.23*dust))
+  const sand=blend(0x543328,0xe9ae71,clamp(1.18*h+.36+.23*dust))
   const strand=ramp(-.1,.49,bank+.11*dust)
-  const bankColor=blend(0x39281e,sand,strand)
+  const bankColor=blend(0x301e19,sand,strand)
   const plain=blend(bankColor,flat,ramp(.18,1.87,bank+dust*.47))
   // Freshly cut draws expose red clay. Dark silt and silver-green
   // switchgrass settle on the shallower alluvial fans.
-  const eroded=blend(plain,0x955232,ramp(.09,.76,-survey.change)*.68)
-  const silt=blend(0x584329,0x797348,clamp(.4+.39*dust+.23*broad))
+  const eroded=blend(plain,0xac4a25,ramp(.09,.76,-survey.change)*.68)
+  const silt=blend(0x483329,0x687856,clamp(.4+.39*dust+.23*broad))
   const col=blend(eroded,silt,ramp(.27,.93,survey.flow)*.68)
   return encode(col,retention(survey,scoured))
 }
@@ -82,27 +82,44 @@ export function land(mesh,world,i,j,lod){
 const {sin,cos,abs}=Math
 function stone(m,x,y,z,r,c,rnd){
   m.kind=2
-  const top=[x,y+r*(.19+.54*rnd()),z-r*.16]
-  let prev
-  for(let i=0;i<=5;i++){
-    const a=i*1.256637,b=[x+r*cos(a),y-r*.22,z+r*.68*sin(a)]
-    if(i)m.tri(prev,b,top,blend(c,0x42352b,rnd()*.24))
-    prev=b
+  // Five buried corners share a broken ridge. Rotate the long axis and
+  // chip the silhouette independently at each deposit.
+  const a=rnd()*Math.PI*2,dx=r*cos(a),dz=r*sin(a)
+  const base=blend(c,0x241c1e,.51)
+  function corner(u,h,v,col){
+    return m.point([x+u*dx+v*dz,y+h*r,z+v*dx-u*dz],col)
   }
+  const i=m.count
+  for(let k=0;k<5;k++){
+    const b=k*1.256637,run=.73+.31*rnd()
+    corner(run*cos(b),-.27,.72*run*sin(b),base)
+  }
+  corner(.56,.22+.16*sin(a),.04,blend(c,0xddd2ad,.22))
+  corner(-.35,.32+.19*cos(a),-.11,c)
+  m.indices.push(i,i+1,i+5,i+1,i+2,i+6,i+2,i+3,i+6,i+3,i+4,i+6,i+4,i,i+5,
+    i+1,i+6,i+5,i+4,i+5,i+6)
 }
 function tuft(m,x,y,z,h,c,rnd,near){
-  const w=h*(.21+.24*rnd()),bend=h*(.1+rnd()*.37)
-  const count=near?7:3
+  const w=h*(.21+.24*rnd()),bend=h*(.12+rnd()*.38)
+  const count=near?7:3,root=blend(c,0x332524,.57)
   for(let j=0;j<count;j++){
     const dx=(2*rnd()-1)*w,dz=(2*rnd()-1)*w
-    const l=h*(.38+.8*rnd()),r=Math.max(.006,h*(near?.023:.078))
-    const col=blend(c,0xffdb8a,rnd()*.31)
+    const l=h*(.38+.8*rnd()),r=Math.max(.006,h*(near?.034:.082))
+    const col=blend(c,0xffdc8f,.16+rnd()*.39)
     const u=x+dx*.23,v=z+dz*.23
-    m.tri([u-r,y-.036,v],[u+r,y-.036,v+r*.37],[x+dx+bend,y+l,z+dz],col)
+    const X=x+dx+bend,Y=y+l,Z=z+dz
+    // Group stalks under one warm stroke. Keep the root dark enough
+    // for the nearest dry clumps to sit in the ground.
+    const left=m.point([u-r,y-.036,v],root)
+    const right=m.point([u+r,y-.036,v+r*.37],root)
+    const tip=m.point([X,Y,Z],col)
     if(near&&j===0&&h>.21){
-      const X=x+dx+bend,Y=y+l,Z=z+dz
-      m.tri([X-r*1.75,Y-l*.19,Z],[X+r*1.4,Y-l*.19,Z],[X+r*2,Y+.03,Z],0xcdab69)
-    }
+      const a=u+.31*(X-u),b=Y-.39*l,d=v+.41*(Z-v)
+      const dark=m.point([a-r*.72,b,d],c)
+      const light=m.point([a+r*.72,b,d+r*.18],col)
+      m.indices.push(left,right,light,left,light,dark,dark,light,tip)
+      m.tri([X-r*1.19,Y,Z],[X+r,Y,Z],[X+r*2.5,Y+l*.16,Z],0xe1bb72)
+    }else m.indices.push(left,right,tip)
   }
 }
 function reed(m,x,y,z,h,rnd){
@@ -144,7 +161,7 @@ export function flora(m,world,i,j,lod){
       continue
     }
     const dry=rnd()>.5*cover
-    const c=dry?blend(0x715130,0xc4944e,rnd()):blend(0x4f4c31,0x9b8947,rnd())
+    const c=dry?blend(0x67412a,0xd29039,rnd()):blend(0x403d2c,0x908543,rnd())
     const size=(.087+.31*rnd())*(.77+cover*.63)
     m.kind=3+retention(survey,exposure)
     tuft(m,x,h,z,size,c,rnd,!lod)

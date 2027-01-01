@@ -2,9 +2,20 @@
 // threshold frame. The renderer supplies neither contacts nor destinations.
 #include "internal.h"
 #include "plots.h"
+#include "trail.h"
+#include "survey.h"
 
 static_assert(START_WALK==54 && END_WALK==55 && WALK_SITE==120 && WALK_AGE==135);
 enum { RADIUS=365, GAP=930, SPEED=76, STEP=150, COLS=57, ROWS=115, CELLS=COLS*ROWS };
+static int cached,di,dj;
+static int rooms[10][4];
+static const int *bar(int site,int k){return site==DYNAMIC?rooms[k]:plots[site-1][k];}
+static void prepare(const FarmWalk *w){
+    if(w->site!=DYNAMIC || (di==w->path.i && dj==w->path.j))return;
+    di=w->path.i;dj=w->path.j;
+    plan_rooms(di,dj,rooms);
+    cached=0;
+}
 static int mag(int x) { return x<0 ? -x : x; }
 static int limit(int x,int n) { return x>n ? n : x< -n ? -n : x; }
 static int square(int x) { return x*x; }
@@ -21,7 +32,7 @@ static int clear(int site,int x,int z) {
     if (z> -2100 && mag(x)<1410) return mag(x)<=310;
     if (z> -RADIUS) return 0;
     for (int k=0;k<10;k++) {
-        const int *b=plots[site-1][k];
+        const int *b=bar(site,k);
         if (!b[2] || 2*mag(x-b[0])>=b[2]+2*RADIUS) continue;
         int width=2*mag(z-b[1]);
         if (k<2 ? width>b[3]-2*RADIUS : width<b[3]+2*RADIUS) return 0;
@@ -30,9 +41,10 @@ static int clear(int site,int x,int z) {
 }
 
 static int mask(int site) {
-    return 1 | (plots[site-1][0][2] ? 2 : 0) | (plots[site-1][1][2] ? 4 : 0);
+    return 1 | (bar(site,0)[2] ? 2 : 0) | (bar(site,1)[2] ? 4 : 0);
 }
 static int remembered(const FarmWalk *w,int i) {
+    if(w->site==DYNAMIC)return (w->path.rooms>>(3*i))&7;
     return w->site ? (w->memory[i]>>(3*(w->site-1)))&7 : 0;
 }
 static void remember(FarmWalk *w,int i) {
@@ -40,11 +52,16 @@ static void remember(FarmWalk *w,int i) {
     if (p->z>=-RADIUS) return;
     int bit=1;
     for (int k=0;k<2;k++) {
-        const int *b=plots[w->site-1][k];
+        const int *b=bar(w->site,k);
         if (b[2] && (k ? p->x-b[0] : b[0]-p->x)>RADIUS) bit=2<<k;
     }
     if (!(remembered(w,i)&bit)) g.events|=CHANGE;
-    w->memory[i]|=bit<<(3*(w->site-1));
+    int id=w->site;
+    if(id==DYNAMIC){
+        w->path.rooms|=bit<<(3*i);
+        id=trail_home(w->path.i,w->path.j);
+    }
+    if(id<DYNAMIC && id<=w->starts)w->memory[i]|=bit<<(3*(id-1));
     p->seen|=bit;
 }
 
@@ -60,17 +77,22 @@ static void seek(Walker *p,int goal,int x,int z) {
 // as the peer. If it is occupied there is time to inspect the main room.
 static void choose(FarmWalk *w,int i) {
     Walker *p=&w->agent[i], *other=&w->agent[1-i];
+    if(gathering(w->path.phase)){
+        if(p->z>4200)seek(p,ASSEMBLE,0,i?REAR:LEAD);
+        else seek(p,OUTBOUND,0,4910);
+        return;
+    }
     unsigned n=(unsigned)g.seed + 7919u*g.tick + 65537u*w->starts + 247u*i;
     n=(n^(n>>16))*0x7feb352du;
     n^=n>>15;
     if (p->z>4200) {
-        p->seen=0;
+        if(w->path.phase!=EXPLORE)p->seen=0;
         seek(p,INBOUND,0,-2430);
         return;
     }
     int best=0,room=-1,side=i ? -1 : 1;
     for (int k=0;k<2;k++) {
-        const int *b=plots[w->site-1][k];
+        const int *b=bar(w->site,k);
         int bit=2<<k;
         if (!b[2] || (p->seen&bit)) continue;
         if (other->goal==WEST_ROOM+k || (k ? other->x>=b[0] : other->x<=b[0])) {
@@ -87,10 +109,14 @@ static void choose(FarmWalk *w,int i) {
         seek(p,OUTBOUND,0,4910);
     } else {
         // In a two-room plan, range farther into the unpartitioned half.
-        if (w->site!=1) side=w->site==2 ? -1 : 1;
-        int reach=plots[w->site-1][side>0][2] ? 1090 : 1730+(int)(n%855);
+        if (mask(w->site)!=7) side=mask(w->site)==5 ? -1 : 1;
+        int reach=bar(w->site,side>0)[2] ? 1090 : 1730+(int)(n%855);
         int z=reach==1090 ? (side<0 ? -2350 : -3920) : -2510-(int)((n>>10)%1230);
-        seek(p,MAIN_ROOM,side*reach,z);
+        if(w->site==DYNAMIC && mask(w->site)==7){
+            // Leave both jambs available to a peer switching rooms.
+            int other_side=other->z < -3100 ? -2300 : -3860;
+            seek(p,MAIN_ROOM,side*265,other_side);
+        }else seek(p,MAIN_ROOM,side*reach,z);
     }
 }
 
@@ -98,7 +124,6 @@ static void choose(FarmWalk *w,int i) {
 // loading a save. Only the fixed walls and furnishings are cached by site.
 static uint8_t solid[CELLS];
 static uint16_t from[CELLS],queue[CELLS];
-static int cached;
 static int cell_x(int a) { return a%COLS*STEP-4200; }
 static int cell_z(int a) { return a/COLS*STEP-6000; }
 static int line(int site,const Walker *p,const Walker *peer,int x,int z) {
@@ -174,12 +199,13 @@ static void steer(FarmWalk *w,int i) {
         z=other->z+1120;
     if (p->goal==OUTBOUND && other->goal==OUTBOUND && other->z> -1980 && p->z<other->z && z>other->z-1120)
         z=other->z-1120;
+    if(p->goal==ASSEMBLE && i && other->z<8100){x=-1810;z=6660;}
     if (p->goal==INBOUND && other->goal==OUTBOUND && other->z<4800 && p->z>4400) {
         x=i ? -1530 : 1530;
         z=6730;
     }
     if (p->goal==OUTBOUND && p->z< -2100 && other->goal==INBOUND && other->z<=4400) {
-        x=w->site==2 ? -1560 : 1220;
+        x=mask(w->site)==5 ? -1560 : 1220;
         z=-3750;
     }
     // At a simultaneous merge two discs can each block the last step
@@ -190,10 +216,20 @@ static void steer(FarmWalk *w,int i) {
         x=p->x<0 ? -1150 : 1150;
         z=-2780;
     }
+    if(w->site==DYNAMIC){
+        // A peer can stand on the final target while both animals swap
+        // rooms. Plan the exit independently of the far doorway first.
+        for(int k=0;k<2;k++){
+            const int *b=bar(w->site,k);
+            int side=k?1:-1;
+            if(!b[2] || (p->x-b[0])*side<0 || (x-b[0])*side>=0)continue;
+            x=b[0]-side*880;z=b[1];
+        }
+    }
     // Cross the wall on its normal. This keeps a diagonal approach from
     // snagging the last few millimetres of a jamb.
     for (int k=0;k<2;k++) {
-        const int *b=plots[w->site-1][k];
+        const int *b=bar(w->site,k);
         int u=p->x-b[0],v=x-b[0];
         if (p->z> -2100 || !b[2] || mag(u)>600 || (mag(u)>430 && u*v>0)) continue;
         if (mag(p->z-b[1])>120) { x=p->x; z=b[1]; }
@@ -201,7 +237,16 @@ static void steer(FarmWalk *w,int i) {
         break;
     }
     int dx=0,dz=0;
-    if (!p->pause && route(w->site,p,other,&x,&z)) {
+    int found=!p->pause && route(w->site,p,other,&x,&z);
+    // Stagger a simultaneous exchange through the centre room. If
+    // neither exit can be reached, give the peer the nearer lane.
+    if (!found && !p->pause && w->site==DYNAMIC && p->z<=-2100 &&
+        other->z<=-2100 && mask(w->site)==7) {
+        x=0;
+        z=other->z< -3075 ? -2180 : -4000;
+        found=route(w->site,p,other,&x,&z);
+    }
+    if (found) {
         int a=x-p->x,b=z-p->z;
         int speed=i ? 59 : SPEED;
         if (p->z<3250 && p->z>0) speed-=9;
@@ -231,12 +276,13 @@ static void steer(FarmWalk *w,int i) {
 static void update(FarmWalk *w,int i) {
     Walker *p=&w->agent[i];
     steer(w,i);
+    if(p->goal==ASSEMBLE)return;
     if (p->pause) {
         if (!--p->pause) choose(w,i);
         return;
     }
     if (near(p->x,p->z,p->tx,p->tz,110)) {
-        if (p->goal==INBOUND) choose(w,i);
+        if (p->goal==INBOUND || gathering(w->path.phase)) choose(w,i);
         else if (p->goal==OUTBOUND) {
             int side=i ? -1 : 1;
             seek(p,YARD,side*(1470+w->age%1550),7240+w->age%2960);
@@ -256,12 +302,28 @@ static void update(FarmWalk *w,int i) {
     }
 }
 
+static void gather(FarmWalk *w,int returning){
+    trail_origin(w);
+    w->site=DYNAMIC;
+    w->path.phase=returning?RETURNING:GATHER;
+    prepare(w);
+    for(int i=0;i<2;i++)choose(w,i);
+}
 void walk_tick(void) {
     FarmWalk *w=&g.walk;
     ++g.since;
     ++g.progress.away_ticks;
     ++g.progress.entered;
     ++w->age;
+    if(travelling(w->path.phase)){
+        if(trail_motor(w))g.events|=CHANGE;
+        return;
+    }
+    prepare(w);
+    if(w->path.phase==EXPLORE && w->agent[0].seen==mask(w->site) &&
+       w->agent[1].seen==mask(w->site) && (w->agent[0].goal==OUTBOUND ||
+       w->agent[1].goal==OUTBOUND || w->agent[0].goal==YARD || w->agent[1].goal==YARD))
+        gather(w,0);
     int open=0;
     for (int i=0;i<2;i++) {
         const Walker *p=&w->agent[i];
@@ -271,11 +333,36 @@ void walk_tick(void) {
     if (open && w->open<1000) w->open+=40;
     if (!open && w->open>0) w->open-=40;
     for (int i=0;i<2;i++) update(w,i);
+    if(gathering(w->path.phase) && !w->open &&
+       near(w->agent[0].x,w->agent[0].z,0,LEAD,65) &&
+       near(w->agent[1].x,w->agent[1].z,0,REAR,65)){
+        if(!trail_route(w)){
+            w->path.phase=STAY;
+            w->path.to_i=w->path.to_j=0;
+            for(int i=0;i<2;i++)choose(w,i);
+        }
+        g.events|=CHANGE;
+    }
 }
 
 void walk_intent(int intent) {
     FarmWalk *w=&g.walk;
-    if (intent==START_WALK && !w->site) {
+    struct Trail *p=&w->path;
+    if(intent==FOLLOW_TRAIL && w->site){
+        if(p->phase==TRAVELLING)p->phase=STOP_NEXT;
+        else if(p->phase==STOP_NEXT)p->phase=TRAVELLING;
+        else if(p->phase==EXPLORE)p->phase=STAY;
+        else if(!gathering(p->phase))gather(w,0);
+        else return;
+    }else if(intent==RETRACE && p->previous && (p->phase==STAY || p->phase==EXPLORE)){
+        gather(w,1);
+    }else if(intent>=0x40000000 && !w->site){
+        int i,j;
+        if(!trail_address(intent,&i,&j))return;
+        *p=(struct Trail){.i=i,.j=j,.phase=STAY};
+        w->site=DYNAMIC;
+        for(int n=0;n<2;n++)w->agent[n]=(Walker){.z=n?LEAD:REAR,.goal=INBOUND,.tz=-2430};
+    }else if (intent==START_WALK && !w->site) {
         w->site=1+w->starts%3;
         // The input count is bounded even after billions of transitions.
         if (w->starts==MAX_TICK) w->starts-=3;
@@ -288,7 +375,7 @@ void walk_intent(int intent) {
         }
     } else if (intent==END_WALK && w->site) {
 #define RESET(field) g.field=0;
-        WALK_FIELDS(RESET)
+        WALK_FIELDS(RESET) TRAIL_FIELDS(RESET)
 #undef RESET
     } else return;
     g.events|=ACCEPT|CHANGE;
@@ -311,12 +398,26 @@ int walk_get(int field) {
         case PIP_ROOMS: case BRIN_ROOMS: return remembered(w,field-PIP_ROOMS);
         case WALK_STARTS: return w->starts;
         case WALK_AGE: return w->age;
+        case TRAIL_MODE: return w->path.phase;
+        case LAND_I: return w->path.i;
+        case LAND_J: return w->path.j;
+        case NEXT_I: return w->path.to_i;
+        case NEXT_J: return w->path.to_j;
+        case TRAIL_LEGS: return w->path.legs;
+        case METRES_LEFT: return trail_left(w);
+        case CAN_RETRACE: return !!w->path.previous;
         default: return -1;
     }
 }
 
 int walk_record(void) {
     const FarmWalk *w=&g.walk;
+    if(w->site==DYNAMIC){
+        unsigned k=(unsigned)w->path.i*613u+(unsigned)w->path.j*2971u+
+            (unsigned)w->path.to_i*137+(unsigned)w->path.to_j*113;
+        return (1<<19) | ((k&255)<<11) | (w->path.phase<<8) |
+               (w->agent[1].goal<<4) | w->agent[0].goal;
+    }
     return w->agent[0].goal | (w->agent[1].goal<<4) | (w->site<<8) |
            ((w->open/40)<<10) | (1<<19);
 }
@@ -324,6 +425,7 @@ int walk_record(void) {
 int walk_valid(const Garden *s) {
     const FarmWalk *w=&s->walk;
     const Progress *a=&s->progress;
+    if(!trail_valid(w))return 0;
     if (w->starts<0 || w->starts>MAX_TICK) return 0;
     for (int i=0;i<2;i++) {
         if (w->memory[i]<0 || w->memory[i]>=512) return 0;
@@ -338,16 +440,20 @@ int walk_valid(const Garden *s) {
 #undef EMPTY
         return 1;
     }
-    if (!w->starts || w->site!=1+(w->starts-1)%3 ||
+    if ((w->site!=DYNAMIC && (!w->starts || w->site!=1+(w->starts-1)%3)) ||
         a->mode || a->activity || a->den_phase || (s->phase!=FREE && s->phase!=SETTLED) ||
         w->age<0 || w->age>s->since-s->arrival || w->age>a->entered || w->age>a->away_ticks ||
         w->open<0 || w->open>1000 || w->open%40) return 0;
+    if(travelling(w->path.phase))return 1;
+    prepare(w);
     for (int i=0;i<2;i++) {
         const Walker *p=&w->agent[i];
+        int bits=remembered(w,i);
+        if(bits && (!(bits&1) || (bits&~mask(w->site))))return 0;
         if (p->x< -4000 || p->x>4000 || p->z< -6000 || p->z>11000 ||
             p->tx< -4000 || p->tx>4000 || p->tz< -6000 || p->tz>11000 ||
             p->vx< -SPEED || p->vx>SPEED || p->vz< -SPEED || p->vz>SPEED ||
-            p->goal<INBOUND || p->goal>YARD || p->stuck<0 || p->stuck>=35 ||
+            p->goal<INBOUND || p->goal>(gathering(w->path.phase)?ASSEMBLE:YARD) || p->stuck<0 || p->stuck>=35 ||
             p->pause<0 || p->pause>166 || !!p->pause!=(p->goal==LOOK_AROUND || p->goal==DOZE) ||
             (p->seen&~remembered(w,i)) || !clear(w->site,p->x,p->z) ||
             !clear(w->site,p->tx,p->tz) || (passage(p->x,p->z) && w->open<1000)) return 0;

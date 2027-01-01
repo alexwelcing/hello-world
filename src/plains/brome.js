@@ -15,26 +15,28 @@ export function seedHeads(world,i,j){
     const r=world.row(x,z),survey=world.drainageAt(x,z,r)
     const y=world.surface(x,z,r,survey)-.048
     const storage=retention(survey,world.exposure(x,z))
-    const shade=blend(0x4d3b21,0x957039,rnd()),gold=blend(0xab7e3e,0xe8c58a,rnd())
+    const shade=blend(0x301f1d,0x66422a,rnd()),gold=blend(0xb97227,0xf9dd94,rnd())
     for(let k=0;k<count;k++){
-      const w=(.005+rnd()*.012)*(plume?.67:1)
+      const w=(.006+rnd()*.015)*(plume?.67:1)
       const a=rnd()*6.283,dx=Math.cos(a),dz=Math.sin(a)
       const radius=rnd()*.084,l=h*(.48+.6*rnd())
-      const lean=plume?.17:.61
+      const lean=plume?.16:.65
       const spread=l*lean*(.23+.77*rnd())
       function point(t,r,lit){
+        // The long outer leaf bows. Short inner blades stay upright.
         const run=radius+spread*t*t
-        return m.point([x+dx*run+dz*r+l*.15*t,y+l*(t-.078*t*t),z+dz*run-dx*r],
+        const arc=plume?.026:l>h*.8?.18:.082
+        return m.point([x+dx*run+dz*r+l*.225*t*t,y+l*(t-arc*t*t*t),z+dz*run-dx*r],
           encode(blend(shade,gold,lit),storage),Math.min(255,Math.round(t*l*210)))
       }
-      const a0=point(0,-w,0),b0=point(0,w,0),a1=point(.54,-w*.69,.57),b1=point(.54,w*.69,.49)
+      const a0=point(0,-w,0),b0=point(0,w,0),a1=point(.54,-w*.73,.82),b1=point(.54,w*.73,.32)
       m.indices.push(a0,b0,b1,a0,b1,a1,a1,b1,point(1,0,1))
       if(plume&&k%2===0){
         let left=point(.78,-w,.44),right=point(.78,w,.58)
         for(let n=0;n<4;n++){
           const t=.84+n*.056
-          const width=w*(n===3?.6:1.9)
-          const u=point(t,-width,.38+rnd()*.45),v=point(t,width,.73+rnd()*.26)
+          const width=w*(n===3?.27:n===1?1.61:2.15)
+          const u=point(t,-width,.26+rnd()*.35),v=point(t,width,.77+rnd()*.22)
           m.indices.push(left,right,v,left,v,u)
           left=u;right=v
         }

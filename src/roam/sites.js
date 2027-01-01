@@ -9,9 +9,10 @@ export function surveyPlan(id){
   const seed=hash(i,j,42+4131)
   return {i,j,seed,plan:floorPlan(seed)}
 }
-export function farmstead(world,id){
-  const {i,j,seed,plan}=surveyPlan(id)
+export function farmstead(world,id,i,j){
+  if(id!==4)[i,j]=surveys[id-1]
+  const seed=hash(i,j,world.seed+4131),plan=floorPlan(seed)
   const plot=parcels(world,i,j).find(p=>p[0]==='house')
   const frame=threshold(world,plot)
-  return {id,seed,frame,plan,x:frame.x,z:frame.z}
+  return {id,i,j,seed,frame,plan,x:frame.x,z:frame.z}
 }

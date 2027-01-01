@@ -16,6 +16,7 @@
   <ellipse cx="20.3" cy="10" rx="1.75" ry="2.6" transform="rotate(18 20 10)"/>
   <path d="M6 16q6-11 12 0c2.2 4-1 6-4 4q-2-1-4 0c-3 2-6.2 0-4-4Z"/></g>
 </symbol>
+<symbol id="path" viewBox="0 0 24 24"><path d="M2 21c1-7 19-5 12-9S5 9 6 4M10 21c14-3 14-8 5-10S4 7 6 4M17 8V2m-3 2h7l-2 2h-5"/></symbol>
 <symbol id="house" viewBox="0 0 24 24"><path d="m1 11 11-9 11 9M4 9v12h16V9m-5-4V2h3v5M9 21v-8h6v8"/></symbol>
 <symbol id="door" viewBox="0 0 24 24"><path d="M5 21V3h13v18M5 3l9 3v16l-9-1M2 21h19m-10-8h.6"/></symbol>
 <symbol id="volume" viewBox="0 0 24 24"><path d="M4 9h3l5-4v14l-5-4H4zM16 8q4 4 0 8M19 5q7 7 0 14"/></symbol>
@@ -51,6 +52,10 @@
 <button id="shelter" hidden aria-label="Discover the small house"><span><svg><use href="#house"/></svg><b>Small house</b></span></button>
 <div id="denControls" hidden>
   <button class="round" id="denBack" aria-label="Return to Reed Bend"><svg><use href="#return"/></svg></button>
+  <div id="trailControls" hidden>
+    <button id="range"><svg><use href="#path"/></svg><span>Follow trail</span></button>
+    <button id="previousFarm" hidden><svg><use href="#return"/></svg>Previous farm</button>
+  </div>
   <div id="walkPanel" hidden>
     <div id="walkCaption"></div>
     <div id="walkLens" role="group" aria-label="Follow a resident">
@@ -77,6 +82,7 @@
 </footer>
 </div>
 <button id="wake" hidden>Drag to roam at Reed Bend. Tap to show controls.</button>
+<button id="walkHere" class="brass" hidden><svg><use href="#paw"/></svg>Walk here</button>
 <button id="doorTour" class="brass" hidden><svg><use href="#door"/></svg>Look inside</button>
 <div id="notice" role="status" hidden></div>
 <dialog id="sheet"><div class="head"><h2></h2><button class="close" aria-label="Close"><svg><use href="#close"/></svg></button></div>

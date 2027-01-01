@@ -1,6 +1,7 @@
 // Native integration fixtures. Every input is timestamped by its motor step,
 // including the explicit change of visit, and every award must survive reload.
 #include "internal.h"
+#include "trail.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -226,10 +227,11 @@ static void migration(void) {
     garden_init(42,0);
     // Count wire words instead of using compiler struct offsets.
 #define WORD(field) +1
-    enum { START=32+4*(0 WORLD_FIELDS(WORD)), END=START+4*(0 PROGRESS_FIELDS(WORD)) };
+    enum { START=32+4*(0 WORLD_FIELDS(WORD)), END=START+4*(0 PROGRESS_FIELDS(WORD)),
+           TRAIL_START=END-4*(0 TRAIL_FIELDS(WORD)) };
 #undef WORD
     uint8_t *bytes=garden_buffer();
-    REQUIRE(garden_save()==SNAPSHOT && START==172 && END==480);
+    REQUIRE(garden_save()==SNAPSHOT && START==172 && TRAIL_START==480 && END==512);
     for (int i=START;i<ENVELOPE;++i) REQUIRE(!bytes[i]);
     reload();
     REQUIRE(GET(FRUIT)==5 && GET(REEDS)==3 && GET(SHELLS)==4);
@@ -238,7 +240,9 @@ static void migration(void) {
     static uint8_t valid[SNAPSHOT];
     REQUIRE(garden_save()==SNAPSHOT);
     memcpy(valid,bytes,SNAPSHOT);
-    const int offsets[]={START,START+4,START+7*4,START+14*4,START+21*4,356,360,364,368,372,END-20,END-16,END-12,END-8,END-4};
+    const int offsets[]={START,START+4,START+7*4,START+14*4,START+21*4,356,360,364,368,372,
+                         TRAIL_START-20,TRAIL_START-16,TRAIL_START-12,TRAIL_START-8,TRAIL_START-4,
+                         480,484,488,492,496,500,504,508};
     for (unsigned n=0;n<sizeof(offsets)/sizeof(*offsets);++n) {
         put32(bytes+offsets[n],0xffffffffu);
         put32(bytes+12,digest(bytes+16,SNAPSHOT-16));
@@ -585,6 +589,110 @@ static void walk_reference(void) {
     REQUIRE(fclose(trace)==0 && fclose(expected)==0);
 }
 
+static void reach_phase(int phase,int limit) {
+    while (GET(TRAIL_MODE)!=phase && limit-- > 0) {
+        span(NONE,1);
+        REQUIRE(walk_valid(&g));
+    }
+    REQUIRE(GET(TRAIL_MODE)==phase);
+}
+
+// Check that a replay has to follow the terrain, including after a reload.
+// Replace valid fields on a moving route and recompute the outer checksum.
+static void trail_rejections(void) {
+    static uint8_t valid[SNAPSHOT];
+    uint8_t *bytes=garden_buffer();
+    REQUIRE(garden_save()==SNAPSHOT);
+    memcpy(valid,bytes,SNAPSHOT);
+    const int changes[][2]={{400,0},{420,-1},{480,CELL_LIMIT+1},{484,-CELL_LIMIT-1},
+                            {488,10},{492,11},{496,STAY},{500,-1},{504,64},{508,1<<18}};
+    for (unsigned i=0;i<sizeof(changes)/sizeof(*changes);i++) {
+        put32(bytes+changes[i][0],changes[i][1]);
+        put32(bytes+12,digest(bytes+16,SNAPSHOT-16));
+        REQUIRE(!garden_load(SNAPSHOT));
+        REQUIRE(garden_save()==SNAPSHOT && !memcmp(valid,bytes,SNAPSHOT));
+    }
+}
+
+static void trail_checks(void) {
+    garden_init(42,0);
+    ignore(FOLLOW_TRAIL,1);
+    ignore(RETRACE,1);
+    ignore(0x40000000+(16384<<15)+16384,1); // No farmhouse at (0,0).
+    REQUIRE(!g.progress.version);
+    accept(START_WALK,400);
+    accept(FOLLOW_TRAIL,1);
+    REQUIRE(GET(WALK_SITE)==DYNAMIC && GET(LAND_I)==3 && GET(LAND_J)==11);
+    REQUIRE(GET(TRAIL_MODE)==GATHER && !GET(CAN_RETRACE));
+    ignore(RETRACE,1);
+    ignore(FOLLOW_TRAIL,1);
+    reach_phase(TRAVELLING,600);
+    REQUIRE(GET(NEXT_I)==3 && GET(NEXT_J)==10 && GET(METRES_LEFT)>30);
+    int pip=GET(PIP_ROOMS),brin=GET(BRIN_ROOMS),distance=GET(METRES_LEFT);
+    REQUIRE(pip && brin);
+    accept(FOLLOW_TRAIL,50);
+    REQUIRE(GET(TRAIL_MODE)==STOP_NEXT && GET(METRES_LEFT)<distance);
+    trail_rejections();
+    accept(FOLLOW_TRAIL,1);
+    REQUIRE(GET(TRAIL_MODE)==TRAVELLING);
+    accept(FOLLOW_TRAIL,1);
+    ignore(RETRACE,1);
+    reach_phase(STAY,600);
+    REQUIRE(GET(LAND_I)==3 && GET(LAND_J)==10 && GET(TRAIL_LEGS)==1 && GET(CAN_RETRACE));
+    REQUIRE(!GET(PIP_ROOMS) && !GET(BRIN_ROOMS) && !GET(METRES_LEFT));
+    span(NONE,800);
+    REQUIRE(GET(TRAIL_MODE)==STAY && GET(PIP_ROOMS)==5 && GET(BRIN_ROOMS)==5);
+    accept(RETRACE,1);
+    REQUIRE(GET(TRAIL_MODE)==RETURNING);
+    reach_phase(STOP_NEXT,600);
+    REQUIRE(GET(NEXT_I)==3 && GET(NEXT_J)==11);
+    reach_phase(STAY,600);
+    REQUIRE(GET(TRAIL_LEGS)==2 && GET(LAND_I)==3 && GET(LAND_J)==11);
+    REQUIRE(GET(PIP_ROOMS)==pip && GET(BRIN_ROOMS)==brin);
+    // This time recall comes from the saved return leg, not a starter plot.
+    reload();
+    accept(RETRACE,1);
+    reach_phase(STOP_NEXT,600);
+    reach_phase(STAY,600);
+    REQUIRE(GET(TRAIL_LEGS)==3 && GET(LAND_I)==3 && GET(LAND_J)==10);
+    REQUIRE(GET(PIP_ROOMS)==5 && GET(BRIN_ROOMS)==5);
+    accept(END_WALK,1);
+    REQUIRE(GET(WALK_STARTS)==1 && GET(DEN_AVAILABLE));
+    for (int n=TRAIL_MODE;n<=CAN_RETRACE;n++) REQUIRE(!GET(n));
+
+    // A signed address picked in free camera bypasses the three starter plots.
+    garden_init(42,0);
+    int address=0x40000000+((16384-10)<<15)+(16384-6);
+    accept(address,400);
+    REQUIRE(GET(TRAIL_MODE)==STAY && GET(LAND_I)==-10 && GET(LAND_J)==-6);
+    REQUIRE(GET(PIP_ROOMS) && GET(BRIN_ROOMS) && !GET(WALK_STARTS));
+    ignore(address,1);
+    accept(FOLLOW_TRAIL,1);
+    reach_phase(TRAVELLING,600);
+    reload();
+    REQUIRE(GET(NEXT_J)<GET(LAND_J) && GET(METRES_LEFT)>0);
+    accept(END_WALK,1);
+    REQUIRE(GET(DEN_AVAILABLE) && !GET(TRAIL_MODE));
+    puts("Trail PASS signed address, gather, stop, resume, retrace, room memory and malformed route rejections");
+}
+
+// The same uninterrupted two minutes must generate the same next leg
+// from a new reactor with no access to the previous reactor's route cache.
+static void trail_reference(void) {
+    trace=fopen("build/trail.fixture","wb");
+    expected=fopen("build/trail.bin","wb");
+    REQUIRE(trace && expected);
+    motors=0;
+    garden_init(42,0);
+    accept(START_WALK,20);
+    accept(FOLLOW_TRAIL,100);
+    span(NONE,2280);
+    REQUIRE(motors==7200 && GET(TRAIL_LEGS)==1 && GET(TRAIL_MODE)==TRAVELLING);
+    REQUIRE(GET(LAND_I)==3 && GET(LAND_J)==10 && GET(NEXT_I)==4 && GET(NEXT_J)==6);
+    REQUIRE(GET(PIP_ROOMS)==5 && GET(BRIN_ROOMS)==5);
+    REQUIRE(fclose(trace)==0 && fclose(expected)==0);
+}
+
 static void reference(void) {
     trace=fopen("build/journey.fixture","wb");
     expected=fopen("build/journey.bin","wb");
@@ -622,6 +730,7 @@ int main(int argc,char **argv) {
     walk_checks();
     walk_tours(0);
     walk_rejections();
-    if (argc==1) { reference(); den_reference(); walk_reference(); }
+    trail_checks();
+    if (argc==1) { reference(); den_reference(); walk_reference(); trail_reference(); }
     return 0;
 }

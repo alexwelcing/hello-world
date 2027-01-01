@@ -159,6 +159,70 @@
     "fixture": "72d3798c853fb64cf435e5b8405e7d9c894fb5bb304b4333f07973a1bb5acd18",
     "snapshots": "236bfd206b8868a6c4f7af2015b3895cab77f7dc5a51d5b9cde6991dc6312afa"
   },
+  "trail": {
+    "runs": [
+      {
+        "mode": "live",
+        "restoredAtTicks": [
+          100,
+          200,
+          300,
+          400,
+          500,
+          600,
+          700,
+          800,
+          900,
+          1000,
+          1100,
+          1200,
+          1300,
+          1400,
+          1500,
+          1600,
+          1700,
+          1800,
+          1900,
+          2000,
+          2100,
+          2200,
+          2300,
+          2400
+        ]
+      },
+      {
+        "mode": "recorded",
+        "restoredAtTicks": [
+          100,
+          200,
+          300,
+          400,
+          500,
+          600,
+          700,
+          800,
+          900,
+          1000,
+          1100,
+          1200,
+          1300,
+          1400,
+          1500,
+          1600,
+          1700,
+          1800,
+          1900,
+          2000,
+          2100,
+          2200,
+          2300,
+          2400
+        ]
+      }
+    ],
+    "fixture": "67c95d9a2965c4ce425aee699735895b047e4c7dfc97fd1f8ff1e1ef7a326212",
+    "snapshots": "b08a7efaf04dfa947bc90d94ac4903074ebfae7bc257006d473d2df1bb325ea2"
+  },
   "exploration": {
     "stamps": 9,
     "ritualsRestoredAtHalfway": [
@@ -167,7 +231,7 @@
       48
     ]
   },
-  "wasm": "23395f8657384b70e31fa43b4e98645e7ea93ca222df8ab2da372db3ec336d92",
+  "wasm": "4a29d9376d70f71652843b000f48fc00902dd51406a1e2ce15a6e8bdbd7e108f",
   "fixture": "65b7e4a777d14b288d92f2f55b0daf0b5e0721510e79b4ced63bcd39c3167c03",
   "snapshots": "3fdd02bed573da73441e3d76a0b5c7867549c5b9da607a194c331327a35fe4eb",
   "chromium": "156.0.8078.79"

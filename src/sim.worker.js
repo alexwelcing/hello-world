@@ -41,7 +41,7 @@ function restore(core, bytes, flags) {
 
 function publish(events = 0, recipe = false) {
   const { core, flags, rehearsal, revision } = current
-  const s = new Int32Array(136)
+  const s = new Int32Array(144)
   for (let i = 0; i < s.length; i++) s[i] = core.garden_get(i)
   s[EVENTS] = events // never reissue a prior award on restore or resume
   const state = { type: 'state', s, events, flags, rehearsal, revision, paused: hidden }
@@ -174,7 +174,7 @@ async function command(msg) {
   if (hidden) return
   if (msg.type === 'visit') return visit()
   if (msg.type === 'input' && Number.isInteger(msg.intent) &&
-      ((msg.intent >= 1 && msg.intent <= 5) || (msg.intent >= 10 && msg.intent <= 55)) && inputs.length < 16) inputs.push(msg.intent)
+      ((msg.intent >= 1 && msg.intent <= 5) || (msg.intent >= 10 && msg.intent <= 57) || (msg.intent>=0x40000000 && msg.intent<=0x7fffffff)) && inputs.length < 16) inputs.push(msg.intent)
 }
 
 // One serialized command stream, one outstanding timer. A visibility message

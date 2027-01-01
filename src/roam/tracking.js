@@ -1,9 +1,10 @@
 import {compose,lerp} from '../camera/director.js'
 import {inWorld} from '../den/storyboard.js'
-import {localToWorld,roomAt} from '../buildings/plan.js'
+import {localToWorld,worldToLocal,roomAt} from '../buildings/plan.js'
 import {clamp,ramp,site} from '../plains/landform.js'
 import {stairs} from '../plains/settlement.js'
 import {farmstead} from './sites.js'
+import {range} from './range.js'
 
 // Construct the height query once per visit. Pads sample the actual land,
 // individual stair treads, porch and the raised face of the woven runner.
@@ -87,36 +88,53 @@ export function composition(farm,pos,ground,open){
 }
 
 export function tracker(){
-  let siteData,ground,lastWorld,prior,sub=0,age=-1,lens,focus=0
+  let siteData,ground,field,lastWorld,prior,sub=0,age=-1,lens,focus=0
   function clear(){age=-1;focus=0;prior=lens=null}
   function track(world,s,dt,reduced){
-    const fresh=lastWorld!==world||siteData?.id!==s[120]
+    const road=s[136]===3||s[136]===5
+    const fresh=lastWorld!==world||siteData?.id!==s[120]||!!field!==road||
+      s[120]===4&&(siteData.i!==s[137]||siteData.j!==s[138])
+    const reset=lastWorld!==world||age<0||s[135]<age||s[135]-age>18
     if(fresh){
+      const before=siteData?.frame
       lastWorld=world
-      siteData=farmstead(world,s[120])
-      ground=floorAt(world,siteData)
+      field=road?range(world,s[137],s[138],s[139],s[140]):null
+      siteData=field?.site||farmstead(world,s[120],s[137],s[138])
+      ground=field?.ground||floorAt(world,siteData)
+      if(before&&!reset&&lens){
+        const after=siteData.frame
+        // Transfer the lens and headings rather than cutting to a new
+        // pose at a gate or a change of floating origin.
+        for(const k of ['eye','aim'])lens[k]=worldToLocal(after,...localToWorld(before,...lens[k]))
+        lens.width*=before.scale/after.scale
+        lens.height*=before.scale/after.scale
+        for(const a of prior)a.yaw+=before.rotation-after.rotation
+      }
     }
-    const reset=fresh||age<0||s[135]<age||s[135]-age>18
     sub=reset?1:s[135]===age?min(1,sub+dt*20):0
     age=s[135]
     const cast=[0,1].map(i=>actor(s,i,prior?.[i],ground,dt,reset,sub))
     prior=cast
     const open=s[125]/1000
-    const pos=cast[focus].pos,room=roomAt(siteData.plan,pos[0],pos[2])
-    const target=composition(siteData,pos,ground,open)
+    const pos=cast[focus].pos,room=road?'outside':roomAt(siteData.plan,pos[0],pos[2])
+    const target=road?field.track(cast,focus,dt,reduced):composition(siteData,pos,ground,open)
     let moving=reset
     if(reset||!lens)lens=target
     else{
-      const alpha=ease(dt,reduced?5:10)
+      const alpha=ease(dt,reduced?5:10),boom=ease(dt,road?(reduced?2.7:4.8):reduced?5:10)
+      let weight=alpha
       const go=(a,b)=>{
         if(abs(a-b)<.001)return b
         moving=true
-        return lerp(a,b,alpha)
+        return lerp(a,b,weight)
       }
-      for(const key of ['eye','aim'])for(let i=0;i<3;i++)lens[key][i]=go(lens[key][i],target[key][i])
+      for(const key of ['eye','aim']){
+        weight=key==='eye'?boom:alpha
+        for(let i=0;i<3;i++)lens[key][i]=go(lens[key][i],target[key][i])
+      }
       for(const key of ['width','height'])lens[key]=go(lens[key],target[key])
     }
-    const shot=compose('follow',lens.eye,lens.aim,lens.width,lens.height,{moving,enclosed:lens.eye[2]<-.055})
+    const shot=compose(road?'trail':'follow',lens.eye,lens.aim,lens.width,lens.height,{moving,enclosed:!road&&lens.eye[2]<-.055})
     return {cast,open,ground,site:siteData,focus,room:rooms.includes(room)?room:'outside',
       shot:inWorld(siteData.frame,shot)}
   }

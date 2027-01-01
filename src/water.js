@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {atmosphereGLSL} from './plains/paint.js'
 
 // A narrow moving strip shares the exact cross-section sampler used to cut
 // the land. No screen-space plane cost over dry areas. Relative coordinates
@@ -16,41 +17,41 @@ export function creek(uniforms){
         gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);
       }`,fragmentShader:`
       uniform float time,flow;
-      uniform sampler2D grain;
-      uniform vec2 base,pod,climate;
-      uniform vec3 sun;
+      uniform vec2 base,pod;
+      ${atmosphereGLSL}
       varying vec2 edge;
       varying vec3 p;
-      vec3 raw(vec2 v){return texture2D(grain,(v+.5)/256.).rgb;}
       void main(){
         vec2 q=p.xz+base;
         vec3 eye=normalize(cameraPosition-p);
         float edgeDist=edge.y-abs(edge.x);
-        vec3 a=raw(q*vec2(3.,6.)-vec2(.31*time,.53*flow));
-        vec3 b=raw(q*vec2(8.,18.)+a.xy*1.42-vec2(0.,2.7*flow));
-        vec3 c=raw(q*vec2(16.,47.)+b.yz*1.26-vec2(.4*time,4.*flow));
-        float chop=.47*a.x+.32*b.y+.21*c.x;
-        float angle=clamp(eye.y+.26*(chop-.5),0.,1.);
-        float light=pow(1.-angle,3.);
-        vec3 bed=mix(vec3(.176,.146,.101),vec3(.396,.317,.193),.12+.68*a.y+.12*c.r);
-        float bank=smoothstep(-.12,.26,edgeDist+.044*(a.x-.5));
-        vec3 sky=mix(vec3(.35,.39,.38),vec3(.87,.743,.517),b.z*.5+.5*a.r);
-        // Broken ribbons reflect the warm horizon and the upper layer
-        // of slate cloud. Ripples stretch along the direction of flow.
-        vec3 overcast=mix(vec3(.108,.159,.165),vec3(.51,.515,.443),a.r);
-        sky=mix(sky,overcast,smoothstep(.35,.85,angle+.17*(b.g-.5)));
-        vec3 col=mix(bed,sky,clamp(.66+.72*light-.36*angle,0.,1.)*bank);
-        vec3 film=raw(q*vec2(34.,143.)+c.rg*1.26-vec2(.2*time,5.1*flow));
-        col+=.16*(b.x-.5)+.105*(c.r-.5)+.083*(film.b-.5);
-        col+=.08*pow(film.r,6.)*bank;
-        col+=vec3(.49,.411,.273)*smoothstep(.737,.89,chop)*bank;
-        col+=.22*(1.-smoothstep(.008,.035,abs(edgeDist+.064*a.r-.039)))*b.z;
+        float rain=ecology.x;
+        vec3 a=swell(q*vec2(3.,6.)-vec2(.31*time,.53*flow));
+        vec3 b=dye(q*vec2(6.,15.)+a.xy*1.42-vec2(0.,2.7*flow));
+        vec3 c=dye(q*vec2(8.,51.)+b.yz*1.63-vec2(.4*time,4.*flow));
+        vec3 film=dye(q*vec2(26.,146.)+c.rg*1.71-vec2(.2*time,5.1*flow));
+        float chop=.38*a.x+.34*b.y+.28*c.x;
+        float angle=clamp(eye.y+.34*(chop-.5)+.12*(film.g-.52),0.,1.);
+        float bank=smoothstep(-.08,.26,edgeDist+.102*(a.x-.5));
+        vec3 bed=mix(vec3(.133,.091,.079),vec3(.51,.311,.152),.08+.81*a.y+.12*c.r);
+        // Paint the shelf of slate and its bright underside as horizontal
+        // dashes. Vary their broken edges with the same moving flow field.
+        vec3 air=horizon(-eye);
+        vec3 light=mix(vec3(1.,.894,.619),vec3(.662,.751,.769),rain);
+        vec3 cloud=mix(vec3(.077,.149,.188),vec3(.374,.508,.541),a.r*.78+.19*film.g);
+        float shelf=smoothstep(.18,.49,angle+.2*(b.g-.5)+.14*rain);
+        vec3 sky=mix(mix(air,light,b.z),cloud,shelf);
+        vec3 col=mix(bed,sky,(1.-.51*angle)*bank);
+        col+=.13*(b.x-.5)+.123*(c.r-.5)+.081*(film.b-.5);
+        float dash=smoothstep(.595,.762,.47*film.x+.35*c.y+.18*b.y);
+        col=mix(col,light,bank*dash*.61);
+        col+=.21*smoothstep(.683,.779,chop)*bank;
+        col+=.28*(1.-smoothstep(.008,.035,abs(edgeDist+.064*a.r-.039)))*b.z;
         float r=length(p.xz-pod);
         col*=1.-.53*(1.-smoothstep(.05,.28,r));
         col+=.32*(1.-smoothstep(.14,.54,r))*smoothstep(.85,.98,sin(r*48.-time*5.+b.g));
-        col*=.67+.33*bank;
-        float fog=smoothstep(19.,107.,length(cameraPosition-p));
-        vec3 air=mix(vec3(.64,.563,.449),vec3(.926,.744,.515),pow(max(0.,dot(sun,-eye)),3.));
+        col*=(.67+.33*bank)*(1.-rain*.219);
+        float fog=veil(length(cameraPosition-p));
         gl_FragColor=vec4(mix(col,air,fog)*climate.y,1.);
       }`})
   const surface=new T.Mesh(new T.BufferGeometry(),mat)

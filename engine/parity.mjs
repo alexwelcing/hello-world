@@ -216,6 +216,20 @@ evidence.walk=verify('walk',9300,'236bfd206b8868a6c4f7af2015b3895cab77f7dc5a51d5
     for(const field of [132,133])assert.equal(core.garden_get(field),[7,5,3][site-1]);
   }
 });
+evidence.trail=verify('trail',7200,'b08a7efaf04dfa947bc90d94ac4903074ebfae7bc257006d473d2df1bb325ea2',index=>{
+  const get=core.garden_get;
+  assert.equal(get(120),4);
+  assert.equal(get(141),Number(index>=5));
+  assert.equal(get(143),Number(index>=5));
+  if(get(136)===3){
+    assert.deepEqual([get(139),get(140)],index<5?[3,10]:[4,6]);
+    assert.ok(get(142)>0);
+  }else assert.equal(get(142),0);
+  if(index>=12){
+    assert.equal(get(136),3);
+    assert.deepEqual([get(132),get(133)],[5,5]);
+  }
+});
 const result=JSON.stringify(evidence,null,2)+'\n';
 writeFileSync('build/evidence.json',result);
 if (process.argv.includes('--record')) writeFileSync('evidence.json',result);

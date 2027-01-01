@@ -80,7 +80,7 @@ export function buildings(stage){
       group.scale.setScalar(frame.scale)
       group.add(leaf.root)
       stage.add(group)
-      const entry={group,frame,seed,leaf,primary}
+      const entry={group,frame,seed,leaf,primary,i,j}
       if(primary)home=entry
       entries.add(entry);registered.push(entry)
     }
@@ -162,7 +162,7 @@ export function buildings(stage){
     let active=walker?.entry||(story?home:null),gate=null
     if(story?.site){
       active=null
-      for(const entry of entries)if(entry.seed===story.site.seed){active=entry;break}
+      for(const entry of entries)if(entry.i===story.site.i&&entry.j===story.site.j&&!story.site.outdoors){active=entry;break}
     }
     furnish(active)
     facade=false
@@ -212,5 +212,9 @@ export function buildings(stage){
     walker=null
   }
   return {register,retire,draw,inspect,explore,stats,stop,obscures,
+    get address(){
+      if(!nearest||nearest.primary||[nearest.i,nearest.j].some(v=>v< -16384||v>=16384))return 0
+      return 0x40000000|((nearest.i+16384)<<15)|(nearest.j+16384)
+    },
     get touring(){return !!walker},get near(){return !!nearest}}
 }

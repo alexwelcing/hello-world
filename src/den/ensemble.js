@@ -23,6 +23,7 @@ export function ensemble(stage,scene,plains){
     if(!story)return
     for(const r of residents){
       scene.add(r.root,r.shadow)
+      r.root.scale.setScalar(1)
       for(const k of keys)r.mesh.material.uniforms[k]=lenses[0][k]
     }
     story=null;lastPhase=0;follow.clear()
@@ -46,7 +47,8 @@ export function ensemble(stage,scene,plains){
         for(const k of keys)r.mesh.material.uniforms[k]={value:lenses[0][k].value.clone()}
       }
       const {pos,yaw,look,walk,interest}=story.cast[i]
-      const base=i?48:32,behavior=s[base+2],inside=ramp(.38,-1.41,pos[2])
+      const base=i?48:32,behavior=s[base+2],inside=story.site?.outdoors?0:ramp(.38,-1.41,pos[2])
+      r.root.scale.setScalar(story.site?.scale||1)
       r.root.position.fromArray(pos)
       r.root.rotation.set(0,yaw,0)
       for(const k of keys)r.mesh.material.uniforms[k].value.lerpVectors(lenses[0][k].value,light[k],inside)
@@ -76,7 +78,7 @@ export function ensemble(stage,scene,plains){
   function stats(){
     const h=plains.houses.stats()
     const journey=story?.site
-    return {...h,site:journey?.id,focus:story?.focus,room:story?.room||h.room,shot:h.tour?'walk':story?.shot.name||'bend',
+    return {...h,site:journey?.id,cell:journey?[journey.i,journey.j]:null,focus:story?.focus,room:story?.room||h.room,shot:h.tour?'walk':story?.shot.name||'bend',
       open:story?.open||0,phase:lastPhase,age:lastAge,
       eye:story?.shot.eye,aim:story?.shot.aim,cast:story?.cast.map(a=>a.pos)}
   }

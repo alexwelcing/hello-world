@@ -237,6 +237,7 @@ test('Entering and retiring an outlying house preserves the local camera and rel
     assert.equal(handles.length,1)
     runtime.draw(view,i*SIZE,j*SIZE,0,true)
     assert.deepEqual(runtime.stats().nearby,f)
+    assert.equal(runtime.address,0) // Outside the packed direct-start range.
     assert.equal(runtime.stats().loaded,0)
     assert.equal(runtime.inspect(false),true)
     const camera=runtime.explore(inputs,.1,true)
@@ -259,7 +260,7 @@ test('Entering and retiring an outlying house preserves the local camera and rel
     assert.equal(portal.visible,false)
     // A native walk can look back through the same door. Reversing the
     // lens must restore the exterior, clipped to the projected aperture.
-    const lookOut={site:{seed:stats.interiorSeed},open:1,shot:{name:'walk'}}
+    const lookOut={site:{i,j,seed:stats.interiorSeed},open:1,shot:{name:'walk'}}
     wide.lookAt(new T.Vector3(...localToWorld(f,0,1,0)).sub(origin))
     wide.updateMatrixWorld()
     const gate=runtime.draw(view,origin.x,origin.z,1,true,lookOut,true)

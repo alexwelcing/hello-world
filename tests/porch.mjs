@@ -7,6 +7,7 @@ import {doorstep,threshold,footing,farm,parcels} from '../src/plains/settlement.
 import {flora} from '../src/plains/earth.js'
 import {seedHeads} from '../src/plains/brome.js'
 import {batch} from '../src/plains/mesh.js'
+import {homestead} from '../src/homestead.js'
 import {worldToLocal,localToWorld,shell} from '../src/buildings/plan.js'
 
 function close(a,b,eps=.00001){
@@ -30,6 +31,53 @@ function through(m,x,y){
   const ray=new T.Raycaster(new T.Vector3(x,y,.24),new T.Vector3(0,0,-1),0,.58)
   return ray.intersectObject(m,true).length
 }
+
+function model(type,seed,far,ground=()=>0){
+  const mesh=batch(0,0)
+  homestead({mesh,type,seed,ground,x:0,z:0,far})
+  const g=mesh.finish()
+  g.computeBoundingBox()
+  return g
+}
+
+test('All farmhouse roof styles keep their profile and a clear central porch passage',()=>{
+  for(let seed=0;seed<11;seed++){
+    const near=model('house',seed,false),far=model('house',seed,true)
+    close(near.boundingBox.max.y,far.boundingBox.max.y,.025)
+    assert.ok(near.index.count/3<6000)
+    assert.ok(far.index.count/3<600)
+    const house=new T.Mesh(near,new T.MeshBasicMaterial({side:T.DoubleSide}))
+    for(const x of [-.72,0,.72])for(const h of [.05,.37,.91,1.45]){
+      const origin=new T.Vector3(x,site.floor+h,site.front+site.porch+.07)
+      const ray=new T.Raycaster(origin,new T.Vector3(0,0,-1),0,site.porch+.42)
+      assert.equal(ray.intersectObject(house).length,0)
+    }
+    release(house)
+    far.dispose()
+  }
+})
+
+test('Both pickup detail tiers seat all four tyres on uneven ground and rebuild identically',()=>{
+  const ground=(x,z)=>.09*x-.053*z+.052*x*z
+  const truck=far=>model('wagon',953452223,far,ground)
+  const near=truck(false),far=truck(true),again=truck(false)
+  assert.deepEqual(near.attributes.position.array,again.attributes.position.array)
+  assert.deepEqual(near.attributes.pigment.array,again.attributes.pigment.array)
+  for(const g of [near,far]){
+    assert.ok(g.index.count/3<(g===far?600:2100))
+    const points=g.attributes.position
+    for(const x of [-.721,.721])for(const z of [-1.094,1.094]){
+      let bottom=Infinity
+      for(let i=0;i<points.count;i++){
+        if(Math.abs(points.getX(i)-x)<.1&&Math.abs(points.getZ(i)-z)<.1)
+          bottom=Math.min(bottom,points.getY(i))
+      }
+      // Slight tyre compression at the soil contact.
+      close(bottom,ground(x,z)-.021)
+    }
+  }
+  for(const g of [near,far,again])g.dispose()
+})
 
 function* houses(world,count){
   for(let i=-19;i<20;i++)for(let j=4;j<35;j++){

@@ -7,9 +7,11 @@ export function denInterface({view,send,watch,message,pet,resume}){
   const hud=get('hud'),marker=get('shelter'),cancel=get('denBack'),go=get('denAction')
   const look=get('denLook'),tour=get('doorTour'),deck=get('denControls')
   const house=get('denTitle'),trail=get('farmWalk'),panel=get('walkPanel')
+  const local=get('walkHere'),range=get('range'),previous=get('previousFarm')
+  const rangeText=range.querySelector('span'),travel=get('trailControls')
   const choices=[...panel.querySelectorAll('[data-follow]')],caption=get('walkCaption')
   const activity=['','Approaching the house','Exploring the main room','Exploring the west room',
-    'Exploring the east room','Looking around','Resting','Heading outside','Exploring the yard']
+    'Exploring the east room','Looking around','Resting','Heading outside','Exploring the yard','Meeting in the yard','On the trail']
   let subject=0
   function follow(i){
     subject=i
@@ -24,6 +26,12 @@ export function denInterface({view,send,watch,message,pet,resume}){
     if(!paused&&s&&!s[64])send('input',{intent})
   }
   marker.onclick=()=>{if(s?.[118])command(49)}
+  range.onclick=()=>command(56)
+  previous.onclick=()=>command(57)
+  local.onclick=()=>{
+    const address=view()?.plains.houses.address
+    if(address&&s?.[118])command(address)
+  }
   cancel.onclick=()=>command(s?.[120]?55:53)
   go.onclick=()=>{
     if(paused)return resume()
@@ -56,13 +64,20 @@ export function denInterface({view,send,watch,message,pet,resume}){
     const walking=!!s[120],phase=walking?8:s[115]
     marker.hidden=!!s[64]||!s[118]||paused
     trail.hidden=marker.hidden
-    panel.hidden=!walking||paused
+    travel.hidden=panel.hidden=!walking||paused
     if(walking){
       if(last!==8)follow(0)
+      const mode=s[136],road=mode===3||mode===5
+      const label=['Follow trail','Stay here','Setting out…','Stop at next farm',
+        'Follow trail','Keep roaming','Heading back…'][mode]
+      if(rangeText.textContent!==label)rangeText.textContent=label
+      range.disabled=mode===2||mode===6
+      previous.hidden=!s[143]||(mode!==1&&mode!==4)
       const mask=s[132+subject],goal=s[126+subject]
       const count=(mask&1)+((mask>>1)&1)+((mask>>2)&1)
       const recall=count===1?'Remembers one room':'Remembers '+count+' rooms'
-      const text=(subject?'Brin':'Pip')+' · '+(count&&(s[135]<86||goal===5)?recall:activity[goal])
+      const words=road?'On the trail · '+s[142]+' m':count&&(s[135]<86||goal===5)?recall:activity[goal]
+      const text=(subject?'Brin':'Pip')+' · '+words
       if(caption.textContent!==text)caption.textContent=text
     }
     if(owned!==s[117]){
@@ -83,11 +98,16 @@ export function denInterface({view,send,watch,message,pet,resume}){
       go.querySelector('span').textContent=paused?'Resume':phase===4&&owned?'Go inside':actions[phase]?.[0]||''
       go.querySelector('use').setAttribute('href',paused?'#resume':'#door')
     }
+    if(walking){
+      const title=s[136]===3||s[136]===5?'Open country':s[141]?'Farm '+(s[141]+1):'Farm walk'
+      if(house.textContent!==title)house.textContent=title
+    }
     cancel.disabled=look.disabled=paused
   }
   function draw(width,height){
     const v=view(),p=v.doorPoint
     tour.hidden=get('wake').hidden||!!s?.[64]||!!s?.[115]||!!s?.[120]||!v.plains.houses.near
+    local.hidden=tour.hidden||!s?.[118]||!v.plains.houses.address||v.plains.world.seed!==42
     if(marker.hidden||hud.hidden)return
     const x=Math.round(Math.min(width-72,Math.max(72,p.x)))
     const y=Math.round(Math.max(height<521?142:157,Math.min(height-88,p.y-20)))

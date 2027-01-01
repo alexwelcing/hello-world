@@ -28,6 +28,14 @@ void main(){
   if(i!=1)occ+=.31*(1.-smoothstep(.128,.325,length(p-skull)));
   if(i>3&&i<16)occ+=.29*(1.-smoothstep(.065,.292,length(p-chest)));
   vTint=tint*(1.-occ*vec3(.78,.83,.82));
+  // Dust on the pasterns and heels. The grade belongs to the attached
+  // chain so the same cuff remains visible when a paw leaves the ground.
+  if(i>=4&&i<16){
+    int joint=(i-4)%3;
+    float dust=joint==1?smoothstep(.12,.33,-chart.y):joint==2?.9:0.;
+    dust*=.7+.3*smoothstep(-.09,.065,chart.z);
+    vTint=mix(vTint,vec3(.69,.50,.32)*(.81+.19*normal.y),dust*.47);
+  }
   vChart=chart;
   vKind=kind;
   gl_Position=projectionMatrix*viewMatrix*world;
@@ -60,14 +68,16 @@ vec3 eye(){
   vec2 p=e-gaze*vec2(.58,.72);
   float r=length(p*vec2(1.47,1.));
   float slit=length(p*vec2(4.23-.61*interest-1.27*stress,1.32));
-  vec3 pigment=mix(vec3(.81,.48,.14),vec3(.58,.73,.68),species);
+  vec3 pigment=mix(vec3(.93,.55,.14),vec3(.58,.84,.74),species);
   vec3 dark=vec3(.059,.045,.033);
   float lower=1.-smoothstep(-.6,.43,e.y);
   vec3 iris=mix(pigment*.53,pigment*1.24,lower);
-  vec3 c=mix(iris,dark,smoothstep(.59,.81,r));
+  // A crescent of light inside a much darker upper socket.
+  iris+=vec3(.27,.19,.082)*lower*(1.-smoothstep(.02,.1,abs(r-.57)));
+  vec3 c=mix(iris,dark,smoothstep(.64,.85,r));
   c=mix(vec3(.032,.024,.018),c,smoothstep(.88,1.08,slit));
-  c+=vec3(.31,.29,.24)*exp(-29.*abs(e.y-.245));
-  c+=vec3(.93,.86,.69)*(1.-smoothstep(.019,.18,length(e-vec2(-.16,.16))));
+  c+=vec3(.21,.19,.16)*exp(-19.*abs(e.y-.224+.065*e.x));
+  c+=vec3(.98,.91,.78)*(1.-smoothstep(.045,.184,length(e-vec2(-.16,.16))));
   float height=1.-lid;
   float aperture=height*(.84-.21*content+.09*interest-.092*stress-.19*e.x*e.x);
   vec3 hide=mix(vec3(.44,.22,.12),vec3(.27,.31,.29),species);
@@ -79,30 +89,46 @@ void main(){
   if(vKind>2.5){gl_FragColor=vec4(eye(),1.);return;}
   vec3 n=normalize(vWorldNormal),view=normalize(vView);
   float diffuse=dot(n,sunDir);
-  float key=smoothstep(-.51,.94,diffuse);
   float viewDot=sat(dot(view,n)),grazing=1.-viewDot;
   float edge=grazing*grazing*grazing;
-  // Layer long hair strokes, coarse brushwork and grain in the mesh's bind
-  // chart. Derivatives suppress small detail on the distant geometry tier.
-  vec3 p=vChart;
-  vec2 field=vec2(p.z-.78*p.x-.22*p.y,p.y-.25*p.z-.35*p.x);
-  float distanceFade=1.-smoothstep(.003,.028,length(fwidth(field)));
-  float broad=paper(field*vec2(25.,17.)+p.x*11.);
-  float scratch=paper(field*vec2(163.,49.)+p.x*7.+broad*1.61);
-  float fine=paper(field*vec2(347.,61.)+broad*2.27);
   float hard=step(.5,vKind)*(1.-step(1.5,vKind));
   float membrane=step(1.5,vKind);
-  float grain=.24*(broad-.5)+distanceFade*(.27*(scratch-.5)+.18*(fine-.5));
-  // Broken dapple markings follow the body and fade into horn and fin.
-  float mark=paper(vec2(p.y*.82+p.x*.36,p.z-.23*p.x)*15.+broad*.37);
-  grain+=(1.-hard-membrane)*(.34*smoothstep(.72,.85,mark)-.24*smoothstep(.52,.77,mark));
+  // Three scales, all in the artist's chart. Broad turns of colour
+  // carry the form at a distance. Break the edges into parallel
+  // strokes on approach. Never attach these lines to the screen.
+  vec3 p=vChart;
+  vec2 field=vec2(p.z-.51*p.x-.19*p.y,p.y-.29*p.z-.36*p.x);
+  float width=length(fwidth(field));
+  float nearInk=1.-smoothstep(.004,.023,width);
+  float broad=paper(field*vec2(21.,12.)+p.x*6.);
+  float stroke=paper(field*vec2(142.,24.)+p.x*5.+broad*1.27);
+  float fine=paper(field*vec2(306.,63.)+broad*.89);
+  float wash=smoothstep(.31,.69,broad)-.5;
+  // Break the sunlit ridge and pool a narrow umber line just below
+  // it. Warm planes alternate with cool half-tones on the shaded side.
+  float form=diffuse+wash*.16+(stroke-.5)*nearInk*.12;
+  float key=.43*smoothstep(-.53,.93,form)+.21*smoothstep(-.34,-.14,form)
+           +.26*smoothstep(.08,.27,form)+.1*smoothstep(.64,.79,form);
+  float dry=smoothstep(.54,.73,stroke+.19*(fine-.5));
+  // Fine hatch marks share a direction with the coat, then disappear
+  // below the width of two display pixels. Break each mark into dry
+  // fragments with the existing noise, without a texture lookup.
+  float groove=fract(89.*field.x+4.*field.y+.84*broad+.33*stroke);
+  float ink=(1.-smoothstep(.04,.23,abs(groove-.5)))*smoothstep(.28,.63,fine);
+  float grain=wash*.194+nearInk*((dry-.28)*.208+.113*(fine-.5)
+    -.258*ink*(1.-smoothstep(.002,.007,width))*(1.-.67*key));
   vec3 tint=vTint*(1.+grain);
   vec3 light=mix(shadeTone,sunTone,key)+bounceTone*max(-n.y,0.);
   vec3 rgb=tint*light;
+  float cut=(1.-smoothstep(.04,.14,abs(form-.04)))*(.74+.26*nearInk*dry);
+  rgb*=1.-.13*cut;
+  rgb+=vec3(.018,.021,.035)*(1.-key);
   float spec=sat(dot(normalize(sunDir+view),n));
-  rgb+=sunTone*pow(spec,14.+hard*33.)*(.036+hard*.145+membrane*.035)*(.46+.72*scratch);
-  rgb+=rimTone*edge*(.07+.23*key+distanceFade*grain*.22);
-  rgb+=rimTone*(.131*membrane)*max(-diffuse,0.)*(.69+grain);
+  rgb+=sunTone*smoothstep(.89,.99,spec)*(.021+hard*.104+membrane*.031)*(.49+.95*stroke);
+  // A broken dark contour on the leeward side opposite the raking sun.
+  rgb=mix(rgb,vec3(.124,.092,.078),(.66-.41*key)*smoothstep(.33,.88,edge));
+  rgb+=rimTone*edge*(.027+.225*key+nearInk*grain*.28);
+  rgb+=rimTone*(.111*membrane)*max(-diffuse,0.)*(.69+grain);
   gl_FragColor=vec4(clamp(rgb,0.,1.),1.);
 }
 `

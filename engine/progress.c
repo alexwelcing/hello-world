@@ -1,6 +1,7 @@
 // Travel and craft use the same world clock, intent order, event journal and
 // staged snapshot as the reed demonstration. No renderer or wall-clock input.
 #include "internal.h"
+#include "trail.h"
 
 enum { MAX_COUNT=999, REGROW=400, BASKET_TIME=480, CROSSING_TIME=420 };
 enum Item { APPLES, STALKS, LIGHTS, THREAD, MONEY };
@@ -164,8 +165,10 @@ static void begin(Progress *p,int task) {
 }
 
 void progress_intent(int intent) {
-    if (intent==START_WALK || g.walk.site) {
-        if (intent==START_WALK) {
+    if (intent==START_WALK || intent>=0x40000000 || g.walk.site) {
+        if (intent==START_WALK || intent>=0x40000000) {
+            int i,j;
+            if (intent>=0x40000000 && !trail_address(intent,&i,&j)) return;
             if (g.progress.mode || !permitted()) return;
             if (!g.progress.version) g.progress=starter();
         }

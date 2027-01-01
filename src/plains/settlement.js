@@ -105,14 +105,15 @@ export function parcels(world,i,j){
     const kind=rnd()<.46?'barn':'house',scale=.76+.36*rnd()
     plots.push([kind,x,z,yaw,scale])
     if(rnd()<.58)plots.push(['mill',x+8,z-4,yaw,.71+.4*rnd()])
-    plots.push(['fence',x,z+7,yaw*.07,1.03])
+    // Keep the approach clear, including south-facing verandas.
+    plots.push(['fence',x,z+(kind==='house'&&Math.cos(yaw)>0?-7:7),yaw*.07,1.03])
     if(rnd()<.75)plots.push(['wagon',x-6,z+5,yaw+.48,.88])
     if(kind==='house'&&!buildable(world,x,z,yaw,scale))plots.length=0
   }else if(lane>12&&rnd()<.19)plots.push(['fence',x,z,yaw,1.35])
   const trees=dry<9?Math.floor(rnd()*6):rnd()<.65-exposure*.47?1:0
   for(let n=0;n<trees;n++){
     const a=X+rnd()*25-12.5,b=Z+rnd()*25-12.5,[c,w]=world.row(a,b)
-    if(Math.abs(road(world,a,b))>5&&Math.abs(a-c)>w+1&&(!plots.length||Math.hypot(a-x,b-z)>7))
+    if(Math.abs(road(world,a,b))>5&&Math.abs(a-c)>w+1&&(!plots.length||Math.hypot(a-x,b-z)>(plots[0][0]==='house'?14:7)))
       plots.push(['tree',a,b,rnd()*6.28,.49+rnd()*.73])
   }
   return plots

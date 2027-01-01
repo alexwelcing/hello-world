@@ -67,7 +67,7 @@ export function footfalls(story,residents){
     if(!clock||fresh||!changed||speed<.17)continue
     const [x,,z]=story.cast[i].pos
     const level=(i===story.focus?1:.29)*(i?.84:1)
-    if(z>3.1)wood(i?935:727,.18*level,.122,.57)
+    if(story.site.outdoors||z>3.1)wood(i?935:727,.18*level,.122,.57)
     else{
       const soft=z<-.7&&z> -4.3&&Math.abs(x)<1.15
       wood(i?173:129,(soft?.17:.48)*level,.21,.84)

@@ -12,7 +12,11 @@ For local play, the packaged build only needs Node 24. From its extracted folder
 
 At Reed Bend, tap **Farm walk** when both monsters are free. You arrive with them in the yard of a farmhouse. Leave the controls alone and watch them decide where to go. They use the same entrance, explore separately, stop to look around or sleep, and head outdoors again. Tap **Pip** or **Brin** to switch the lens. Tap the **eye** for an unobstructed view and tap again to restore the controls. The curved arrow returns to the creek.
 
-The next walk starts at another farm. Three surveyed properties rotate in a fixed order, each with its own remembered rooms for each monster. Return to the first one to see how many rooms they recall. Reloading mid-walk restores the simulation from local storage. The camera starts again on Pip. Use the same browser on the same device.
+Tap **Follow trail** to let the pair set out. They meet beyond the porch and travel to the next farmhouse. Left alone, they explore the rooms and move on. Use **Stop at next farm** on the road or **Stay here** in a yard to keep them there. **Previous farm** sends them back one stop when the last house is within reach. The camera can follow either monster throughout. Reloading on the road restores their progress.
+
+You can also choose a starting point. Use the eye at a quiet Reed Bend and approach a distant farmhouse in the free camera. Tap **Walk here** to bring Pip and Brin into that yard. **Look inside** still lets you explore on your own.
+
+The next ordinary walk starts at another farm. Three surveyed properties rotate in a fixed order, each with its own remembered rooms for each monster. Return to the first one to see how many rooms they recall. Reloading mid-walk restores the simulation from local storage. The camera starts again on Pip. Use the same browser on the same device.
 
 ### Moving in
 
@@ -24,7 +28,7 @@ After they settle, tap a monster for a greeting or tap the **eye** and drag to w
 
 Tap the **eye**. Leave the screen alone for close-ups. Drag up or down and hold to travel forward or back. Drag sideways to turn. While holding the first finger, slide a second finger up or down to change altitude. Release to stop. Tap to return to the pair. On a keyboard use W/S to travel, A/D to strafe, left/right arrows to turn, E/Q to rise or descend, left Shift for speed, and Escape to return.
 
-The land streams as the camera travels. Near a farmhouse, tap **Look inside** to cross its threshold. Drag to turn and walk through open passages. Tap to return to the spot where you entered, then tap again to leave Watch. Pip and Brin continue their day at the creek during these tours. Roaming is a renderer feature. It does not move residents, issue a reward or change the saved location. The three existing habitats and six course stages still have authored bounds.
+The land streams as the camera travels. Near a farmhouse, tap **Look inside** to cross its threshold. Drag to turn and walk through open passages. Tap to return to the spot where you entered, then tap again to leave Watch. Pip and Brin continue their day at the creek during these tours. The free camera alone leaves resident positions and inventory unchanged. Starting a walk sends a separate command to the local simulation. The three existing habitats and six course stages still have authored bounds.
 
 ### Explore
 
@@ -100,13 +104,24 @@ gardenProbe().plains
 - The [director](src/camera/director.js) evaluates camera and target rails on a supplied clock. A shot declares a cut time, framing width and height, and a reduced-motion pose. [The storyboard](src/den/storyboard.js) can track an actor, cut across the route, hold on a gesture, or move between the pair and a greeting. [Native FTLC](engine/den.c) saves the phase, time and claim. [Staging](src/den/blocking.js) uses those marks to place the existing rigs. The crossing is choreographed and compresses travel time. The creek simulation resumes at the positions it saved.
 - Scope is single-storey farmhouses with a swinging entrance, fixed furniture, shaded windows and open internal passages. Barns and other landmarks remain exterior scenery. Outdoor free travel and room inspection are camera modes. Only the house at Reed Bend can become the saved den. Layout editing, physics-driven object handling and autonomous navigation through arbitrary buildings remain open.
 
+### Painting the Southern Plains
+
+The visual reference is the American Dust Bowl of the 1930s. Alexandre Hogue’s erosion paintings informed the exposed soil and winding cuts in the ground. The long, curving fields and moving bands of sky draw on the rhythms of Thomas Hart Benton’s Regionalist landscapes. These are original procedural scenes. No scan or painting is mapped onto a model.
+
+- The sky bends strokes along the storm front. On the ground the furrows follow the land, wind leans the stubble, and reflected light breaks across moving water. Drought opens the dry-clay pattern.
+- The buildings show how people used and repaired them. Look for sheet-metal patches on cedar roofs, a quilt over a rail, a galvanised tub, a washboard, a porch lamp and the narrow cab and slatted sides of an early 1930s farm truck. These are period studies, not reconstructions of a specific family or farm.
+- Pip carries the iron reds of the barns, a pale blaze and swept horns. Brin’s cooler green-grey mantle and forked antlers echo the bare cottonwoods. The direction of the painted marks is tied to the mesh so the coat turns with the animal and survives growth.
+
 ### Terrain, weather and independent walks
 
 - [Drainage](src/plains/drainage.js) computes catchments, contributing area and a sediment pass on a four-metre grid. Erosion shapes the initial survey. [Weather](src/plains/ecology.js) reconstructs a bounded 612 seconds of wind and rain history from position, seed and saved time. A soil water balance drives shoots and established grass. Rendered rain, soil tone and ground cover respond to those values. The weather does not move house foundations or rewrite collision geometry.
 - [Surveys](src/roam/sites.js) select three properties in the seed-42 landscape. `node tools/footprints.mjs --check` checks their openings and furniture against the native [millimetre tables](engine/plots.h). [FTLC walkers](engine/walk.c) choose goals, reserve room visits, route around furniture, yield to one another and gate passage on the hinged door. Their remembered rooms affect future choices. The motor runs at 20 Hz. No scripted camera move or GPU result selects the next room.
 - [Ground contacts](src/locomotion.js) sample each paw independently. Two-bone inverse kinematics, planted feet and weight transfer fit the rig to treads, slopes and rugs. The walk camera uses [local geometry](src/roam/tracking.js) to keep a line of sight through openings. Switching subjects selects the other camera directly. The follow view still tracks a moving animal with reduced motion enabled. Feet and sound are presentation. Collision uses each monster's body radius, so tails and horns can cross walls in tight turns.
 - Rendered doorways share one colour and depth target. The opening bounds restrict the area of the hidden scene that needs drawing. Use `PLATE_CAST=1 node tests/plate.mjs /path/to/old/dist dist` to compare two local builds on the same Chromium. The test records render intervals with screencasting and compares seven compositions. Software browser timings do not predict physical device performance.
-- The walk starts in each yard. The route from Reed Bend to those properties is outside the walk. Autonomous visits are limited to these three houses. The rest of the procedural landscape remains available to the free camera. Weather, room recall and gaze are deterministic systems. There is no training or cloud simulation.
+- The walk begins in a yard. [Native surveys](engine/survey.c) reproduce the streamed terrain, generated houses, furnishings and obstacles. [Route planning](engine/trail.c) searches north across a rolling window of up to twelve 32 m rows, with four cells of lateral reach each way. It stays on the same side of a creek and can use a roadside waypoint on sparse stretches. A blocked search can leave the pair at the farm. Direct starts are available within about 524 km per axis of the origin. The native survey has a finite coordinate guard. There is no bridge routing or walk from Reed Bend to the starting yard.
+- Memory for generated properties covers the current address and one prior farm on a direct leg. A roadside waypoint can displace that previous address. These memories survive a reload but clear when ending the walk. The original three site histories persist across ordinary starts. Weather, room recall and gaze are deterministic systems. There is no training or cloud simulation.
+
+After `make -C engine test`, run `engine/build/trek-test 500 4` for a longer travel and save stress test. Run `SURVEY_EXTENDED=1 node --test tests/survey-match.mjs` to compare the FTLC and JavaScript surveys. The [touch trail test](tests/trails.mjs) exercises departure, switching subjects, stopping, offline restoration, return and choosing a distant start.
 
 Run `make -C engine endurance` for 216 five-minute tours. Run `node --test tests/locomotion.mjs tests/ecology.mjs` after building Wasm for paw contacts, camera clearance, water balance and weather checks. The phone interaction and offline restore test [uses real touch events](tests/walk.mjs) and writes its report to `test-results/farm`.
 

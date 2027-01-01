@@ -108,21 +108,28 @@ Bytes 364–375 store three little-endian words for den phase, the tick at the s
 
 ### Autonomous farm walks
 
-Start walk (54) accepts the same quiet-creek conditions as finding the den. Each start chooses the next of three surveyed farms, with no charge to inventory. End walk (55) immediately returns the pair to the creek. The den claim, existing expedition, creek positions, elapsed creek time, regrowth, and needs remain intact. Input during the walk is limited to ending it. The clock still commits at 20 Hz. Neither travel through the building nor the door depends on a camera.
+Start walk (54) accepts the same quiet-creek conditions as finding the den. Each start chooses the next of three surveyed farms, with no charge to inventory. End walk (55) immediately returns the pair to the creek. The den claim, existing expedition, creek positions, elapsed creek time, regrowth, and needs remain intact. Walk controls accept end, follow and retrace. The clock still commits at 20 Hz. Neither travel through the building nor the door depends on a camera.
 
 [walk.c](walk.c) assigns goals separately, favouring unexplored rooms and deferring to a peer using a narrow opening. Distinct walking speeds, acceleration, braking and pauses produce different trajectories. The policy is deterministic. A line test handles clear ground and a bounded breadth-first search finds an alternate waypoint around obstacles or the other walker. The search grid uses 150 mm spacing. Contact resolution tests actual integer positions against the surveyed walls and furnishings. The door reserves its swing until the leaf is open. The two discs retain 930 mm centre separation. Use `node tools/footprints.mjs --check` from the repository root to compare [plots.h](plots.h) with the three generated plans.
 
 | World field | Meaning |
 | --- | --- |
-| 120 | 0 away from the farms or the active site from 1 to 3 |
-| 121–124 | Pip X, Z and Brin X, Z in local millimetres. Positive Z faces the yard |
+| 120 | 0 inactive, 1–3 original surveys, 4 coordinate-based walk |
+| 121–124 | Pip X, Z and Brin X, Z in local millimetres. Positive Z faces the yard at a house. During travel the axes align to the world relative to the departure cell centre |
 | 125 | Door opening, from 0 to 1,000 |
-| 126–127 | Pip and Brin goals. 1 entering, 2 main room, 3 west, 4 east, 5 looking around, 6 dozing, 7 leaving, 8 yard |
+| 126–127 | Pip and Brin goals. 1 entering, 2 main room, 3 west, 4 east, 5 looking around, 6 dozing, 7 leaving, 8 yard, 9 gathering, 10 travelling |
 | 128–131 | Pip X, Z and Brin X, Z velocity in millimetres per tick |
 | 132–133 | Each resident's remembered rooms at this site. Main, west and east use bits 0, 1 and 2 |
-| 134–135 | Walk starts and elapsed ticks on the current walk |
+| 134–135 | Ordinary walk starts and elapsed ticks on the current walk |
+| 136 | 0 ordinary, 1 explore and continue, 2 gather, 3 travel, 4 stay, 5 stop on arrival, 6 gather for return |
+| 137–140 | Current and destination 32 m cell indices (i, j) |
+| 141–143 | Number of subsequent farm arrivals, rounded up metres left on this segment, previous farm available |
 
-Snapshot bytes 376–387 store the start counter and two persistent site memories. Bytes 388–479 store the site, elapsed time, door aperture, and each resident's position, velocity, goal, destination, pause, current circuit memory and blocked time. Leaving clears these transient fields. Older snapshots supply all zeroes for the new data. While walking, bit 19 of the replay word is set. Bits 0–7 hold two four-bit goals, bits 8–9 the site and bits 10–14 the door opening divided by 40. Live and replay runs recompute the movement and choices and check the recorded word at every motor step.
+Follow trail (56) moves an ordinary visit or a stopped visit to gathering. During travel it toggles whether to stop on arrival. While exploring it cancels automatic departure. Retrace (57) is available during a stay or exploration with a prior farm. For a direct start both indices must fit –16384 through 16383. Pack the input as `0x40000000 | ((i+16384)<<15) | (j+16384)`. Native FTLC rejects non-house addresses before starting a walk.
+
+[The survey](survey.c) uses land seed 42 independently of the trial seed. [The planner](trail.c) applies deterministic A* search on a metre lattice with grade costs, padded obstructions and a blocked creek corridor. It pulls clear sections taut and quantizes vertices to millimetres. Scratch space has fixed capacity and can be discarded on restore. When travelling, each walker’s target X stores the committed distance along the polyline. The renderer rebases around each departure cell, transfers the camera between frames, and samples its own ground height. A route failure during departure reverts to a stay. If the last possible leg ends at a roadside waypoint with no continuation, the pair return to the creek.
+
+Snapshot bytes 376–387 store the start counter and two persistent site memories. Bytes 388–479 store the site, elapsed time, door aperture, and each resident's position, velocity, goal, destination, pause, current circuit memory and blocked time. Leaving clears these transient fields. Older snapshots supply all zeroes for the new data. While walking, bit 19 of the replay word is set. Bits 0–7 hold two four-bit goals. On the original three walks bits 8–9 carry the site and bits 10–14 the door opening divided by 40. For a coordinate walk bits 8–10 carry the phase and bits 11–18 carry an address check. The last eight words in bytes 480–511 hold the two addresses, phase, arrival count, current room bits and previous offset with room bits. The 131,584-byte snapshot and both resident records keep their previous sizes. Live and replay runs recompute the movement and choices and check the recorded word at every motor step.
 
 ### Costs and rewards
 
@@ -186,3 +193,6 @@ The 2,700-step den fixture samples 9 more five-second checkpoints in both live a
 The walk fixture covers 9,300 motor steps, three farm visits and a return to the first farm. Node Wasm restores 74 times per run. Chromium checks all 31 snapshots against native FTLC twice, with 62 fresh reactor restores. Native regression checks cover 30 tours. Six of these run for five simulated minutes each, requiring both residents to exit to the yard at least five times. They include two seeds where earlier builds could block each other during a simultaneous exit.
 
 These checks cover the implemented rules. They do not verify all social scenarios. There are still two residents. A nonparticipant harvesting at a seed bed, an independently navigable model of a missed gate, fostering, molt and remote guests remain outside this build.
+
+
+The trail fixture covers 7,200 motor steps. Node Wasm performs 50 restores per run. Chromium checks all 24 snapshots in live and recorded modes. `make -C engine test` also runs 15 targeted multi-farm trips through congested doors, tight departures, roadside waypoints and restored saves. Run `engine/build/trek-test 500 4` from the repository root to try 2,000 arrivals. Use `SURVEY_EXTENDED=1 node --test tests/survey-match.mjs` for the larger geography comparison.

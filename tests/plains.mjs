@@ -2,7 +2,9 @@
 // handed to WebGL, including quantization and the tile-local origin.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {landform,SIZE} from '../src/plains/landform.js'
+import {RepeatWrapping} from 'three'
+import {landform,stream,SIZE} from '../src/plains/landform.js'
+import {pigment} from '../src/plains/paint.js'
 import {seedHeads} from '../src/plains/brome.js'
 import {lane} from '../src/plains/lines.js'
 import {batch,partitions,vertexBytes} from '../src/plains/mesh.js'
@@ -319,4 +321,28 @@ test('Wind-blown grain is reconstructible and carries root and tip weights',()=>
   const h=g.attributes.pigment
   assert.ok(h.array.some((v,i)=>i%4===3&&v===0))
   assert.ok(h.array.some((v,i)=>i%4===3&&v>70))
+})
+
+test('The drying clay plate wraps continuously and preserves the seeded RGB field',()=>{
+  const tile=pigment(42),{data,width,height}=tile.image,rng=stream(42)
+  assert.equal(width,256)
+  assert.equal(height,width)
+  assert.equal(tile.wrapS,RepeatWrapping)
+  assert.equal(tile.wrapT,RepeatWrapping)
+  const seam=(x,y)=>data[4*((y%height)*width+x%width)+3]
+  let jumps=0,fissures=0
+  for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+    // Alpha replaces the fourth sample, preserving all subsequent RGB.
+    const k=4*(y*width+x)
+    for(let j=0;j<3;j++)assert.equal(data[k+j],Math.floor(rng()*256))
+    rng()
+    const d=seam(x,y)
+    if(d<53)fissures++
+    jumps=Math.max(jumps,Math.abs(d-seam(x+1,y)),Math.abs(d-seam(x,y+1)))
+  }
+  // Each distance changes by at most one pixel. Their difference,
+  // scaled by 485 per 16 pixels, is bounded even across the wrap.
+  assert.ok(jumps<=Math.ceil(2*485/16))
+  assert.ok(fissures>0&&fissures<width*height/2)
+  tile.dispose()
 })

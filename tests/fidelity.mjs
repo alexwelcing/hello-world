@@ -5,6 +5,7 @@ import {chromium} from 'playwright-core'
 import {readFileSync,mkdirSync,writeFileSync} from 'node:fs'
 import {strict as assert} from 'node:assert'
 import {instantiate} from '../engine/host.mjs'
+import {measurements,buildResidentGeometry,J} from '../src/resident-geometry.js'
 
 const {outputFiles:[bundle]}=await build({stdin:{resolveDir:process.cwd(),contents:`
 import * as T from 'three'
@@ -77,6 +78,42 @@ mkdirSync(out,{recursive:true})
 const sim=await instantiate(await WebAssembly.compile(readFileSync('engine/build/garden.wasm')))
 sim.garden_init(42,0)
 const recipes=[0,1].map(i=>Array.from({length:30},(_,j)=>sim.garden_morph(i,j)))
+// The facial markings live in the model chart. Test the complete head,
+// including guard hairs, eye coordinates, and the chipped horn, through
+// each growth outcome. Use normalized lengths on both mesh tiers.
+const anchors=[]
+for(const [who,raw] of recipes.entries())for(const low of [false,true]){
+  let juvenile
+  for(const mantle of [0,1,2,3]){
+    const recipe=raw.slice()
+    recipe[1]=mantle?1000:0
+    if(mantle)recipe[26]=mantle
+    const m=measurements(who,recipe),g=buildResidentGeometry(m,low)
+    const {skin,position,tint,chart,kind}=g.attributes
+    const marks=[]
+    let left=0,right=0,high=0
+    for(let i=0;i<skin.count;i++){
+      if(skin.getX(i)!==J.head)continue
+      for(const layer of [chart,tint])marks.push(layer.getX(i),layer.getY(i),layer.getZ(i))
+      const y=position.getY(i)/m.face
+      if(kind.getX(i)!==1||y<.18)continue
+      high=Math.max(high,y)
+      const depth=-position.getZ(i)/m.face
+      if(position.getX(i)<0)left=Math.max(left,depth)
+      else right=Math.max(right,depth)
+    }
+    g.dispose()
+    if(!mantle){
+      juvenile=marks
+      anchors.push({who,low,headVertices:marks.length/6,left,right,high})
+    }
+    assert.ok(marks.length===juvenile.length&&marks.every((v,i)=>v===juvenile[i]),
+      'facial pigment and strokes remain anchored through growth')
+    assert.ok(who?high>.46&&left>.2&&right>.2:right>left+.05&&left>.32,
+      'the antler crown and chipped longhorn keep their profiles')
+  }
+}
+console.log('PASS model-space pigment, stroke and horn identity on both tiers')
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',args:['--enable-unsafe-swiftshader']})
 const errors=[]
 const stats={}
@@ -110,5 +147,5 @@ try{
     await sheet('thumb',336,64,pair(56,64,3,i=>({age:1000,mantle:i+1,span:2.34,low:true})))
   }
   console.log('PASS production rigs rendered in Chromium',browser.version(),JSON.stringify(stats.duo))
-  writeFileSync(out+'/render.json',JSON.stringify({browser:browser.version(),recipes,stats,errors},null,2))
+  writeFileSync(out+'/render.json',JSON.stringify({browser:browser.version(),recipes,stats,errors,anchors},null,2))
 }finally{await browser.close()}

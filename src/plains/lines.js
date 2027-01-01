@@ -139,7 +139,7 @@ function segment(m,a,b,X,Z){
   const start=v(lo),end=v(hi)
   if(start[2]===end[2])return
   // Crossed ribbons keep the fine lines visible from above and below.
-  const r=1/64
+  const r=1/32
   m.quad(shift(start,0,-r,0),shift(start,0,r,0),shift(end,0,r,0),shift(end,0,-r,0),0x302924)
   m.quad(shift(start,-r,0,0),shift(start,r,0,0),shift(end,r,0,0),shift(end,-r,0,0),0x473c34)
 }

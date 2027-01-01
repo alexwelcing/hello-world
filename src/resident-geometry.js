@@ -82,8 +82,14 @@ export function buildResidentGeometry(m,low=false) {
       // Continuous bind coordinates. Orient the long axis of the painted
       // coat down the legs and brisket, aft across the saddle and cheeks.
       const j=typeof bone==='number'?bone:bone[1]
-      if(j===J.neck||(j>=J.arm[0]&&j<J.ear[0]))charts.push(x,y,z)
-      else charts.push(x,z,y)
+      const inv=1/(j===J.head||J.ear.includes(j)?m.face:m.size)
+      const u=x*inv,v=y*inv,w=z*inv
+      // The brush follows the anatomy in bind space. Normalize by the
+      // socket scale so a stripe or a stroke grows with its owner.
+      if(j===J.neck||(j>=J.arm[0]&&j<J.ear[0]))charts.push(u,v,w+.29*v*v)
+      else if(j===J.tail)charts.push(u,w,v-.081*cos(w*5.3)-.38*w)
+      else if(j===J.body)charts.push(u,w,v-.077*cos(w*5.3)-.28*w*w)
+      else charts.push(u,w,v+.30*u+.32*w*w)
     }
     return id
   }
@@ -116,7 +122,7 @@ export function buildResidentGeometry(m,low=false) {
       if(dx*dx+dy*dy+dz*dz<.0001)continue
       const tint=[tints[k],tints[k+1],tints[k+2]]
       const h=typeof bone==='number'?bone:[skins[k],skins[k+1],skins[k+2]]
-      const tone=.79+.41*rand(),tip=paint(tint,tint,0,tone)
+      const tone=.92+.25*rand(),tip=paint(tint,cream,.09,tone)
       const pos=vertex(x-dx*a,y-dy*a,z-dz*a,tint,h)
       vertex(x+dx*a,y+dy*a,z+dz*a,tint,h)
       const sweep=(rand()-.5)*1.9
@@ -125,9 +131,11 @@ export function buildResidentGeometry(m,low=false) {
       tuftNormals.push([pos,nx,ny,nz])
     }
   }
-  const coat=m.pip?0x995838:0x4b5d6d,cream=m.pip?0xe7d7ba:0xd5c9a9
-  const mid=m.pip?0x64372a:0x34434b,dark=m.pip?0x31231e:0x25292d
-  const tawny=m.pip?0xb7774b:0x7e8c8d
+  // Dry ochre and iron oxide against a cooler, verdigris-grey coat.
+  // Both pick up the same unbleached wheat colour from the ground.
+  const coat=m.pip?0xa45b36:0x485f63,cream=m.pip?0xf5ddb0:0xe5ddba
+  const mid=m.pip?0x633529:0x2b3b42,dark=m.pip?0x352624:0x262731
+  const tawny=m.pip?0xce8446:0x8a9e90
   const cage=cageFor(m)
   const body=tube(low?16:24,low?16:28,(a,t)=>{
     const p=new Vector3(),u=a*8/PI,v=t*15,i=Math.floor(u),j=Math.floor(v)
@@ -135,14 +143,29 @@ export function buildResidentGeometry(m,low=false) {
     for(let y=0;y<4;y++)for(let x=0;x<4;x++)
       p.addScaledVector(cage[16*max(0,min(15,j+y-1))+((i+x+15)%16)],h[x]*k[y])
     const spine=clamp(-cos(a)*1.1),belly=clamp((cos(a)-.47)*2)
-    const saddle=clamp((.32-p.z)*4)*spine
-    const mantle=m.split?.22+.32*clamp((-p.z-.1)*8):m.fan?.58:.42
+    const z=p.z/m.size,y=p.y/m.size,side=p.x<0?-1:1
+    const saddle=clamp((.32-z)*4)*spine
+    const mantle=m.split?.22+.32*clamp((-z-.1)*8):m.fan?.58:.42
     let tint=paint(coat,mid,saddle*mantle)
     tint=paint(tint,tawny,cos(a)*.72)
     tint=paint(tint,cream,belly,.92+.07*spine)
+    // A curving saddle and broken arc mark the otherwise exposed flank.
+    // Follow the rise of the ribcage. Pip's ripples go against the lay
+    // of the guard hairs. Brin carries a single pale meander on each side.
+    const height=y-.60+.065*cos(z*8+side*.41)-.19*z*z
+    const rib=clamp(1.27-Math.abs(z+.105)*5.2)*clamp(1.8-Math.abs(height)*8)
+    const arc=z+.12*sin(y*9+z*5)+side*.021
+    if(m.pip){
+      const bars=sin(44*arc)
+      tint=paint(tint,dark,clamp(.52+bars)*rib*.78)
+      tint=paint(tint,tawny,clamp(-bars*.8)*rib*.94)
+    }else{
+      tint=paint(tint,dark,clamp(1-Math.abs(height-.062)*11)*.75)
+      tint=paint(tint,cream,clamp(1-Math.abs(height)*20)*rib*.87)
+    }
     vertex(p.x,p.y,p.z,tint,J.body)
   })
-  guardHair(body,J.body,380,.086*m.size,(x,y,z)=>{
+  guardHair(body,J.body,244,.077*m.size,(x,y,z)=>{
     const s=x<0?-1:1,d=(y/m.size-.61)*5
     return [x*.68,-.32+d*.26,-.89,s*(1-Math.abs(d)),d,0]
   })
