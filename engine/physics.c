@@ -28,7 +28,7 @@ static uint32_t mix(uint32_t x){
     return x^(x>>16);
 }
 static int scene(const Garden *s){
-    if(s->walk.site&&!travelling(s->walk.path.phase))return FARM_OBJECTS;
+    if(s->walk.site&&(s->atlas.ready||!travelling(s->walk.path.phase)))return FARM_OBJECTS;
     if(s->progress.den_phase>=OPENING)return DEN_OBJECTS;
     if(s->progress.activity==PLAY)return CREEK_OBJECTS;
     return 0;
@@ -65,20 +65,10 @@ static Body *current(int kind){
         }
         return p->den;
     }
-    if(kind==CREEK_OBJECTS)return &p->ball;
-    int i,j;
-    address(&g.walk,&i,&j);
-    Collection *a=p->farm;
-    if(!a->valid||a->i!=i||a->j!=j){
-        Collection prior=a[1];
-        a[1]=*a;
-        if(prior.valid&&prior.i==i&&prior.j==j)*a=prior;
-        else{
-            *a=(Collection){.valid=1,.i=i,.j=j};
-            seed_items(a->item,(unsigned)g.seed^mix((unsigned)i)^mix(313u+(unsigned)j),0);
-        }
-    }
-    return a->item;
+    return &p->ball;
+}
+void physics_seed(Body *items,int i,int j){
+    seed_items(items,(unsigned)g.seed^mix((unsigned)i)^mix(313u+(unsigned)j),0);
 }
 
 // Same floor footprints as room-furniture.js, tested in tests/physics.mjs.
@@ -106,14 +96,15 @@ static Solid solid[24]={
 static_assert(SHELL+sizeof household/sizeof *household<=sizeof solid/sizeof *solid);
 static int prepare(int kind){
     static int cached,i,j,n;
-    const Collection *a=g.physics.farm;
-    if(cached==kind&&(kind==DEN_OBJECTS||(i==a->i&&j==a->j)))return n;
+    int x=0,z=0;
+    if(kind==FARM_OBJECTS)address(&g.walk,&x,&z);
+    if(cached==kind&&(kind==DEN_OBJECTS||(i==x&&j==z)))return n;
     cached=kind;n=SHELL;
     if(kind==DEN_OBJECTS){
         for(unsigned k=0;k<sizeof household/sizeof *household;k++)
             solid[n++]=span(household[k],household[k][4]);
     }else{
-        i=a->i;j=a->j;
+        i=x;j=z;
         int generated[10][4];
         int home=trail_home(i,j);
         if(home==DYNAMIC)plan_rooms(i,j,generated);
@@ -143,7 +134,7 @@ static void throw_body(Body *b,int x,int y,int z){
     b->vz=clamp(b->vz+z,-6000,6000);
     b->sleep=0;
 }
-static void input(Body *b,int kind,int command){
+void physics_input(Body *b,int kind,int command){
     if((command>>28)!=2||((command>>26)&3)!=kind)return;
     int id=(command>>24)&3;
     if(id>=(kind==CREEK_OBJECTS?1:ITEMS))return;
@@ -153,16 +144,6 @@ static void input(Body *b,int kind,int command){
     int weight=kind==CREEK_OBJECTS?catch_ball.mass:material[id].mass;
     throw_body(b+id,x*5500/weight,lift*68,z*5500/weight);
     g.events|=ACCEPT;
-}
-
-// Keep the contact plane in the same reference frame as the doorway.
-// The committed walker delta covers three motor steps.
-static void farm_pushers(Pusher *p){
-    for(int k=0;k<2;k++){
-        const Walker *r=g.walk.agent+k;
-        int f=3-g.substep;
-        p[k]=(Pusher){r->x-r->vx*f/3,r->z-r->vz*f/3,r->vx*20,r->vz*20,365,780};
-    }
 }
 
 // A common local span for ball play, wherever the two residents are standing.
@@ -179,7 +160,7 @@ static void volley(Body *b,int command){
         *b=(Body){.x=-dir*884,.y=612,.z=454,.vx=dir*2450,.vy=3640,
                   .vz=(int)(mix((unsigned)g.tick)%481)-240};
     }
-    input(b,CREEK_OBJECTS,command);
+    physics_input(b,CREEK_OBJECTS,command);
     const Pusher actors[]={{-1000,0,0,0,300,735},{1000,0,0,0,300,735}};
     for(int i=0;i<2;i++){
         int sign=i?-1:1;
@@ -231,28 +212,28 @@ static void enter(Playmate *p,int i){
 void physics_step(int intent){
     int kind=scene(&g);
     if(kind!=CREEK_OBJECTS&&g.physics.ball.y)g.physics.ball=(Body){0};
+    if(g.walk.site){
+        int count=travelling(g.walk.path.phase)?0:prepare(FARM_OBJECTS)-SHELL;
+        atlas_step(intent,solid+SHELL,count,material);
+        return;
+    }
+    if(g.atlas.active)atlas_leave();
     if(!kind)return;
     Body *b=current(kind);
     if(kind==CREEK_OBJECTS){volley(b,intent);return;}
     int walls=prepare(kind);
-    Pusher p[2];
-    if(kind==FARM_OBJECTS)farm_pushers(p);
-    else{
-        if(g.progress.den_phase!=IN_DEN)return;
-        if(g.tick==g.progress.den_since&&!g.substep)
-            for(int i=0;i<2;i++)enter(g.physics.pet+i,i);
-        input(b,kind,intent);
-        handling_step(intent,solid+SHELL,walls-SHELL,material);
-        return;
-    }
-    input(b,kind,intent);
-    dynamics_step(b,material,ITEMS,solid,walls,p,2);
+    if(g.progress.den_phase!=IN_DEN)return;
+    if(g.tick==g.progress.den_since&&!g.substep)
+        for(int i=0;i<2;i++)enter(g.physics.pet+i,i);
+    physics_input(b,kind,intent);
+    handling_step(intent,solid+SHELL,walls-SHELL,material);
 }
 
 // The replay still records action/phase and event bits. A short fingerprint
 // of the live object state catches mismatched impulses between checkpoints.
 // Full byte equality at checkpoints is the definitive comparison.
 int physics_record(void){
+    if(g.atlas.active)return atlas_record();
     int kind=scene(&g);
     if(!kind)return 0;
     const Physics *p=&g.physics;
@@ -267,6 +248,7 @@ int physics_record(void){
     return (int)((mix(h)&127u)<<13);
 }
 int physics_get(int field){
+    if(g.atlas.active)return atlas_get(field,material);
     const Physics *p=&g.physics;
     int kind=scene(&g);
     if((kind==DEN_OBJECTS&&!p->furnished)||(kind==FARM_OBJECTS&&!p->farm[0].valid)||
@@ -330,7 +312,7 @@ int physics_valid(const Garden *s){
             !valid_items(a->item,0)||(k&&(!p->farm[0].valid||
             (a->i==p->farm[0].i&&a->j==p->farm[0].j))))return 0;
     }
-    if(kind==FARM_OBJECTS){
+    if(kind==FARM_OBJECTS&&!s->atlas.ready){
         int i,j;
         address(&s->walk,&i,&j);
         if(!p->farm[0].valid||p->farm[0].i!=i||p->farm[0].j!=j)return 0;

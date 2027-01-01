@@ -90,7 +90,8 @@ enum Event {
     ACCEPT=4,       // accepted player interaction
     CHANGE=8,       // phase changed
     AWARD=16,       // milestone. Save before showing. Also save ACCEPT/CHANGE
-    RESOLVED=32     // visit 2 choice locked
+    RESOLVED=32,    // visit 2 choice locked
+    ATLAS_FULL=64   // unvisited parcel would exceed local capacity
 };
 void garden_init(uint32_t seed, int flags);
 int garden_step(int intent); // returns Events, input consumed immediately

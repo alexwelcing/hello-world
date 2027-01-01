@@ -380,3 +380,10 @@ int trail_valid(const FarmWalk *w){
     }
     return w->agent[0].tx>w->agent[1].tx;
 }
+
+void trail_anchor(const FarmWalk *w,int part,int total,int *x,int *z){
+    const struct Trail *p=&w->path;
+    if(!build(p->i,p->j,p->to_i,p->to_j)){*x=*z=0;return;}
+    Point q=sample((int)((int64_t)route.sum*part/total));
+    *x=q.x;*z=q.z;
+}

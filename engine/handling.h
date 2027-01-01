@@ -1,5 +1,6 @@
 #pragma once
 #include "compound.h"
+#include "physics.h"
 
 // A single contact island includes the room, sill, porch and loading deck.
 // A handle is a 1-based index in the shared catalogue, zero means free.
@@ -26,3 +27,11 @@ typedef struct {
 void handling_step(int intent, const Solid *fixed,int count,const Surface *surface);
 int handling_get(int field);
 int handling_record(void);
+
+// Both the local den and streamed walks use the same contact and grip motor.
+int wood_impulse(Compound *c,int intent);
+void takeoff(Handler *h,Playmate *p,Compound *pieces,int speed);
+void land(Handler *h,Playmate *p,Compound *pieces);
+int constrain_load(Handler *h,const Playmate *p,Body *balls,Compound *pieces,const Surface *mat);
+int shove(Compound *c,const Playmate *p,int i);
+int rotation_get(const Compound *c,int offset);

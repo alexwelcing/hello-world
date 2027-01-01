@@ -32,7 +32,7 @@ try{
     await page.waitForFunction(t=>gardenProbe().s[115]===t,phase)
   }
   const initial=await capture('den')
-  assert.equal(initial.bodies.length,82)
+  assert.equal(initial.bodies.length,128)
   await tap('playDeck')
   await page.waitForFunction(()=>gardenProbe().s[209]===1&&gardenProbe().s[210]>=32)
   await capture('sill')

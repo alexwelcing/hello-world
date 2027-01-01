@@ -1,0 +1,52 @@
+// Exercise the complete save buffer with real survey addresses. This is a
+// stress test, independent of the renderer and browser persistence layer.
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {instantiate} from '../engine/host.mjs'
+import {validSnapshotSize} from '../src/journal.js'
+
+const core=await instantiate(readFileSync('engine/build/garden.wasm'))
+const initial=core.memory.buffer.byteLength
+const address=(i,j)=>0x40000000|((i+16384)<<15)|(j+16384)
+const limit=4096,header=133120,stride=540,first=address(3,11)
+const save=()=>{
+  const size=core.garden_save()
+  assert.ok(validSnapshotSize(size))
+  return Buffer.from(core.memory.buffer,core.garden_buffer(),size)
+}
+const leave=()=>assert.ok(core.garden_step(55)&4)
+core.garden_init(42,0)
+assert.ok(core.garden_step(first)&4)
+const original=Buffer.from(save().subarray(header))
+assert.equal(original.length,stride)
+leave()
+let sites=1,scanned=0
+for(let i=1;i<=1024&&sites<=limit;i++){
+  for(let j=-1024;j<0&&sites<=limit;j++){
+    scanned++
+    const event=core.garden_step(address(i,j))
+    if(!(event&4))continue
+    assert.equal(event&64,sites===limit?64:0)
+    sites++
+    if(sites<=limit)leave()
+  }
+}
+assert.equal(sites,limit+1)
+assert.equal(core.garden_get(120),0,'full atlas should stop before replacing a visited site')
+const full=Buffer.from(save())
+assert.equal(full.length,header+stride*limit)
+assert.equal(full.readUInt32LE(132620),limit)
+assert.ok(full.subarray(header,header+stride).equals(original),'earliest farm changed while away')
+core.garden_init(777,1)
+const start=performance.now()
+assert.equal(core.garden_load(full.length),1)
+const restored=performance.now()
+const bytes=save()
+const saved=performance.now()
+assert.ok(bytes.equals(full),'full atlas changed on restore')
+assert.ok(core.garden_step(first)&4)
+assert.ok(core.garden_get(120)>0,'a full atlas must still let residents return to existing sites')
+assert.equal(save().length,full.length)
+assert.equal(core.memory.buffer.byteLength,initial)
+console.log('PASS full atlas, refused overflow, revisited first farm, unchanged Wasm memory',
+  {sites:limit,scanned,bytes:full.length,memory:initial,loadMs:restored-start,saveMs:saved-restored})

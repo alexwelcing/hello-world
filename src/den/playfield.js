@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {movableObjects} from './movable.js'
+import {movableObjects,foothold} from './movable.js'
 import {threshingDeck} from './deck.js'
 import {looseObjects} from './loose.js'
 import {clamp} from '../plains/landform.js'
@@ -43,28 +43,58 @@ function angle(a,b){
 const keys=['x','y','z','rx','ry','rz']
 const heights=[0,.36,.54,.10],radii=[0,.301,.418,.168]
 const outdoors=(x,z)=>x< -4.3||z>=0
-function sample(s,i){
+// Older den snapshots have no mask, or zeroes at the new offsets.
+// A streamed parcel with a real zero mask must remain empty.
+export const activeMask=s=>s[208]===2?(s[326]??511):(s[326]||511)
+function sample(s,i,mask){
+  // Slots are draw addresses. A different persistent ID in that slot
+  // must snap to its own location, never interpolate from its predecessor.
+  const id=s[327+i]||0,hidden=!(mask&(1<<i))
   if(i<3){
     const k=145+i*10
-    return {x:s[k]/1000,y:s[k+1]/1000,z:s[k+2]/1000,rx:s[k+6]/1000,
+    return {id,hidden,x:s[k]/1000,y:s[k+1]/1000,z:s[k+2]/1000,rx:s[k+6]/1000,
       ry:s[k+7]/1000,rz:s[k+8]/1000,radius:s[193+i]/1000}
   }
-  const k=212+(i-3)*9
-  return {kind:s[k],x:s[k+1]/1000,y:s[k+2]/1000,z:s[k+3]/1000,yaw:s[k+7]/1000}
+  const k=212+(i-3)*9,r=290+(i-3)*6
+  const q=new T.Quaternion()
+  if(s[r]||s[r+1]||s[r+2]||s[r+3])q.set(s[r],s[r+1],s[r+2],s[r+3]).normalize()
+  else q.setFromAxisAngle(up,s[k+7]*.001)
+  return {id,hidden,kind:s[k],x:s[k+1]/1000,y:s[k+2]/1000,z:s[k+3]/1000,q}
+}
+
+// Travel uses the walker's local terrain datum, including in a rebased
+// survey frame. Cache the normal for sleeping bodies. Keep the curved
+// ground approximation bounded at stair edges and the raised porch.
+function contact(out,story,farm,reset){
+  const {x,z}=out
+  out.outdoors=farm?!!story.site.outdoors||z>=0:outdoors(x,z)
+  if(!reset&&out.fx===x&&out.fz===z)return
+  out.fx=x;out.fz=z
+  out.dx=out.dz=0
+  if(!farm){
+    out.floor=out.outdoors?0:(out.kind?.035:.04)
+    return
+  }
+  const {ground}=story
+  out.floor=ground(x,z)
+  if(out.outdoors){
+    out.dx=clamp((ground(x+.2,z)-ground(x-.2,z))/.4,-.55,.55)
+    out.dz=clamp((ground(x,z+.2)-ground(x,z-.2))/.4,-.55,.55)
+  }
 }
 export function roomPlay(company){
   let layer,prior,last,clock=0,age=-1,room='',deck,fittings
-  const bodies=Array.from({length:9},()=>({}))
+  const bodies=Array.from({length:9},()=>({q:new T.Quaternion(),center:new T.Vector3()}))
+  const tilt=new T.Quaternion(),normal=new T.Vector3()
   const hits=bodies.map(()=>({shown:false}))
   const props=[bodies.slice(3,6),bodies.slice(6)]
+  const supports=[foothold(),foothold()]
   const facing=[.54,-.56],grasp=new T.Vector3()
   let lens,cut=-60
   function hide(){
     if(layer)layer.root.visible=false
-    if(deck){
-      deck.visible=false
-      for(const group of fittings)group.root.visible=false
-    }
+    if(deck)deck.visible=false
+    if(fittings)for(const group of fittings)group.root.visible=false
     for(const h of hits)h.shown=false
     prior=last=lens=null;room=''
   }
@@ -74,85 +104,115 @@ export function roomPlay(company){
       layer=looseObjects()
       company.add(layer.root)
     }
-    const handling=s[144]===1&&s[208]===1
-    if(handling&&!deck){
-      deck=threshingDeck()
+    const farm=s[144]===2,handling=s[208]===1||s[208]===2
+    if(handling&&!fittings){
       fittings=[movableObjects(),movableObjects()]
-      company.add(deck,fittings[0].root,fittings[1].root)
+      company.add(fittings[0].root,fittings[1].root)
     }
-    if(deck)deck.visible=handling
-    const key=story.site?story.site.i+','+story.site.j:handling?'house':'den'
-    const reset=!last||room!==key||s[0]<age||s[0]>age+3
+    if(handling&&!farm&&!deck){
+      deck=threshingDeck()
+      company.add(deck)
+    }
+    if(deck)deck.visible=handling&&!farm
+    const site=story.site
+    const key=site?[site.i,site.j,site.ni,site.nj,handling].join(','):handling?'house':'den'
+    const reset=!last||room!==key||s[0]<age||s[0]>age+(farm?1:3)
     if(reset||s[0]!==age){
       prior=last
-      last={s,count:handling?9:3}
-      last.poses=Array.from({length:last.count},(_,i)=>sample(s,i))
+      last={s,count:handling?9:3,mask:activeMask(s)}
+      last.poses=Array.from({length:last.count},(_,i)=>sample(s,i,last.mask))
       clock=0
       if(reset){prior=last;lens=null;cut=-60}
       age=s[0];room=key
     }else clock+=dt
     const f=reduced?1:Math.min(1,clock*20)
     for(let i=0;i<last.count;i++){
-      const a=prior.poses[i],b=last.poses[i],out=bodies[i]
+      const b=last.poses[i],out=bodies[i],prev=prior.poses[i]
+      out.id=b.id;out.hidden=b.hidden
+      if(out.hidden)continue
+      const a=prev.hidden||prev.id!==b.id?b:prev
       for(let j=0;j<(i<3?6:3);j++){
         const k=keys[j]
         out[k]=a[k]+f*(j<3?b[k]-a[k]:turn(a[k],b[k]))
       }
-      out.outdoors=handling&&outdoors(out.x,out.z)
-      if(i<3)out.radius=b.radius
-      else{
-        out.yaw=a.yaw+turn(a.yaw,b.yaw)*f
-        out.kind=b.kind
+      out.kind=b.kind
+      contact(out,story,farm,reset||prev.hidden)
+      if(i<3){
+        out.radius=b.radius
+        out.center.set(out.x,out.y+out.floor,out.z)
+      }else{
         out.radius=radii[b.kind]
-        // A small visual offset over the braided rug. The porch and
-        // raised floor meet the actual sill at zero.
-        out.floor=out.outdoors?0:.035
+        out.q.slerpQuaternions(a.q,b.q,f)
+        if(out.dx||out.dz){
+          tilt.setFromUnitVectors(up,normal.set(-out.dx,1,-out.dz).normalize())
+          out.q.premultiply(tilt)
+        }
         out.y+=out.floor
+        out.center.set(0,heights[b.kind]*.5,0).applyQuaternion(out.q)
+          .add(origin.set(out.x,out.y,out.z))
       }
     }
-    layer.update(bodies,lights)
-    if(fittings)for(let j=0;j<2;j++)fittings[j].update(handling?props[j]:null)
+    // An empty slot cannot retain its predecessor's image or shadow.
+    // Skip both draw calls when an entire batch has moved elsewhere.
+    const {mask}=last
+    layer.update(mask&7?bodies:null,lights)
+    if(fittings)for(let j=0;j<2;j++){
+      const active=handling&&(mask&(7<<(3+3*j)))
+      fittings[j].update(active?props[j]:null,lights)
+    }
     for(let i=last.count;i<hits.length;i++)hits[i].shown=false
-    if(s[115]!==6){lens=null;return}
+    if(farm ? !handling : s[115]!==6){lens=null;return}
     for(let i=0;i<2;i++){
-      const p=story.cast[i],k=175+i*9,h=266+i*11,gesture=s[(i?48:32)+2]
+      const p=story.cast[i],k=175+i*9,h=266+i*11,gesture=farm?0:s[(i?48:32)+2]
       const held=handling?s[h+3]:0,task=handling?s[h+4]:0
-      const focus=(held||(handling&&s[288+i])||s[k+4])-1
-      const x=(prior.s[k]+f*(s[k]-prior.s[k]))*.001
-      const z=(prior.s[k+1]+f*(s[k+1]-prior.s[k+1]))*.001
-      const y=handling?(prior.s[h]+f*(s[h]-prior.s[h]))*.001:0
-      p.pos[0]=x;p.pos[1]=y;p.pos[2]=z
-      p.walk=clamp(Math.hypot(s[k+2],s[k+3])*.00085)
-      const b=bodies[focus]
+      const focus=(held||(handling&&s[288+i])||(!farm&&s[k+4]))-1
+      const vx=s[farm?128+i*2:k+2],vz=s[farm?129+i*2:k+3]
+      if(!farm){
+        p.pos[0]=(prior.s[k]+f*(s[k]-prior.s[k]))*.001
+        p.pos[2]=(prior.s[k+1]+f*(s[k+1]-prior.s[k+1]))*.001
+        p.altitude=handling?(prior.s[h]+f*(s[h]-prior.s[h]))*.001:0
+        p.pos[1]=p.altitude
+        p.walk=clamp(Math.hypot(vx,vz)*.00085)
+      }
+      const [x,y,z]=p.pos
+      const support=handling?s[h+2]:0
+      if(support)p.surface=supports[i](bodies[2+support],y)
+      const b=bodies[focus]?.hidden?null:bodies[focus]
       if(gesture===5&&!held)p.look=[x,y+1.11,0]
       else if(b){
-        const cy=b.y+(focus<3?.04:heights[b.kind]*.5)
-        p.look=[b.x,cy,b.z]
-        p.interest=held?1:s[k+5]?.62:.92
-        const strike=s[k+7]/21
-        const d=Math.hypot(b.x-x,b.z-z)
+        const {x:cx,y:cy,z:cz}=b.center
+        p.look=[cx,cy,cz]
+        const waiting=!farm&&s[k+5]
+        p.interest=held?1:waiting?.62:.92
+        p.rest=false
+        const strike=farm?0:s[k+7]/21
+        const d=Math.hypot(cx-x,cz-z)
         if(held){
           // Use the centre of the actual constrained body. Lag and strain
           // belong to the solver and remain visible in reduced motion.
           p.reach=1
-          p.grasp=[b.x,cy,b.z]
+          p.grasp=[cx,cy,cz]
         }else if(task!==5&&!reduced){
           const facingEdge=task===4?b.radius:0
-          p.reach=Math.max(strike,!s[k+5]&&cy-y<.91?clamp((1.06+facingEdge-d)*2.6)*.76:0)
+          p.reach=Math.max(strike,!waiting&&cy-y<.91?clamp((1.06+facingEdge-d)*2.6)*.76:0)
           if(p.reach){
             const t=clamp((d-facingEdge)/Math.max(.01,d),0,.71/Math.max(.01,d))
-            p.grasp=[x+(b.x-x)*t,Math.max(y+.12,Math.min(y+.43,cy))+strike*.15,z+(b.z-z)*t]
+            p.grasp=[x+(cx-x)*t,Math.max(y+.12,Math.min(y+.43,cy))+strike*.15,z+(cz-z)*t]
           }
         }
+      }else if(farm){
+        facing[i]=p.yaw
+        continue
       }else if(gesture===4){
         const peer=175+(1-i)*9
         p.look=[s[peer]*.001,.73,s[peer+1]*.001]
-      }else if(task===6||p.walk>.38)p.look=[x+s[k+2]*.001,y+.72,z+s[k+3]*.001]
-      const yaw=p.walk>.38&&!held?Math.atan2(s[k+2],s[k+3]):Math.atan2(p.look[0]-x,p.look[2]-z)
-      if(s[116]===0||reset)facing[i]=held?yaw:p.yaw
+      }else if(task===6||p.walk>.38)p.look=[x+vx*.001,y+.72,z+vz*.001]
+      const yaw=p.walk>.38&&!held&&(vx||vz)?Math.atan2(vx,vz):Math.atan2(p.look[0]-x,p.look[2]-z)
+      if(reset||(!farm&&s[116]===0))facing[i]=held?yaw:p.yaw
       if(p.walk>.38||b||gesture===5||gesture===4)facing[i]+=turn(facing[i],yaw)*(1-Math.exp(-dt*(held?18:reduced?4:8)))
       p.yaw=facing[i]
     }
+    if(farm){lens=null;return}
     // Hold the plate while the two silhouettes read. Reframe only when
     // someone approaches an edge or passes in front of the other.
     const [a,b]=story.cast.map(c=>c.pos)
@@ -183,19 +243,35 @@ export function roomPlay(company){
     const right=axis.set(1,0,0).applyQuaternion(camera.quaternion).applyAxisAngle(up,-company.rotation.y)
     for(let i=0;i<last.count;i++){
       const h=hits[i],b=bodies[i]
-      // Touch the top of a seat, the middle of the fork or the centre
-      // of a sphere. Keep the ray target in the same frame as the walls.
-      const y=b.y+(i<3?.04:b.kind===3?.05:heights[b.kind])
+      h.id=b.id
+      if(b.hidden){h.shown=false;continue}
+      // The grasp and the pick point share the body's orientation.
+      // Follow the plank of a seat even after it lands on its side.
+      if(b.kind===1||b.kind===2){
+        origin.set(0,heights[b.kind]*.43,0).applyQuaternion(b.q).add(b.center)
+      }else origin.copy(b.center)
       const local=h.local??={}
-      local.x=b.x;local.y=y-.04;local.z=b.z
+      local.x=origin.x;local.y=origin.y-.04;local.z=origin.z
       local.radius=b.radius;local.outdoors=b.outdoors
-      const pos=company.localToWorld(origin.set(b.x,y,b.z))
+      const pos=company.localToWorld(origin)
       const depth=-viewPos.copy(pos).applyMatrix4(camera.matrixWorldInverse).z
       const projected=pos.project(camera)
       h.shown=depth>.04&&projected.z<1&&Math.abs(projected.x)<1&&Math.abs(projected.y)<1
       h.x=(projected.x+1)*.5*width;h.y=(1-projected.y)*.5*height
       h.r=Math.max(24,height*.5*camera.projectionMatrix.elements[5]*b.radius*company.scale.x/Math.max(.1,depth))
       h.dx=right.x;h.dz=right.z
+      // Use the projected long axis of a fork or bench. A finger down
+      // on the tip should still catch it when it has rolled end-on.
+      if(h.shown&&(b.kind===3||b.kind===2)){
+        const segment=h.segment??={}
+        const length=b.kind===3?.29:.33
+        origin.set(length,0,0).applyQuaternion(b.q)
+        origin.x+=local.x;origin.y+=local.y+.04;origin.z+=local.z
+        const tip=company.localToWorld(origin).project(camera)
+        segment.x=(tip.x+1)*.5*width-h.x
+        segment.y=(1-tip.y)*.5*height-h.y
+        segment.r=Math.max(24,h.r*(b.kind===3?.74:.65))
+      }
     }
   }
   function dispose(){
@@ -206,6 +282,13 @@ export function roomPlay(company){
     deck=fittings=layer=null
   }
   return {pose,project,paw,hide,hits,dispose}
+}
+
+export function pickDistance(h,x,y){
+  const dx=x-h.x,dy=y-h.y,a=h.segment
+  if(!a)return Math.hypot(dx,dy)/h.r
+  const t=clamp((dx*a.x+dy*a.y)/Math.max(.01,a.x*a.x+a.y*a.y),-1,1)
+  return Math.hypot(dx-a.x*t,dy-a.y*t)/a.r
 }
 
 // Quantise only on release. Screen right is the active lens's right,

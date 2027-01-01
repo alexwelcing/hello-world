@@ -1,4 +1,4 @@
-import {impulse} from './playfield.js'
+import {impulse,pickDistance,activeMask} from './playfield.js'
 const get=id=>document.getElementById(id)
 const actions={2:['Open door',50],4:['Move in',51],6:['Step outside',52]}
 
@@ -56,6 +56,13 @@ export function denInterface({view,send,watch,message,pet,resume}){
   // fingertip before release. A cancellation must never become a shove.
   const canvas=get('garden')
   let held,suppress=false,hinted=false
+  // A frame can stream out while a finger is still down. Never send
+  // its impulse to a newly arrived load or another parcel's same slot.
+  function address(id){
+    if(s[144]!==2)return s[144]+','+s[209]
+    const road=s[136]===3||s[136]===5
+    return [s[120],road,s[137],s[138],road&&s[139],road&&s[140],s[327+id]].join(',')
+  }
   function canThrow(){
     return s?.[144]&&!paused&&!hud.hidden&&!s[64]&&
       (s[115]===6||s[120]||s[78]===23)
@@ -69,11 +76,13 @@ export function denInterface({view,send,watch,message,pet,resume}){
     for(let id=0;id<(s[144]===3?1:s[208]?9:3);id++){
       const h=hits[id]
       if(!h.shown)continue
-      const score=Math.hypot(e.clientX-h.x,e.clientY-h.y)/h.r
+      const score=pickDistance(h,e.clientX,e.clientY)
       if(score>best)continue
-      if(s[208]&&!!h.local.outdoors!==!!s[209])continue
-      if(s[144]!==3&&!h.local.outdoors&&view().plains.houses.obstructed(h.local))continue
-      held={pointer:e.pointerId,x:e.clientX,y:e.clientY,time:e.timeStamp,h:{...h},scene:s[144],area:s[209],id}
+      if(s[208]===1&&!!h.local.outdoors!==!!s[209])continue
+      if(s[208]===2&&h.id!==(s[327+id]||0))continue
+      const indoors=s[144]===2&&s[136]!==3&&s[136]!==5&&s[122+2*subject]<0
+      if(s[144]!==3&&(!h.local.outdoors||indoors)&&view().plains.houses.obstructed(h.local))continue
+      held={pointer:e.pointerId,x:e.clientX,y:e.clientY,time:e.timeStamp,h:{...h},scene:s[144],area:address(id),id}
       best=score
     }
     if(held)canvas.setPointerCapture(e.pointerId)
@@ -82,7 +91,8 @@ export function denInterface({view,send,watch,message,pet,resume}){
     if(!held||e.pointerId!==held.pointer)return
     const a=held
     held=null;suppress=true
-    if(canThrow()&&a.scene===s[144]&&a.area===s[209]){
+    if(canThrow()&&a.scene===s[144]&&a.area===address(a.id)&&
+        (s[144]!==2||(activeMask(s)&(1<<a.id)))){
       const group=a.id<3?a.scene:a.id<6?0:5
       const word=impulse(group,a.id%3,a.h,e.clientX-a.x,e.clientY-a.y,e.timeStamp-a.time)
       command(word)
@@ -122,7 +132,9 @@ export function denInterface({view,send,watch,message,pet,resume}){
       const mask=s[132+subject],goal=s[126+subject]
       const count=(mask&1)+((mask>>1)&1)+((mask>>2)&1)
       const recall=count===1?'Remembers one room':'Remembers '+count+' rooms'
-      const words=road?'On the trail · '+s[142]+' m':count&&(s[135]<86||goal===5)?recall:activity[goal]
+      const h=266+subject*11,held=s[208]===2?s[h+3]:0
+      const words=held?(held>3?'Carrying a branch':held===1?'Carrying the ball':held===2?'Carrying the apple':'Carrying a load'):
+        road?'On the trail · '+s[142]+' m':count&&(s[135]<86||goal===5)?recall:activity[goal]
       const text=(subject?'Brin':'Pip')+' · '+words
       if(caption.textContent!==text)caption.textContent=text
     }

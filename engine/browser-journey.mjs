@@ -8,7 +8,9 @@ import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 process.chdir(fileURLToPath(new URL('.',import.meta.url)));
-const bundle=await build({absWorkingDir:process.cwd(),entryPoints:['host.mjs'],bundle:true,write:false,format:'iife',globalName:'reactor'});
+const bundle=await build({absWorkingDir:process.cwd(),stdin:{
+  resolveDir:process.cwd(),contents:"export {instantiate} from './host.mjs'; export {validSnapshotSize} from '../src/journal.js'"
+},bundle:true,write:false,format:'iife',globalName:'reactor'});
 const files=['garden.wasm','journey.fixture','journey.bin','den.fixture','den.bin','walk.fixture','walk.bin',
   'trail.fixture','trail.bin'].map(file=>readFileSync('build/'+file));
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium'});
@@ -38,7 +40,7 @@ try {
           if(event<0 || core.garden_record()>>>0!==word)throw Error('Decision divergence at motor '+n);
           if((n+1)%300!==0)continue;
           const length=packets.getUint32(base+8,true);
-          if ((length!==size && length!==size+512 && length!==size+1024) || base+length>expected.length)
+          if (!reactor.validSnapshotSize(length) || base+length>expected.length)
             throw Error('Invalid journey checkpoint at motor '+n);
           for (let generation=0;generation<2;generation++) {
             if (core.garden_save()!==length)throw Error('Invalid snapshot size at motor '+n);

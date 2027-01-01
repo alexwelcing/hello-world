@@ -13,3 +13,4 @@ int trail_address(int command,int *i,int *j);
 int trail_home(int i,int j);
 void trail_origin(FarmWalk *w);
 int trail_return(const struct Trail *p,int *i,int *j);
+void trail_anchor(const FarmWalk *w,int part,int total,int *x,int *z);

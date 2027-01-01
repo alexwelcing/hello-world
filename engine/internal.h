@@ -2,6 +2,7 @@
 #include "api.h"
 #include "physics.h"
 #include "handling.h"
+#include "atlas.h"
 
 // One list is shared by the codec and checkpoint mismatch reporter. Wire fields
 // have fixed widths. Their order must stay frozen for save version 1.
@@ -75,21 +76,27 @@ typedef struct {
     FarmWalk walk;
     Physics physics;
     Handling handling;
+    Atlas atlas;
 } Garden;
 #undef DECLARE
 
 enum {
     WIRE=65536, ENVELOPE=512, SNAPSHOT=ENVELOPE+2*WIRE,
     PHYSICAL_SNAPSHOT=SNAPSHOT+512, HANDLING_SNAPSHOT=PHYSICAL_SNAPSHOT+512,
+    ATLAS_SNAPSHOT=HANDLING_SNAPSHOT+512, PATCH_BYTES=4*PATCH_WORDS,
+    MAX_SNAPSHOT=ATLAS_SNAPSHOT+PATCH_LIMIT*PATCH_BYTES,
     STATE=16, RELATIONS=528, MOTOR=1552, MIND=5648, SKILLS=54800, TRACE=58896,
     SCHEMA=1, MODEL=1, POLICY=1, BASIS=1, MATERIAL=1, BEND=1,
     MAX_TICK=0x3fffffff
 };
 
-// The envelope binds its schema to one exact packet size.
+// V4 adds one fixed-size record per visited site. The decoder also checks
+// the declared count against this bounded length before reading any records.
 static inline int snapshot_schema(int length) {
     return length==SNAPSHOT ? SCHEMA : length==PHYSICAL_SNAPSHOT ? 2 :
-        length==HANDLING_SNAPSHOT ? 3 : 0;
+        length==HANDLING_SNAPSHOT ? 3 :
+        length>=ATLAS_SNAPSHOT && length<=MAX_SNAPSHOT &&
+        (length-ATLAS_SNAPSHOT)%PATCH_BYTES==0 ? 4 : 0;
 }
 
 extern Garden g;
@@ -118,3 +125,4 @@ int walk_valid(const Garden *s);
 int walk_record(void);
 int physics_valid(const Garden *s);
 int handling_valid(const Garden *s);
+int atlas_valid(const Garden *s);

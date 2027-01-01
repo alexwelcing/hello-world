@@ -131,7 +131,7 @@ const vertexShader=`
   attribute vec2 grainUV;
   attribute float body;
   uniform mat4 pose[3];
-  uniform vec2 ground[3];
+  uniform vec4 ground[3];
   varying vec4 tint;
   varying vec2 uvw;
   varying vec3 point,view;
@@ -140,13 +140,16 @@ const vertexShader=`
     int i=int(body);
     point=(pose[i]*vec4(position,1.)).xyz;
     tint=vec4(pigment.rgb/255.,pigment.a);
-    state=vec4(position.y,body,ground[i]);
+    float floorY=ground[i].x+dot(ground[i].zw,point.xz-pose[i][3].xz);
+    state=vec4(position.y,body,floorY,ground[i].y);
     uvw=grainUV;
     view=inverse(modelViewMatrix)[3].xyz-point;
-    gl_Position=projectionMatrix*modelViewMatrix*vec4(point,1.);
+    gl_Position=pose[i][3].w==0.?vec4(0.,0.,2.,1.):projectionMatrix*modelViewMatrix*vec4(point,1.);
   }`
 const fragmentShader=`
   uniform sampler2D fibre;
+  uniform vec3 stove,lamp;
+  uniform vec2 bounds;
   varying vec4 tint,state;
   varying vec2 uvw;
   varying vec3 point,view;
@@ -184,8 +187,9 @@ const fragmentShader=`
     vec3 sun=normalize(mix(vec3(1.,.68,-.43),vec3(.592,.59,-.53),outside));
     float key=dot(n,sun)+.183*(wash.r-.5);
     vec3 sky=mix(vec3(.466,.444,.461),vec3(1.209,1.126,.987),smoothstep(-.42,.86,key));
-    vec3 fire=glow(vec3(-1.327,.66,-4.885)-point,n,vec3(1.389,.517,.161))
-      +glow(vec3(.71,1.274,-5.)-point,n,vec3(.878,.543,.148));
+    vec3 fire=glow(stove-point,n,vec3(1.389,.517,.161))
+      +glow(lamp-point,n,vec3(.878,.543,.148));
+    fire*=smoothstep(-.087,.075,min(point.x-bounds.x,bounds.y-point.x));
     vec3 light=sky+mix(fire,vec3(.11,.116,.135),outside);
     vec3 rgb=c*light*ao*(.47+.53*contact);
     float gloss=dot(normalize(eye+sun),n);
@@ -194,60 +198,111 @@ const fragmentShader=`
     gl_FragColor=vec4(rgb,1.);
   }`
 
-// Analytic foot contacts and a softer directional penumbra share one
-// instanced quad per object. Separation weakens both during a carry.
+// Same local half-extents as the native stool and bench. Both gait
+// queries and projected shadows use these five independent solids.
+const seats=[false,true].map(bench=>{
+  const end=bench?.46:.288,t=bench?.04:.036,r=bench?.045:.037
+  const parts=[]
+  function part(x,y,z,w,h,d){
+    const bounds=new T.Box3(new T.Vector3(x-w,y-h,z-d),new T.Vector3(x+w,y+h,z+d))
+    parts.push({x,y,z,w,h,d,bounds})
+  }
+  part(0,end+t,0,bench?.55:.3,t,bench?.258:.23)
+  for(const s of [-1,1])for(const v of [-1,1])
+    part(s*(bench?.436:.228),end/2,v*(bench?.182:.162),r,end/2,r)
+  return parts
+})
+
+// Clip each pad's vertical probe against every oriented part, including
+// an upturned leg. Native support alone decides when a resident lands.
+// Limit leg extension over the lip when a paw overhangs the wood.
+export function foothold(){
+  const inverse=new T.Quaternion(),ray=new T.Ray(),hit=new T.Vector3()
+  let body,sole
+  function sample(x,z){
+    ray.origin.set(x-body.x,2,z-body.z).applyQuaternion(inverse)
+    let y=sole-.095
+    for(const {bounds} of seats[body.kind-1]){
+      if(ray.intersectBox(bounds,hit))y=Math.max(y,body.y+2-ray.origin.distanceTo(hit))
+    }
+    return Math.min(sole+.12,y)
+  }
+  return (b,y)=>{
+    if(!b||b.hidden||!seats[b.kind-1])return null
+    body=b;sole=y
+    inverse.copy(b.q).invert()
+    ray.direction.set(0,-1,0).applyQuaternion(inverse)
+    return sample
+  }
+}
+
+// Project each physical part onto its local ground plane. The three
+// projected box axes bound a convex hexagon. Its silhouette stays valid
+// as a board tips over, even when a pair of legs lies flat on the dirt.
 function shadows(uniforms){
   const geo=new T.InstancedBufferGeometry()
   geo.setAttribute('position',new T.Float32BufferAttribute([-1,0,1,1,0,1,1,0,-1,-1,0,-1],3))
   geo.setIndex([0,1,2,0,2,3])
-  geo.instanceCount=3
+  const centers=[],sizes=[]
+  function part(i,x,y,z,w,h,d,a=0){
+    centers.push(x,y,z,i)
+    sizes.push(w,h,d,a)
+  }
+  for(const [i,pieces] of seats.entries()){
+    for(const {x,y,z,w,h,d} of pieces)part(i,x,y,z,w,h,d)
+  }
+  part(2,-.158,.05,0,.222,.05,.05)
+  for(const s of [-1,1])part(2,.185,.05,s*.086,.192,.042,.042,-s*.47)
+  geo.setAttribute('centerId',new T.InstancedBufferAttribute(new Float32Array(centers),4))
+  geo.setAttribute('halfBox',new T.InstancedBufferAttribute(new Float32Array(sizes),4))
+  geo.instanceCount=centers.length/4
   const material=new T.ShaderMaterial({uniforms,transparent:true,depthWrite:false,
     vertexShader:`
+      attribute vec4 centerId,halfBox;
       uniform mat4 pose[3];
-      uniform vec2 ground[3];
-      varying vec2 offset,drift;
-      varying float body,lift;
+      uniform vec4 ground[3];
+      varying vec3 distances,extents;
+      varying vec2 fade;
+      vec2 side(vec2 v){
+        return vec2(-v.y,v.x)*inversesqrt(max(1.e-8,dot(v,v)));
+      }
+      vec2 projectAxis(vec3 v,vec2 slope,vec2 ray){
+        return v.xz+ray*(v.y-dot(v.xz,slope));
+      }
       void main(){
-        int i=gl_InstanceID;
+        int i=int(centerId.w);
         mat4 m=pose[i];
-        body=float(i);
-        lift=max(0.,m[3].y-ground[i].x);
-        vec2 size=i==0?vec2(.686,.606):i==1?vec2(1.016,.723):vec2(.527,.35);
-        vec2 shadow=mix(vec2(-.72,.33),vec2(-1.,.898),ground[i].y);
-        drift=(shadow*mat2(m[0].xz,m[2].xz))*((i==0?.36:i==1?.54:.08)+lift*.52);
-        offset=position.xz*(size+vec2(.55*lift))+.5*drift;
-        vec4 p=m*vec4(offset.x,0.,offset.y,1.);
-        p.y=ground[i].x+.003;
-        gl_Position=projectionMatrix*modelViewMatrix*p;
+        vec4 g=ground[i];
+        vec2 ray=mix(vec2(-.52,.23),vec2(-.87,.78),g.y);
+        ray/=max(.55,1.+dot(ray,g.zw));
+        float c=cos(halfBox.w),s=sin(halfBox.w);
+        vec3 U=(c*m[0].xyz-s*m[2].xyz)*halfBox.x;
+        vec3 V=m[1].xyz*halfBox.y;
+        vec3 W=(s*m[0].xyz+c*m[2].xyz)*halfBox.z;
+        vec2 u=projectAxis(U,g.zw,ray),v=projectAxis(V,g.zw,ray),w=projectAxis(W,g.zw,ray);
+        vec3 mid=(m*vec4(centerId.xyz,1.)).xyz;
+        float h=max(0.,mid.y-g.x-dot(mid.xz-m[3].xz,g.zw));
+        float lift=max(0.,h-abs(U.y)-abs(V.y)-abs(W.y));
+        float blur=.035+.14*h+.07*lift;
+        fade=vec2(blur,(.49+.18*(1.-smoothstep(.02,.17,h)))/(1.+3.4*lift));
+        vec2 q=position.xz*(abs(u)+abs(v)+abs(w)+blur);
+        vec2 a=side(u),b=side(v),d=side(w);
+        distances=vec3(dot(a,q),dot(b,q),dot(d,q));
+        extents=vec3(abs(dot(a,v))+abs(dot(a,w)),abs(dot(b,u))+abs(dot(b,w)),abs(dot(d,u))+abs(dot(d,v)));
+        // A vanishing projected edge imposes no additional constraint.
+        extents+=1.-step(vec3(1.e-8),vec3(dot(u,u),dot(v,v),dot(w,w)));
+        vec2 p=mid.xz+q+ray*h;
+        float y=g.x+dot(p-m[3].xz,g.zw)+.005;
+        gl_Position=m[3].w==0.?vec4(0.,0.,2.,1.):projectionMatrix*modelViewMatrix*vec4(p.x,y,p.y,1.);
       }`,
     fragmentShader:`
-      varying vec2 offset,drift;
-      varying float body,lift;
-      float rectangle(vec2 p,vec2 d){
-        vec2 q=abs(p)-d;
-        return length(max(q,0.))+min(0.,max(q.x,q.y));
-      }
-      float fork(vec2 a){
-        vec2 b=vec2(a.x,abs(a.y));
-        vec2 v=vec2(.351,.173);
-        vec2 q=b-v*clamp(dot(v,b)/dot(v,v),0.,1.);
-        return min(length(q),length(b-vec2(clamp(b.x,-.375,.0),0.)));
-      }
+      varying vec3 distances,extents;
+      varying vec2 fade;
       void main(){
-        float a,b;
-        float blur=lift*.28;
-        if(body<1.5){
-          vec2 s=body<.5?vec2(.3,.23):vec2(.55,.258);
-          vec2 leg=body<.5?vec2(.228,.162):vec2(.436,.182);
-          float foot=1.-smoothstep(.012,.094+blur,length(abs(offset)-leg));
-          float center=1.-smoothstep(-.14,.117+blur,rectangle(offset,s));
-          a=(.492*center+.47*foot)/(1.+7.*lift);
-          b=(1.-smoothstep(-.05,.108+blur,rectangle(offset-drift,s)))*.45;
-        }else{
-          a=(1.-smoothstep(.013,.084+blur,fork(offset)))*.831/(1.+15.*lift);
-          b=(1.-smoothstep(.006,.088+blur,fork(offset-drift)))*.516;
-        }
-        gl_FragColor=vec4(.107,.069,.045,a+b*(1.-a)/(1.+2.1*lift));
+        vec3 e=abs(distances)-extents;
+        float edge=max(max(e.x,e.y),e.z);
+        float opacity=fade.y*(1.-smoothstep(-fade.x,fade.x,edge));
+        gl_FragColor=vec4(.107,.069,.045,opacity);
       }`})
   return new T.Mesh(geo,material)
 }
@@ -256,7 +311,7 @@ export function movableObjects(){
   const root=new T.Group(),pose=[],ground=[]
   for(let i=0;i<3;i++){
     pose.push(new T.Matrix4())
-    ground.push(new T.Vector2())
+    ground.push(new T.Vector4())
   }
   // One small seamless wash serves every pigment scale and object.
   const rnd=stream(1935)
@@ -264,19 +319,34 @@ export function movableObjects(){
   dye.wrapS=dye.wrapT=T.RepeatWrapping
   dye.minFilter=dye.magFilter=T.LinearFilter
   dye.needsUpdate=true
-  const uniforms={pose:{value:pose},ground:{value:ground},fibre:{value:dye}}
+  const stove=new T.Vector3(),lamp=new T.Vector3(),bounds=new T.Vector2()
+  const uniforms={pose:{value:pose},ground:{value:ground},fibre:{value:dye},
+    stove:{value:stove},lamp:{value:lamp},bounds:{value:bounds}}
   const material=new T.ShaderMaterial({uniforms,vertexShader,fragmentShader,side:T.DoubleSide})
   const mesh=new T.Mesh(geometry(),material),shade=shadows(uniforms)
   mesh.frustumCulled=shade.frustumCulled=false
   root.add(mesh,shade)
   root.visible=false
-  function update(poses,outdoors=false){
+  function update(poses,lights){
     root.visible=!!poses
     if(!poses)return
+    if(lights){
+      stove.fromArray(lights.stove)
+      lamp.fromArray(lights.lamp)
+      bounds.fromArray(lights.bounds)
+    }else{
+      stove.set(-1.327,.66,-4.885)
+      lamp.set(.71,1.274,-5)
+      bounds.set(-5,5)
+    }
     for(let i=0;i<3;i++){
       const p=poses[i]
-      pose[i].makeRotationY(p.yaw).setPosition(p.x,p.y,p.z)
-      ground[i].set(p.floor,Number(p.outdoors??outdoors))
+      const m=pose[i]
+      if(!p||p.hidden){m.identity().elements[15]=0;continue}
+      if(p.q)m.makeRotationFromQuaternion(p.q)
+      else m.makeRotationY(p.yaw)
+      m.setPosition(p.x,p.y,p.z)
+      ground[i].set(p.floor,Number(!!p.outdoors),p.dx||0,p.dz||0)
     }
   }
   function dispose(){

@@ -7,13 +7,20 @@ The dedicated public site uses global Firebase Hosting in the existing project. 
 | Component | 30-day assumption | Estimated USD |
 |---|---|---:|
 | Site setup and one local build | No separate setup SKU or paid cloud build | 0 |
-| Global Hosting storage, SKU 6B36-F770-533F | 0.020 GiB at $0.026/GiB-month, ten retained versions | 0.000520 |
+| Global Hosting storage, SKU 6B36-F770-533F | 0.022 GiB at $0.026/GiB-month, eleven retained versions | 0.000572 |
 | Global Hosting outgoing bandwidth, SKU 5DF2-5F92-77F0 | 200 visits, 0.20 GiB total at $0.15/GiB | 0.030000 |
 | Logging allowance, SKU 143F-A1B0-E0BE | 0.01 GiB at $0.50/GiB with default retention | 0.005000 |
+| Firestore Standard nam5, 0FD8-FD9E-2D84 | 100 document creates at $0.0000018 | 0.000180 |
+| Firestore nam5, 369B-DC02-4DAB | 50,000 reads at $0.0000006 | 0.030000 |
+| Firestore nam5, D36D-B95D-8F80 | 0.002 GiB for documents and indexes at $0.18/GiB-month | 0.000360 |
+| Americas transfer estimate, F274-1692-F213 | 0.02 GiB at $0.12/GiB | 0.002400 |
+| Additional logs, 143F-A1B0-E0BE | 0.01 GiB at $0.50/GiB | 0.005000 |
 
-The grasping and furniture update adds an estimated $0.000052 per month for one extra retained release. No separate one-time update fee is assumed. Monthly variable usage is about $0.035 plus $0.000520 in total site storage each month, or **about $0.04 for month one and each similar month**. The bandwidth estimate allows about 1 MiB per visit for downloads, cache installation and overhead. No custom logging pipeline was enabled. Public traffic can exceed this assumption. Each additional billed GiB of outgoing data adds $0.15. Actual costs depend on shared allowances, cache hits, repeat traffic, bots, retained releases and log volume. Taxes, support, custom domains, cloud backup, training and unrelated services are excluded. No IAM, billing or GPU changes were made.
+The 30-day estimate is **$0.035572 for Hosting plus $0.037940 for the catalogue**, about $0.08 rounded up. One more retained build adds $0.000052 a month. The initial write and verification of a small definition cost less than $0.001 at marginal rates. No separate setup fee was identified. The catalogue uses the existing default Standard database in the North America 5 multi-region. There is no scheduled worker. Authoring and release tools read the collection on demand. Players receive the reviewed data with the game. No Cloud Storage bucket was provisioned. The attempted creation was refused.
 
-The billing export checked on January 1, 2027 ended at November 16, 2026, 16:00 UTC. It contained no January usage. The project had zero minimum Cloud Run instances, two stopped SQL instances with persistent storage, a reserved IP and existing storage buckets. Their current recurring total and the account's month-to-date charges are unknown. The projected account-wide monthly cost would equal the existing forecast plus about $0.04 at this usage. Compliance with the $1,000 monthly target could not be established. No hard cap was verified.
+The bandwidth estimate allows about 1 MiB per site visit. Prices and actual usage depend on shared allowances, caches, repeat traffic, region, bots, retention and logging. Catalogue reads grow with the number of objects and pulls. No custom logging pipeline was enabled. Each additional billed GiB of Hosting outgoing data adds $0.15. Taxes, support, custom domains, optional backup, training and unrelated services are excluded. No IAM, billing or GPU changes were made.
+
+The billing export checked January 1, 2027 ended November 17, 2026, 21:00 UTC. It contained no January usage. The project had zero minimum Cloud Run instances, two stopped SQL instances with persistent storage, a reserved IP and existing storage buckets. Their current recurring total and the account's month-to-date charges are unknown. The projected account-wide monthly cost would equal the existing forecast plus about $0.08 at this usage. Compliance with the $1,000 monthly target could not be established. No hard cap was verified.
 
 ## Unused private Cloud Run estimate
 

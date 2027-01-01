@@ -1,5 +1,7 @@
 #include "internal.h"
 #include <float.h>
+#include <stddef.h>
+#include <string.h>
 
 static_assert(sizeof(float)==4 && FLT_RADIX==2 && FLT_MANT_DIG==24 && FLT_MAX_EXP==128);
 static_assert(STATE+512==RELATIONS && RELATIONS+32*32==MOTOR);
@@ -8,19 +10,34 @@ static_assert(SKILLS+4096==TRACE && TRACE+166*40==WIRE);
 static_assert(4*((72+200)+(200+160)+(160+98)+(98+20))==4032);
 static_assert(72*200+200*160+160*98+98*20+200+160+98+20 < 65536);
 
+// HAND is frozen. Keep the new orientation words in ATLS, so old readers'
+// field offsets and the legacy yaw-only representation stay unambiguous.
+#define ROTATION(F,b) F(b.qx) F(b.qy) F(b.qz) F(b.qw) F(b.wx) F(b.wz)
+#define ATLAS_FIELDS(F) F(atlas.active) HAND_WORDS(F,atlas.actor[0]) HAND_WORDS(F,atlas.actor[1]) \
+    ROTATION(F,handling.piece[0]) ROTATION(F,handling.piece[1]) ROTATION(F,handling.piece[2]) \
+    ROTATION(F,handling.piece[3]) ROTATION(F,handling.piece[4]) ROTATION(F,handling.piece[5])
+#define PART(F,b) COMPOUND_WORDS(F,b) ROTATION(F,b)
+#define PATCH_FIELDS(F,p) F(p.road) F(p.i) F(p.j) F(p.u) F(p.v) F(p.mask) \
+    F(p.id[0]) F(p.id[1]) F(p.id[2]) F(p.id[3]) F(p.id[4]) F(p.id[5]) F(p.id[6]) F(p.id[7]) F(p.id[8]) \
+    TOYS(F,p.ball) PART(F,p.piece[0]) PART(F,p.piece[1]) PART(F,p.piece[2]) \
+    PART(F,p.piece[3]) PART(F,p.piece[4]) PART(F,p.piece[5])
+
 #define WORD(field) +1
 static_assert(32+4*(0 WORLD_FIELDS(WORD) PROGRESS_FIELDS(WORD))<=ENVELOPE);
 enum {
     PHYS_MAGIC=0x53594850, PHYS_VERSION=1,
     PHYS_WORDS=0 PHYSICS_FIELDS(WORD), PHYS_DATA=SNAPSHOT+12,
     HAND_MAGIC=0x444e4148, HAND_VERSION=1,
-    HAND_COUNT=0 HANDLING_FIELDS(WORD), HAND_DATA=PHYSICAL_SNAPSHOT+12
+    HAND_COUNT=0 HANDLING_FIELDS(WORD), HAND_DATA=PHYSICAL_SNAPSHOT+12,
+    ATLAS_MAGIC=0x534c5441, ATLAS_VERSION=1, ATLAS_DATA=HANDLING_SNAPSHOT+16,
+    ATLAS_WORDS=0 ATLAS_FIELDS(WORD)
 };
 static_assert(PHYS_WORDS>0 && PHYS_DATA+4*PHYS_WORDS<=PHYSICAL_SNAPSHOT);
 static_assert(HAND_COUNT>0 && HAND_DATA+4*HAND_COUNT<=HANDLING_SNAPSHOT);
+static_assert(ATLAS_DATA+4*ATLAS_WORDS<=ATLAS_SNAPSHOT);
+static_assert(PATCH_WORDS==0 PATCH_FIELDS(WORD,p));
 #undef WORD
-static uint8_t bytes[HANDLING_SNAPSHOT];
-static Garden staging;
+static uint8_t bytes[MAX_SNAPSHOT];
 static const uint8_t shape[9] = {4,68,72,200,160,98,20,18,16};
 
 void put32(uint8_t *p, uint32_t u) {
@@ -155,7 +172,8 @@ static int has_physics(const Garden *s) {
 }
 
 int garden_save(void) {
-    int length=g.handling.ready ? HANDLING_SNAPSHOT :
+    int length=g.atlas.ready ? ATLAS_SNAPSHOT+PATCH_BYTES*g.atlas.count :
+        g.handling.ready ? HANDLING_SNAPSHOT :
         has_physics(&g) ? PHYSICAL_SNAPSHOT : SNAPSHOT;
     put32(bytes,0x4e445247); // GRDN
     put32(bytes+4,snapshot_schema(length));
@@ -177,13 +195,25 @@ int garden_save(void) {
         PHYSICS_FIELDS(WRITE)
         while (k<PHYSICAL_SNAPSHOT) bytes[k++]=0;
     }
-    if (length==HANDLING_SNAPSHOT) {
+    if (length>=HANDLING_SNAPSHOT) {
         put32(bytes+PHYSICAL_SNAPSHOT,HAND_MAGIC);
         put32(bytes+PHYSICAL_SNAPSHOT+4,HAND_VERSION);
         put32(bytes+PHYSICAL_SNAPSHOT+8,HAND_COUNT);
         k=HAND_DATA;
         HANDLING_FIELDS(WRITE)
-        while (k<length) bytes[k++]=0;
+        while (k<HANDLING_SNAPSHOT) bytes[k++]=0;
+    }
+    if (length>=ATLAS_SNAPSHOT) {
+        put32(bytes+HANDLING_SNAPSHOT,ATLAS_MAGIC);
+        put32(bytes+HANDLING_SNAPSHOT+4,ATLAS_VERSION);
+        put32(bytes+HANDLING_SNAPSHOT+8,PATCH_WORDS);
+        put32(bytes+HANDLING_SNAPSHOT+12,g.atlas.count);
+        k=ATLAS_DATA;
+        ATLAS_FIELDS(WRITE)
+        while (k<ATLAS_SNAPSHOT) bytes[k++]=0;
+        for (int i=0;i<g.atlas.count;i++) {
+            PATCH_FIELDS(WRITE,atlas.records[i])
+        }
     }
 #undef WRITE
     put32(bytes+12,digest(bytes+16,length-16));
@@ -238,6 +268,14 @@ static int consistent(const Garden *s) {
 }
 
 int garden_load(int length) {
+    // FTLC reserves an 8 MiB Wasm stack even at startup. Use it during
+    // imports instead of reserving a third atlas in linear memory.
+#ifdef __wasm32__
+    static_assert(sizeof(Garden)<3*1024*1024);
+    Garden staging;
+#else
+    static Garden staging;
+#endif
     int schema=snapshot_schema(length);
     if (!schema || get32(bytes)!=0x4e445247 || get32(bytes+4)!=(uint32_t)schema ||
         get32(bytes+8)!=(uint32_t)length || get32(bytes+12)!=digest(bytes+16,length-16) ||
@@ -251,28 +289,48 @@ int garden_load(int length) {
     // import. Never retain a body from the previous staging attempt.
     staging.physics=(Physics){0};
     staging.handling=(Handling){0};
+    memset(&staging.atlas,0,offsetof(Atlas,records));
     if (length>=PHYSICAL_SNAPSHOT) {
         if (get32(bytes+SNAPSHOT)!=PHYS_MAGIC || get32(bytes+SNAPSHOT+4)!=PHYS_VERSION ||
             get32(bytes+SNAPSHOT+8)!=PHYS_WORDS) return 0;
         k=PHYS_DATA;
         PHYSICS_FIELDS(READ)
-        if (!has_physics(&staging) || !zeroes(bytes+k,PHYSICAL_SNAPSHOT-k)) return 0;
+        if ((schema<4 && !has_physics(&staging)) || !zeroes(bytes+k,PHYSICAL_SNAPSHOT-k)) return 0;
     }
-    if (length==HANDLING_SNAPSHOT) {
+    if (length>=HANDLING_SNAPSHOT) {
         if (get32(bytes+PHYSICAL_SNAPSHOT)!=HAND_MAGIC ||
             get32(bytes+PHYSICAL_SNAPSHOT+4)!=HAND_VERSION ||
             get32(bytes+PHYSICAL_SNAPSHOT+8)!=HAND_COUNT) return 0;
         k=HAND_DATA;
         HANDLING_FIELDS(READ)
-        if (staging.handling.ready!=1 || !zeroes(bytes+k,length-k)) return 0;
+        if ((schema==3 && staging.handling.ready!=1) || !zeroes(bytes+k,HANDLING_SNAPSHOT-k)) return 0;
+    }
+    if (schema==4) {
+        int count=(length-ATLAS_SNAPSHOT)/PATCH_BYTES;
+        if (get32(bytes+HANDLING_SNAPSHOT)!=ATLAS_MAGIC ||
+            get32(bytes+HANDLING_SNAPSHOT+4)!=ATLAS_VERSION ||
+            get32(bytes+HANDLING_SNAPSHOT+8)!=PATCH_WORDS ||
+            get32(bytes+HANDLING_SNAPSHOT+12)!=(uint32_t)count) return 0;
+        staging.atlas.ready=1;
+        staging.atlas.count=count;
+        k=ATLAS_DATA;
+        ATLAS_FIELDS(READ)
+        if ((unsigned)staging.atlas.active>(unsigned)count || !zeroes(bytes+k,ATLAS_SNAPSHOT-k)) return 0;
+        k=ATLAS_SNAPSHOT;
+        for (int i=0;i<count;i++) {
+            PATCH_FIELDS(READ,atlas.records[i])
+        }
     }
 #undef READ
     for (int i=0;i<2;++i)
         if (!resident_decode(&staging.residents[i],bytes+ENVELOPE+i*WIRE,WIRE,i)) return 0;
+    static const Handling empty;
     if (!consistent(&staging) || !progress_valid(&staging) ||
         (length>=PHYSICAL_SNAPSHOT && !physics_valid(&staging)) ||
-        (length==HANDLING_SNAPSHOT && !handling_valid(&staging))) return 0;
-    g=staging;
+        (staging.handling.ready ? !handling_valid(&staging) : memcmp(&staging.handling,&empty,sizeof empty)) ||
+        (schema==4 && !atlas_valid(&staging))) return 0;
+    // Copy only initialized state. Records above count are never read.
+    memcpy(&g,&staging,offsetof(Garden,atlas.records)+staging.atlas.count*sizeof(Patch));
     return 1;
 }
 
@@ -283,11 +341,19 @@ const char *wire_field(int offset) {
     static const char *resident[] = { RESIDENT_FIELDS(NAME) };
     static const char *physics[] = { PHYSICS_FIELDS(NAME) };
     static const char *handling[] = { HANDLING_FIELDS(NAME) };
+    static const char *atlas[] = { ATLAS_FIELDS(NAME) };
+    static const char *patch[] = { PATCH_FIELDS(NAME,patch) };
 #undef NAME
     if (offset<32) return "header or release";
     if (offset<ENVELOPE) {
         unsigned i=(unsigned)(offset-32)/4;
         return i<sizeof(world)/sizeof(*world) ? world[i] : "world padding";
+    }
+    if (offset>=ATLAS_SNAPSHOT) return patch[(offset-ATLAS_SNAPSHOT)%PATCH_BYTES/4];
+    if (offset>=HANDLING_SNAPSHOT) {
+        if (offset<ATLAS_DATA) return "atlas header";
+        unsigned i=(unsigned)(offset-ATLAS_DATA)/4;
+        return i<ATLAS_WORDS ? atlas[i] : "atlas padding";
     }
     if (offset>=PHYSICAL_SNAPSHOT) {
         if (offset<HAND_DATA) return "handling header";

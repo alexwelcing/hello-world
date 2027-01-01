@@ -141,8 +141,8 @@ try {
     const impulse = 0x28000000 | (30 << 18) | (256 << 9) | 352
     const moving = await farm.send({ type: 'input', intent: impulse }, m => m.events & 4)
     const thrown = await read('heads', 'practice:0')
-    check(entered.s.length === 208 && moving.s[148] > 0 && moving.s[149] > 0 &&
-      thrown.trace.at(-2) === impulse && thrown.bytes.byteLength === 132096,
+    check(entered.s.length === 336 && entered.s[208] > 0 && moving.s[148] > 0 && moving.s[149] > 0 &&
+      thrown.trace.at(-2) === impulse && thrown.bytes.byteLength === 133120 + 540,
       'Physics • impulse, velocity and trace persisted before display')
     farm.stop()
     const reader = client()
@@ -162,14 +162,14 @@ try {
       'Physics • damaged or truncated trailer preserves both heads')
     const handled = Uint8Array.from(atob(encoded), ch => ch.charCodeAt(0)).buffer
     const inside = await reader.send({ type: 'import', bytes: handled })
-    check(handled.byteLength === 132608 && inside.s.length === 290 && inside.s[208] === 1 &&
+    check(handled.byteLength === 133120 && inside.s.length === 336 && inside.s[208] === 1 &&
       inside.s[115] === 6 && await same(handled), 'Handling • den import publishes full state and exact bytes')
     const broken = handled.slice(0)
     new Uint8Array(broken)[132108] ^= 1
     await reader.send({ type: 'import', bytes: broken }, error)
     await reader.send({ type: 'import', bytes: handled.slice(0, 132096) }, error)
     check((await read('heads', 'practice:0')).revision === inside.revision && await same(handled),
-      'Handling • damaged HAND and truncated schema 3 preserve both heads')
+      'Handling • damaged HAND and truncated schema 4 preserve both heads')
     await reader.paused(false)
     const go = intent => reader.send({ type: 'input', intent }, m => m.events & 4)
     const leaving = await go(0x30000001)
@@ -179,8 +179,8 @@ try {
     check(leaving.s[209] === 1 && nudged.s[265] > 0 && nudged.s[238] === 0 && back.s[209] === 0,
       'Handling • worker forwards travel requests and preserves the deck fork identity')
     const prior = await reader.send({ type: 'import', bytes: thrown.bytes })
-    check(prior.s.length === 208 && await same(thrown.bytes),
-      'Handling • schema 2 import drops all handling state')
+    check(prior.s.length === 336 && prior.s[144] === 2 && await same(thrown.bytes),
+      'Handling • return to the farm restores the prior object set')
     const old = await reader.send({ type: 'import', bytes })
     check(old.s.length === 144 && await same(bytes) && (await read()).id === head.id,
       'Physics • returning to a v1 snapshot clears the rehearsal bodies')

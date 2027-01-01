@@ -28,7 +28,7 @@ export function floorAt(world,farm){
 const {sin,cos,atan2,exp,hypot,abs,min,max}=Math
 const ease=(dt,k)=>1-exp(-dt*k)
 const rooms=['outside','main','west','east']
-function actor(s,i,old,ground,dt,reset,sub){
+function actor(s,i,old,ground,dt,reset,sub,altitude){
   const base=i*2,goal=s[126+i]
   const vx=s[128+base],vz=s[129+base]
   // Interpolate a single committed interval behind the motor. Neither a
@@ -38,12 +38,12 @@ function actor(s,i,old,ground,dt,reset,sub){
   const moving=!!(vx||vz),speed=hypot(vx,vz)*.02
   const turn=moving?atan2(vx,vz):goal===1?Math.PI:old?.yaw??atan2(-x,-z-2.63)
   const yaw=reset?turn:old.yaw+atan2(sin(turn-old.yaw),cos(turn-old.yaw))*ease(dt,9)
-  const y=ground(x,z)
+  const y=ground(x,z)+altitude
   const peer=1-i
   const look=moving?[x+1.44*sin(yaw),y+.76,z+1.44*cos(yaw)]:
     [s[121+peer*2]*.001,y+.82,s[122+peer*2]*.001]
   const walk=reset?clamp(speed):lerp(old.walk,clamp(speed),ease(dt,13))
-  return {pos:[x,y,z],yaw,walk,look,interest:goal===6?.04:moving?.43:.82,rest:goal===6,goal}
+  return {pos:[x,y,z],altitude,yaw,walk,look,interest:goal===6?.04:moving?.43:.82,rest:goal===6&&!altitude,goal}
 }
 
 // The lens follows the resident, never a prerecorded camera path. Its
@@ -89,6 +89,7 @@ export function composition(farm,pos,ground,open){
 
 export function tracker(){
   let siteData,ground,field,lastWorld,prior,sub=0,age=-1,lens,focus=0
+  let previous=[0,0],heights=[0,0]
   function clear(){age=-1;focus=0;prior=lens=null}
   function track(world,s,dt,reduced){
     const road=s[136]===3||s[136]===5
@@ -111,13 +112,21 @@ export function tracker(){
         for(const a of prior)a.yaw+=before.rotation-after.rotation
       }
     }
-    sub=reset?1:s[135]===age?min(1,sub+dt*20):0
+    const seek=fresh||reset||s[135]>age+1
+    if(seek||s[135]!==age){
+      previous=heights
+      heights=s[208]===2?[s[266]*.001,s[277]*.001]:[0,0]
+    }
+    sub=seek||reduced?1:s[135]===age?min(1,sub+dt*20):0
     age=s[135]
-    const cast=[0,1].map(i=>actor(s,i,prior?.[i],ground,dt,reset,sub))
+    const cast=[0,1].map(i=>actor(s,i,prior?.[i],ground,dt,reset,sub,lerp(previous[i],heights[i],sub)))
     prior=cast
     const open=s[125]/1000
     const pos=cast[focus].pos,room=road?'outside':roomAt(siteData.plan,pos[0],pos[2])
     const target=road?field.track(cast,focus,dt,reduced):composition(siteData,pos,ground,open)
+    // Let a vault lift the aim, without dragging the boom through the
+    // same arc as the feet. A supported stance keeps its full elevation.
+    if(!s[268+11*focus])target.aim[1]-=.58*cast[focus].altitude
     let moving=reset
     if(reset||!lens)lens=target
     else{

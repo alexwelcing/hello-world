@@ -14,6 +14,7 @@
 enum { VISIT_INPUT=6 };
 static FILE *trace, *expected;
 static int motors;
+static uint8_t valid[MAX_SNAPSHOT];
 
 static int snapshot(void) {
     int length=garden_save();
@@ -243,7 +244,6 @@ static void migration(void) {
     REQUIRE(GET(FRUIT)==5 && GET(REEDS)==3 && GET(SHELLS)==4);
     accept(MOONWOOD,1);
     accept(WEAVE,20);
-    static uint8_t valid[SNAPSHOT];
     REQUIRE(garden_save()==SNAPSHOT);
     memcpy(valid,bytes,SNAPSHOT);
     const int offsets[]={START,START+4,START+7*4,START+14*4,START+21*4,356,360,364,368,372,
@@ -425,7 +425,6 @@ static void den_rejections(void) {
     accept(FIND_HOUSE,180);
     accept(OPEN_DOOR,35);
     uint8_t *bytes=garden_buffer();
-    static uint8_t valid[HANDLING_SNAPSHOT];
     int length=snapshot();
     memcpy(valid,bytes,length);
     enum { PH=364, SINCE=368, CLAIMED=372 };
@@ -453,45 +452,50 @@ static void physics_packets(void) {
     accept(OPEN_DOOR,46);
     accept(MOVE_IN,138);
     uint8_t *bytes=garden_buffer();
-    static uint8_t valid[HANDLING_SNAPSHOT];
-    REQUIRE(garden_save()==HANDLING_SNAPSHOT && GET(BODY_SCENE)==DEN_OBJECTS);
-    memcpy(valid,bytes,HANDLING_SNAPSHOT);
+    int length=snapshot();
+    REQUIRE(length==ATLAS_SNAPSHOT && GET(BODY_SCENE)==DEN_OBJECTS);
+    memcpy(valid,bytes,length);
     REQUIRE(!garden_load(SNAPSHOT) && !garden_load(PHYSICAL_SNAPSHOT) &&
-            !garden_load(HANDLING_SNAPSHOT-1) && !garden_load(HANDLING_SNAPSHOT+1));
-    const int changes[][2]={{4,SCHEMA},{4,2},{8,SNAPSHOT},{8,PHYSICAL_SNAPSHOT},
+            !garden_load(HANDLING_SNAPSHOT) && !garden_load(length-1) &&
+            !garden_load(length+1) && !garden_load(MAX_SNAPSHOT+PATCH_BYTES));
+    const int changes[][2]={{4,SCHEMA},{4,2},{4,3},{8,SNAPSHOT},{8,PHYSICAL_SNAPSHOT},
         {SNAPSHOT,0},{SNAPSHOT+4,2},{SNAPSHOT+8,0},{SNAPSHOT+12,2},{SNAPSHOT+16,0x7fffffff},
         {PHYSICAL_SNAPSHOT,0},{PHYSICAL_SNAPSHOT+4,2},{PHYSICAL_SNAPSHOT+8,0},
         {PHYSICAL_SNAPSHOT+12,0},{PHYSICAL_SNAPSHOT+12,2},
-        {PHYSICAL_SNAPSHOT+28,0x7fffffff},{HANDLING_SNAPSHOT-4,1}};
+        {PHYSICAL_SNAPSHOT+28,0x7fffffff},{HANDLING_SNAPSHOT-4,1},
+        {HANDLING_SNAPSHOT,0},{HANDLING_SNAPSHOT+4,2},{HANDLING_SNAPSHOT+8,0},
+        {HANDLING_SNAPSHOT+12,1},{HANDLING_SNAPSHOT+12,-1},{HANDLING_SNAPSHOT+16,1},
+        {HANDLING_SNAPSHOT+188,0x7fffffff},{ATLAS_SNAPSHOT-4,1}};
     for (unsigned i=0;i<sizeof(changes)/sizeof(*changes);i++) {
         put32(bytes+changes[i][0],changes[i][1]);
-        put32(bytes+12,digest(bytes+16,HANDLING_SNAPSHOT-16));
-        REQUIRE(!garden_load(HANDLING_SNAPSHOT));
-        REQUIRE(garden_save()==HANDLING_SNAPSHOT && !memcmp(bytes,valid,HANDLING_SNAPSHOT));
+        put32(bytes+12,digest(bytes+16,length-16));
+        REQUIRE(!garden_load(length));
+        REQUIRE(garden_save()==length && !memcmp(bytes,valid,length));
     }
-    bytes[HANDLING_SNAPSHOT-1]^=1;
-    REQUIRE(!garden_load(HANDLING_SNAPSHOT));
-    REQUIRE(garden_save()==HANDLING_SNAPSHOT && !memcmp(bytes,valid,HANDLING_SNAPSHOT));
+    bytes[length-1]^=1;
+    REQUIRE(!garden_load(length));
+    REQUIRE(garden_save()==length && !memcmp(bytes,valid,length));
 
-    // Import a legacy den on top of a v3 den in the same instance. Only
+    // Import a legacy den on top of a v4 den in the same instance. Only
     // a motor step can add state. Import and export alone keep every byte.
-    const int sizes[]={PHYSICAL_SNAPSHOT,SNAPSHOT};
-    static uint8_t older[PHYSICAL_SNAPSHOT];
-    for (int i=0;i<2;i++) {
+    const int sizes[]={HANDLING_SNAPSHOT,PHYSICAL_SNAPSHOT,SNAPSHOT};
+    static uint8_t older[HANDLING_SNAPSHOT];
+    for (int i=0;i<3;i++) {
         int size=sizes[i];
         put32(bytes+4,snapshot_schema(size));
         put32(bytes+8,size);
         put32(bytes+12,digest(bytes+16,size-16));
         memcpy(older,bytes,size);
-        REQUIRE(garden_load(size) && !g.handling.ready);
+        REQUIRE(garden_load(size) && g.handling.ready==(size==HANDLING_SNAPSHOT));
+        REQUIRE(!g.atlas.ready && !g.atlas.count);
         REQUIRE(garden_save()==size && !memcmp(bytes,older,size));
         garden_step(NONE);
-        REQUIRE(garden_save()==HANDLING_SNAPSHOT && garden_load(HANDLING_SNAPSHOT));
-        memcpy(bytes,valid,HANDLING_SNAPSHOT);
-        REQUIRE(garden_load(HANDLING_SNAPSHOT));
-        REQUIRE(garden_save()==HANDLING_SNAPSHOT && !memcmp(bytes,valid,HANDLING_SNAPSHOT));
+        REQUIRE(garden_save()==ATLAS_SNAPSHOT && garden_load(ATLAS_SNAPSHOT));
+        memcpy(bytes,valid,length);
+        REQUIRE(garden_load(length));
+        REQUIRE(garden_save()==length && !memcmp(bytes,valid,length));
     }
-    puts("Physics PASS PHYS and HAND trailer integrity, atomic rejection and v1/v2 restore");
+    puts("Physics PASS PHYS, HAND and ATLS trailer integrity, atomic rejection and v1/v2/v3 restore");
 }
 
 // Checkpoints at ticks 100, 200, ... exercise every moving stage as well
@@ -608,7 +612,6 @@ static void walk_tours(int endurance) {
 static void walk_rejections(void) {
     garden_init(42,0);
     accept(START_WALK,140);
-    static uint8_t valid[HANDLING_SNAPSHOT];
     uint8_t *bytes=garden_buffer();
     int length=snapshot();
     memcpy(valid,bytes,length);
@@ -655,7 +658,6 @@ static void reach_phase(int phase,int limit) {
 // Check that a replay has to follow the terrain, including after a reload.
 // Replace valid fields on a moving route and recompute the outer checksum.
 static void trail_rejections(void) {
-    static uint8_t valid[HANDLING_SNAPSHOT];
     uint8_t *bytes=garden_buffer();
     int length=snapshot();
     memcpy(valid,bytes,length);

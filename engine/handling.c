@@ -86,7 +86,7 @@ static Item item(const Island *area,int id){
         return (Item){b->x,b->y,b->z,b->vx,b->vz,s->radius,0,s->mass};
     }
     const Compound *c=g.handling.piece+id-ITEMS-1;
-    return (Item){c->x,c->y+compound_height(c->kind)/2,c->z,c->vx,c->vz,
+    return (Item){c->x,compound_center(c),c->z,c->vx,c->vz,
         compound_radius(c->kind),c->kind,compound_mass(c->kind)};
 }
 static int portable(int id){
@@ -111,6 +111,21 @@ static void release(int i){
 }
 // Impulses use the same floor axes as the camera. The native layer owns
 // held state, including loss of grip on interruption.
+int wood_impulse(Compound *c,int intent){
+    int dx=(intent&511)-256,dz=((intent>>9)&511)-256,lift=(intent>>18)&63;
+    if(!dx&&!dz&&!lift)return 0;
+    int mass=compound_mass(c->kind);
+    c->vx=limit(c->vx+dx*31000/(mass+1200),5500);
+    c->vz=limit(c->vz+dz*31000/(mass+1200),5500);
+    c->spin=limit(c->spin+dx*9-dz*5,4100);
+    // Apply the swipe above the centre of mass. Heavy pieces are harder
+    // to tip and a throw adds a larger angular impulse than a low slide.
+    int lever=(lift+14)*1400/(mass+2200);
+    c->wx=limit(c->wx+dz*lever,6000);
+    c->wz=limit(c->wz-dx*lever,6000);
+    c->vy=limit(c->vy+lift*60000/mass,4700);
+    return 1;
+}
 static void command(int intent){
     Handling *s=&g.handling;
     if(intent==GO_OUT||intent==GO_IN){
@@ -131,14 +146,7 @@ static void command(int intent){
         int id=scene?slot+1:ITEMS+1+slot+3*far;
         int who=held_by(id);
         if(!scene){
-            int dx=(intent&511)-256,dz=((intent>>9)&511)-256,lift=(intent>>18)&63;
-            if(!dx&&!dz&&!lift)return;
-            Compound *c=s->piece+id-ITEMS-1;
-            int mass=compound_mass(c->kind);
-            c->vx=limit(c->vx+dx*31000/(mass+1200),5500);
-            c->vz=limit(c->vz+dz*31000/(mass+1200),5500);
-            c->spin=limit(c->spin+dx*9-dz*5,4100);
-            c->vy=limit(c->vy+lift*60000/mass,4700);
+            if(!wood_impulse(s->piece+id-ITEMS-1,intent))return;
             g.events|=ACCEPT;
         }
         if(who>=0&&(g.events&ACCEPT))release(who);
@@ -268,23 +276,19 @@ static void decide(const Island *area,int i){
     p->focus=target<=ITEMS?target:0;
     if(!target){destination(area,i,key);h->until=87;}
 }
-static int elevation(const Playmate *p,int y){
-    int best=0;
+void land(Handler *h,Playmate *p,Compound *pieces){
+    int id=0,base=0;
     for(int j=0;j<PIECES;j++){
-        const Compound *c=g.handling.piece+j;
-        if(c->kind==FORK)continue;
+        const Compound *c=pieces+j;
+        if(!c->kind||c->kind==FORK||mag(p->x-c->x)>1100||mag(p->z-c->z)>1100)continue;
         int height=compound_support(c,p->x,p->z,97);
-        if(height>0&&height<=y+12&&(!best||height>g.handling.piece[best-1].y+
-            compound_height(g.handling.piece[best-1].kind)))best=j+1;
+        // A rider can follow a small rise underfoot. A falling paw must
+        // approach the actual top from above, including on a tipped seat.
+        if(height>base&&height<=h->y+(h->support==j+1?65:12)){
+            id=j+1;base=height;
+        }
     }
-    return best;
-}
-static void airborne(int i){
-    Playmate *p=g.physics.pet+i;
-    Handler *h=g.handling.actor+i;
-    int id=elevation(p,h->y),base=0;
-    Compound *surface=id?g.handling.piece+id-1:NULL;
-    if(surface)base=surface->y+compound_height(surface->kind);
+    Compound *surface=id?pieces+id-1:NULL;
     h->vy-=164;
     int next=h->y+h->vy/60;
     if(next<=base&&h->vy<=0){
@@ -300,12 +304,10 @@ static void airborne(int i){
 }
 // Keep the actor above the actual support. A takeoff is an impulse and
 // retains horizontal momentum. Moving the support can make a jump miss.
-static void launch(int i,int height){
-    Handler *h=g.handling.actor+i;
-    Playmate *p=g.physics.pet+i;
+void takeoff(Handler *h,Playmate *p,Compound *pieces,int height){
     if(h->vy||(!h->support&&h->y))return;
     if(h->support){
-        Compound *c=g.handling.piece+h->support-1;
+        Compound *c=pieces+h->support-1;
         c->vx=limit(c->vx-p->vx/8,5000);
         c->vz=limit(c->vz-p->vz/8,5000);
         count(&h->launches);
@@ -318,12 +320,18 @@ static int drive(int v,int error,int follow,int force){
     int demand=limit(error*13+follow,4000);
     return limit(v+limit((demand-v)*5/9,force),5300);
 }
-static void hold(const Island *area,int i){
-    Handler *h=g.handling.actor+i;
-    Playmate *p=g.physics.pet+i;
+int constrain_load(Handler *h,const Playmate *p,Body *balls,Compound *pieces,const Surface *mat){
     int id=h->held;
-    if(!id)return;
-    Item o=item(area,id);
+    if(!id)return 1;
+    Item o;
+    if(id<=ITEMS){
+        Body *b=balls+id-1;
+        o=(Item){.x=b->x,.y=b->y,.z=b->z,.mass=mat[id-1].mass};
+    }else{
+        Compound *c=pieces+id-ITEMS-1;
+        o=(Item){.x=c->x,.y=compound_center(c),.z=c->z,.kind=c->kind,.mass=compound_mass(c->kind)};
+    }
+    if(mag(o.x-p->x)>1380||mag(o.z-p->z)>1380)return 0;
     int d=max(1,dist(h->aim_x,h->aim_z));
     int reach=o.kind?746:588;
     int dx=reach*h->aim_x/d,dz=reach*h->aim_z/d;
@@ -339,18 +347,33 @@ static void hold(const Island *area,int i){
     int x=p->x+dx-o.x,z=p->z+dz-o.z;
     int y=h->y+555-o.y;
     if(sq(x)+sq(z)+sq(y)>sq(690))h->strain++;else h->strain=0;
-    if(h->strain>16||dist(o.x-p->x,o.z-p->z)>1380){release(i);return;}
+    if(h->strain>16||dist(o.x-p->x,o.z-p->z)>1380)return 0;
     int power=min(1430,409000/o.mass);
     if(id<=ITEMS){
-        Body *b=g.physics.den+id-1;
+        Body *b=balls+id-1;
         b->vx=drive(b->vx,x,p->vx,power);b->vz=drive(b->vz,z,p->vz,power);
         b->vy=drive(b->vy,y,h->vy+260,power);b->sleep=0;
     }else{
-        Compound *c=g.handling.piece+id-ITEMS-1;
+        Compound *c=pieces+id-ITEMS-1;
         c->vx=drive(c->vx,x,p->vx,power);c->vz=drive(c->vz,z,p->vz,power);
         c->vy=drive(c->vy,y,h->vy+260,power);
         c->spin=limit(c->spin*3/4+(x-z)/2,2100);
+        c->wx=c->wx*7/8;c->wz=c->wz*7/8;
     }
+    return 1;
+}
+// The pressure point sets the torque direction. The shorter arm on a
+// heavy bench makes it move differently from a stool.
+int shove(Compound *c,const Playmate *p,int i){
+    if(!compound_hit(c,p->x,p->z,597,0,780))return 0;
+    int force=830000/compound_mass(c->kind);
+    int dx=c->x-p->x,dz=c->z-p->z,r=max(1,dist(dx,dz));
+    c->vx=limit(c->vx+force*dx/r,2250);
+    c->vz=limit(c->vz+force*dz/r,2250);
+    c->spin=limit(c->spin+(i?1:-1)*force/2,1500);
+    c->wx=limit(c->wx+force*dz/r,4500);
+    c->wz=limit(c->wz-force*dx/r,4500);
+    return 1;
 }
 static int touchable(const Island *area,Playmate *p,Item o){
     return free_at(area,(p->x+o.x)/2,(p->z+o.z)/2,52)&&o.y<843;
@@ -423,7 +446,7 @@ static void act(const Island *area,int i){
         p->vz+=limit(z*speed/r-p->vz,340);
         Compound *base=s->piece+h->support-1;
         if(++h->strain>12||compound_support(base,p->x+p->vx/24,p->z+p->vz/24,85)<0){
-            launch(i,2920+tempo/2);
+            takeoff(h,p,s->piece,2920+tempo/2);
             rest(i,44);
         }
         return;
@@ -447,19 +470,12 @@ static void act(const Island *area,int i){
         steer(area,i,o.x,o.z,speed);
         // Choose a ballistic arc to arrive over the top after the apex.
         if(!h->y&&!h->vy&&d<speed*53/100+105&&d>330)
-            launch(i,o.kind==LOW_BENCH?3880:3510);
+            takeoff(h,p,s->piece,o.kind==LOW_BENCH?3880:3510);
         return;
     }
     if(h->task==SHOVE){
         Compound *c=s->piece+id-ITEMS-1;
-        if(!h->y&&compound_hit(c,p->x,p->z,597,0,780)){
-            int force=830000/o.mass;
-            int r=max(1,d);
-            // Tangential paw pressure imparts spin. Continued contact,
-            // not a destination assignment, moves the furniture.
-            c->vx=limit(c->vx+force*dx/r,2250);
-            c->vz=limit(c->vz+force*dz/r,2250);
-            c->spin=limit(c->spin+(i?1:-1)*force/2,1500);
+        if(!h->y&&shove(c,p,i)){
             if(!h->strain)count(&h->pushes);
             ++h->strain;p->reach=15;
             if(h->strain>=21){rest(i,56);return;}
@@ -495,13 +511,14 @@ static Pusher move(const Island *area,int i){
     if(clear_step(area,x+dx,z,peer))p->x+=dx;else p->vx=0;
     if(clear_step(area,p->x,z+dz,peer))p->z+=dz;else p->vz=0;
     if(x!=p->x||z!=p->z)count(&h->steps);
-    airborne(i);
-    hold(area,i);
+    land(h,p,g.handling.piece);
+    if(!constrain_load(h,p,g.physics.den,g.handling.piece,area->surface))release(i);
     return (Pusher){x,z,(p->x-x)*60,(p->z-z)*60,360,778};
 }
 
 void handling_step(int intent,const Solid *fixed,int count_fixed,const Surface *surface){
     Handling *s=&g.handling;
+    g.atlas.ready=1;
     if(!s->ready)setup();
     if(g.tick==g.progress.den_since&&!g.substep){
         s->outside=s->door=0;
@@ -534,10 +551,20 @@ void handling_step(int intent,const Solid *fixed,int count_fixed,const Surface *
     dynamics_step(g.physics.den,surface,ITEMS,area.walls,area.n,low,n);
     compound_step(s->piece,PIECES,area.walls,area.n,pushes,feet,2,g.physics.den,surface,ITEMS);
 }
+int rotation_get(const Compound *c,int offset){
+    const int q[]={c->qx,c->qy,c->qz,c->qw,c->wx,c->wz};
+    return q[offset];
+}
 int handling_get(int field){
     const Handling *s=&g.handling;
     int k=field-HAND_STATE;
-    if(!s->ready||k<0||k>=82)return 0;
+    if(!s->ready||k<0)return 0;
+    if(field==LIVE_MASK)return (1<<THINGS)-1;
+    if(field>=ID_FIRST)return field<ID_FIRST+THINGS?field-ID_FIRST+1:0;
+    if(field>=ROTATION_FIRST){
+        int slot=field-ROTATION_FIRST;
+        return rotation_get(s->piece+slot/6,slot%6);
+    }
     if(k>=80)return s->actor[k-80].target;
 #define VALUE(x) x,
     if(k<4){const int a[]={s->ready,s->outside,s->door,s->crossings};return a[k];}
@@ -553,6 +580,8 @@ int handling_record(void){
     unsigned sum=0;
 #define HASH(x) sum=(sum^(unsigned)g.x)*16777619u;
     HANDLING_FIELDS(HASH)
+    for(int j=0;j<PIECES;j++)for(int k=0;k<6;k++)
+        sum=(sum^(unsigned)rotation_get(g.handling.piece+j,k))*16777619u;
 #undef HASH
     return (int)(sum&INT_MAX);
 }
@@ -565,7 +594,7 @@ int handling_valid(const Garden *state){
         (unsigned)s->door>60||(unsigned)s->crossings>MAX_TICK)return 0;
     for(int i=0;i<PIECES;i++){
         const Compound *c=s->piece+i;
-        if(c->kind!=1+i%3||!inside(c->x,c->z)||(unsigned)c->y>8000||
+        if(c->kind!=1+i%3||!compound_valid(c)||!inside(c->x,c->z)||c->y< -1100||c->y>8000||
            (unsigned)c->yaw>=6283||c->spin< -6000||c->spin>6000||
            c->vx< -6000||c->vx>6000||c->vy< -6000||c->vy>6000||
            c->vz< -6000||c->vz>6000)return 0;

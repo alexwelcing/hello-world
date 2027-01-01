@@ -3,6 +3,7 @@ import {readFileSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {instantiate} from './host.mjs';
+import {validSnapshotSize} from '../src/journal.js';
 
 const read = name => readFileSync('build/' + name);
 const hash = data => createHash('sha256').update(data).digest('hex');
@@ -20,7 +21,7 @@ const startup = calls.splice(0);
 
 function save(expectedSize=bytes) {
   const size=core.garden_save();
-  assert.ok(size===bytes || size===bytes+512 || size===bytes+1024,'unexpected snapshot size');
+  assert.ok(validSnapshotSize(size),'unexpected snapshot size');
   if (expectedSize!==null) assert.equal(size,expectedSize);
   return Buffer.from(core.memory.buffer,core.garden_buffer(),size);
 }
@@ -208,13 +209,13 @@ evidence.journey=verify('journey',5400,'3fdd02bed573da73441e3d76a0b5c7867549c5b9
     assert.equal(core.garden_get(13),3);
   }
 });
-evidence.den=verify('den',2700,'b8e458d8940403dedacbd9c8a632a714a8d69e1c5652c351297e6662451b4810',index=>{
+evidence.den=verify('den',2700,'c6adcc55e529a0326c9d18807935d0435487529f3abd4089621465b5ec2c112f',index=>{
   assert.equal(core.garden_get(115),[1,2,3,4,5,6,6,7,0][index]);
   assert.equal(core.garden_get(117),Number(index>=5));
   if(index===6)assert.equal(core.garden_get(50),5);
   if(index===8)assert.equal(core.garden_get(18),61);
 });
-evidence.walk=verify('walk',9300,'430bfbb7e8240884a5d5ec17c0b8f082a59dd8ad29422d34971fc3049c42f17a',index=>{
+evidence.walk=verify('walk',9300,'98d30e438c58c5a264edc65caf0e7ede5bf8efbb76f37c7ed74c540bbbf42029',index=>{
   const site=1+Math.floor(index/10)%3;
   assert.equal(core.garden_get(120),index%10===9 ? 0 : site);
   assert.equal(core.garden_get(134),1+Math.floor(index/10));
@@ -222,7 +223,7 @@ evidence.walk=verify('walk',9300,'430bfbb7e8240884a5d5ec17c0b8f082a59dd8ad29422d
     for(const field of [132,133])assert.equal(core.garden_get(field),[7,5,3][site-1]);
   }
 });
-evidence.trail=verify('trail',7200,'b2e70ddd99707f16bc79b6233185038258d694eaf90873decfd924ec61d0f6d1',index=>{
+evidence.trail=verify('trail',7200,'0f4e4301b456dbe00dbc0eb0b5bf254fdc8b79903908abf3498ec127da8e1f3d',index=>{
   const get=core.garden_get;
   assert.equal(get(120),4);
   assert.equal(get(141),Number(index>=5));

@@ -3,8 +3,8 @@ comma := ,
 TOOLS ?= $(abspath ../../scratch/toolchain/ftlc/build)
 FTLC ?= $(TOOLS)/stage1
 CROSS ?= $(TOOLS)/cross-wasm32-wasi
-CORE := handling.c compound.c physics.c dynamics.c garden.c wire.c progress.c den.c walk.c survey.c trail.c
-HEADERS := handling.h compound.h physics.h dynamics.h api.h internal.h plots.h survey.h trail.h
+CORE := atlas.c handling.c compound.c physics.c dynamics.c garden.c wire.c progress.c den.c walk.c survey.c trail.c
+HEADERS := catalog.h atlas.h handling.h compound.h physics.h dynamics.h api.h internal.h plots.h survey.h trail.h
 FLAGS := -std=c23 -Wall -Wextra
 EXPORTS := garden_init garden_step garden_get garden_morph garden_visit garden_buffer garden_save garden_load garden_record garden_replay
 
@@ -16,7 +16,7 @@ bootstrap:
 build:
 	mkdir -p build
 build/garden.wasm: $(CORE) $(HEADERS) | build
-	$(CROSS) $(FLAGS) -Os -mexec-model=reactor -Wl,--max-memory=16777216,-z,stack-size=131072 $(addprefix -Wl$(comma)--export=,$(EXPORTS)) $(CORE) -o $@
+	$(CROSS) $(FLAGS) -Os -mexec-model=reactor -Wl,--max-memory=16777216,-z,stack-size=8388608 $(addprefix -Wl$(comma)--export=,$(EXPORTS)) $(CORE) -o $@
 build/garden: $(CORE) $(HEADERS) cli.c | build
 	$(FTLC) $(FLAGS) -O3 $(CORE) cli.c -lm -o $@
 versions:
@@ -33,7 +33,10 @@ build/compound-test: compound.c compound.h compound-test.c dynamics.c dynamics.h
 	$(FTLC) $(FLAGS) -O3 dynamics.c compound.c compound-test.c -lm -o $@
 build/physics-test: $(CORE) $(HEADERS) physics-test.c | build
 	$(FTLC) $(FLAGS) -O3 $(CORE) physics-test.c -lm -o $@
-test: all build/journey build/check-survey build/trek-test build/dynamics-test build/physics-test build/compound-test
+build/atlas-test: $(CORE) $(HEADERS) atlas-test.c | build
+	$(FTLC) $(FLAGS) -O3 $(CORE) atlas-test.c -lm -o $@
+test: all build/atlas-test build/journey build/check-survey build/trek-test build/dynamics-test build/physics-test build/compound-test
+	build/atlas-test
 	build/compound-test
 	build/dynamics-test
 	build/physics-test
@@ -49,6 +52,8 @@ gcc: | build
 	build/gcc-dynamics
 	gcc $(GCC_FLAGS) $(CORE) physics-test.c -lm -o build/gcc-physics
 	build/gcc-physics
+	gcc $(GCC_FLAGS) $(CORE) atlas-test.c -lm -o build/gcc-atlas
+	build/gcc-atlas
 	gcc $(GCC_FLAGS) $(CORE) cli.c -lm -o build/gcc
 	build/gcc test-gcc
 	gcc $(GCC_FLAGS) $(CORE) journey.c -lm -o build/gcc-journey

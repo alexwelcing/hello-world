@@ -308,6 +308,7 @@ worker.onmessage=({data})=>{
       error('This garden needs WebGL 2. Enable hardware acceleration or try a WebGL 2 browser.');return
     }
   }
+  if(data.events&64)message("Your garden remembers 4,096 places. Revisit a known farm or export this garden before starting another.",8500)
   if(!s[64]&&data.events&8&&s[4]===6)call(0,true)
   if(!s[64]&&data.events&16&&s[4]===7)call(s[2]-1)
   update()

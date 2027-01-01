@@ -80,7 +80,8 @@ function shapes(){
 const vertexShader=`
   attribute float part;
   uniform mat4 pose[3];
-  varying float panel;
+  uniform vec4 ground[3];
+  varying float panel,altitude,outdoors;
   varying vec3 chart,point,N,eye;
   void main(){
     int id=part>4.5?0:part>2.5?1:int(part);
@@ -89,12 +90,14 @@ const vertexShader=`
     N=normalize(mat3(object)*normal);
     eye=inverse(modelViewMatrix)[3].xyz-point;
     panel=part;
+    altitude=point.y-ground[id].x-dot(ground[id].zw,point.xz-object[3].xz);
+    outdoors=ground[id].y;
     chart=position;
-    gl_Position=projectionMatrix*modelViewMatrix*vec4(point,1.);
+    gl_Position=object[3].w==0.?vec4(0.,0.,2.,1.):projectionMatrix*modelViewMatrix*vec4(point,1.);
   }`
 
 const fragmentShader=`
-  varying float panel;
+  varying float panel,altitude,outdoors;
   varying vec3 chart,point,N,eye;
   uniform vec3 lamp,stove;
   uniform vec2 bounds;
@@ -179,7 +182,8 @@ const fragmentShader=`
     vec3 ambient=mix(vec3(.432,.461,.534),vec3(1.186,1.058,.917),key);
     vec3 fire=burn(stove,n,vec3(1.362,.423,.117))+burn(lamp,n,vec3(1.,.581,.226));
     fire*=smoothstep(-.087,.075,min(point.x-bounds.x,bounds.y-point.x));
-    float contact=smoothstep(.046,.147,point.y);
+    fire=mix(fire,vec3(.11,.116,.135),outdoors);
+    float contact=smoothstep(.006,.107,altitude);
     vec3 rgb=c*(ambient+fire)*(.395+.605*contact);
     float shine=panel<.5?.027:panel<1.5?.362:panel<2.5?.187:.041;
     float glint=max(0.,dot(n,normalize(sun+v)))+.012*wash;
@@ -198,15 +202,18 @@ function shadows(uniforms){
   const material=new T.ShaderMaterial({uniforms,transparent:true,depthWrite:false,
     vertexShader:`
       uniform mat4 pose[3];
+      uniform vec4 ground[3];
       varying vec2 offset;
       varying float air;
       void main(){
         mat4 m=pose[gl_InstanceID];
         float r=length(m[0].xyz);
-        air=max(0.,m[3].y-${floor}-r)/r;
+        vec4 g=ground[gl_InstanceID];
+        air=max(0.,m[3].y-g.x-r)/r;
         offset=position.xz*(2.62+.225*air)+vec2(-.83,.289);
         vec2 p=m[3].xz+offset*r;
-        gl_Position=projectionMatrix*modelViewMatrix*vec4(p.x,${floor+.003},p.y,1.);
+        float y=g.x+dot(offset*r,g.zw)+.004;
+        gl_Position=m[3].w==0.?vec4(0.,0.,2.,1.):projectionMatrix*modelViewMatrix*vec4(p.x,y,p.y,1.);
       }`,
     fragmentShader:`
       varying vec2 offset;
@@ -227,7 +234,8 @@ export function looseObjects(){
   const root=new T.Group()
   const pose=Array.from({length:3},()=>new T.Matrix4())
   const lamp=new T.Vector3(),stove=new T.Vector3(),bounds=new T.Vector2()
-  const uniforms={pose:{value:pose},lamp:{value:lamp},stove:{value:stove},bounds:{value:bounds}}
+  const ground=Array.from({length:3},()=>new T.Vector4())
+  const uniforms={pose:{value:pose},ground:{value:ground},lamp:{value:lamp},stove:{value:stove},bounds:{value:bounds}}
   const material=new T.ShaderMaterial({uniforms,vertexShader,fragmentShader,side:T.DoubleSide})
   const objects=new T.Mesh(shapes(),material)
   const shade=shadows(uniforms)
@@ -249,9 +257,12 @@ export function looseObjects(){
     if(lights?.bounds)bounds.fromArray(lights.bounds)
     else bounds.set(-5,5)
     for(let i=0;i<3;i++){
-      const {x,y,z,rx,ry,rz,radius}=poses[i]
+      const p=poses[i]
+      if(!p||p.hidden){pose[i].identity().elements[15]=0;continue}
+      const {x,y,z,rx,ry,rz,radius}=p
+      ground[i].set(p.floor??floor,Number(!!p.outdoors),p.dx||0,p.dz||0)
       q.setFromEuler(turn.set(rx,ry,rz))
-      pose[i].compose(origin.set(x,y+floor,z),q,size.setScalar(radius))
+      pose[i].compose(origin.set(x,y+(p.floor??floor),z),q,size.setScalar(radius))
     }
   }
   function dispose(){

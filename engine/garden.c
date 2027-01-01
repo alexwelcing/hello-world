@@ -1,4 +1,5 @@
 #include "internal.h"
+#include <stddef.h>
 
 Garden g;
 
@@ -53,7 +54,7 @@ static void arrive(int i) {
 
 void garden_init(uint32_t seed, int flags) {
     uint8_t *bytes = (uint8_t *)&g;
-    for (int n = 0; n < (int)sizeof(g); ++n) bytes[n] = 0;
+    for (int n = 0; n < (int)offsetof(Garden,atlas.records); ++n) bytes[n] = 0;
     g.seed = (int32_t)seed;
     g.flags = flags & 7;
     g.visit = g.reed = g.keeper = 1;
@@ -470,7 +471,7 @@ static int advance(int intent) {
                     | ((g.residents[1].action+1)<<5);
     }
     g.record ^= physics_record();
-    g.record |= (g.phase<<20) | (g.owner<<24) | ((g.events>>1)<<26);
+    g.record |= (g.phase<<20) | (g.owner<<24) | ((uint32_t)(g.events>>1)<<26);
     return g.events;
 }
 

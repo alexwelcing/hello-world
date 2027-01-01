@@ -1,4 +1,5 @@
 #include "internal.h"
+#include "survey.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -244,14 +245,23 @@ static void study(int write_file) {
 }
 
 int main(int argc, char **argv) {
+    if(argc==4&&!strcmp(argv[1],"lot")){
+        long cell[2];
+        for(int k=0;k<2;k++){
+            char *tail;
+            cell[k]=strtol(argv[k+2],&tail,10);
+            if(tail==argv[k+2]||*tail||cell[k]<-16384||cell[k]>16383)return 2;
+        }
+        return survey((int)cell[0],(int)cell[1],NULL,NULL)?0:1;
+    }
     if (argc==3 && !strcmp(argv[1],"field")) {
         int offset=atoi(argv[2]);
-        if (offset<0 || offset>=HANDLING_SNAPSHOT) return 2;
+        if (offset<0 || offset>=MAX_SNAPSHOT) return 2;
         printf("%s.%s",offset<ENVELOPE || offset>=SNAPSHOT ? "world" : offset<ENVELOPE+WIRE ? "Pip" : "Brin",wire_field(offset));
         return 0;
     }
     if (argc!=2 || (strcmp(argv[1],"test") && strcmp(argv[1],"test-gcc"))) {
-        fprintf(stderr,"Usage: build/garden test | field OFFSET\n");
+        fprintf(stderr,"Usage: build/garden test | field OFFSET | lot I J\n");
         return 2;
     }
     int write_files=!strcmp(argv[1],"test");

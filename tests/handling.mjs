@@ -47,7 +47,15 @@ function visit(c,seed){
 // current visit must preserve the original spheres and clear all handles.
 visit(world,42)
 const base=snapshot(world)
-assert.equal(base.length,HAND)
+assert.equal(base.length,HAND+512)
+const upright=Buffer.from(base.subarray(0,HAND))
+upright.writeUInt32LE(3,4)
+upright.writeUInt32LE(HAND,8)
+assert.equal(load(world,checksum(upright)),1)
+assert.ok(snapshot(world).equals(upright))
+assert.deepEqual(fields(world,290,36),Array(36).fill(0))
+world.garden_step(0)
+assert.equal(snapshot(world).readUInt32LE(4),4)
 assert.deepEqual(kinds(world),[1,2,3,1,2,3])
 const old=Buffer.from(base.subarray(0,PHYS))
 old.writeUInt32LE(2,4)
@@ -97,7 +105,7 @@ for(let slot=0;slot<3;slot++){
   assert.ok(c.garden_get(piece(3+slot)+8)>0,'deck compound missed input')
   assert.equal(c.garden_get(piece(slot)+8),0,'deck impulse hit the indoor counterpart')
 }
-console.log('PASS schema 2 upgrade, forked stick spin (mrad/s)',spin,'and replay after impulse')
+console.log('PASS schema 2/3 upgrades, forked stick spin (mrad/s)',spin,'and replay after impulse')
 
 // Track activity over an unassisted visit and keep checkpoints of actual
 // grips and takeoffs, so a test never assumes a scheduled pickup.
@@ -107,7 +115,9 @@ function observe(c,seconds,outside){
   const start=furniture.map(i=>fields(c,piece(i)+1,3))
   const totals=()=>[7,8,9,10].map(k=>get(hand(0)+k)+get(hand(1)+k))
   const before=totals()
-  const carry=[null,null],support=[0,0],launched=[get(hand(0)+10),get(hand(1)+10)]
+  const carry=[null,null],launched=[get(hand(0)+10),get(hand(1)+10)]
+  const support=[0,1].map(i=>get(hand(i)+2))
+  const height=[0,1].map(i=>get(hand(i)))
   let farthest=0,moved=0,grasp,aloft
   for(let t=0;t<seconds*60;t++){
     c.garden_step(0)
@@ -128,11 +138,16 @@ function observe(c,seconds,outside){
       }else carry[i]=null
       if(get(k+10)>launched[i]){
         assert.ok(support[i]>0&&get(k+1)>0&&!get(k+2),'takeoff without a support')
-        assert.ok(get(k)>300,'takeoff below seat height')
+        // A tipped stool can support a paw below the upright seat's height.
+        // Check that the launch begins on the prior contact plane and moves
+        // up by exactly one 60 Hz integration step, including gravity.
+        assert.ok(height[i]>0&&support[i]%3!==0,'takeoff needs an elevated stool or bench')
+        assert.equal(get(k),height[i]+Math.trunc(get(k+1)/60),'takeoff displaced the contact plane')
         launched[i]=get(k+10)
         aloft??=snapshot(c)
       }
       support[i]=get(k+2)
+      height[i]=get(k)
     }
     for(let j=0;j<2;j++){
       const [x,,z]=start[j],k=piece(furniture[j])

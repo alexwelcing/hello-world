@@ -32,7 +32,13 @@ Try sliding the painted stool, the low bench or the forked stick. Pip and Brin c
 
 Tap **Deck** while one of them is carrying something. They head through the same doorway onto the planks beside the house. A load can snag or slip. Tap **Go inside** to bring them back. **Step outside** takes the pair back to the creek. The den and outdoor deck keep all nine objects, including items moved between them. A reload during a grip or jump preserves the motion.
 
-Walks keep the two most recently visited farmhouse collections. There the residents nudge loose objects as they pass. At Reed Bend the ball during **Play** also takes a flick. The care activity ends on its usual clock.
+On a **Farm walk**, flick the forked branch to the left of the first porch. Aim across the ground to slide it or swipe up quickly to send it tumbling. Watch for Pip and Brin to climb a seat, run off its edge or give it a shove. **Follow trail** brings more objects into reach. Use **Previous farm** to see where things ended up. A saved area pauses when you leave it, even when a piece is still in the air.
+
+Each save remembers up to 4,096 distinct farms and trail segments. At the limit, a trip to a new place returns you to the creek with a notice. You can still revisit recorded places and export your garden. A held object needs a free slot of its type at the next stop. If none is available, the resident leaves it on the departing side.
+
+The [team authoring guide](world/README.md) explains how to publish initial placements to the private Firestore catalogue. New builds include reviewed definitions. Each garden remembers its own subsequent changes.
+
+At Reed Bend the ball during **Play** also takes a flick. The care activity ends on its usual clock.
 
 ### Free camera at Reed Bend
 
@@ -64,7 +70,7 @@ Tap **Explore** at the upper left. If someone has a reed in their paws, give the
 3. After the catch, check **Ready offline** in Garden settings. Close the tab, go offline and reopen the same address. **Next visit** also works without leaving the page. The old reed is gone. Give Brin ten seconds to choose and try the olive reed.
 4. Open the book and choose **Reed experiment**. Start a screened, memory-disabled or no-demonstration trial. Use **Next visit** for practice. Reloading returns to the home garden. A practice restart replaces only that practice condition. The journal explains which events were visible.
 
-Export the garden before clearing site data or changing browsers. Import validates the original 131,584-byte envelope, the 132,096-byte object version or the 132,608-byte version with furniture and grips, both residents and the current condition before replacing the active visit. Clearing the browser profile can lose local saves. Earlier garden saves open in this release. Old builds cannot read saves containing the new object state. The home camera, habitat walking paths and poses are presentation state and can reset on reload. Inventory, projects, habitat, course progress, medals and memories persist.
+Export the garden before clearing site data or changing browsers. Import validates the original 131,584-byte envelope, the two legacy physics versions or the current variable-length format, both residents and the current condition before replacing the active visit. Clearing the browser profile can lose local saves. Earlier garden saves open in this release. Old builds cannot read saves containing the new object state. The home camera, habitat walking paths and poses are presentation state and can reset on reload. Inventory, projects, habitat, course progress, medals and memories persist.
 
 ## Build from the chao-garden branch
 
@@ -112,10 +118,10 @@ gardenProbe().plains
 - A [plan](src/buildings/plan.js) contains the shell, rooms, walls, openings, furniture bounds and portal graph. The home has one open room. Distant houses have two or three rooms with traversable partitions. The walker uses bounded collision substeps and slides along obstacles. The room graph supports routes between rooms. The [streaming runtime](src/buildings/runtime.js) keeps nearby hinged leaves, loads at most one interior, and releases buffers and lighting textures on exit or eviction. Distant layouts regenerate from parcel coordinates and the world seed.
 - The [interior](src/den/room.js) combines batched joinery, woven surfaces, local light sources, directional shadow maps, contact shading, window light and airborne dust. Stationary interior shots reuse the landscape colour and depth target. The static furniture illumination holds between camera changes. Actors, moving particles and lamp glows keep rendering over its depth.
 - The [director](src/camera/director.js) evaluates camera and target rails on a supplied clock. A shot declares a cut time, framing width and height, and a reduced-motion pose. [The storyboard](src/den/storyboard.js) can track an actor, cut across the route, hold on a gesture, or move between the pair and a greeting. [Native FTLC](engine/den.c) saves the phase, time and claim. [Staging](src/den/blocking.js) uses those marks to place the existing rigs. The crossing is choreographed and compresses travel time. The creek simulation resumes at the positions it saved.
-- The [contact solver](engine/dynamics.c) and [compound solver](engine/compound.c) each run four fixed substeps per 60 Hz motor update. The den, connecting porch and outdoor deck share a floor coordinate system and stable body IDs. Seats, legs and fork tines have separate contact volumes. The upright compounds translate in three axes and turn around the vertical axis. They cannot tip over. Small spheres roll and rebound. Each resident's height and vertical speed use the current support, gravity and takeoff impulses.
+- The [contact solver](engine/dynamics.c) and [compound solver](engine/compound.c) each run four fixed substeps per 60 Hz motor update. The den, connecting porch and outdoor deck share a floor coordinate system and stable body IDs. Seats, legs and fork tines have separate contact volumes. Three-axis rotation, angular momentum and off-centre contacts allow a stool to tip, tumble and settle on its side. Paw support follows individual rotated boards, even on an inverted bench. Small spheres roll and rebound. Each resident's height and vertical speed use the current support, gravity and takeoff impulses.
 - [Handling](engine/handling.c) weighs reach, momentum, the other resident, recent choices and room to run. A limited-force grip drives the held body toward the paws and can break under load. The deterministic baseline uses authored decisions. No policy was trained. The [renderer](src/den/playfield.js) interpolates the committed poses and selects camera angles.
 - Run `make -C engine physics-endurance` for 128 three-minute and 16 one-hour den trials plus eight half-hour deck trips. Run `node tests/physics.mjs` and `node tests/handling.mjs` after building for impulses, interrupted grips, replay, malformed imports and transfers. With the local server running, `node tests/physics-touch.mjs` and `node tests/deck.mjs` check swipes, an outdoor trip and offline recovery.
-- This handling model is active at the Reed Bend den and its connected deck. The larger fittings, including the stove and cupboards, stay fixed. Other farmhouses still use sphere contacts and fixed furniture. The wider terrain has no persistent movable furnishings yet. Barns and other landmarks remain exterior scenery. Outdoor free travel and room inspection are camera modes.
+- The den, deck, procedural farm walks and trails share contact and grip code. The [world records](engine/atlas.c) track each site and each undirected trail. Mobile pieces travel with the residents when an appropriate slot is free. Floors use local contact planes, with the renderer sampling terrain normals and elevation. Stoves, cupboards and other large fittings remain fixed. Barns and other landmarks remain exterior scenery. Outdoor free travel and room inspection are camera modes.
 
 ### Painting the Southern Plains
 
@@ -147,6 +153,8 @@ node tests/doorway.mjs . after
 ```
 
 The test advances FTLC at 20 Hz, samples every second tick near the crossing and forces GPU completion by reading one pixel. It uses the same 50 ms input to the resolution controller on both builds. The reports in `test-results/doorway` include the cold start, plate sizes, submitted triangles and frame costs. Use the end-to-end test above for actual browser pacing.
+
+Run `make -C engine build/atlas-test` then `engine/build/atlas-test --stress` for 80 route legs with random impulses and reloads. Use `node tests/field-touch.mjs` with the local server running for a phone-sized swipe on the authored branch and an offline reload.
 
 After `make -C engine test`, run `engine/build/trek-test 500 4` for a longer travel and save stress test. Run `SURVEY_EXTENDED=1 node --test tests/survey-match.mjs` to compare the FTLC and JavaScript surveys. The [touch trail test](tests/trails.mjs) exercises departure, switching subjects, stopping, offline restoration, return and choosing a distant start.
 

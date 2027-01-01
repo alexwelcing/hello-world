@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {instantiate} from '../engine/host.mjs'
+import {validSnapshotSize} from '../src/journal.js'
 import {impulse} from '../src/den/playfield.js'
 import {joinery} from '../src/den/room-mesh.js'
 import {furnish} from '../src/den/room-furniture.js'
@@ -15,6 +16,9 @@ assert.deepEqual(colliders,furniture.map(({x,z,width,depth,height})=>
 const module=await WebAssembly.compile(readFileSync('engine/build/garden.wasm'))
 const source=await instantiate(module)
 const legacy=512+2*65536,physical=legacy+512,handling=physical+512,ACCEPT=4
+const atlas=handling+512,stride=4*135,maxSize=atlas+4096*stride
+for(const size of [legacy,physical,handling,atlas,atlas+stride,maxSize])assert.ok(validSnapshotSize(size))
+for(const size of [0,legacy-1,atlas-1,atlas+1,maxSize-1,maxSize+stride])assert.ok(!validSnapshotSize(size))
 const save=core=>{
   const n=core.garden_save()
   return Buffer.from(new Uint8Array(core.memory.buffer,core.garden_buffer(),n))
@@ -46,8 +50,10 @@ assert.equal(source.garden_step(flick(100))&ACCEPT,0,'no moving toys from the th
 action(source,51,138*3-1)
 assert.equal(source.garden_get(115),6)
 const entry=save(source)
-assert.equal(entry.length,handling)
-assert.equal(entry.readUInt32LE(4),3)
+assert.equal(entry.length,atlas)
+assert.equal(entry.readUInt32LE(4),4)
+assert.equal(entry.toString('ascii',handling,handling+4),'ATLS')
+assert.equal(entry.readUInt32LE(handling+12),0)
 assert.equal(entry.toString('ascii',physical,physical+4),'HAND')
 assert.equal(entry.readUInt32LE(physical+12),1)
 assert.equal(source.garden_get(208),1)
@@ -104,17 +110,22 @@ console.log('PASS changed only first impulse, left / none / right, rag x at 200 
   'resident positions after 20 more seconds (mm)',positions,'launch speeds by material (mm/s)',speeds)
 
 // Correctly checksummed malformed trailers must fail atomically.
+function reject(core,before,bad){
+  bad.writeUInt32LE(bad.subarray(16).reduce((h,b)=>Math.imul(h^b,16777619),2166136261)>>>0,12)
+  assert.equal(load(core,bad),0)
+  assert.ok(save(core).equals(before))
+}
 const before=save(source)
 for(const [offset,value] of [
   [legacy,0],[legacy+12+4*4,6001],             // PHYS tag and rag vx
   [physical,0],[physical+12,2],                // HAND tag and ready flag
-  [physical+28,0x7fffffff],[handling-4,1]      // unknown compound kind and nonzero padding
+  [physical+28,0x7fffffff],[handling-4,1],     // unknown compound kind and nonzero padding
+  [handling,0],[handling+12,4097],            // ATLS tag and count
+  [handling+188,0x7fffffff],[handling+508,1] // impossible quaternion and nonzero padding
 ]){
   const bad=Buffer.from(airborne)
   bad.writeInt32LE(value,offset)
-  bad.writeUInt32LE(bad.subarray(16).reduce((h,b)=>Math.imul(h^b,16777619),2166136261)>>>0,12)
-  assert.equal(load(source,bad),0)
-  assert.ok(save(source).equals(before))
+  reject(source,before,bad)
 }
 const away=await fork(airborne),frozen=objects(away)
 action(away,52,90*3)
@@ -135,9 +146,26 @@ action(tour,55)
 action(tour,54)
 assert.notDeepEqual(objects(tour),objects(continuous))
 action(tour,55)
-const returnTrip=await fork(save(tour))
+const twoSites=save(tour)
+assert.equal(twoSites.length,atlas+2*stride)
+assert.equal(twoSites.readUInt32LE(handling+8),135)
+assert.equal(twoSites.readUInt32LE(handling+12),2)
+for(const [offset,value] of [
+  [handling+12,1], [handling+16,3],  // wrong count or out-of-bounds active index
+  [atlas+stride+20,1<<9],            // nonexistent live slot
+  [atlas+stride+4*54,0x7fffffff]     // corrupt qx on first compound of inactive farm
+]){
+  const bad=Buffer.from(twoSites)
+  bad.writeInt32LE(value,offset)
+  reject(tour,twoSites,bad)
+}
+const duplicate=Buffer.from(twoSites)
+duplicate.copy(duplicate,atlas+stride,atlas,atlas+stride)
+reject(tour,twoSites,duplicate)
+const returnTrip=await fork(twoSites)
 action(returnTrip,0x40000000|((16384+3)<<15)|(16384+11))
 assert.deepEqual(objects(returnTrip),objects(continuous))
+assert.equal(save(returnTrip).length,twoSites.length,'a revisit must reuse its original record')
 
 assert.equal(load(source,parked),1)
 assert.ok(save(source).equals(parked),'legacy import cleared prior objects')

@@ -4,10 +4,13 @@ const stores = ['heads', 'previous', 'pending']
 let db
 
 // The two resident packets keep their v1 offsets. Schema 2 adds PHYS,
-// schema 3 also adds HAND. The reactor verifies each block on import.
+// schema 3 adds HAND, schema 4 adds ATLS and one 135-word patch per site.
+// Bound the copy into Wasm first. The reactor checks the count and contents.
 export function validSnapshotSize(size) {
   const base=512+2*65536
-  return size===base || size===base+512 || size===base+1024
+  const atlas=base+3*512, stride=4*135
+  return size===base || size===base+512 || size===base+1024 ||
+    (Number.isInteger(size) && size>=atlas && size<=atlas+4096*stride && (size-atlas)%stride===0)
 }
 
 async function open() {
