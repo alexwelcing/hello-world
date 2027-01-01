@@ -73,8 +73,9 @@ async function sample(name){
   console.log(name,ms.length,'frames, median',rank(.5).toFixed(1),'ms, p95',rank(.95).toFixed(1),'ms')
 }
 async function hold(key,until,target){
-  await page.keyboard.down(key)
-  try{await wait(until,target)}finally{await page.keyboard.up(key)}
+  // Start sampling before the browser acknowledges the key.
+  try{await Promise.all([wait(until,target),page.keyboard.down(key)])}
+  finally{await page.keyboard.up(key)}
 }
 try{
   await page.addInitScript(()=>{
@@ -111,9 +112,10 @@ try{
     await door.tap()
     await wait(()=>gardenProbe().den.tour&&gardenProbe().den.room==='main')
     assert.ok(await door.isHidden())
-    // Forward motion starts only after the entry shot. Stop a little
-    // ahead of centre to allow a final rendered step on a slow host.
-    await hold('w',z=>gardenProbe().den.z<=z+.10,portal.z)
+    // At 2.01 m/s and a 0.1 s frame clamp, enter the clear part of
+    // the opening and allow the release to take another frame or two.
+    const aim=portal.z+Math.min(.30,portal.width/2-.21)
+    await hold('w',z=>gardenProbe().den.z<=z,aim)
     const {den:main}=await probe()
     visit.main=main
     assert.equal(main.shot,'walk')

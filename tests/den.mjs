@@ -94,8 +94,9 @@ try{
   await page.locator('[data-do=pause]').tap()
   await action('Resume')
   await tap('sound')
-  await action('Open door')
-  await frame('hinge',3,{shot:'latch',hinge:'moving'})
+  // A slow browser can deliver the tap acknowledgement after the animation.
+  // Arm the probe first. It still requires the actual rendered hinge pose.
+  await Promise.all([frame('hinge',3,{shot:'latch',hinge:'moving'}),action('Open door')])
   assert.equal((await frame('open',4,{hinge:1}))[117],0)
   await context.setOffline(true)
   await reloadOffline()
@@ -106,8 +107,12 @@ try{
 
   await action('Move in')
   await frame('reverse',5,{age:16,shot:'reverse',hinge:1})
-  await frame('through',5,{age:78,shot:'through',hinge:1})
-  assert.equal((await frame('closing',5,{hinge:'moving'}))[117],0)
+  // Waiting for a full-resolution PNG here can block the test until the
+  // door has already shut. Observe the transition before the next capture.
+  const through=await frame('through',5,{age:78,shot:'through',hinge:1,photo:false})
+  const closing=await frame('closing',5,{hinge:'moving'})
+  assert.ok(closing[116]>through[116])
+  assert.equal(closing[117],0)
   const inside=await frame('hearth',6,{age:6,shot:'hearth',hinge:0})
   assert.equal(inside[117],1)
   await reloadOffline()
