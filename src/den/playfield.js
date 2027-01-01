@@ -281,7 +281,11 @@ export function roomPlay(company){
     if(fittings)for(const group of fittings)group.dispose()
     deck=fittings=layer=null
   }
-  return {pose,project,paw,hide,hits,dispose}
+  function relight(day,yaw,room){
+    layer?.relight(day,yaw,room)
+    if(fittings)for(const batch of fittings)batch.relight(day,yaw,room)
+  }
+  return {pose,project,paw,hide,hits,dispose,relight}
 }
 
 export function pickDistance(h,x,y){

@@ -4,10 +4,11 @@ import * as T from 'three'
 import {horizon} from './horizon.js'
 import {pigment} from '../plains/paint.js'
 import {stream} from '../plains/landform.js'
-import {shell as dimensions} from '../buildings/plan.js'
+import {bakeTransmission,illuminate,sunlight,windowGLSL} from './window-light.js'
+import {daylight} from '../plains/sky-light.js'
 
 const W=104,H=38,D=74,N=384
-function fields(g,start){
+function fields(g,start,stove,lamp){
   const p=g.attributes.position.array,ix=g.index.array
   const depth=new Uint8Array(N*N*4),voxels=new Uint8Array(W*H*D)
   const side=new Float32Array(p.length),porch=new Float32Array(p.length)
@@ -54,6 +55,7 @@ function fields(g,start){
       if(x>=0&&x<W&&y>=0&&y<H&&z>=0&&z<D)voxels[x+y*W+z*W*H]=255
     }
   }
+  const transferGrid=bakeTransmission(voxels,W,H,D,stove,lamp)
   const scratch=new Uint8Array(Math.max(voxels.length,2*N*N))
   for(let j=0;j<2;j++)for(const [stride,size] of [[1,W],[W,H],[W*H,D]]){
     // Visit contiguous interior spans. The shell shader supplies edge
@@ -99,49 +101,23 @@ function fields(g,start){
     tex.minFilter=tex.magFilter=T.LinearFilter
     tex.needsUpdate=true
   }
-  return {contact,shadow}
+  return {contact,shadow,transferGrid}
 }
 
-const lighting=`
-  uniform float opened,clock,occupied;
-  const float jamb=${(dimensions.entry/2).toFixed(5)};
-  const float lintel=${dimensions.lintel.toFixed(5)};
-  float pulse(){
-    return .92+.043*sin(clock*7.44)+.031*cos(clock*13.86)+.066*sin(clock*4.71);
-  }
-  float sash(vec2 p){
-    vec2 q=abs(p);
-    float pane=(1.-smoothstep(.475,.537,q.x))*(1.-smoothstep(.662,.733,q.y));
-    float bar=min(q.x,min(q.y,abs(q.y-.345)));
-    return pane*(.24+.76*smoothstep(.009,.063,bar));
-  }
-  // Sweep the latch about the left hinge, projecting its shadow onto
-  // the sill plane. The strip of sky widens as the wooden leaf turns.
-  float latch(){
-    float a=opened*1.6406095;
-    return clamp(.043-jamb+(2.*jamb-.014)*(cos(a)+.212*sin(a)),-jamb,jamb);
-  }
-  float door(vec2 p){
-    return smoothstep(latch()-.079,latch()+.068,p.x)*(1.-smoothstep(jamb-.124,jamb+.045,p.x))
-      *(1.-smoothstep(lintel-.12,lintel+.03,p.y))*smoothstep(.014,.28,opened);
-  }
-  vec2 sideRay(vec3 p){return p.zy+vec2(-.463,.394)*(4.2-p.x);}
-  vec2 frontRay(vec3 p){return p.xy-vec2(.212,.346)*p.z;}
-  float sideWindow(vec2 q){
-    q.y-=1.377;
-    return sash(vec2(abs(q.x+3.07)-1.373,q.y));
-  }
+const lighting=windowGLSL+`
+  uniform float occupied;
 `
 
 export function finishRoom(geometry,casters,seed,empty,lights){
-  const {contact,shadow}=fields(geometry,casters)
   const noise=pigment(seed^2893),sky=horizon(seed)
   const stove=lights?.stove||[-1.327,.66,-4.885],lamp=lights?.lamp||[.71,1.274,-5.]
-  const uniforms={clock:{value:0},opened:{value:0},occupied:{value:empty?0:1},
+  const {contact,shadow,transferGrid}=fields(geometry,casters,stove,lamp)
+  const uniforms={...sunlight(),transferGrid:{value:transferGrid},clock:{value:0},opened:{value:0},occupied:{value:empty?0:1},
     kitchen:{value:new T.Vector2(...(lights?.bounds||[-5,5]))},
     horizonMap:{value:sky},lamplit:{value:lights||!empty?1:0},
     fireAt:{value:new T.Vector3(...stove)},wick:{value:new T.Vector3(...lamp)},
     field:{value:contact},raysMap:{value:shadow},fibre:{value:noise}}
+  illuminate(uniforms,daylight(0))
   const wall=new T.ShaderMaterial({
     uniforms,side:T.DoubleSide,
     vertexShader:`
@@ -159,7 +135,7 @@ export function finishRoom(geometry,casters,seed,empty,lights){
       }`,
     fragmentShader:`
       uniform highp sampler3D field;
-      uniform sampler2D raysMap,fibre,horizonMap;
+      uniform sampler2D fibre,horizonMap;
       uniform vec3 fireAt,wick;
       uniform float lamplit;
       uniform vec2 kitchen;
@@ -193,7 +169,11 @@ export function finishRoom(geometry,casters,seed,empty,lights){
         c=mix(c,vec3(.358,.293,.211),ground.b*.88);
         float sill=1.-smoothstep(.02,.32,uvw.y+.077*speck.r);
         float dirt=.5*sill+.24*smoothstep(.49,.86,.48*wash.r+.52*speck.g);
-        return c*(1.05-dirt*.42)+.044*(speck.b-.5);
+        // Old rolled glass holds a wavering band of sky above the sill.
+        vec3 evening=vec3(.335,.414,.536)+vec3(.235,.064,-.027)*solarWash.y;
+        c=mix(c,c*evening,solarWash.z);
+        float ripple=.5+.5*sin(97.*uvw.x+5.*wash.b+1.8*uvw.y);
+        return c*(1.05-dirt*.42)+.044*(speck.b-.5)+.028*ripple*skyPaint;
       }
       void main(){
         vec3 n=normalize(cross(dFdx(p),dFdy(p)));
@@ -271,12 +251,8 @@ export function finishRoom(geometry,casters,seed,empty,lights){
           c*=.78+.24*speck.r+.15*wash.g;
         }
         vec2 side=sideRay(p),entry=frontRay(p);
-        float lit=sideWindow(side),porch=door(entry);
-        vec4 sx=texture2D(raysMap,(side+vec2(6.1,0.))/vec2(6.1,3.02));
-        vec4 sz=texture2D(raysMap,(entry+vec2(4.25,0.))/vec2(8.5,3.02));
-        float floorMask=1.-smoothstep(.038,.092,p.y);
-        lit*=1.-mix(smoothstep(.005,.016,sx.r-(p.x+4.25)/8.5),sx.b,floorMask);
-        porch*=1.-mix(smoothstep(.006,.019,sz.g-(p.z+6.1)/6.1),sz.a,floorMask);
+        vec4 grid=transfer(p+n*.102);
+        vec4 aperture=windows(p,grid);
         vec3 pos=(p+vec3(4.25,0.,6.1)+n*.112)/vec3(8.5,3.02,6.1);
         float cavity=texture(field,pos).r;
         float contact=clamp(1.1-1.65*cavity,.32,1.);
@@ -294,42 +270,63 @@ export function finishRoom(geometry,casters,seed,empty,lights){
         ambient+=vec3(.076,.039,.021)*(1.-y);
         float opening=1./(1.+.29*dot(p.xz,p.xz));
         ambient+=vec3(.43,.327,.189)*opened*opening;
-        vec3 v1=fireAt-p;
+        ambient*=skyPaint*vec3(1.52,1.48,1.45);
+        // Brushed light returned from the side panels and pale floor.
+        vec2 rim=p.zy-vec2(-3.07,1.377);
+        float splash=1./(1.+.28*pow(abs(abs(rim.x)-1.37),2.)+.6*rim.y*rim.y);
+        ambient+=splash*vec3(.172,.107,.038)*solarWash.x*(.73-.51*n.y);
+        ambient*=mix(1.,.72,solarWash.z);
         vec3 v2=wick-p;
         vec3 v3=vec3(1.15,1.59,-.32)-p;
-        vec3 fire=lamp(v1,n,vec3(1.698,.47,.105))*pulse();
-        fire+=lamp(v2,n,vec3(1.129,.648,.257));
+        vec3 fire=lamps(p,n,fireAt,wick,kitchen,grid);
         fire+=occupied*lamp(v3,n,vec3(.803,.431,.168));
         fire+=occupied*lamp(vec3(.457,2.272,-3.012)-p,n,vec3(.312,.214,.124));
         vec3 sun=normalize(vec3(1.,.394,-.463)),front=normalize(vec3(.212,.346,1.));
-        float direct=lit*(.24+1.84*max(0.,dot(n,sun)))+porch*(.29+1.62*max(0.,dot(n,front)));
-        // Walls screen the neighbouring bedroom from the range.
-        float roomEdge=min(p.x-kitchen.x,kitchen.y-p.x);
-        fire*=.045+.955*smoothstep(-.075,.036,roomEdge);
-        vec3 light=(ambient+lamplit*fire)*contact+vec3(1.34,1.066,.682)*direct;
+        vec3 solar=transmitting(aperture,n);
+        float direct=dot(solar,vec3(.31,.52,.17));
+        vec3 light=(ambient+lamplit*fire)*contact+solar;
         light*=.907+.082*wash.g+.105*speck.b;
         vec3 rgb=c*light;
         if(k>2.5&&k<4.5){
           float rim=pow(1.-max(0.,dot(n,view)),3.);
           vec3 reflection=reflect(-view,n);
           float glint=pow(max(0.,dot(reflection,sun)),14.)+.63*pow(max(0.,dot(reflection,front)),9.);
-          rgb+=vec3(.26,.198,.139)*(glint+.34*rim+.5*direct)*contact;
+          vec3 toWick=normalize(v2);
+          float wickGlow=pow(max(0.,dot(reflection,toWick)),19.)*grid.g/(.6+.32*dot(v2,v2));
+          rgb+=vec3(.26,.198,.139)*(glint*solarWash.x+.34*rim+.5*direct)*contact;
+          rgb+=vec3(.936,.612,.179)*wickGlow*lamplit;
+        }else if(k<1.5){
+          // Rubbed shellac catches a broken reflection at grazing angles.
+          vec3 reflected=reflect(-view,n);
+          float crest=pow(max(0.,dot(reflected,normalize(v2))),8.);
+          float polish=smoothstep(.28,.81,.73*speck.r+.27*wash.r);
+          rgb+=vec3(.304,.153,.035)*crest*polish*grid.g*lamplit/(1.+.23*dot(v2,v2));
         }
         float rays=shaft(sideRay(eye)+vec2(4.443,-1.377),side+vec2(4.443,-1.377),vec2(.517,.69));
         rays+=shaft(sideRay(eye)+vec2(1.697,-1.377),side+vec2(1.697,-1.377),vec2(.517,.69));
+        vec4 weights=flux();
+        rays*=weights.x;
+        vec2 westEye=westRay(eye),westHit=westRay(p);
+        rays+=weights.z*grid.z*(
+           shaft(westEye+vec2(4.443,-1.377),westHit+vec2(4.443,-1.377),vec2(.517,.69))
+          +shaft(westEye+vec2(1.697,-1.377),westHit+vec2(1.697,-1.377),vec2(.517,.69)));
+        vec2 rearEye=rearRay(eye),rearHit=rearRay(p);
+        rays+=weights.w*grid.w*(
+           shaft(rearEye+vec2(2.56,-1.434),rearHit+vec2(2.56,-1.434),vec2(.53,.73))
+          +shaft(rearEye-vec2(2.56,1.434),rearHit-vec2(2.56,1.434),vec2(.53,.73)));
         vec2 middle=vec2((latch()+jamb)*.5,lintel*.5);
-        rays+=opened*shaft(frontRay(eye)-middle,entry-middle,vec2((jamb-latch())*.5,lintel*.5-.027));
-        float dust=length(p-eye)*(.004+.081*rays)*(.82+.27*wash.b+.09*speck.g);
+        rays+=weights.y*opened*shaft(frontRay(eye)-middle,entry-middle,vec2((jamb-latch())*.5,lintel*.5-.027));
+        float dust=length(p-eye)*(.003+.117*rays)*(.82+.27*wash.b+.09*speck.g);
         // Cobalt and smoke in the recesses, broken yellow ochre in light.
         float shade=1.-smoothstep(.12,.48,dot(rgb,vec3(.27,.62,.11)));
         rgb+=vec3(-.017,.005,.034)*shade*contact;
         rgb+=vec3(.041,.028,.013)*smoothstep(.57,.88,speck.r)*direct;
-        rgb=mix(rgb,vec3(1.,.814,.516),clamp(dust,0.,.61));
+        rgb=mix(rgb,beamPaint*vec3(.84,.759,.627),clamp(dust,0.,.61));
         rgb=mix(rgb,vec3(dot(rgb,vec3(.272,.613,.115))),.061);
         rgb=min(rgb,vec3(.58))+.407*(1.-exp(-max(rgb-.58,vec3(0.))*2.44));
         gl_FragColor=vec4(rgb,1.);
       }`})
-  wall.addEventListener('dispose',()=>{contact.dispose();shadow.dispose();noise.dispose();sky.dispose()})
+  wall.addEventListener('dispose',()=>{contact.dispose();shadow.dispose();transferGrid.dispose();noise.dispose();sky.dispose()})
   return {uniforms,wall}
 }
 
@@ -348,7 +345,7 @@ export function motes(seed,uniforms){
         p.x+=.145*sin(.477*clock+p.y*3.+p.z)+.033*sin(1.11*clock+p.x*4.);
         p.y+=.083*cos(.71*clock+p.x*3.);
         p.z+=.069*cos(.331*clock+p.z);
-        visible=.036+.47*sideWindow(sideRay(p))+.36*door(frontRay(p));
+        visible=.019+.49*dot(windows(p,transfer(p)),vec4(1.));
         vec4 pos=modelViewMatrix*vec4(p,1.);
         gl_Position=projectionMatrix*pos;
         gl_PointSize=clamp(5.16/max(1.,-pos.z),1.,3.2);

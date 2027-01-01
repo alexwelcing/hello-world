@@ -37,15 +37,22 @@ export function creek(uniforms){
         // Paint the shelf of slate and its bright underside as horizontal
         // dashes. Vary their broken edges with the same moving flow field.
         vec3 air=horizon(-eye);
-        vec3 light=mix(vec3(1.,.894,.619),vec3(.662,.751,.769),rain);
+        vec3 light=underCloud();
         vec3 cloud=mix(vec3(.077,.149,.188),vec3(.374,.508,.541),a.r*.78+.19*film.g);
         float shelf=smoothstep(.18,.49,angle+.2*(b.g-.5)+.14*rain);
+        cloud*=mix(vec3(1.),vec3(.49,.637,.868),sunlight.z);
+        bed*=mix(skyPaint,beamPaint,.45*sunlight.x);
         vec3 sky=mix(mix(air,light,b.z),cloud,shelf);
         vec3 col=mix(bed,sky,(1.-.51*angle)*bank);
         col+=.13*(b.x-.5)+.123*(c.r-.5)+.081*(film.b-.5);
         float dash=smoothstep(.595,.762,.47*film.x+.35*c.y+.18*b.y);
         col=mix(col,light,bank*dash*.61);
-        col+=.21*smoothstep(.683,.779,chop)*bank;
+        // A ragged column of reflected sun crosses wet gravel and
+        // water. The half-vector slips sideways where the creek narrows.
+        vec3 halfRay=normalize(sun+eye);
+        vec2 tilt=halfRay.xz+.106*(c.rg-.5)+.161*(b.yz-.5);
+        float glint=1.-smoothstep(.02,.18,length(tilt));
+        col+=beamPaint*sunlight.x*bank*(.19*smoothstep(.683,.779,chop)+glint*(.29+.86*dash));
         col+=.28*(1.-smoothstep(.008,.035,abs(edgeDist+.064*a.r-.039)))*b.z;
         float r=length(p.xz-pod);
         col*=1.-.53*(1.-smoothstep(.05,.28,r));

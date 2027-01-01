@@ -144,7 +144,7 @@ export function buildings(stage,prepare){
     const aim=localToWorld(frame,p.x+3*Math.sin(p.yaw),p.eye-.24,z-3*Math.cos(p.yaw))
     return compose('walk',eye,aim,3.23*frame.scale,3.04*frame.scale,{moving,enclosed:native||reduced||p.elapsed>=3.45})
   }
-  function draw(view,ox,oz,time,reduced,story,enclosed=false){
+  function draw(view,ox,oz,time,reduced,story,enclosed=false,day){
     nearest=null
     let distance=15
     let active=walker?.entry||(story?home:null),gate=null
@@ -180,7 +180,7 @@ export function buildings(stage,prepare){
         // buffer. The leaf stays in its original threshold coordinates.
         const parent=gate?entry.backdrop:group
         if(entry.leaf.root.parent!==parent)parent.add(entry.leaf.root)
-        entry.interior.update(time,open,reduced)
+        entry.interior.update(time,open,reduced,day,frame.rotation)
       }
       entry.leaf.pose(open)
     }
@@ -214,6 +214,7 @@ export function buildings(stage,prepare){
     walker=null
   }
   return {obstructed,register,retire,draw,inspect,explore,stats,stop,obscures,
+    get lights(){return occupied?.interior.opaque.material.uniforms},
     get address(){
       if(!nearest||nearest.primary||[nearest.i,nearest.j].some(v=>v< -16384||v>=16384))return 0
       return 0x40000000|((nearest.i+16384)<<15)|(nearest.j+16384)

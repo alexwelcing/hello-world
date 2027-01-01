@@ -11,12 +11,12 @@
   "basis": 1,
   "material": 1,
   "assets": {
-    "garden.wasm": "ebf1886c7c0ceace89dc4a0a60cb1551c090a6a8cef599cec5e2473b36e07a0e",
+    "garden.wasm": "45de00c01c07e6f114daa8b9ad9c146c2958e939fee1c7b4370e1a5b528d519b",
     "fixture.bin": "71c6b524dfb558770a4ffaf3c481f3cd4b912abaded5f320130348890bfb2bd0",
     "native.bin": "97d96dda73cca5256fd8050522738097d440cd93a92d31faeab649fe4d192c97",
     "trials.csv": "26743065311ccbe18a59b70c711dfdc7b13ff98947c33d6068837d23dd1e0eda"
   },
-  "wasmBytes": 256289,
+  "wasmBytes": 287730,
   "imports": [
     "wasi_snapshot_preview1.fd_prestat_get",
     "wasi_snapshot_preview1.fd_prestat_dir_name",
@@ -49,7 +49,10 @@
   ],
   "exports": [
     "_initialize",
+    "garden_address",
     "garden_buffer",
+    "garden_card",
+    "garden_farm",
     "garden_get",
     "garden_init",
     "garden_load",
@@ -69,8 +72,8 @@
     "random_get"
   ],
   "hostCallsDuringReplay": [],
-  "initialPages": 247,
-  "finalPages": 247,
+  "initialPages": 248,
+  "finalPages": 248,
   "schedulesHz": [
     30,
     60,

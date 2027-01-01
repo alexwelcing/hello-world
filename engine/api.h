@@ -103,3 +103,11 @@ int garden_save(void); // bytes written to garden_buffer()
 int garden_load(int length); // 1 success, 0 invalid. No mutation on error
 uint32_t garden_record(void); // after step, unsigned action/contact word
 int garden_replay(int intent, uint32_t record); // one motor step, negative on divergence
+
+// Query only. Returns a START_WALK address, zero for an unknown location.
+// Both county and house number are one-based.
+int garden_farm(int county,int number);
+// Read-only index queries. garden_address(-1) is the number of saved
+// parcels. Other indices give the farm's START_WALK address or 0 for a leg.
+int garden_address(int patch);
+int garden_card(int address);

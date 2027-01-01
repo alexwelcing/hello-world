@@ -112,6 +112,11 @@ export function shade(){
     const sun=mesh.material.uniforms.sunDir.value
     // A compressed ground projection follows the current room's key light.
     shadowRay.set(-sun.x,-sun.z).multiplyScalar(.47/Math.max(.53,sun.y))
+    // The receiver plane is in the farmstead frame, not world axes.
+    if(root.parent?.rotation.y){
+      const a=root.parent.rotation.y,c=Math.cos(a),s=Math.sin(a)
+      shadowRay.set(c*shadowRay.x-s*shadowRay.y,s*shadowRay.x+c*shadowRay.y)
+    }
     for(let i=0;i<anchors.length;i++){
       const v=anchors[i].copy(occluders[i]).multiplyScalar(mesh.scale.x*root.scale.x)
       v.applyQuaternion(root.quaternion).add(root.position).sub(shadow.position)

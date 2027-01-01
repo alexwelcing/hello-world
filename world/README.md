@@ -72,3 +72,22 @@ npm test
 ```
 
 The check compares [engine/catalog.h](../engine/catalog.h) byte for byte with a fresh rendering of the local definitions. Commit the reviewed JSON files and generated header together. For a local preview after the build, run `npm start`. Neither staging nor building edits player saves. Previously visited sites resume their recorded bodies, including poses and velocities. A newly released object appears when a player first visits its site in a garden that has no saved record there.
+
+
+## County edition
+
+Farm 1 in every county has one additional placement. The editor's **Find a farm in the county atlas** control resolves the same numbers as the game. **Locate** fills the cell coordinates and shows occupied slots. You can choose any of the 4,096 farms per county.
+
+The 1,000-object first edition lives in `ftlcGardenEditionsV1/county-01` in the same private database. A single read retrieves that complete collection. Individual contributions continue in `ftlcGardenCreationsV1`. The shipping build includes both sources and never needs a Firestore connection. Each object has an independent simulation ID. A finish comes from the ID, so moving a bench cannot change its paint.
+
+To reconstruct the reviewed catalogue in a fresh directory with authorized ADC credentials, run these commands from the repository root. The last command compares with the checked-in table and will also flag any newer, unreviewed team submissions.
+
+```sh
+make -C engine build/census
+python3 -B tools/catalog.py pull-edition test-results/checkout
+python3 -B tools/catalog.py pull test-results/checkout
+python3 -B tools/catalog.py check test-results/checkout
+python3 -B tools/catalog.py verify-edition
+```
+
+To confirm the edition offline, run `python3 -B tools/county-edition.py` after building the census. The generator refuses to replace different data in a published file. The edition was published once with `publish-edition`, which only creates a new document. Duplicate publication fails. These tools provide no edit or delete operation for released objects. Database administrators still control retention. The recipes, JSON and generated C table are also versioned in Git.

@@ -2,6 +2,7 @@ import {homestead,footprint} from '../homestead.js'
 import {hash,SIZE,site,ramp} from './landform.js'
 import {batch} from './mesh.js'
 import {road} from './lines.js'
+import {district} from './district.js'
 
 // One survey anchors the view at the simulation origin. All the other
 // parcels are assembled from district moisture and independent cell keys.
@@ -148,7 +149,7 @@ export function clearings(world,i,j){
 }
 
 export function farm(mesh,world,i,j,lod){
-  const fans=[]
+  const fans=[],region=district(i,j)
   mesh.kind=1
   let index=0
   for(const plot of parcels(world,i,j)){
@@ -159,7 +160,7 @@ export function farm(mesh,world,i,j,lod){
     if(fanMesh)fanMesh.kind=1
     const base=type==='house'?pad(world,plot):undefined
     const hub=homestead({mesh,fanMesh,ground:world.surface,x,z,type,rotation,scale,far:!near,seed,
-      base,home:plot===home})
+      base,home:plot===home,region:bend.includes(plot)?-1:region})
     if(fanMesh&&hub&&fanMesh.count)fans.push({...hub,g:fanMesh.finish()})
   }
   return fans

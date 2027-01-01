@@ -280,3 +280,37 @@ dialog{background:linear-gradient(150deg,#f7edd1,#ecdec1 60%,#dfcfac);outline:1p
   #denDock:has(#playDeck:not([hidden])) .brass{min-width:0;font-size:16px;padding:0 10px}
   #playDeck{padding:0 10px;font-size:16px}
 }
+
+/* Field atlas, printed in the margins of the estuary chart */
+#contents button.countyLink{display:flex;width:calc(100% - 28px);margin:0 14px 14px;padding:8px 16px;align-items:center;gap:14px;text-align:left;color:#faebc9;background:#364240;font:600 20px Garden,Georgia,serif}
+.countyLink span{flex:auto}
+.countyLink small{display:block;font:700 13px Nunito,system-ui,sans-serif;color:#ecce98}
+#sheet.counties{width:min(428px,96vw);max-height:95dvh;padding:0}
+.counties .head{margin:0;padding:5px 10px 3px 18px}
+#countyPrint{width:100%;display:block;outline:3px double #403b30;outline-offset:-5px}
+.register{padding:12px 17px 18px}
+#countyTitle{font:600 27px/1.15 Garden,Georgia,serif;text-align:center}
+#countyNote,#mapLegend{text-align:center;font-size:14px;line-height:1.35;color:#71412a;margin:2px 0 10px}
+.plots{display:grid;grid-template-columns:1.45fr 1fr;align-items:center;gap:13px}
+#sectionMap{width:100%;border:1px solid #86734a;background:#efe3c1;touch-action:manipulation;cursor:crosshair}
+.plots label{display:block;font-size:14px}
+.plots small{float:right;font-size:11px;line-height:20px;color:#685334}
+.plots input{display:block;width:100%;min-width:0;font:inherit;font-size:18px;background:#f8efd7;color:#3b3227;border:1px solid #a99568;padding:4px 9px;margin-bottom:6px;border-radius:2px;height:44px}
+.plots input:invalid{border-color:#a33018}
+#contents #nextCounty{width:100%;font-size:14px;padding:3px}
+#mapLegend{margin:9px 0 6px;font-size:13px;color:#54442e}
+#contents #countyWalk{flex:2;background:#833a23}
+#contents #revisit{margin-top:8px;font-size:15px}
+@media(max-width:350px){.plots{grid-template-columns:1.25fr 1fr;gap:8px}.register{padding:8px 12px 14px}.plots label{font-size:13px}.plots small{font-size:10px}}
+
+@media(max-height:660px) and (orientation:portrait){
+  .counties .head{padding-block:0}
+  .register{padding-block:5px 8px}
+  #countyTitle{font-size:23px}
+  #countyNote,#mapLegend{font-size:12px;margin:2px 0 4px}
+  .plots{grid-template-columns:min(45vw,170px) 1fr}
+  #contents #revisit{margin-top:5px}
+  #countyPrint{max-height:14dvh;object-fit:cover}
+}
+#denTitle{text-wrap:balance;line-height:1.08}
+@media(max-width:365px){#denTitle{font-size:12px;letter-spacing:.8px}}

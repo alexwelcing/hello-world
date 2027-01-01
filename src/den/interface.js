@@ -1,3 +1,4 @@
+import {district,districts} from '../plains/district.js'
 import {impulse,pickDistance,activeMask} from './playfield.js'
 const get=id=>document.getElementById(id)
 const actions={2:['Open door',50],4:['Move in',51],6:['Step outside',52]}
@@ -157,7 +158,8 @@ export function denInterface({view,send,watch,message,pet,resume}){
       go.querySelector('use').setAttribute('href',paused?'#resume':'#door')
     }
     if(walking){
-      const title=s[136]===3||s[136]===5?'Open country':s[141]?'Farm '+(s[141]+1):'Farm walk'
+      const title=s[136]===3||s[136]===5?'Open country':s[141]?'Farm '+(s[141]+1):
+        s[136]===4?districts[district(s[137],s[138])]:'Farm walk'
       if(house.textContent!==title)house.textContent=title
     }
     yard.hidden=phase!==6||!s[208]||paused

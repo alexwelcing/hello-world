@@ -56,3 +56,37 @@ export function patch(g,at,i,n){
   quad(at(x,z+h-.006,.037),at(d,z+h-.006,.037),at(d,z+h+.005,.024),at(x,z+h+.005,.024),0x493a30)
   for(const u of [x+.008,d-.009])quad(at(u,z+.015,.037),at(u+.004,z+.015,.037),at(u+.004,z+.028,.037),at(u,z+.028,.037),0x40342e)
 }
+
+// The low square-roofed cottage has two trapezoids and two triangular
+// ends. Each panel is cut against the same four hip lines. Use courses
+// of pitched felt at the ridge and oxidised metal battens at the folds.
+export function hipRoof(g,w,r,z,high,peak,tin,trim){
+  const {quad,tri,rod,wear,far,fade}=g
+  const W=w+.31,R=r+.31,ridge=W-R
+  const height=t=>peak+.035-(peak-high+.103)*t
+  for(const side of [-1,1]){
+    const end=[ridge*side,height(0),z]
+    const edge=(u,t,h=0)=>[side*(ridge+R*t),height(t)+h,z+(2*u-1)*R*t]
+    const face=(u,t,h=0)=>[(2*u-1)*(ridge+R*t),height(t)+h,z+side*R*t]
+    for(const at of [face,edge]){
+      const n=far?4:at===face?16:11
+      for(let i=0;i<n;i++){
+        const a=i/n,b=(i+1)/n
+        const c=fade(tin,wear(.83,1.17))
+        if(at===edge)tri(end,at(a,1),at(b,1),c)
+        else quad(at(a,0),at(a,1),at(b,1),at(b,0),c)
+        if(far)continue
+        if(i)rod(at(a,.02,.011),at(a,1,.013),.014,.021,fade(c,1.24),3)
+        const k=wear(.32,.73),d=wear(.016,.189)
+        quad(at(a,k,.009),at(a,k+d,.009),at(b,k+d-.01,.009),at(b,k,.009),
+          fade(c,wear(.71,1.12)))
+        const x=a+.34/n,t=wear(.56,.91)
+        tri(at(x,t,.012),at(x+.178/n,t,.012),at(x+.031/n,t-.319,.012),0x864d34)
+      }
+      quad(at(0,1),at(1,1),at(1,1,-.154),at(0,1,-.154),fade(trim,.84))
+      if(!far)rod(at(0,1,-.14),at(1,1,-.14),.041,.038,0x493829)
+    }
+    for(const u of [0,1])rod(end,edge(u,1),.078,.063,fade(tin,1.34))
+  }
+  rod([-ridge,height(0),z],[ridge,height(0),z],.094,.089,0x56473d)
+}

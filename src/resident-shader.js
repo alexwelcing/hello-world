@@ -1,5 +1,8 @@
+import {receiverGLSL} from './den/window-light.js'
 // All animal surfaces share one opaque draw and a dual-quaternion palette.
 export const vertexShader = /* glsl */`
+uniform mat4 roomFromWorld;
+varying vec3 vRoomPos,vRoomNormal;
 attribute vec3 skin, chart, tint;
 attribute float kind;
 varying float vKind;
@@ -22,6 +25,8 @@ void main(){
   vec3 p = rotateBy(r,position) + translation;
   vec4 world = modelMatrix * vec4(p,1.0);
   vWorldNormal = mat3(modelMatrix) * rotateBy(r,normal);
+  vRoomPos=(roomFromWorld*world).xyz;
+  vRoomNormal=mat3(roomFromWorld)*vWorldNormal;
   vView = isOrthographic ? vec3(viewMatrix[0].z,viewMatrix[1].z,viewMatrix[2].z) :
     cameraPosition-world.xyz;
   float occ=.29*(1.-smoothstep(.02,.19,p.y));
@@ -44,6 +49,8 @@ void main(){
 export const fragmentShader=/* glsl */`
 varying vec3 vChart,vTint,vWorldNormal,vView;
 varying float vKind;
+${receiverGLSL}
+varying vec3 vRoomPos,vRoomNormal;
 uniform float species;
 uniform vec2 gaze;
 uniform vec4 expression;
@@ -129,6 +136,13 @@ void main(){
   rgb=mix(rgb,vec3(.124,.092,.078),(.66-.41*key)*smoothstep(.33,.88,edge));
   rgb+=rimTone*edge*(.027+.225*key+nearInk*grain*.28);
   rgb+=rimTone*(.111*membrane)*max(-diffuse,0.)*(.69+grain);
+  // The coat crosses the same window shadows as the floorboards.
+  // A little transmitted light shows at the thin edge of an ear.
+  if(indoors>.001){
+    vec3 local=normalize(vRoomNormal);
+    vec3 paint=spill(vRoomPos,local)*indoors;
+    rgb+=paint*(tint*.61+(.031+.066*hard+.089*membrane)*edge);
+  }
   gl_FragColor=vec4(clamp(rgb,0.,1.),1.);
 }
 `

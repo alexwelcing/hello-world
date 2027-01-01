@@ -39,7 +39,8 @@ export function pigment(seed){
 }
 export const atmosphereGLSL=`
 uniform sampler2D grain;
-uniform vec3 sun;
+uniform vec3 sun,skyPaint,soilPaint,beamPaint;
+uniform vec4 sunlight;
 uniform vec2 climate,front;
 uniform vec4 ecology;
 vec3 dye(vec2 p){return texture2D(grain,(p+.5)/256.).rgb;}
@@ -48,16 +49,38 @@ vec3 swell(vec2 p){
   return dye(floor(p)+f*f*(3.-2.*f));
 }
 vec3 horizon(vec3 ray){
-  vec3 air=mix(vec3(.70,.555,.406),vec3(.98,.747,.449),pow(max(0.,dot(sun,ray)),3.));
-  air=mix(air,vec3(.79,.452,.267),.9*smoothstep(.57,1.,ecology.w));
-  return mix(air,vec3(.427,.486,.505),ecology.x);
+  float rim=pow(max(0.,dot(sun,ray)),3.);
+  float warm=sunlight.y;
+  vec3 veil=mix(vec3(.746,.715,.622),vec3(.80,.524,.321),warm);
+  veil=mix(veil,vec3(.848,.403,.21),.86*smoothstep(.57,1.,ecology.w));
+  vec3 air=mix(veil,vec3(.468,.539,.584),ecology.x);
+  air=mix(air,vec3(.369,.432,.549),sunlight.z);
+  return air+rim*sunlight.x*mix(vec3(.164,.154,.122),vec3(.534,.272,.104),warm);
+}
+vec3 underCloud(){
+  vec3 day=mix(vec3(.952,.914,.825),vec3(1.09,.797,.487),sunlight.y);
+  return mix(mix(day,vec3(.581,.657,.687),ecology.x),vec3(.418,.49,.63),sunlight.z);
 }
 float veil(float d){
   float thickness=.645+.57*ecology.w+1.39*ecology.x;
   return mix(1.-exp(-climate.x*thickness*(1.+.49*front.x)*max(d-4.,0.)*(.008+.00006*d)),1.,smoothstep(85.,122.,d));
 }
+// The gaps between cloud bands form great circles through the sun.
+// Projecting their bearings without atan avoids a seam when looking west.
+vec3 shafts(vec3 ray){
+  vec3 axis=cross(ray,sun);
+  float bearing=axis.y*inversesqrt(dot(axis,axis)+.005);
+  float arch=.62*sin(bearing*28.+1.25*sin(12.*bearing))
+            +.29*sin(bearing*64.)+.19*sin(bearing*113.);
+  float dust=.42+.5*ecology.w+.53*sunlight.y;
+  float gold=smoothstep(-.21,1.,dot(sun,ray))*sunlight.x;
+  return vec3(.118,.083,.046)*dust*gold*smoothstep(-.13,.91,arch)*smoothstep(.015,.18,sun.y-ray.y);
+}
 vec3 mist(vec3 c,float d,vec3 ray){
-  return mix(c,horizon(ray),veil(d));
+  float fog=veil(d);
+  vec3 air=horizon(ray);
+  if(fog>.025)air+=shafts(ray)*smoothstep(.025,.28,fog)*smoothstep(-.25,.01,ray.y);
+  return mix(c,air,fog);
 }`
 export function earthPaint(uniforms){
   return new T.ShaderMaterial({side:T.DoubleSide,uniforms,vertexShader:`
@@ -79,17 +102,20 @@ export function earthPaint(uniforms){
     varying vec2 growth;
     uniform vec2 base;
     uniform mat4 solar;
+    uniform float tapScale;
     uniform sampler2D occluder;
     ${atmosphereGLSL}
-    float castLight(vec3 pos){
+    float castLight(vec3 pos,float incidence){
       vec3 p=(solar*vec4(pos,1.)).xyz*.5+.5;
       float center=max(abs(p.x-.5),abs(p.y-.5));
       if(center>.50)return 1.;
-      vec2 u=vec2(.00057,.00024);
-      float s=step(p.z-.00116,texture2D(occluder,p.xy+u).r)
-         +step(p.z-.00116,texture2D(occluder,p.xy-u).r)
-         +step(p.z-.00116,texture2D(occluder,p.xy+vec2(u.y,-u.x)).r)
-         +step(p.z-.00116,texture2D(occluder,p.xy-vec2(u.y,-u.x)).r);
+      // Grazing light needs a steeper receiver bias on the furrows.
+      p.z-=mix(.00227,.00073,smoothstep(.04,.58,incidence));
+      vec2 u=vec2(.00057,.00024)*tapScale;
+      float s=step(p.z,texture2D(occluder,p.xy+u).r)
+         +step(p.z,texture2D(occluder,p.xy-u).r)
+         +step(p.z,texture2D(occluder,p.xy+vec2(u.y,-u.x)).r)
+         +step(p.z,texture2D(occluder,p.xy-vec2(u.y,-u.x)).r);
       return mix(s*.25,1.,smoothstep(.43,.5,center));
     }
     void main(){
@@ -101,10 +127,17 @@ export function earthPaint(uniforms){
       vec2 world=point.xz+base;
       float rain=ecology.x,wet=growth.x,live=growth.y;
       float day=climate.y*(1.-.135*front.x-.19*rain);
-      vec3 tint=mix(vec3(1.115,1.054,.953),vec3(.912,.991,1.074),rain);
       float incidence=max(dot(n,sun),0.);
-      float sunlit=distance<49.?castLight(point):1.;
+      float sunlit=sunlight.x*(distance<49.?castLight(point,incidence):1.);
       float up=clamp(.48+.52*n.y,0.,1.);
+      // Skylight from the open hemisphere, reflected clay beneath eaves.
+      vec3 shade=skyPaint*(.61+.39*up)+soilPaint*(1.-up);
+      vec3 tint=beamPaint;
+      // Two unequal combs rake the shadow side of a surface. Keep the
+      // lines in metres, with whole periods across the 1024m origin wrap.
+      vec2 cut=vec2(world.x+.75*world.y,point.y+.25*world.y-.25*world.x);
+      vec2 hatch=vec2(dot(cut,vec2(4.,8.)),dot(cut,vec2(-6.,5.)));
+      vec2 density=fwidth(hatch);
       if(tone.w>11.){
         // Draw the long bends first. Texture coordinates and the sine
         // below complete whole cycles at the 1024 m origin wrap.
@@ -155,9 +188,9 @@ export function earthPaint(uniforms){
           float middle=1.-.34*(1.-smoothstep(.09,.64,across));
           c=mix(c,chalk,middle*(1.-smoothstep(1.45,2.4,across+.31*(grit.r-.5))));
         }
-        incidence=mix(incidence,.58,.22);
-        c*=mix(vec3(.442,.552,.738),tint,(.246+incidence*.844)*sunlit);
-        c*=.84+.26*up;
+        incidence=mix(incidence,.56,.17);
+        c*=mix(shade*vec3(.84,.91,1.07),tint,(.29+incidence*.76)*sunlit);
+        c*=.83+.26*up;
         float slick=clamp(wet+.38*rain,0.,1.);
         c*=mix(vec3(1.),vec3(.59,.618,.702),slick);
         // Thin pools collect in wheel ruts and flat clay pans. Grazing
@@ -165,25 +198,45 @@ export function earthPaint(uniforms){
         float hollow=1.-smoothstep(.046,.189,rut);
         float pan=smoothstep(.72,.92,slick+.28*hollow-.31*ridge.r+.064*stroke.g);
         pan*=smoothstep(.82,.99,n.y)*smoothstep(.1,.47,slick);
-        vec3 reflection=mix(vec3(.497,.516,.499),vec3(.372,.409,.438),rain);
-        c=mix(c,reflection,pan*(.21+.46*pow(1.-abs(dot(n,ray)),3.)));
+        vec3 reflected=reflect(ray,n);
+        vec3 reflection=mix(horizon(reflected),skyPaint*.74,smoothstep(.02,.34,reflected.y));
+        float gleam=pow(max(0.,dot(reflected,sun)),34.);
+        c=mix(c,reflection,pan*(.26+.58*pow(1.-abs(dot(n,ray)),3.)));
+        c+=beamPaint*gleam*sunlit*(.29+.63*stroke.r)*pan;
+        hatch+=.32*grit.xy+.62*ridge.gb;
+      }else if(tone.w<.5){
+        // Intact front panes alone catch the lamplight. Keep missing
+        // glass dark and the sash, repairs and curtains in silhouette.
+        vec3 reflected=reflect(ray,n);
+        float glint=pow(max(0.,dot(reflected,sun)),52.);
+        float lamp=smoothstep(.09,.81,sunlight.z+.23*rain);
+        vec3 amber=vec3(1.16,.705,.294)*(.94-.87*tone.r);
+        c=mix(c*skyPaint+underCloud()*.088,amber,lamp);
+        c+=beamPaint*sunlit*glint*.69;
       }else if(tone.w<1.5){
-        vec2 face=vec2(world.x*.84375+world.y,-point.y);
+        vec2 face=vec2(world.x*.75+world.y,-point.y);
         vec3 weather=dye(face*vec2(14.,4.));
         vec3 fleck=dye(face*vec2(31.,19.));
         float streak=.82+weather.g*.28+fleck.r*.14;
-        c*=streak*mix(vec3(.68,.72,.81),tint,(.24+.76*incidence)*sunlit);
-        c*=(.82+.32*up)*(1.-rain*.12);
+        c*=streak*mix(shade*1.11,tint,(.2+.8*incidence)*sunlit);
+        c*=(.87+.29*up)*(1.-rain*.12);
+        hatch+=.33*weather.bg+.124*fleck.rg;
       }else if(tone.w<2.5){
         // Flint facets on the cut bank catch the same low grazing light.
-        c*=mix(vec3(.419,.491,.601),tint,sunlit*incidence)*(1.-wet*.22);
+        c*=mix(shade*.86,tint,sunlit*incidence)*(1.-wet*.22);
       }else{
         vec3 sage=vec3(.244,.333,.183)*(.57+.97*c.r);
         c=mix(c,sage,live);
         c*=1.-.29*wet-.07*rain;
         float back=pow(max(dot(ray,sun),0.),4.);
-        c*=mix(vec3(.51,.52,.56),tint,.79*sunlit);
+        c*=mix(shade,tint,.73*sunlit);
         c+=vec3(.24,.18,.067)*back*sunlit;
+      }
+      if(distance<18.&&(tone.w>11.||tone.w<2.5)){
+        vec2 ink=(1.-smoothstep(vec2(.031),vec2(.205),abs(fract(hatch)-.5)))
+                  *(1.-smoothstep(vec2(.17),vec2(.47),density));
+        float dark=1.-sunlit*(.33+.67*incidence);
+        c*=1.-(.204*ink.x+.146*ink.y*dark)*dark*(1.-smoothstep(7.,18.,distance));
       }
       c=mix(c,c*vec3(.67,.707,.759),smoothstep(23.,80.,distance)*.56);
       c=mix(c,c*day,.78);
@@ -233,8 +286,9 @@ export function storm(uniforms){
         float glare=pow(max(0.,dot(ray,sun)),5.);
         float lit=clamp(.44+.32*curl+.41*glare,0.,1.);
         vec3 amber=horizon(ray);
-        vec3 chalk=mix(vec3(1.,.842,.588),vec3(.531,.628,.637),wet);
-        vec3 sky=mix(amber, mix(chalk,vec3(.47,.597,.63),smoothstep(.04,.39,y)),smoothstep(0.,.115,y));
+        vec3 chalk=underCloud();
+        vec3 blue=mix(vec3(.446,.568,.647),vec3(.162,.249,.366),sunlight.z);
+        vec3 sky=mix(amber,mix(chalk,blue,smoothstep(.04,.39,y)),smoothstep(0.,.115,y));
         float mist=.079+.072*body.g+(.050*(roll.r-.4)-.035*curl)*(1.-.67*span);
         float wall=smoothstep(-.045,.016,mist-y+bristle*.49+blow*.127);
         vec3 earth=mix(amber,vec3(.75,.423,.248),.85*blow);
@@ -245,11 +299,28 @@ export function storm(uniforms){
         vec3 slate=mix(vec3(.496,.554,.566),vec3(.097,.139,.172),darkness);
         slate=mix(slate,vec3(.359,.221,.172),wall*blow);
         vec3 cloud=mix(chalk*.87,slate,smoothstep(-.057,.13,ridge+.1*(roll.y-.5)));
+        cloud=mix(cloud,cloud*vec3(.41,.55,.82)+vec3(.038,.037,.05),sunlight.z);
         sky=mix(sky,cloud,shelf);
-        sky+=lead*(.21+.58*lit)*(1.-.79*wet)*vec3(.477,.296,.147);
-        sky+=vec3(.103,.075,.032)*glare;
+        sky+=lead*(.21+.58*lit)*mix(vec3(.104,.132,.157),vec3(.556,.302,.125),sunlight.x);
+        float distanceToSun=length(ray-sun);
+        float corona=exp(-8.6*distanceToSun);
+        float disc=1.-smoothstep(.022,.026,distanceToSun+bristle*.029);
+        float gap=1.-.947*shelf*darkness;
+        vec3 gold=mix(vec3(.973,.923,.825),vec3(1.28,.702,.207),sunlight.y);
+        sky+=sunlight.x*(gap*gold*(.149*glare+.594*corona)+gap*disc*vec3(2.,1.91,1.32));
         sky+=.061*(tip.g-.5)+.048*(drag.g-.5)+.096*(wash.g-.45);
         sky=mix(amber,sky,smoothstep(-.001,.073,y));
+        // Two ridgelines painted beyond the geometry. No azimuth seam
+        // and a continuous blend back into the distant land at zero pitch.
+        vec3 grainHill=swell(28.*bearing);
+        float longRise=.039+.031*body.g+.024*(roll.b-.5)+.014*grainHill.x;
+        float shortRise=.015+.013*curl+.024*roll.g+.018*grainHill.z;
+        float high=1.-smoothstep(-.002,.003,y-longRise-bristle*.08);
+        float low=1.-smoothstep(-.002,.002,y-shortRise-bristle*.06);
+        float ridgeDepth=smoothstep(.0,.035,y)*(1.-.64*wet)*(1.-.49*blow);
+        vec3 ridgeInk=mix(vec3(.33,.293,.292),vec3(.171,.217,.313),sunlight.z);
+        sky=mix(sky,ridgeInk,ridgeDepth*(.24*high+.30*low)*(.74+.40*wash.r));
+        sky+=shafts(ray)*(1.-smoothstep(.04,.19,ridge));
         gl_FragColor=vec4(sky*climate.y,1.);
       }`})
   const mesh=new T.Mesh(new T.PlaneGeometry(2,2),material)
@@ -262,9 +333,18 @@ export function storm(uniforms){
 export function shadowField(renderer,scene,uniforms){
   const target=new T.WebGLRenderTarget(1024,1024,{depthTexture:new T.DepthTexture(1024,1024)})
   const camera=new T.OrthographicCamera(-36,36,36,-36,.1,141)
-  const depth=new T.MeshDepthMaterial({side:T.DoubleSide})
+  const depth=new T.MeshDepthMaterial({side:T.DoubleSide,colorWrite:false})
   uniforms.occluder.value=target.depthTexture
-  return ()=>{
+  return compact=>{
+    // Preserve the penumbra and metres per texel in the near field.
+    // A smaller map drops only the outer nine metres on each side.
+    const size=compact?768:1024
+    if(target.width!==size){
+      target.setSize(size,size)
+      camera.zoom=1024/size
+      camera.updateProjectionMatrix()
+    }
+    uniforms.tapScale.value=1024/size
     camera.position.copy(uniforms.sun.value).multiplyScalar(70)
     camera.lookAt(0,0,0)
     camera.updateMatrixWorld()

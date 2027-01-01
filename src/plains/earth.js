@@ -1,5 +1,7 @@
 import {noise,clamp,ramp,SIZE} from './landform.js'
 import {blend} from './mesh.js'
+import {district,pigments} from './district.js'
+import {underpaint,brush} from './district-ground.js'
 import {road} from './lines.js'
 import {clearings} from './settlement.js'
 import {retention,encode} from './ecology.js'
@@ -24,7 +26,8 @@ export function soil(world,x,z,row,h,survey=world.drainageAt(x,z,row)){
   const eroded=blend(plain,0xac4a25,ramp(.09,.76,-survey.change)*.68)
   const silt=blend(0x483329,0x687856,clamp(.4+.39*dust+.23*broad))
   const col=blend(eroded,silt,ramp(.27,.93,survey.flow)*.68)
-  return encode(col,retention(survey,scoured))
+  const layer=blend(col,underpaint(x,z),ramp(.69,4.5,bank)*(.31+.087*broad+.047*dust))
+  return encode(layer,retention(survey,scoured))
 }
 
 // Fold the sign around the centre of a watershed. Left and right lanes
@@ -144,7 +147,8 @@ export function flora(m,world,i,j,lod){
   const cleared=clearings(world,i,j)
   const X=i*SIZE,Z=j*SIZE
   const rnd=world.random(i,j,3),count=[3640,760,107,0][lod]
-  const rng=world.random(i,j,105)
+  const rng=world.random(i,j,105),pick=world.random(i,j,308)
+  const region=district(i,j),tint=pigments[region]
   m.kind=2
   for(let n=0;n<count;n++){
     // Lower densities draw a prefix of the same planting plan.
@@ -157,14 +161,16 @@ export function flora(m,world,i,j,lod){
     const exposure=world.exposure(x,z)
     const cover=noise(x*.32,z*.32,world.seed+44)+.34-.61*exposure+.33*survey.flow
     if(cover<-.5||rnd()<.072){
-      if(lod<2&&rnd()<.6)stone(m,x,h,z,.06+rnd()*.22,0x80644e,rnd)
+      if(lod<2&&rnd()<.6)stone(m,x,h,z,.06+rnd()*.22,blend(0x80644e,tint.soil,.42),rnd)
       continue
     }
     const dry=rnd()>.5*cover
-    const c=dry?blend(0x67412a,0xd29039,rnd()):blend(0x403d2c,0x908543,rnd())
+    const c=dry?blend(tint.root,tint.tip,rnd()):blend(0x403d2c,blend(0x908543,tint.tip,.46),rnd())
     const size=(.087+.31*rnd())*(.77+cover*.63)
     m.kind=3+retention(survey,exposure)
     tuft(m,x,h,z,size,c,rnd,!lod)
+    if(lod<2&&pick()<.026&&cover>.13&&d>1.2&&Math.hypot(x,z)>5)
+      brush(m,region,x,h,z,pick())
   }
   if(lod<2){
     // At arm's length pick out the eroded edges, gravel, rushes and

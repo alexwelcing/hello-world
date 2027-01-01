@@ -3,10 +3,10 @@ comma := ,
 TOOLS ?= $(abspath ../../scratch/toolchain/ftlc/build)
 FTLC ?= $(TOOLS)/stage1
 CROSS ?= $(TOOLS)/cross-wasm32-wasi
-CORE := atlas.c handling.c compound.c physics.c dynamics.c garden.c wire.c progress.c den.c walk.c survey.c trail.c
+CORE := county.c atlas.c handling.c compound.c physics.c dynamics.c garden.c wire.c progress.c den.c walk.c survey.c trail.c
 HEADERS := catalog.h atlas.h handling.h compound.h physics.h dynamics.h api.h internal.h plots.h survey.h trail.h
 FLAGS := -std=c23 -Wall -Wextra
-EXPORTS := garden_init garden_step garden_get garden_morph garden_visit garden_buffer garden_save garden_load garden_record garden_replay
+EXPORTS := garden_address garden_card garden_farm garden_init garden_step garden_get garden_morph garden_visit garden_buffer garden_save garden_load garden_record garden_replay
 
 .PHONY: all test gcc bootstrap versions
 all: build/garden.wasm build/garden
@@ -35,7 +35,10 @@ build/physics-test: $(CORE) $(HEADERS) physics-test.c | build
 	$(FTLC) $(FLAGS) -O3 $(CORE) physics-test.c -lm -o $@
 build/atlas-test: $(CORE) $(HEADERS) atlas-test.c | build
 	$(FTLC) $(FLAGS) -O3 $(CORE) atlas-test.c -lm -o $@
-test: all build/atlas-test build/journey build/check-survey build/trek-test build/dynamics-test build/physics-test build/compound-test
+build/census: county.c survey.c census.c api.h survey.h | build
+	$(FTLC) $(FLAGS) -O3 county.c survey.c census.c -lm -o $@
+test: all build/census build/atlas-test build/journey build/check-survey build/trek-test build/dynamics-test build/physics-test build/compound-test
+	build/census
 	build/atlas-test
 	build/compound-test
 	build/dynamics-test

@@ -1,11 +1,12 @@
 // Display-only, quadrupedal motor fallback. The native worker owns decisions,
 // rewards and growth. Angles below are radians, lengths are garden units.
 import {
-  Group, Mesh, Object3D, ShaderMaterial, Euler, Quaternion, Vector2, Vector3, Vector4
+  Group, Matrix4, Mesh, Object3D, ShaderMaterial, Euler, Quaternion, Vector2, Vector3, Vector4
 } from 'three'
 import {gait} from './locomotion.js'
 import {acquireRig} from './rig-pool.js'
 import {measurements, J, SCALE} from './resident-geometry.js'
+import {receivers} from './den/window-light.js'
 import {lenses} from './character-light.js'
 import {vertexShader,fragmentShader} from './resident-shader.js'
 
@@ -34,7 +35,7 @@ export function createResident(index,recipe,room=0,low=false){
   const occluders=[vec(),vec(),skull,chest,vec(),vec()]
   const material=new ShaderMaterial({
     vertexShader,fragmentShader,
-    uniforms:{...lenses[room],qr:{value:qr},qd:{value:qd},gaze:{value:gaze},
+    uniforms:{...receivers(),roomFromWorld:{value:new Matrix4()},...lenses[room],qr:{value:qr},qd:{value:qd},gaze:{value:gaze},
       expression:{value:expression},species:{value:index},skull:{value:skull},chest:{value:chest}}
   })
   let lease=acquireRig(m,low)

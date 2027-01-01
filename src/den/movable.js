@@ -2,10 +2,12 @@
 // Geometry is measured from the soles of the feet in the local frame of
 // the corresponding native compound. Grain and traces of paint move with it.
 import * as T from 'three'
+import {borrow,receivers,receiverGLSL,shadowGLSL} from './window-light.js'
 import {joinery,blend,TAU,WOOD,PAINT,IRON} from './room-mesh.js'
 import {stream} from '../plains/landform.js'
 
 const {sin,cos}=Math
+const oxides=[[.23,.42,.43],[.77,.37,.201],[.748,.546,.274],[.406,.467,.346],[.363,.35,.471],[.665,.199,.112]]
 const walnut=0x704123,pine=0xbf8347,flax=0xe2bd7a,iron=0x44382d
 const red=0xaa4327,teal=0x326563,BARK=12
 
@@ -130,14 +132,18 @@ const vertexShader=`
   attribute vec4 pigment;
   attribute vec2 grainUV;
   attribute float body;
+  uniform vec4 marks[3];
   uniform mat4 pose[3];
   uniform vec4 ground[3];
   varying vec4 tint;
+  varying vec4 finish;
+  varying vec3 timber;
   varying vec2 uvw;
   varying vec3 point,view;
   varying vec4 state;
   void main(){
     int i=int(body);
+    timber=position;finish=marks[i];
     point=(pose[i]*vec4(position,1.)).xyz;
     tint=vec4(pigment.rgb/255.,pigment.a);
     float floorY=ground[i].x+dot(ground[i].zw,point.xz-pose[i][3].xz);
@@ -147,10 +153,13 @@ const vertexShader=`
     gl_Position=pose[i][3].w==0.?vec4(0.,0.,2.,1.):projectionMatrix*modelViewMatrix*vec4(point,1.);
   }`
 const fragmentShader=`
+  ${receiverGLSL}
   uniform sampler2D fibre;
   uniform vec3 stove,lamp;
   uniform vec2 bounds;
   varying vec4 tint,state;
+  varying vec4 finish;
+  varying vec3 timber;
   varying vec2 uvw;
   varying vec3 point,view;
   vec3 dye(vec2 p){return texture2D(fibre,(p+.5)/64.).rgb;}
@@ -180,17 +189,32 @@ const fragmentShader=`
       c=mix(c,vec3(.755,.652,.411),wear*.75);
       c*=.45+.52*grain.g+.31*wash.r+.29*flake.r;
     }
+    // County pieces retain their worn oxides, paired milk-paint rings
+    // and chipped edges even when they change batch or turn upside down.
+    if(finish.a>0.&&(tint.w<2.5||tint.w>11.5)){
+      float fork=step(1.5,state.y);
+      float offset=.131*(finish.a-.5);
+      float edge=abs(timber.x+mix(-.091,.233,fork)+offset*(1.+timber.z));
+      float stripe=1.-smoothstep(.013,.022,abs(edge-.043));
+      float chip=smoothstep(.283,.674,.59*flake.b+.31*wash.g+.25*grain.b);
+      float pigment=mix(.29,.59,step(.5,tint.w))*(1.-.55*fork);
+      c=mix(c,finish.rgb*(.66+.59*grain.r),pigment*chip);
+      c=mix(c,vec3(.947,.794,.515)*(.49+.66*wash.g),stripe*chip*.84);
+      c=mix(c,finish.rgb,(1.-smoothstep(.019,.036,edge))*chip*.74);
+    }
     // Soft overhang shadow follows the apron around the legs.
     float seat=state.y<.5?.288:.46;
     float ao=state.y>1.5?1.:.78+.22*smoothstep(-.023,.045,y-seat);
     float contact=smoothstep(.001,.13,point.y-state.z);
-    vec3 sun=normalize(mix(vec3(1.,.68,-.43),vec3(.592,.59,-.53),outside));
+    vec3 sun=normalize(mix(vec3(1.,.68,-.43),localSun,outside));
     float key=dot(n,sun)+.183*(wash.r-.5);
     vec3 sky=mix(vec3(.466,.444,.461),vec3(1.209,1.126,.987),smoothstep(-.42,.86,key));
     vec3 fire=glow(stove-point,n,vec3(1.389,.517,.161))
       +glow(lamp-point,n,vec3(.878,.543,.148));
     fire*=smoothstep(-.087,.075,min(point.x-bounds.x,bounds.y-point.x));
     vec3 light=sky+mix(fire,vec3(.11,.116,.135),outside);
+    if(outside>.5)light=outdoorKey(n,.183*(wash.r-.5));
+    else if(indoors>0.)light=sky*skyPaint*1.13+.74*spill(point,n);
     vec3 rgb=c*light*ao*(.47+.53*contact);
     float gloss=dot(normalize(eye+sun),n);
     float spec=tint.w>2.5&&tint.w<3.5?.39:.059;
@@ -259,6 +283,7 @@ function shadows(uniforms){
   const material=new T.ShaderMaterial({uniforms,transparent:true,depthWrite:false,
     vertexShader:`
       attribute vec4 centerId,halfBox;
+      ${shadowGLSL}
       uniform mat4 pose[3];
       uniform vec4 ground[3];
       varying vec3 distances,extents;
@@ -273,7 +298,7 @@ function shadows(uniforms){
         int i=int(centerId.w);
         mat4 m=pose[i];
         vec4 g=ground[i];
-        vec2 ray=mix(vec2(-.52,.23),vec2(-.87,.78),g.y);
+        vec2 ray=castRay(m[3].xyz,g.y);
         ray/=max(.55,1.+dot(ray,g.zw));
         float c=cos(halfBox.w),s=sin(halfBox.w);
         vec3 U=(c*m[0].xyz-s*m[2].xyz)*halfBox.x;
@@ -284,7 +309,7 @@ function shadows(uniforms){
         float h=max(0.,mid.y-g.x-dot(mid.xz-m[3].xz,g.zw));
         float lift=max(0.,h-abs(U.y)-abs(V.y)-abs(W.y));
         float blur=.035+.14*h+.07*lift;
-        fade=vec2(blur,(.49+.18*(1.-smoothstep(.02,.17,h)))/(1.+3.4*lift));
+        fade=vec2(blur,(.49*mix(1.,.38+.62*solarWash.x,g.y)+.18*(1.-smoothstep(.02,.17,h)))/(1.+3.4*lift));
         vec2 q=position.xz*(abs(u)+abs(v)+abs(w)+blur);
         vec2 a=side(u),b=side(v),d=side(w);
         distances=vec3(dot(a,q),dot(b,q),dot(d,q));
@@ -320,7 +345,8 @@ export function movableObjects(){
   dye.minFilter=dye.magFilter=T.LinearFilter
   dye.needsUpdate=true
   const stove=new T.Vector3(),lamp=new T.Vector3(),bounds=new T.Vector2()
-  const uniforms={pose:{value:pose},ground:{value:ground},fibre:{value:dye},
+  const marks=Array.from({length:3},()=>new T.Vector4())
+  const uniforms={...receivers(),marks:{value:marks},pose:{value:pose},ground:{value:ground},fibre:{value:dye},
     stove:{value:stove},lamp:{value:lamp},bounds:{value:bounds}}
   const material=new T.ShaderMaterial({uniforms,vertexShader,fragmentShader,side:T.DoubleSide})
   const mesh=new T.Mesh(geometry(),material),shade=shadows(uniforms)
@@ -343,6 +369,12 @@ export function movableObjects(){
       const p=poses[i]
       const m=pose[i]
       if(!p||p.hidden){m.identity().elements[15]=0;continue}
+      if(p.id>=1000000){
+        // Scramble once on the CPU rather than hash a 31-bit ID in
+        // mediump arithmetic. The wear mark is anchored in board space.
+        const h=Math.imul(p.id^(p.id>>>16),0x7feb352d)>>>0
+        marks[i].set(...oxides[h%oxides.length],.02+.98*(h>>>8)/16777215)
+      }else marks[i].set(0,0,0,0)
       if(p.q)m.makeRotationFromQuaternion(p.q)
       else m.makeRotationY(p.yaw)
       m.setPosition(p.x,p.y,p.z)
@@ -357,5 +389,5 @@ export function movableObjects(){
       child.geometry.dispose()
     }
   }
-  return {root,update,dispose}
+  return {root,update,dispose,relight:(day,yaw,room)=>borrow(uniforms,day,yaw,room)}
 }

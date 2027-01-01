@@ -9,6 +9,7 @@ if(!read('dist/garden.wasm').equals(read('engine/build/garden.wasm')))
   throw Error('Rebuild the web bundle with npm run build before generating the editor.')
 const b64=file=>read('dist/'+file).toString('base64')
 const defs=ls('world/objects').filter(n=>n.endsWith('.json')).sort().map(n=>JSON.parse(read('world/objects/'+n)))
+defs.push(...JSON.parse(read('world/objects/editions/county-01.json')).objects)
 const host=read('engine/host.mjs','utf8').replace('export async','async')
 function app(){
   const $=id=>document.getElementById(id)
@@ -88,6 +89,17 @@ function app(){
     $('preset').value=['3,11','-3,-5','-9,-1'].includes(String(site))?String(site):''
     choices()
   }
+  for(const id of ['county','number'])on(id,'input',()=>{
+    $('find').disabled=!valid('county')||!valid('number')
+  })
+  on('find','click',()=>{
+    if(!core||!valid('county')||!valid('number'))return
+    const a=core.garden_farm(num('county'),num('number'))
+    if(!a)return
+    $('i').value=((a>>15)&32767)-16384
+    $('j').value=(a&32767)-16384
+    survey()
+  })
   on('preset','change',()=>{
     if(!$('preset').value){$('i').focus();$('i').select();return}
     ;[$('i').value,$('j').value]=$('preset').value.split(',')
@@ -249,6 +261,10 @@ summary{display:list-item}
 <div class="group" id="farm"><div class="bar">01 &nbsp; Farmstead<span>Native survey</span></div>
 <div class="row"><div class="wide"><label for="preset">Survey lot</label><select id="preset"><option value="3,11">Orchard</option><option value="-3,-5">West farm</option><option value="-9,-1">Far west</option><option value="">Custom</option></select></div>
 ${['i','j'].map((n,i)=>'<div><label for="'+n+'">Cell '+n+'</label><input required type="number" min="-16384" max="16383" id="'+n+'" value="'+[3,11][i]+'"></div>').join('')}</div>
+<details><summary>Find a farm in the county atlas</summary>
+<div class="row"><div><label for="county">County</label><input id="county" type="number" inputmode="numeric" value="1" min="1" max="1000" required></div>
+<div><label for="number">Farm</label><input id="number" type="number" inputmode="numeric" value="1" min="1" max="4096" required></div>
+<div><button id="find">Locate</button></div></div></details>
 <p id="alert" role="alert"></p></div>
 <div class="group"><div class="bar">02 &nbsp; Object</div>
 <div id="kinds">${Object.entries(icon).map(([k,path])=>'<button id="'+k+'Btn" aria-pressed="'+(k==='bench')+'"><svg viewBox="0 0 62 56" fill="#b09873" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round">'+path+'</svg>'+k[0].toUpperCase()+k.slice(1)+'</button>').join('')}</div>

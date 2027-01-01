@@ -40,6 +40,33 @@ static uint32_t mix(uint32_t x){
 static uint32_t hash(const Patch *p){
     return mix((unsigned)p->i)^mix((unsigned)p->j+13u)^mix((unsigned)p->u+71u)^mix((unsigned)p->v+107u);
 }
+// The generator sorts by signed (i,j,slot). No linear scan of distant
+// properties when streaming a new site or opening the field guide.
+enum { NCREATIONS=sizeof creations/sizeof *creations };
+static int first_creation(int i,int j){
+    int lo=0,hi=NCREATIONS;
+    while(lo<hi){
+        int mid=lo+(hi-lo)/2;
+        const Creation *at=creations+mid;
+        if(at->i<i||(at->i==i&&at->j<j))lo=mid+1;
+        else hi=mid;
+    }
+    return lo;
+}
+int garden_card(int address){
+    if(address<0x40000000)return 0;
+    int i=((address>>15)&32767)-16384,j=(address&32767)-16384;
+    int t=first_creation(i,j);
+    if(t==NCREATIONS||creations[t].i!=i||creations[t].j!=j)return 0;
+    return creations[t].slot;
+}
+int garden_address(int patch){
+    if(patch==-1)return g.atlas.count;
+    if((unsigned)patch>=(unsigned)g.atlas.count)return 0;
+    const Patch *p=g.atlas.records+patch;
+    if(p->road||p->i<-16384||p->i>16383||p->j<-16384||p->j>16383)return 0;
+    return 0x40000000|((p->i+16384)<<15)|(p->j+16384);
+}
 // Catalogue placements are initial conditions only. Never respawn a
 // published load after it crosses an island boundary.
 static void seed(Patch *p,int serial){
@@ -69,9 +96,9 @@ static void seed(Patch *p,int serial){
         p->mask|=1<<(k+ITEMS);
     }
     for(int k=0;k<THINGS;k++)if(live(p,k))p->id[k]=serial*THINGS+k+1;
-    if(!p->road)for(unsigned j=0;j<sizeof creations/sizeof *creations;j++){
+    if(!p->road)for(int j=first_creation(p->i,p->j);j<NCREATIONS;j++){
         const Creation *a=creations+j;
-        if(a->i!=p->i||a->j!=p->j)continue;
+        if(a->i!=p->i||a->j!=p->j)break;
         int k=a->slot-1;
         p->piece[k-ITEMS]=(Compound){.kind=form(k),.x=a->x,.z=a->z,.yaw=a->yaw};
         p->mask|=1<<k;p->id[k]=a->id;

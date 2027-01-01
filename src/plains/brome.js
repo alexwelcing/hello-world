@@ -67,6 +67,10 @@ export function breezeMaterial(uniforms){
       attribute vec4 pigment;
       uniform float breezeTime;
       uniform vec2 base,climate;
+      uniform vec3 skyPaint,beamPaint,sun;
+      uniform vec4 sunlight;
+      uniform mat4 solar;
+      uniform sampler2D occluder;
       varying vec3 paint;
       ${responseGLSL}
       void main(){
@@ -86,6 +90,15 @@ export function breezeMaterial(uniforms){
         vec3 straw=(pigment.rgb+vec3(0.,0.,3.5-bits))/255.;
         vec3 green=vec3(.25,.317,.151)+h*vec3(.38,.41,.174);
         paint=mix(straw,green,growth.y)*(.93-.22*growth.x-.11*ecology.x+.28*h+.054*gust)*climate.y;
+        // A single depth tap per vertex lets the seed heads lean out
+        // from a wall into light without shading every transparent gap.
+        vec3 uvz=(solar*vec4(p,1.)).xyz*.5+.5;
+        float shadow=step(uvz.z-.0011,texture2D(occluder,uvz.xy).r);
+        float edge=max(abs(uvz.x-.5),abs(uvz.y-.5));
+        float direct=sunlight.x*mix(shadow,1.,smoothstep(.43,.5,edge));
+        float back=max(0.,dot(normalize(p-cameraPosition),sun));
+        paint*=mix(skyPaint,beamPaint,.71*direct);
+        paint+=vec3(.58,.39,.17)*back*back*direct*h;
         gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
       }`,
     fragmentShader:`varying vec3 paint;void main(){gl_FragColor=vec4(paint,1.);}`})

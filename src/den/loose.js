@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {borrow,receivers,receiverGLSL,shadowGLSL} from './window-light.js'
 
 const {PI,sin,cos}=Math
 const tau=2*PI
@@ -97,6 +98,7 @@ const vertexShader=`
   }`
 
 const fragmentShader=`
+  ${receiverGLSL}
   varying float panel,altitude,outdoors;
   varying vec3 chart,point,N,eye;
   uniform vec3 lamp,stove;
@@ -176,7 +178,7 @@ const fragmentShader=`
       vec3(.39,.458,.15):vec3(.963,.846,.641);
     c*=.917+.167*wash+.183*(dry-.5)*ink;
     c=mix(c,vec3(dot(c,vec3(.31,.57,.12))),.137);
-    vec3 sun=normalize(vec3(.854,.794,.105));
+    vec3 sun=normalize(mix(vec3(.854,.794,.105),localSun,outdoors));
     float diffuse=dot(n,sun)+.184*(wash-.5);
     float key=.64*smoothstep(-.6,.886,diffuse)+.36*smoothstep(-.092,.2,diffuse);
     vec3 ambient=mix(vec3(.432,.461,.534),vec3(1.186,1.058,.917),key);
@@ -184,7 +186,10 @@ const fragmentShader=`
     fire*=smoothstep(-.087,.075,min(point.x-bounds.x,bounds.y-point.x));
     fire=mix(fire,vec3(.11,.116,.135),outdoors);
     float contact=smoothstep(.006,.107,altitude);
-    vec3 rgb=c*(ambient+fire)*(.395+.605*contact);
+    vec3 paint=ambient+fire;
+    if(outdoors>.5)paint=outdoorKey(n,.184*(wash-.5));
+    else if(indoors>0.)paint=ambient*skyPaint*1.19+.74*spill(point,n);
+    vec3 rgb=c*paint*(.395+.605*contact);
     float shine=panel<.5?.027:panel<1.5?.362:panel<2.5?.187:.041;
     float glint=max(0.,dot(n,normalize(sun+v)))+.012*wash;
     rgb+=shine*vec3(1.,.935,.728)*(.36*smoothstep(.86,1.,glint)+.64*smoothstep(.969,.999,glint));
@@ -201,28 +206,34 @@ function shadows(uniforms){
   geometry.instanceCount=3
   const material=new T.ShaderMaterial({uniforms,transparent:true,depthWrite:false,
     vertexShader:`
+      ${shadowGLSL}
       uniform mat4 pose[3];
       uniform vec4 ground[3];
-      varying vec2 offset;
+      varying vec2 offset,ray;
+      varying float density;
       varying float air;
       void main(){
         mat4 m=pose[gl_InstanceID];
         float r=length(m[0].xyz);
         vec4 g=ground[gl_InstanceID];
         air=max(0.,m[3].y-g.x-r)/r;
-        offset=position.xz*(2.62+.225*air)+vec2(-.83,.289);
+        vec2 projection=castRay(m[3].xyz,g.y);
+        float span=length(projection);
+        ray=span>.001?projection/span:vec2(1.,0.);
+        density=mix(smoothstep(.07,.59,span),.34+.66*solarWash.x,g.y);
+        offset=position.xz*(2.62+.225*air)+ray*.854;
         vec2 p=m[3].xz+offset*r;
         float y=g.x+dot(offset*r,g.zw)+.004;
         gl_Position=m[3].w==0.?vec4(0.,0.,2.,1.):projectionMatrix*modelViewMatrix*vec4(p.x,y,p.y,1.);
       }`,
     fragmentShader:`
-      varying vec2 offset;
+      varying vec2 offset,ray;
+      varying float density;
       varying float air;
       void main(){
         float occlusion=(1.-smoothstep(.29,1.59,length(offset)))*.839/(1.+3.3*air);
-        vec2 ray=vec2(-.916,.401);
         vec2 reach=vec2(.735*(dot(offset,ray)-1.28),dot(offset,ray.yx*vec2(-1.,1.)));
-        float shade=(1.-smoothstep(.632,1.221,length(reach)/(1.+.111*air)))*.444/(1.+.42*air);
+        float shade=density*(1.-smoothstep(.632,1.221,length(reach)/(1.+.111*air)))*.444/(1.+.42*air);
         gl_FragColor=vec4(.102,.077,.059,occlusion+shade*(1.-occlusion));
       }`})
   return new T.Mesh(geometry,material)
@@ -235,7 +246,7 @@ export function looseObjects(){
   const pose=Array.from({length:3},()=>new T.Matrix4())
   const lamp=new T.Vector3(),stove=new T.Vector3(),bounds=new T.Vector2()
   const ground=Array.from({length:3},()=>new T.Vector4())
-  const uniforms={pose:{value:pose},ground:{value:ground},lamp:{value:lamp},stove:{value:stove},bounds:{value:bounds}}
+  const uniforms={...receivers(),pose:{value:pose},ground:{value:ground},lamp:{value:lamp},stove:{value:stove},bounds:{value:bounds}}
   const material=new T.ShaderMaterial({uniforms,vertexShader,fragmentShader,side:T.DoubleSide})
   const objects=new T.Mesh(shapes(),material)
   const shade=shadows(uniforms)
@@ -272,5 +283,5 @@ export function looseObjects(){
       item.material.dispose()
     }
   }
-  return {root,update,dispose}
+  return {root,update,dispose,relight:(day,yaw,room)=>borrow(uniforms,day,yaw,room)}
 }

@@ -7,7 +7,8 @@ export function windLayer(stage,view,uniforms){
   const phase={value:0},rand=stream(236)
   const geometry=new T.BufferGeometry()
   geometry.setAttribute('position',new T.Float32BufferAttribute(Array.from({length:3*217},()=>rand()),3))
-  const tint=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{phase,base:uniforms.base},
+  const tint=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{phase,base:uniforms.base,
+      beamPaint:uniforms.beamPaint,sunlight:uniforms.sunlight},
     vertexShader:`uniform float phase;uniform vec2 base;varying float a;
     void main(){
       vec3 w=cameraPosition+vec3(base.x,0.,base.y);
@@ -19,9 +20,12 @@ export function windLayer(stage,view,uniforms){
       a=.53*(1.-smoothstep(3.,7.5,length(d)))*(1.-smoothstep(1.4,2.,abs(d.y)));
       gl_PointSize=1.5+position.y*3.;
       gl_Position=projectionMatrix*viewMatrix*vec4(cameraPosition+d,1.);}`,
-    fragmentShader:`varying float a;void main(){
+    fragmentShader:`varying float a;
+      uniform vec3 beamPaint;
+      uniform vec4 sunlight;
+      void main(){
       float m=length((gl_PointCoord-.5)*vec2(.84,1.32));
-      gl_FragColor=vec4(.98,.82,.56,a*(1.-smoothstep(0.,.5,m)));}`})
+      gl_FragColor=vec4(beamPaint*vec3(.86,.80,.72),a*(.34+.76*sunlight.x)*(1.-smoothstep(0.,.5,m)));}`})
   const dust=new T.Points(geometry,tint)
   dust.frustumCulled=false
   stage.add(dust)

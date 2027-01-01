@@ -1,5 +1,6 @@
 // The wind pump, dead cottonwoods, fences and dray share the metric basis
 // used by the house. All wire, timber and branches have real parallax.
+import {crown,windbreak} from './farm-local.js'
 import {pickup} from './farm-truck.js'
 const {PI,sin,cos,hypot,max,min}=Math
 const tau=PI*2
@@ -147,6 +148,7 @@ export function cottonwood(g){
     strip(u,0,v)
     if(!far)strip(-v*y/len,-flat/len,u*y/len)
   }
+  let tip=0
   function branch(start,heading,tilt,length,r,n){
     // Positive tilt rises. Twig tips on a drooping lateral turn upward
     // again, with the downwind crown stripped more heavily on one side.
@@ -181,6 +183,7 @@ export function cottonwood(g){
       }
       a=b;joints.push(a)
     }
+    if(n===1&&(g.region===1||g.region===5))crown(g,a,yaw,tip++)
     if(!n)return
     const sign=rand()<.5?1:-1
     const degree=rand()<.42?3:2
@@ -220,6 +223,7 @@ export function fenceLine(g){
     posts.push(f=>[x+dx*f,y+h*f,z+dz*f+r*.683])
   }
   for(let i=0;i<5;i++){
+    if((g.region===3||g.region===6)&&((i+g.key)%5<3))windbreak(g,posts[i],posts[i+1])
     if(!far&&i===0)rod(posts[i](.84),posts[i+1](.067),.067,.047,0x5f4937)
     for(const f of [.389,.644,.877]){
       const a=posts[i](f),b=posts[i+1](f)

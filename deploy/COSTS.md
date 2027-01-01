@@ -7,20 +7,20 @@ The dedicated public site uses global Firebase Hosting in the existing project. 
 | Component | 30-day assumption | Estimated USD |
 |---|---|---:|
 | Site setup and one local build | No separate setup SKU or paid cloud build | 0 |
-| Global Hosting storage, SKU 6B36-F770-533F | 0.022 GiB at $0.026/GiB-month, eleven retained versions | 0.000572 |
-| Global Hosting outgoing bandwidth, SKU 5DF2-5F92-77F0 | 200 visits, 0.20 GiB total at $0.15/GiB | 0.030000 |
+| Global Hosting storage, SKU 6B36-F770-533F | 0.024 GiB at $0.026/GiB-month, twelve retained versions | 0.000624 |
+| Global Hosting outgoing bandwidth, SKU 5DF2-5F92-77F0 | 200 visits, 0.25 GiB total at $0.15/GiB | 0.037500 |
 | Logging allowance, SKU 143F-A1B0-E0BE | 0.01 GiB at $0.50/GiB with default retention | 0.005000 |
-| Firestore Standard nam5, 0FD8-FD9E-2D84 | 100 document creates at $0.0000018 | 0.000180 |
-| Firestore nam5, 369B-DC02-4DAB | 50,000 reads at $0.0000006 | 0.030000 |
-| Firestore nam5, D36D-B95D-8F80 | 0.002 GiB for documents and indexes at $0.18/GiB-month | 0.000360 |
-| Americas transfer estimate, F274-1692-F213 | 0.02 GiB at $0.12/GiB | 0.002400 |
-| Additional logs, 143F-A1B0-E0BE | 0.01 GiB at $0.50/GiB | 0.005000 |
+| Firestore Standard nam5, 0FD8-FD9E-2D84 | 101 document creates at $0.0000018 | 0.000182 |
+| Firestore nam5, 369B-DC02-4DAB | 50,100 reads at $0.0000006 | 0.030060 |
+| Firestore nam5, D36D-B95D-8F80 | 0.004 GiB for documents and indexes at $0.18/GiB-month | 0.000720 |
+| Americas transfer estimate, F274-1692-F213 | 0.04 GiB at $0.12/GiB | 0.004800 |
+| Additional logs, 143F-A1B0-E0BE | 0.02 GiB at $0.50/GiB | 0.010000 |
 
-The 30-day estimate is **$0.035572 for Hosting plus $0.037940 for the catalogue**, about $0.08 rounded up. One more retained build adds $0.000052 a month. The initial write and verification of a small definition cost less than $0.001 at marginal rates. No separate setup fee was identified. The catalogue uses the existing default Standard database in the North America 5 multi-region. There is no scheduled worker. Authoring and release tools read the collection on demand. Players receive the reviewed data with the game. No Cloud Storage bucket was provisioned. The attempted creation was refused.
+The 30-day estimate is **$0.043124 for Hosting plus $0.045762 for the catalogue**, about $0.09 rounded up. The county expansion adds roughly $0.016 against the prior $0.073512 estimate. This includes one 111,353-byte Firestore edition, 100 edition reads, one more release, and allowances for extra transfer, indexes and logs. One more retained build adds $0.000052 a month. The initial write and verification of a small definition cost less than $0.001 at marginal rates. No separate setup fee was identified. The catalogue uses the existing default Standard database in the North America 5 multi-region. There is no scheduled worker. Authoring and release tools read the collection on demand. Players receive the reviewed data with the game. No Cloud Storage bucket was provisioned. The attempted creation was refused.
 
-The bandwidth estimate allows about 1 MiB per site visit. Prices and actual usage depend on shared allowances, caches, repeat traffic, region, bots, retention and logging. Catalogue reads grow with the number of objects and pulls. No custom logging pipeline was enabled. Each additional billed GiB of Hosting outgoing data adds $0.15. Taxes, support, custom domains, optional backup, training and unrelated services are excluded. No IAM, billing or GPU changes were made.
+The bandwidth estimate allows about 1.28 MiB per site visit. Prices and actual usage depend on shared allowances, caches, repeat traffic, region, bots, retention and logging. Catalogue reads grow with the number of objects and pulls. No custom logging pipeline was enabled. Each additional billed GiB of Hosting outgoing data adds $0.15. Taxes, support, custom domains, optional backup, training and unrelated services are excluded. No IAM, billing or GPU changes were made.
 
-The billing export checked January 1, 2027 ended November 17, 2026, 21:00 UTC. It contained no January usage. The project had zero minimum Cloud Run instances, two stopped SQL instances with persistent storage, a reserved IP and existing storage buckets. Their current recurring total and the account's month-to-date charges are unknown. The projected account-wide monthly cost would equal the existing forecast plus about $0.08 at this usage. Compliance with the $1,000 monthly target could not be established. No hard cap was verified.
+The billing export checked January 1, 2027 ended November 18, 2026, 21:00 UTC. It contained no January usage. The project had zero minimum Cloud Run instances, two stopped SQL instances with persistent storage, a reserved IP and existing storage buckets. Their current recurring total and the account's month-to-date charges are unknown. The projected account-wide monthly cost would equal the existing forecast plus about $0.09 at this usage. Compliance with the $1,000 monthly target could not be established. No hard cap was verified.
 
 ## Unused private Cloud Run estimate
 
@@ -38,7 +38,7 @@ Authenticated Google Cloud Billing [Catalog API](https://cloud.google.com/billin
 | Standard GCS E5F0-6A5D-7BAD | 0.02 GiB staged source for a month at 0.02 per GiB | 0.000400 |
 | Cloud Run 4856-B847-F1EB and 02A2-9231-36A6 | 500 active seconds at 1 vCPU and 0.5 GiB, 0.000024 per vCPU-second and 0.0000025 per GiB-second | 0.012625 |
 | Requests 2DA5-55D3-E679 | 200 visits × 20 requests at 0.40 per million | 0.001600 |
-| Internet transfer DDFD-AE42-E219 | 0.20 GiB at 0.105 per GiB | 0.021000 |
+| Internet transfer DDFD-AE42-E219 | 0.25 GiB at 0.105 per GiB | 0.021000 |
 | Cloud Logging 143F-A1B0-E0BE | 0.01 GiB at 0.50 per GiB, default retention | 0.005000 |
 
 One-time build and staging operations total $0.06005. Monthly retained storage totals $0.0254. Monthly variable usage totals $0.040225, assuming each request bills separately for 100 ms plus 50 two-second cold starts. That gives approximately **$0.13 for the first month** and **$0.07 per month** thereafter with this traffic and no further builds. The service would allow up to five instances, concurrency 80, 30-second timeout and no startup boost. This does not bound billed usage.

@@ -8,6 +8,14 @@ Pip and Brin live on opposite banks of Reed Bend. Raise them together, travel al
 
 For local play, the packaged build only needs Node 24. From its extracted folder run `node tools/serve.mjs` and open [the garden](http://127.0.0.1:4173/). Keep the same browser profile, hostname and port for both visits. IndexedDB and the service worker are origin-specific. A current WebGL 2 browser with site storage enabled is required.
 
+### County atlas
+
+At a quiet Reed Bend tap **Explore → County atlas**. Choose a county and a farm, then **Walk here**. Tap any dot to switch farms in the current section. The blue ink follows the creeks. Each of 1,000 counties has 64 sections with 64 surveyed starts apiece. Share both numbers with someone else to visit the same starting yard. Each browser keeps its own history.
+
+Start with **County 420, Farm 1** in Black Mesa. Look for the bench and follow Pip or Brin as they decide what to do. The first farm in each county has a team placement, with its own wood finish. To return, use the curved arrow, open the atlas again and choose **Revisit a farm**. That list includes saved farms reached by trail. The 4,096,000 addresses share one procedural landscape. A save can retain 4,096 visited farms and road segments.
+
+For a tour through eight districts, stay on Farm 1 and try counties 112, 44, 344, 109, 8, 116, 35 and 31. Watch the rooflines, porch repairs, exposed soil and crops. Daylight goes from morning to blue hour and back every 15 minutes of simulation. Opening a menu pauses the clock. Low sunlight falls through the windows and follows the pair over the threshold.
+
 ### Farm walk
 
 At Reed Bend, tap **Farm walk** when both monsters are free. You arrive with them in the yard of a farmhouse. Leave the controls alone and watch them decide where to go. They use the same entrance, explore separately, stop to look around or sleep, and head outdoors again. Tap **Pip** or **Brin** to switch the lens. Tap the **eye** for an unobstructed view and tap again to restore the controls. The curved arrow returns to the creek.

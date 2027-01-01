@@ -1,3 +1,4 @@
+import {countyAtlas} from './roam/county.js'
 import {art,inventory,chart,portrait,placeNames,stages,tokens} from './atlas.js'
 import {call} from './audio.js'
 
@@ -38,11 +39,14 @@ export function createWorld({canvas,modal,close,send,message,view,watch,resume})
     close()
     send('input',{intent:n})
   }
+  const counties=countyAtlas(send,intent,modal)
   function map(){
     say('Explore the estuary',chart(s)+
       '<div class="chartline">'+art('flag')+'<b>'+count(s)+'/6</b>'+
       label('discoveries',art('glow')+bits(s[114])+'/9')+
-      label('bag','Market '+art('arrow'))+'</div>','atlas')
+      label('bag','Market '+art('arrow'))+'</div>'+
+      label('county',art('chart')+'<span>County atlas<small>'+
+        (s[118]?'1,000 counties · 4,096 farms each':'Available at a quiet Reed Bend')+'</small></span>'+art('arrow'),'countyLink',!s[118]),'atlas')
   }
   function discoveries(){
     const list=rituals.map((title,i)=>{
@@ -123,6 +127,7 @@ export function createWorld({canvas,modal,close,send,message,view,watch,resume})
   function route(id){
     if(id==='resumeAway')resume()
     else if(id==='atlas')map()
+    else if(id==='county'&&s[118])counties.open()
     else if(id==='bag')bag()
     else if(id==='discoveries')discoveries()
     else if(id==='seek'){
@@ -290,5 +295,5 @@ export function createWorld({canvas,modal,close,send,message,view,watch,resume})
     if(s[64]===5&&e.key.toLowerCase()==='c')intent(34)
     if(s[64]<4&&e.key.startsWith('Arrow'))view()?.away?.pan?.(({ArrowLeft:60,ArrowRight:-60})[e.key]||0,({ArrowUp:60,ArrowDown:-60})[e.key]||0)
   })
-  return {update,route,map,progress:()=>s[78]>=46?rituals[s[78]-46]:progress[s[78]-22]}
+  return {update,route,map,survey:counties.receive,progress:()=>s[78]>=46?rituals[s[78]-46]:progress[s[78]-22]}
 }

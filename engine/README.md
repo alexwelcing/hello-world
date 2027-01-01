@@ -266,3 +266,14 @@ These checks cover the implemented rules. They do not verify all social scenario
 
 
 The trail fixture covers 7,200 motor steps. Node Wasm performs 50 restores per run. Chromium checks all 24 snapshots in live and recorded modes. `make -C engine test` also runs 15 targeted multi-farm trips through congested doors, tight departures, roadside waypoints and restored saves. Run `engine/build/trek-test 500 4` from the repository root to try 2,000 arrivals. Use `SURVEY_EXTENDED=1 node --test tests/survey-match.mjs` for the larger geography comparison.
+
+
+## County index
+
+`garden_farm(county, number)` maps 1–1,000 and 1–4,096 to an existing signed-positive survey intent. Invalid input returns zero. Each county occupies 768 by 768 survey cells. Each 96 by 96 section uses a seeded offset and a full-cycle stride of 3,571. The first 64 accepted houses are numbered in traversal order. The page cache is derived state outside the save. Querying the map never advances either resident or the clock.
+
+`garden_address(-1)` gives the number of occupied journal records. A nonnegative index returns a farm address or zero for a road or unknown record. `garden_card(address)` returns the first authored slot at a site or zero. The sorted table allows binary search by cell. Only first visits seed those objects.
+
+Run `make -C engine build/census` and `engine/build/census --all` to verify the entire index against the native survey. The county bounds are disjoint and the verifier tracks all occupied cells inside a county with a bitmap. The full trace is `ad313899`. The default test and `node tests/census.mjs` share a 1,000-county reference trace of `845423f6`. The Wasm test also visits every published county property and verifies save identity. A survey change that renumbers parcels must be treated as a versioned migration.
+
+After building the browser, `node tests/district-budget.mjs` measures the near and far farm geometry on all featured properties. `node tests/lamplight.mjs` and `node tests/skylight-render.mjs` exercise real WebGL render paths including clock changes, shading and cache invalidation. With the local server running, `node tests/counties.mjs` exercises touch selection, the final valid address and offline return.

@@ -1,3 +1,4 @@
+import {dayCoat} from './character-light.js'
 import {ensemble} from './den/ensemble.js'
 import {doorstep} from './plains/settlement.js'
 import * as T from 'three'
@@ -176,6 +177,7 @@ export function makeScene(canvas,recipe,notify){
       r.root.position.lerp(p.set(x,y,z),first?1:1-exp(-dt*20))
     }
     span=plains.draw(s,residents,dt,reduced)
+    for(const r of residents)dayCoat(r.mesh.material.uniforms,plains.light)
     plains.position(scene)
     place(doorPoint,sill.x,sill.y+4.66,sill.z,.7)
     const density=canvas.width/span

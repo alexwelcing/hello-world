@@ -1,6 +1,7 @@
 """Offline catalogue tests. Run with python3 -B tests/catalog_test.py."""
 from pathlib import Path
 import io
+import json
 import sys
 import tempfile
 import unittest
@@ -108,6 +109,45 @@ class Catalog(unittest.TestCase):
             with self.assertRaises(c.Invalid):
                 c.publish(fake, c.read(self.path))
             self.assertTrue(all(call.args[0] == 'GET' for call in fake.request.call_args_list))
+
+    def test_edition(self):
+        source = c.DEFAULT / 'editions' / (c.EDITION+'.json')
+        data = source.read_bytes()
+        doc = {'name': c.EDITION_PATH+'/'+c.EDITION,
+               'fields': {'catalogue': {'stringValue': data.decode()}}}
+        self.assertEqual(len(c.volume(data)), 1000)
+        with patch.object(c, 'survey_edition') as survey:
+            fake = client({}, doc, doc, doc)
+            c.publish_edition(fake, data)
+            post = fake.request.call_args_list[1]
+            self.assertEqual(post.args, ('POST', 'https://firestore.googleapis.com/v1/'+c.EDITION_PATH))
+            self.assertEqual(post.kwargs['params'], {'documentId': c.EDITION})
+            self.assertEqual(c.pull_edition(fake, self.directory), 1000)
+            self.assertEqual(c.pull_edition(fake, self.directory), 0)
+            self.assertEqual(survey.call_count, 3)
+            self.assertEqual(len(c.local(self.directory)), 1001)
+            target = self.directory / 'editions' / source.name
+            self.assertEqual(target.read_bytes(), data)
+            target.write_bytes(data+b' ')
+            with self.assertRaises(c.Invalid):
+                c.pull_edition(client(doc), self.directory)
+            self.assertEqual(target.read_bytes(), data+b' ')
+        for bad in [dict(doc, name='other'), dict(doc, fields={}),
+                    dict(doc, fields=dict(doc['fields'], extra=1)), 403]:
+            with self.assertRaises(c.Invalid):
+                c.read_edition(client(bad))
+
+    def test_invalid_editions(self):
+        data = (c.DEFAULT / 'editions' / (c.EDITION+'.json')).read_bytes()
+        spec = json.loads(data)
+        objects = spec['objects']
+        for change in [dict(edition='other'), dict(extra=True), dict(objects=objects[:-1]),
+                       dict(objects=objects[::-1]), dict(objects=[{},*objects[1:]])]:
+            with self.assertRaises(c.Invalid):
+                c.volume(c.encode(dict(spec, **change)))
+        for bad in [b' '*(c.EDITION_LIMIT+1), b'[]', b'{"edition":1,"edition":1}']:
+            with self.assertRaises(c.Invalid):
+                c.volume(bad)
 
     def test_paged_pull(self):
         fake = client({'documents': [document(FIRST)], 'nextPageToken': 'page2'},

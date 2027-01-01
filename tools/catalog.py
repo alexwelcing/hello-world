@@ -12,6 +12,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+from tempfile import NamedTemporaryFile
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT = ROOT / 'world/objects'
@@ -116,9 +117,39 @@ def read(path):
         raise Invalid(f'{path} — {exc}') from exc
 
 
+# Large authored batches share one immutable Firestore document per edition.
+# They expand into ordinary Creation records in the native compilation.
+EDITION_LIMIT = 480_000
+EDITION = 'county-01'
+EDITION_PATH = f'projects/{PROJECT}/databases/(default)/documents/ftlcGardenEditionsV1'
+
+
+def volume(data):
+    require(len(data) <= EDITION_LIMIT, 'Edition exceeds the transport limit')
+    try:
+        spec = json.loads(data.decode('utf-8'), object_pairs_hook=unique_fields)
+    except (ValueError, RecursionError) as exc:
+        raise Invalid('Invalid edition JSON') from exc
+    require(isinstance(spec, dict) and spec.keys() == {'edition','objects'} and
+            spec['edition'] == EDITION and isinstance(spec['objects'], list) and
+            len(spec['objects']) == 1000, 'Expected the first county edition')
+    objects = [decode(encode(o)) for o in spec['objects']]
+    for k, obj in enumerate(objects):
+        require(obj['id'] == f"county-{k+1:04d}-{obj['kind']}", 'Out of order county collection')
+    checked(objects)
+    return objects
+
+
 def local(directory):
     require(directory.is_dir(), f'Missing object directory {directory}')
-    return checked(read(p) for p in sorted(directory.glob('*.json')))
+    objects = [read(p) for p in sorted(directory.glob('*.json'))]
+    edition = directory / 'editions' / (EDITION + '.json')
+    if edition.exists():
+        require(edition.is_file() and not edition.is_symlink() and not edition.parent.is_symlink(),
+                'Invalid edition file')
+        with edition.open('rb') as stream:
+            objects.extend(volume(stream.read(EDITION_LIMIT + 1)))
+    return checked(objects)
 
 
 def render(directory):
@@ -157,11 +188,11 @@ def session():
         raise Invalid('Application Default Credentials unavailable') from exc
 
 
-def request(client, params, document=None):
+def request(client, params, document=None, *, endpoint=URL):
     # Never follow links from responses. Only the fixed collection is used
     # and the only write is an atomic createDocument, never a PATCH.
     try:
-        response = client.request('POST' if document is not None else 'GET', URL,
+        response = client.request('POST' if document is not None else 'GET', endpoint,
                                   params=params, json=document,
                                   allow_redirects=False, timeout=30)
     except Exception as exc:
@@ -231,15 +262,73 @@ def pull(client, directory):
     return len(new)
 
 
+def survey_edition(objects):
+    exe = ROOT / 'engine/build/census'
+    require(exe.is_file(), 'Build the native index with make -C engine build/census')
+    rows = subprocess.check_output([str(exe),'--index'], text=True).splitlines()
+    require(len(rows) == len(objects) == 1000, 'Incomplete native county index')
+    for k, (row,obj) in enumerate(zip(rows, objects)):
+        require(list(map(int,row.split())) == [k+1,*obj['site']], 'Edition disagrees with native index')
+
+
+def publish_edition(client, data):
+    objects = volume(data)
+    survey_edition(objects)
+    checked([*remote(client), *objects])
+    doc = {'fields':{'catalogue':{'stringValue':data.decode('utf-8')}}}
+    result = request(client, {'documentId':EDITION}, doc,
+                     endpoint='https://firestore.googleapis.com/v1/'+EDITION_PATH)
+    require(result.get('name') == EDITION_PATH+'/'+EDITION and result.get('fields') == doc['fields'],
+            'Unexpected Firestore edition response')
+
+
+def read_edition(client):
+    name = EDITION_PATH + '/' + EDITION
+    result = request(client, {}, endpoint='https://firestore.googleapis.com/v1/'+name)
+    require(result.get('name') == name, 'Unexpected edition path')
+    try:
+        fields = result['fields']
+        require(set(fields) == {'catalogue'} and set(fields['catalogue']) == {'stringValue'},
+                'Unexpected edition fields')
+        data = fields['catalogue']['stringValue'].encode('utf-8')
+    except (AttributeError, KeyError, TypeError, UnicodeError) as exc:
+        raise Invalid('Expected an edition document') from exc
+    objects = volume(data)
+    survey_edition(objects)
+    return data
+
+
+def pull_edition(client, directory):
+    data = read_edition(client)
+    target = directory / 'editions' / (EDITION + '.json')
+    require(not target.parent.is_symlink() and not target.is_symlink(), 'Invalid edition path')
+    existing = local(directory) if directory.exists() else []
+    if target.exists():
+        require(target.read_bytes() == data, 'Local and hosted editions differ')
+        return 0
+    objects = volume(data)
+    checked([*existing, *objects])
+    target.parent.mkdir(parents=True, exist_ok=True)
+    # A hard link makes the fully written file visible in one operation and
+    # never replaces a concurrent author's work.
+    with NamedTemporaryFile(dir=target.parent) as f:
+        f.write(data)
+        f.flush()
+        target.hardlink_to(f.name)
+    return len(objects)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest='action', required=True)
-    for command in ['validate', 'pull', 'generate', 'check']:
+    for command in ['validate', 'pull', 'pull-edition', 'generate', 'check']:
         p = commands.add_parser(command)
         p.add_argument('directory', type=Path, nargs='?', default=DEFAULT)
         if command in ('generate', 'check'):
             p.add_argument('--output', type=Path, default=HEADER)
     commands.add_parser('publish').add_argument('file', type=Path)
+    commands.add_parser('publish-edition')
+    commands.add_parser('verify-edition')
     args = parser.parse_args()
     try:
         if args.action == 'validate':
@@ -248,8 +337,24 @@ def main():
             print('Generated', generate(args.directory, args.output), 'entries in', args.output)
         elif args.action == 'check':
             print('Matched', check(args.directory, args.output), 'entries in', args.output)
+        elif args.action == 'pull-edition':
+            with session() as client:
+                print('Downloaded', pull_edition(client, args.directory), 'county objects')
+        elif args.action in ('publish-edition','verify-edition'):
+            check(DEFAULT, HEADER)
+            data = (DEFAULT/'editions'/(EDITION+'.json')).read_bytes()
+            with session() as client:
+                if args.action == 'publish-edition':
+                    publish_edition(client, data)
+                require(read_edition(client) == data, 'Local and hosted editions differ')
+                print('Verified', EDITION, 'in Firestore, 1000 objects')
         elif args.action == 'publish':
             obj = read(args.file)
+            # A draft can already be in the checked-out collection. Validate
+            # against shipped county placements, even when working offline.
+            edition = DEFAULT/'editions'/(EDITION+'.json')
+            require(edition.is_file(), 'Pull the published county edition before publishing')
+            checked([*volume(edition.read_bytes()), obj])
             garden = ROOT / 'engine/build/garden'
             require(garden.is_file(), 'Build the native survey first with make -C engine build/garden')
             result = subprocess.run([str(garden), 'lot', *map(str, obj['site'])], check=False)
@@ -260,7 +365,7 @@ def main():
         else:
             with session() as client:
                 print('Downloaded', pull(client, args.directory), 'new objects')
-    except (Invalid, OSError) as exc:
+    except (Invalid, OSError, subprocess.CalledProcessError) as exc:
         print(exc, file=sys.stderr)
         return 1
     return 0

@@ -15,3 +15,17 @@ export const lenses=[
   setup([.64,.61,.48],[1.11,.98,.85],[.51,.46,.50],[.125,.095,.076],[.97,.79,.64]),
   setup([-.66,.8,.55],[1.04,1.02,.94],[.41,.46,.52],[.061,.054,.047],[.96,.84,.69])
 ]
+
+const beam=new Vector3()
+// Detach the preset rig before tracking the sun. Course portraits can
+// still use the same preset concurrently without receiving garden light.
+export function dayCoat(u,day){
+  if(u.sunDir===lenses[0].sunDir){
+    for(const k in lenses[0])u[k]={value:u[k].value.clone()}
+  }
+  u.sunDir.value.fromArray(day.sun)
+  u.shadeTone.value.fromArray(day.sky)
+  u.sunTone.value.copy(u.shadeTone.value).lerp(beam.fromArray(day.beam),.56+.44*day.direct)
+  u.bounceTone.value.fromArray(day.ground)
+  u.rimTone.value.copy(beam).multiplyScalar(.72+.13*day.direct)
+}

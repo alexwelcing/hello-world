@@ -164,6 +164,17 @@ async function command(msg) {
     return publish()
   }
   if (blocked || !current) return
+  if (msg.type === 'survey') {
+    const {ticket,county,number,includeSaved}=msg
+    if (!Number.isInteger(county)||county<1||county>1000||
+        !Number.isInteger(number)||number<1||number>4096) return
+    const c=current.core, count=c.garden_address(-1)
+    const first=number-(number-1)%64
+    const addresses=Array.from({length:64},(_,n)=>c.garden_farm(county,first+n))
+    const saved=includeSaved?Array.from({length:count},(_,n)=>c.garden_address(n)).filter(Boolean):null
+    self.postMessage({type:'survey',ticket,addresses,saved,count,slot:c.garden_card(addresses[number-first])})
+    return
+  }
   if (msg.type === 'import') {
     const core = await engine()
     restore(core, msg.bytes, current.flags)

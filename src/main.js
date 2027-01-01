@@ -283,6 +283,7 @@ function frame(now){
   submitted=true
 }
 worker.onmessage=({data})=>{
+  if(data.type==='survey')return world.survey(data)
   if(data.type==='error')return error(data.message,data.retryable,data.stale)
   if(data.type==='lag'){samples.stalls.push(data.ms);return}
   if(data.type==='export'){

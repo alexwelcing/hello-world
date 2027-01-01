@@ -1,3 +1,5 @@
+import {illuminate} from './window-light.js'
+import {daylight} from '../plains/sky-light.js'
 import * as T from 'three'
 import {joinery} from './room-mesh.js'
 import {shell} from './room-walls.js'
@@ -28,7 +30,8 @@ export function room(seed=42,empty=false,extra=null){
   const opaque=new T.Mesh(geometry,wall)
   root.add(opaque,motes(seed,uniforms))
   if(!empty||lights)root.add(scattering(uniforms,lights))
-  function update(seconds,openFraction,reduced){
+  function update(seconds,openFraction,reduced,day=daylight(seconds),rotation=0){
+    illuminate(uniforms,day,rotation)
     uniforms.clock.value=reduced?0:seconds
     uniforms.opened.value=Math.max(0,Math.min(1,openFraction))
   }

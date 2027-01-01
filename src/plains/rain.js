@@ -12,7 +12,7 @@ export function precipitate(stage,uniforms){
   geometry.setAttribute('drop',new T.InstancedBufferAttribute(values,4))
   geometry.setIndex([0,1,2,2,1,3])
   const phase={value:0}
-  const mat=new T.ShaderMaterial({uniforms:{phase,ecology:uniforms.ecology,base:uniforms.base},
+  const mat=new T.ShaderMaterial({uniforms:{phase,ecology:uniforms.ecology,base:uniforms.base,skyPaint:uniforms.skyPaint},
     transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,
     vertexShader:`
       uniform float phase;
@@ -35,8 +35,9 @@ export function precipitate(stage,uniforms){
       }`,
     fragmentShader:`
       varying vec2 wet;
+      uniform vec3 skyPaint;
       void main(){
-        gl_FragColor=vec4(.779,.762,.711,wet.y*(1.-abs(wet.x)));
+        gl_FragColor=vec4(skyPaint*vec3(1.28,1.16,1.06),wet.y*(1.-abs(wet.x)));
       }`})
   const field=new T.Mesh(geometry,mat)
   field.name='Rain'

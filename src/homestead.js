@@ -1,6 +1,8 @@
 // Prairie structures in metres. Builders emit bare triangles and quads so
 // a whole section can share a draw and participate in the same light field.
 // Y is up. Local +Z is the front, including the pump's fan.
+import {pigments} from './plains/district.js'
+import {cistern} from './farm-local.js'
 import {frameHouse,gambrel} from './farm-buildings.js'
 import {cottonwood,fenceLine,pump,cart} from './farm-yard.js'
 
@@ -72,13 +74,14 @@ function drafting(mesh,point){
   return {point,tri,quad,rod,box,transform}
 }
 
-export function homestead({mesh,random,ground,x,z,type,rotation=0,scale=1,far=false,seed,fanMesh,base,home=false}){
+export function homestead({mesh,random,ground,x,z,type,rotation=0,scale=1,far=false,seed,fanMesh,base,home=false,region=-1}){
   const key=seed??(random?random()*4294967296:0)
   const rand=stream(key>>>0),wear=stream((key^0x315731fd)>>>0)
   const y=base??ground(x,z),sa=sin(rotation)*scale,ca=cos(rotation)*scale
   const point=([u,v,w])=>[x+ca*u+sa*w,y+scale*v,z+ca*w-sa*u]
   const soil=(u,w)=>(ground(x+ca*u+sa*w,z+ca*w-sa*u)-y)/scale
-  const pen={...drafting(mesh,point),key:key>>>0,far,soil,rand,wear,fade,rotation,scale,home,base:y}
+  const pen={...drafting(mesh,point),kind:k=>{mesh.kind=k},key:key>>>0,far,soil,rand,wear,fade,rotation,scale,home,base:y,region,palette:pigments[region]}
+  if(type==='mill'&&(region===2||region===4||region===7&&key%3))return cistern(pen)
   if(type==='mill'&&fanMesh)pen.fan=drafting(fanMesh,p=>p)
   return plots[type][2](pen)
 }

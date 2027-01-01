@@ -1,3 +1,4 @@
+import {daylight} from './plains/sky-light.js'
 import {weather} from './plains/ecology.js'
 import {precipitate} from './plains/rain.js'
 import {buildings} from './buildings/runtime.js'
@@ -35,10 +36,12 @@ export function landscape(renderer,parent,view,time){
   })
   let world=landform(),wind=1,dirtyLight=true
   const staticScene=new T.Scene()
-  let ecology,weatherStep
+  let ecology,weatherStep,light=daylight(0),shadowBakes=0,shadowStep
   const uniforms={ecology:{value:new T.Vector4()},front:{value:new T.Vector2()},breezeTime:{value:0},grain:{value:pigment(world.seed)},base:{value:new T.Vector2()},time,
-    sun:{value:new T.Vector3(.74,.59,-.29).normalize()},climate:{value:new T.Vector2(1,1)},
-    solar:{value:new T.Matrix4()},occluder:{value:null}}
+    sunlight:{value:new T.Vector4()},beamPaint:{value:new T.Vector3()},
+    skyPaint:{value:new T.Vector3()},soilPaint:{value:new T.Vector3()},
+    sun:{value:new T.Vector3()},climate:{value:new T.Vector2(1,1)},
+    solar:{value:new T.Matrix4()},tapScale:{value:1},occluder:{value:null}}
   const cache=plate(renderer,parent,uniforms)
   const mat=earthPaint(uniforms),living=breezeMaterial(uniforms)
   const sky=storm(uniforms)
@@ -151,20 +154,35 @@ export function landscape(renderer,parent,view,time){
       dirtyLight=true
     }
     if(grid.pump(view.moving?5:Infinity))cache.invalidate()
-    if(dirtyLight){
-      sky.visible=false;depth();sky.visible=true
-      dirtyLight=false
-    }
-    const span=view.orient(world,grid.x,grid.z,s,actors,dt,reduced,shot)
-    const room=houses.draw(view,grid.x,grid.z,time.value,reduced,story,shot?.enclosed)
-    const indoors=room?.inside&&!room.visible
     const seconds=(s[0]>>>0)/20,step=Math.floor(seconds/4)
     ecology=weather(world.seed,x,z,seconds)
     uniforms.ecology.value.set(ecology.rain,ecology.moisture,ecology.cover,ecology.dust)
-    if(!indoors&&step!==weatherStep){
+    light=daylight(seconds,ecology.rain,ecology.dust)
+    uniforms.sunlight.value.set(light.direct,light.warm,light.evening,(seconds%4096)*.25)
+    uniforms.beamPaint.value.fromArray(light.beam)
+    uniforms.skyPaint.value.fromArray(light.sky)
+    uniforms.soilPaint.value.fromArray(light.ground)
+    const span=view.orient(world,grid.x,grid.z,s,actors,dt,reduced,shot)
+    const room=houses.draw(view,grid.x,grid.z,time.value,reduced,story,shot?.enclosed,light)
+    const indoors=room?.inside&&!room.visible
+    if(step!==weatherStep){
       weatherStep=step
       cache.invalidate()
     }
+    // A stationary plate already repaints on the four-second weather tick.
+    // Reuse its cadence. Snap only the shadow frustum, at the midpoint
+    // shared by every entry into this interval, never to a frame counter.
+    // On constrained devices, prepare the map a little ahead of the
+    // weather repaint so both expensive passes needn't land on one frame.
+    const compact=cache.limited()
+    const solarStep=compact?Math.floor((seconds+.3)/4):step
+    if(!indoors&&(dirtyLight||shadowStep!==solarStep)){
+      uniforms.sun.value.fromArray(daylight(4*solarStep+2).sun)
+      sky.visible=false;depth(compact);sky.visible=true
+      shadowStep=solarStep;shadowBakes++
+      dirtyLight=false
+    }
+    uniforms.sun.value.fromArray(light.sun)
     // Dynamic field layers are behind the opaque facade for a close
     // inward shot. Do not transform water and grass through solid timber.
     stage.visible=!indoors&&!room?.covered
@@ -193,10 +211,10 @@ export function landscape(renderer,parent,view,time){
     cache.resize(w,h,low)
     dirtyLight=true
   }
-  return {draw,resize,tune,water,houses,get world(){return world},get ox(){return grid.x},get oz(){return grid.z},
+  return {draw,resize,tune,water,houses,get light(){return light},get world(){return world},get ox(){return grid.x},get oz(){return grid.z},
     ground:(x,z)=>world.surface(x,z),edge:z=>world.channel(z),
     position(obj){obj.position.set(-grid.x,0,-grid.z);obj.visible=Math.hypot(view.x,view.z)<48},
     ripple(x,z){water.pod.value.set(x-grid.x,z-grid.z)},
-    stats:()=>({...grid.stats(),...cache.stats(),culled,ecology,moving:view.moving,roaming:view.roaming,altitude:view.altitude,yaw:view.yaw,residentBytes,seed:world.seed,x:view.x,z:view.z,breeze:wind,
+    stats:()=>({...grid.stats(),...cache.stats(),culled,ecology,shadowBakes,light,moving:view.moving,roaming:view.roaming,altitude:view.altitude,yaw:view.yaw,residentBytes,seed:world.seed,x:view.x,z:view.z,breeze:wind,
       dust:uniforms.climate.value.x,exposure:uniforms.climate.value.y})}
 }
