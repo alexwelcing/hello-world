@@ -178,14 +178,16 @@ async function command(msg) {
     const valid = Number.isInteger(intent) && ((intent>=90 && intent<=95) || (intent>=100 && intent<=129) ||
       (intent>=130 && intent<=137 && msg.site>0 && msg.site===core.garden_get(816)))
     let accepted = false
-    if (!hidden && valid && !current.rehearsal && serial===core.garden_get(612)) {
+    const live = !hidden && valid && !current.rehearsal
+    const stale = live && serial!==core.garden_get(612)
+    if (live && !stale) {
       due += motorMs
       const events = core.garden_step(intent)
       trace.push(intent,core.garden_record())
       accepted = Boolean(events & ACCEPT)
       await persist(current,'market',events)
     }
-    self.postMessage({type:'marketResult',accepted})
+    self.postMessage({type:'marketResult',accepted,stale})
     return
   }
   if (msg.type === 'survey') {

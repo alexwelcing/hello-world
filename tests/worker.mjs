@@ -197,7 +197,7 @@ try {
     const receipt=await read()
     const duplicate=await order(clerk,101,1)
     const later=await clerk.send(null,m=>m.s?.[0]>receipt.tick+3)
-    check(sale.accepted&&receipt.kind==='market'&&!duplicate.accepted&&later.s[612]===2&&later.s[73]===1&&later.s[74]===6,
+    check(sale.accepted&&receipt.kind==='market'&&!duplicate.accepted&&duplicate.stale&&later.s[612]===2&&later.s[73]===1&&later.s[74]===6,
       'Mercy • one live sale commits, a stale double-tap cannot spend twice, and the clock advances')
     const page=await clerk.send({type:'survey',ticket:1,county:11,number:2},m=>m.type==='survey'&&m.ticket===1)
     const farmFrame=await clerk.send({type:'input',intent:page.addresses[1]},m=>m.s?.[816]===11)

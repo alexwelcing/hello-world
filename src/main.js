@@ -326,7 +326,7 @@ function frame(now){
   submitted=true
 }
 worker.onmessage=({data})=>{
-  if(data.type==='marketResult')return market.done(data.accepted)
+  if(data.type==='marketResult')return market.done(data.accepted,data.stale)
   if(data.type==='survey')return world.survey(data)
   if(data.type==='error'){market.reset();return error(data.message,data.retryable,data.stale)}
   if(data.type==='lag'){samples.stalls.push(data.ms);return}

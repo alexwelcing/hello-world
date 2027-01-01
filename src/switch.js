@@ -87,6 +87,17 @@ function receipt(s,j=0){
     ['Drew a ration','Spun cord',paid>0?'Took credit':'Repaid Moth'][id]][n]
   return names[who]+' · '+action+(paid?' · '+sign(paid)+' shells':'')
 }
+// Bind the gesture to a single displayed offer. Day and transaction
+// identity prevent reuse across an intervening customer or a loan change.
+// A different rack selling out should not cancel a repair at the pump.
+export function offerKey(s,code){
+  const values=[s[592],s[611]]
+  if(code>=130)values.push(s[816],s[821+code-130],...s.slice(70,75))
+  else if(code>=100)values.push(s[656+code-100],s[601],s[604],s[605],s[608],s[610])
+  else if(code>=93)values.push(s[69],s[70],s[720+32*(code-93)])
+  else if(code===92)values.push(s[604],s[605],s[608],s[610])
+  return values.join()
+}
 // The counter remains part of the outdoor scene. Each hit area follows
 // a projected prop, and disappears while the camera crosses a storefront.
 const keys=['goods','scale','work','freight','loan','talk','sun']
@@ -149,9 +160,12 @@ export function exchange({canvas,view,send,message}){
     document.querySelector('main').classList.remove('inStreet')
   }
   let paid=0,quote,display=''
-  function transact(intent){
+  let submitted,retried
+  function transact(intent,retry=false){
     if(pending||document.hidden||(!active()&&intent!==90&&intent<130))return
     pending=intent
+    submitted=offerKey(s,intent)
+    retried=retry
     if(intent>=130)paid=s[821+intent-130]&255
     send('market',{intent,serial:s[612]||0,site:s[816]||0})
   }
@@ -178,7 +192,7 @@ export function exchange({canvas,view,send,message}){
     }
   }
   for(const btn of yard.children){
-    const key=()=>[s[816],s[592],btn.dataset.intent,s[821+Number(btn.dataset.intent)-130]].join()
+    const key=()=>[btn.dataset.intent,offerKey(s,Number(btn.dataset.intent))].join()
     btn.onpointerdown=()=>{quote=key()}
     btn.onkeydown=()=>{quote=null}
     btn.onclick=()=>{
@@ -203,16 +217,17 @@ export function exchange({canvas,view,send,message}){
   }
   // Compare the offer itself at release. A trader leaving a different
   // booth can change the world's serial without changing these terms.
-  const terms=()=>[who,id,s[592],s[601],s[604],s[608],s[611],...s.slice(656+id*10+who*5,661+id*10+who*5)].join()
+  const terms=()=>({who,id,s})
   let heldQuote
-  function matchingQuote(){
+  function matchingQuote(code){
     if(!heldQuote)return true
-    const matches=heldQuote===terms()
+    const matches=heldQuote.id===id&&heldQuote.who===who&&offerKey(heldQuote.s,code)===offerKey(s,code)
     if(!matches)say('The terms changed. Check the tag and try again.')
     return matches
   }
   function order(n){
-    if(!active()||pending||!s[592]||camera().moving||!matchingQuote())return
+    const code=100+id*10+who*5+n
+    if(!active()||pending||!s[592]||camera().moving||!matchingQuote(code))return
     if(n===3&&s[604]){
       if(!s[608]){
         const address=s[610]
@@ -228,7 +243,6 @@ export function exchange({canvas,view,send,message}){
         return
       }
     }
-    const code=100+id*10+who*5+n
     const reason=s[656+code-100]>>8
     if(reason)return say(unavailable[reason]+' · '+voice(s,id,who,620+id*12))
     transact(code)
@@ -282,9 +296,9 @@ export function exchange({canvas,view,send,message}){
   },true)
   street.addEventListener('keydown',()=>{heldQuote=null},true)
   tags.forEach((tag,n)=>{
-    if(n===6)handle(tag,{tap:()=>say(forecast()),hold:()=>{if(matchingQuote())transact(91)}})
+    if(n===6)handle(tag,{tap:()=>say(forecast()),hold:()=>{if(matchingQuote(91))transact(91)}})
     else if(n===5)tag.onclick=talk
-    else if(n===3)handle(tag,{tap:()=>order(n),hold:()=>{if(s[604]&&matchingQuote())transact(92)}})
+    else if(n===3)handle(tag,{tap:()=>order(n),hold:()=>{if(s[604]&&matchingQuote(92))transact(92)}})
     else if(n===4)handle(tag,{tap(){
       if(id===2&&!s[601])say('Hold the note to borrow 4 shells. Pay back 5 by day '+(s[592]+3)+'.')
       else order(n)
@@ -300,7 +314,7 @@ export function exchange({canvas,view,send,message}){
     send('input',{intent:s[k+5]})
     message('County '+s[k+3]+' · Farm '+s[k+4]+'\n'+traders[id]+(s[k]===1?' is on the way.':' is here.'),4000)
   }
-  get('provision').onclick=()=>{if(camera().following&&matchingQuote())transact(93+id)}
+  get('provision').onclick=()=>{if(camera().following&&matchingQuote(93+id))transact(93+id)}
   get('goBend').onclick=leave
   get('courier').onclick=()=>{
     who=1-who;paint()
@@ -348,9 +362,13 @@ export function exchange({canvas,view,send,message}){
     if(e.key==='ArrowLeft')step(-1)
     if(e.key==='ArrowRight')step(1)
   })
-  return {get active(){return active()},done(accepted){
+  return {get active(){return active()},done(accepted,stale){
     const command=pending
     pending=0
+    // Retry once only after an explicit worker refusal before any step.
+    // A changed price, county, account or unavailable offer needs a new tap.
+    if(stale&&!accepted&&!retried&&command>=91&&submitted===offerKey(s,command)&&
+       (command>=130?!yard.hidden:active())&&!document.hidden)return transact(command,true)
     if(command>=130){
       if(!accepted)return message('The offer changed. Check the new price.')
       const sign=command>=134?1:-1

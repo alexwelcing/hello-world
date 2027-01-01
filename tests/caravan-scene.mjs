@@ -1,3 +1,4 @@
+import {offerKey} from '../src/switch.js'
 // make -C engine build/garden.wasm && node --test tests/caravan-scene.mjs
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -175,4 +176,20 @@ test('Sampled shoulders and trading yards retain sight of the traveller',t=>{
     }
   }
   t.diagnostic(poses+' road and yard samples across '+1000/stride+' counties')
+})
+
+test('Only the touched offer changes when an unrelated shelf sells out',()=>{
+  const s=new Int32Array(848)
+  s[592]=1;s[816]=379
+  const before=s.slice()
+  s[612]++;s[656+15]=3
+  assert.equal(offerKey(s,117),offerKey(before,117))
+  assert.notEqual(offerKey(s,115),offerKey(before,115))
+  assert.equal(offerKey(s,135),offerKey(before,135))
+  s[826]=2
+  assert.notEqual(offerKey(s,135),offerKey(before,135))
+  s[816]=460
+  assert.notEqual(offerKey(s,130),offerKey(before,130))
+  s[592]++
+  assert.notEqual(offerKey(s,117),offerKey(before,117))
 })

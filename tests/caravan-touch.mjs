@@ -26,12 +26,18 @@ async function shot(name){
   await page.screenshot({path:dir+'/'+name+'.png'})
 }
 async function deal(id){
-  const intent=Number(await page.locator(id).getAttribute('data-intent'))
-  const before=await read(),kind=(intent-130)%4,qty=intent<134?1:-1
-  const delta=qty*(before[821+intent-130]&255)
+  await page.locator(id).evaluate(button=>{
+    button.addEventListener('pointerdown',()=>{
+      window.atContact={intent:Number(button.dataset.intent),before:gardenProbe().s}
+    },{once:true,capture:true})
+  })
   await tap(id)
+  const {intent,before}=await page.evaluate(()=>window.atContact)
+  const kind=(intent-130)%4,qty=intent<134?1:-1
+  const delta=qty*(before[821+intent-130]&255)
   await wait(n=>gardenProbe().s[74]===n,before[74]-delta)
   const after=await read()
+  assert.equal(after[70+kind],before[70+kind]+qty)
   assert.equal(after[817+kind],before[817+kind]-qty)
   assert.equal(after[829],before[829]+delta)
   assert.equal(after[816],before[816])
@@ -60,7 +66,12 @@ try{
   assert.equal((await read())[137],(first[725]>>>15&32767)-16384)
   assert.equal((await read())[138],(first[725]&32767)-16384)
   await shot('meeting')
-  await wait(()=>gardenProbe().s[720]===3)
+  // At seed 42 Orris and Ada both shop in 379. Let both clear before
+  // checking the exact one-customer inventory and till deltas below.
+  await wait(()=>{
+    const s=gardenProbe().s
+    return s[743]+s[733]+s[748]>0&&s[765]+s[780]>0
+  })
   await deal('#buyHere')
   await deal('#sellHere')
   await shot('exchange')
