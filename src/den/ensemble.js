@@ -4,20 +4,37 @@ import {lenses} from '../character-light.js'
 import {stageDen} from './storyboard.js'
 import {tracker} from '../roam/tracking.js'
 import {doorstep,footing} from '../plains/settlement.js'
-import {ramp} from '../plains/landform.js'
+import {ramp,site} from '../plains/landform.js'
+import {practicalLights} from '../buildings/fittings.js'
 
-const amber={
-  sunDir:[-.72,.41,.56],sunTone:[1.21,.93,.68],shadeTone:[.54,.47,.43],
-  bounceTone:[.21,.113,.068],rimTone:[1.06,.7,.38]
+const keys=Object.keys(lenses[0])
+const home={lamp:[.71,1.274,-5],stove:[-1.327,.66,-4.885]}
+const light=Object.fromEntries(keys.map(k=>[k,new T.Vector3()]))
+const up=new T.Vector3(0,1,0)
+// Use local metres for the warm falloff. Rotate the mixed direction
+// into the normal space of the coat, even on a turned farmstead.
+function incident(pos,frame,fixtures,open,main){
+  const [x,,z]=pos,{lamp,stove}=fixtures
+  const reach=main?ramp(main.minX-.18,main.minX+.12,x)*ramp(main.maxX+.18,main.maxX-.12,x):1
+  const near=(p,k)=>reach*k/(1+(x-p[0])**2+(z-p[2])**2)
+  const flame=near(stove,1.51),wick=near(lamp,1.16),warm=flame+wick
+  const half=site.width*.5,a=open*1.6406095
+  const edge=.043-half+(2*half-.014)*(Math.cos(a)+.212*Math.sin(a))
+  const ray=x-.212*z
+  const sun=ramp(edge-.28,edge+.26,ray)*ramp(half+.28,half-.26,ray)*ramp(.01,.27,open)*ramp(-4.25,-3.1,z)
+  light.sunDir.set(-.68+flame*(stove[0]-x)+wick*(lamp[0]-x)+sun*.58,.71,.63+sun*.88-warm*.81)
+    .applyAxisAngle(up,frame.rotation).normalize()
+  light.sunTone.set(.84+.32*warm+.49*sun,.806+.123*warm+.37*sun,.781+.032*warm+.18*sun)
+  light.shadeTone.set(.384+.118*warm+.14*sun,.397+.056*warm+.092*sun,.445+.039*sun)
+  light.bounceTone.set(.139+.154*warm,.092+.057*warm,.065+.02*warm)
+  light.rimTone.set(.771+.357*warm+.31*sun,.698+.066*warm+.23*sun,.63-.111*warm)
 }
-const keys=Object.keys(amber)
-const light=Object.fromEntries(keys.map(k=>[k,new T.Vector3(...amber[k])]))
-
 export function ensemble(stage,scene,plains){
   const company=new T.Group(),p=new T.Vector3()
   stage.add(company)
   const follow=tracker()
   const ground=(x,z)=>footing(plains.world,x,z)
+  let lastPlan,fixtures
   let story=null,lastPhase=0,lastAge=0,sub=0
   function release(residents){
     if(!story)return
@@ -36,6 +53,11 @@ export function ensemble(stage,scene,plains){
     const world=plains.world
     story=s[120]?follow.track(world,s,dt,reduced):stageDen(world,doorstep(world),s,s[116]/20+sub,reduced)
     const frame=story.site?.frame||doorstep(world)
+    const plan=story.site?.plan
+    if(plan!==lastPlan){
+      lastPlan=plan
+      fixtures=plan?practicalLights(plan):null
+    }
     lastPhase=s[115];lastAge=s[116]
     scene.visible=false
     company.position.set(frame.x,frame.y,frame.z)
@@ -48,6 +70,7 @@ export function ensemble(stage,scene,plains){
       }
       const {pos,yaw,look,walk,interest}=story.cast[i]
       const base=i?48:32,behavior=s[base+2],inside=story.site?.outdoors?0:ramp(.38,-1.41,pos[2])
+      if(inside)incident(pos,frame,fixtures||home,story.open,plan?.rooms[0])
       r.root.scale.setScalar(story.site?.scale||1)
       r.root.position.fromArray(pos)
       r.root.rotation.set(0,yaw,0)

@@ -26,7 +26,9 @@ export function lantern(g,x,y,z,k=1){
 function kettle(g){
   const {lathe,rod,arc}=g
   const y=1.275,x=.091,z=.109
-  lathe(x,y,z,[[0,.15],[.032,.197],[.112,.221],[.209,.181],[.246,.117],[.247,0]],copper,IRON,24)
+  lathe(x,y,z,[[0,.15,soot],[.032,.197,0x572d1d],[.112,.221,copper],
+    [.209,.181,0x9c5732],[.246,.117,0x535346],[.247,0]],copper,IRON,19)
+  lathe(x,y,z,[[.074,.214],[.081,.218],[.088,.217]],brass,IRON,19)
   lathe(x,y,z,[[.246,.127],[.262,.13],[.286,.04],[.288,0]],brass,IRON,22)
   lathe(x,y,z,[[.28,.021],[.307,.038],[.327,.029],[.328,0]],iron,IRON,13)
   rod([x+.128,y+.099,z],[x+.29,y+.173,z],.078,copper,IRON,.043,11)
@@ -78,9 +80,9 @@ export function hearth(mesh){
   box(0,.299,0,.88,.077,.767,rim,IRON)
   box(0,.352,0,.836,.067,.716,soot,IRON)
   lathe(0,0,0,[[.357,.39],[.408,.408],[.517,.386],[.737,.422],[.928,.395],[1.11,.351],
-    [1.13,.387],[1.201,.389],[1.224,.399],[1.235,0]],iron,IRON,30)
+    [1.13,.387],[1.201,.389],[1.224,.399],[1.235,0]],iron,IRON,24)
   for(const [y,r] of [[.394,.427],[.495,.414],[.961,.4],[1.116,.406],[1.175,.414]]){
-    lathe(0,0,0,[[y-.021,r-.027],[y-.01,r],[y+.015,r],[y+.028,r-.026]],rim,IRON,28)
+    lathe(0,0,0,[[y-.021,r-.027],[y-.01,r],[y+.015,r],[y+.028,r-.026]],rim,IRON,22)
   }
   for(let j=0;j<25;j++){
     const a=j*TAU/25,u=sin(a),v=cos(a)
@@ -106,12 +108,34 @@ export function hearth(mesh){
   arc(0,.884,.483,.291,.079,0,PI,.018,iron)
   rod([0,1.034,.364],[0,1.034,.441],.07,brass,IRON,.059,18)
   box(0,1.036,.446,.072,.023,.01,soot,IRON)
+  // Counterweighted draft shutter under the hob, worn nickel strip,
+  // catch with a dark grip and a pair of chipped enamel side brackets.
+  for(let j=0;j<5;j++){
+    const a=TAU*j/5
+    rod([.036*cos(a),1.034+.036*sin(a),.44],[.036*cos(a),1.034+.036*sin(a),.445],
+      .011,soot,IRON,.011,5)
+  }
+  rod([.428,.754,.5],[.498,.761,.5],.027,soot,IRON,.019,6)
   box(0,1.232,0,.95,.081,.826,rim,IRON)
+  box(0,1.246,.416,.952,.012,.011,0xb39b78,IRON)
+  for(const s of [-1,1]){
+    box(s*.4,1.174,.351,.051,.109,.055,iron,IRON)
+    rod([s*.4,1.172,.369],[s*.4,1.172,.396],.019,brass,IRON,.016,6)
+    for(let m=0;m<6;m++){
+      const x=s*(.247+.034*m)
+      g.tri([x,1.226,.414],[x+s*.041,1.223,.414],[x+s*.006,1.211,.414],
+        m%3?0x90512b:0xb59667,IRON)
+    }
+  }
   rod([-.153,1.275,.066],[-.153,1.281,.066],.206,soot,IRON,.206,23)
   // A short elbow sends the pipe around the overhead beam.
   const a=[-.211,1.263,-.154],b=[-.211,1.883,-.154],c=[-.309,2.129,.137],d=[-.309,2.976,.137]
   for(const [u,v] of [[a,b],[b,c],[c,d]])rod(u,v,.129,iron,IRON,.129,18)
   for(const [x,y,z] of [a,b,c,d,[-.309,2.579,.137]])rod([x,y-.037,z],[x,y+.036,z],.144,rim,IRON,.144,20)
+  // Corrosion follows the rolled joint where the damper enters the flue.
+  lathe(-.211,1.549,-.154,[[0,.133],[.031,.132],[.041,.133]],0x774629,IRON,18)
+  for(let j=0;j<3;j++)
+    rod([-.217,1.576+j*.119,-.031],[-.217,1.576+j*.119,-.011],.011,rim,IRON,.011,5)
   rod([-.211,1.672,-.154],[.019,1.672,-.154],.013,rim,IRON)
   box(.048,1.672,-.154,.076,.048,.03,brass,IRON,.466)
   kettle(g)

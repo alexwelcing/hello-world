@@ -52,7 +52,7 @@ export function plate(renderer,stage,{grain,base,breezeTime}){
   const quad=new T.Mesh(new T.PlaneGeometry(2,2),mat)
   quad.frustumCulled=false;quad.renderOrder=-1000
   stage.add(quad)
-  let moving,low=false,width=1,height=1,dirty=true,bakes=0
+  let moving,doorway,low=false,width=1,height=1,dirty=true,bakes=0
   const last=new T.Matrix4(),lens=new T.Matrix4()
   function resize(w,h,tier){
     width=w;height=h;low=tier;moving=null
@@ -90,7 +90,7 @@ export function plate(renderer,stage,{grain,base,breezeTime}){
     renderer.autoClear=auto
     renderer.setRenderTarget(null)
   }
-  function bake(background,view,dt,gate){
+  function bake(background,view,dt,gate,threshold=false){
     const next=gate?.backdrop||background
     const indoors=!!gate?.inside
     if(next!==source||interior.value!==indoors||gate?.open!==lastOpen){
@@ -101,18 +101,28 @@ export function plate(renderer,stage,{grain,base,breezeTime}){
     // A slow frame can be shader compilation. Only sustained pressure
     // changes the travelling target. Restoration is deliberately slower.
     if(view.moving){
-      over=dt>(pressure?.067:.043)?Math.min(over+1,4):Math.max(0,over-1)
-      headroom=dt<.039?headroom+1:0
-      if(over>=4&&pressure<2){pressure++;over=0;moving=null}
+      over=dt>(pressure?.046:.038)?Math.min(over+1,4):Math.max(0,over-1)
+      headroom=dt<.036?headroom+1:0
+      if(over>=3&&pressure<2){pressure++;over=0;moving=null}
       if(headroom>=48&&pressure){pressure--;headroom=0;moving=null}
     }
     const camera=view.wide
-    if(view.moving!==moving){
+    // A paused open door is often only a few frames long. Avoid a
+    // supersampled resolve while the hand-off to the next shot is live.
+    // Recover print resolution for the stationary, closed hearth.
+    const passage=threshold||!!gate&&(!gate.inside||gate.open>0)
+    if(view.moving!==moving||doorway!==passage){
+      doorway=passage
       moving=view.moving
-      const cap=pressure===2?90000:low||pressure?152000:gate?650000:310000
-      const k=moving?Math.min(1,Math.sqrt(cap/(width*height))):Math.min(1.35,Math.sqrt((low?630000:1840000)/(width*height)))
+      const cap=pressure===2?90000:low||pressure?152000:310000
+      const active=gate?[286000,134000,86000][low?2:pressure]:cap
+      const budget=moving?active:passage?(pressure||low?236000:510000):low?630000:1840000
+      // A large MSAA resolve at the first still frame can stall a
+      // constrained phone. Keep a fine single-sample plate there.
+      const strained=indoors&&pressure===2
+      const k=Math.min(moving||passage?1:strained?1.13:1.35,Math.sqrt(budget/(width*height)))
       const w=Math.max(2,Math.round(k*width)),h=Math.max(2,Math.round(k*height))
-      const samples=moving||low?0:2
+      const samples=moving||low||passage||strained?0:2
       if(target.samples!==samples)target.dispose()
       target.samples=samples
       target.setSize(w,h)

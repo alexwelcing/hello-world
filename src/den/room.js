@@ -11,9 +11,10 @@ export function room(seed=42,empty=false,extra=null){
   shell(g,empty)
   const casters=g.indexCount
   const furniture=empty?[]:furnish(g)
+  const lights=extra?.userData.lights
   if(extra){g.append(extra);extra.dispose()}
   const geometry=g.geometry()
-  const {uniforms,wall}=finishRoom(geometry,casters,seed,empty)
+  const {uniforms,wall}=finishRoom(geometry,casters,seed,empty,lights)
   // Construction order runs from bare plaster to boards, then trim,
   // furnishings and ornaments. Submit in the opposite order so the GPU
   // can discard hidden fragments before the lighting pass. Keep every
@@ -26,7 +27,7 @@ export function room(seed=42,empty=false,extra=null){
   }
   const opaque=new T.Mesh(geometry,wall)
   root.add(opaque,motes(seed,uniforms))
-  if(!empty)root.add(scattering(uniforms))
+  if(!empty||lights)root.add(scattering(uniforms,lights))
   function update(seconds,openFraction,reduced){
     uniforms.clock.value=reduced?0:seconds
     uniforms.opened.value=Math.max(0,Math.min(1,openFraction))

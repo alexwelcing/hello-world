@@ -6,6 +6,7 @@ import * as T from 'three'
 import {shell,outside,floorPlan,roomAt,route,walk,localToWorld,worldToLocal} from '../src/buildings/plan.js'
 import {fittings} from '../src/buildings/fittings.js'
 import {buildings} from '../src/buildings/runtime.js'
+import {aperture,facadeFills} from '../src/buildings/aperture.js'
 import {landform,stream,SIZE} from '../src/plains/landform.js'
 import {parcels,threshold} from '../src/plains/settlement.js'
 
@@ -312,4 +313,38 @@ test('Entering and retiring an outlying house preserves the local camera and rel
     assert.equal(runtime.stats().loaded,0)
     assert.equal(runtime.explore(inputs,.1,false),null)
   }
+})
+
+test('A turned doorway bounds every visible ray on both sides and rejects an empty view',()=>{
+  const frame=new T.Matrix4().makeRotationY(-.813).scale(new T.Vector3(.91,.91,.91)).setPosition(8.5,2,-9)
+  const inverse=frame.clone().invert(),rect=new T.Vector4(),point=new T.Vector3()
+  const camera=new T.PerspectiveCamera(76,390/844,.02,200)
+  function project(eye,bearing){
+    camera.position.copy(eye).applyMatrix4(frame)
+    camera.lookAt(point.set(Math.sin(bearing),0,-Math.cos(bearing)).add(eye).applyMatrix4(frame))
+    camera.updateMatrixWorld()
+    return aperture(camera,frame,eye,rect)
+  }
+  const close=new T.Vector3(.1,1.37,.86)
+  assert.equal(project(close,0),true)
+  assert.equal(facadeFills(camera,inverse,close),true)
+  assert.equal(project(close,Math.PI),false)
+  assert.equal(facadeFills(camera,inverse,close),false)
+  assert.equal(project(new T.Vector3(0,1.23,-.049),Math.PI),true)
+  assert.deepEqual(rect.toArray(),[0,0,1,1])
+  let visible=0,culled=0,partial=0
+  for(const z of [-4,-.57,-.09,.17,1,5])for(let i=0;i<25;i++){
+    const eye=new T.Vector3(.68,1.2,z)
+    const ok=project(eye,.25*i)
+    if(!ok)culled++
+    else if(rect.z-rect.x<.85)partial++
+    for(let j=0;j<=12;j++)for(let k=0;k<=8;k++){
+      point.set((j/12-.5)*shell.entry,k/8*shell.lintel,-.049).applyMatrix4(frame).project(camera)
+      if(Math.max(Math.abs(point.x),Math.abs(point.y),Math.abs(point.z))>1)continue
+      const x=.5+.5*point.x,y=.5+.5*point.y
+      assert.ok(ok&&x>=rect.x&&x<=rect.z&&y>=rect.y&&y<=rect.w,'Portal clipped a visible sample')
+      visible++
+    }
+  }
+  assert.ok(visible>200&&culled>20&&partial>5)
 })

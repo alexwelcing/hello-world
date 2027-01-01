@@ -13,6 +13,7 @@ if(!benchmark&&!explore){
   node('--test','tests/survey-match.mjs','tests/locomotion.mjs','tests/ecology.mjs','tests/intent.mjs','tests/plains.mjs','tests/lines.mjs','tests/porch.mjs','tests/buildings.mjs','tests/director.mjs')
   node('tests/growth.mjs')
   node('tests/fidelity.mjs')
+  node('tests/fittings.mjs','64')
   node('tests/room.mjs')
   node('tests/browser-parity.mjs')
   node('engine/browser-journey.mjs')

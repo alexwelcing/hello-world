@@ -17,7 +17,22 @@ import {creek} from './water.js'
 export function landscape(renderer,parent,view,time){
   const stage=new T.Group()
   parent.add(stage)
-  const houses=buildings(parent)
+  // A cold driver may still specialise shaders on first draw, long
+  // after linking. Submit one tiny offscreen pass at furnishing time
+  // while the pair are in the yard. Leave no extra framebuffer resident.
+  const houses=buildings(parent,({root})=>{
+    const target=new T.WebGLRenderTarget(4,4)
+    const lens=new T.PerspectiveCamera(94,1,.025,16)
+    lens.position.set(0,1.35,-.3)
+    const previous=renderer.getRenderTarget()
+    try{
+      renderer.setRenderTarget(target)
+      renderer.render(root,lens)
+    }finally{
+      renderer.setRenderTarget(previous)
+      target.dispose()
+    }
+  })
   let world=landform(),wind=1,dirtyLight=true
   const staticScene=new T.Scene()
   let ecology,weatherStep
@@ -150,9 +165,13 @@ export function landscape(renderer,parent,view,time){
       weatherStep=step
       cache.invalidate()
     }
-    stage.visible=!indoors
-    if(!indoors&&view.moving)cull(room)
-    cache.bake(staticScene,view,dt,room)
+    // Dynamic field layers are behind the opaque facade for a close
+    // inward shot. Do not transform water and grass through solid timber.
+    stage.visible=!indoors&&!room?.covered
+    if(!indoors&&(view.moving||room))cull(room)
+    if(room?.covered)sky.visible=false
+    cache.bake(staticScene,view,dt,room,shot?.name==='sill'||shot?.name==='latch')
+    sky.visible=true
     // The sun has a different frustum. Restore all casters immediately.
     for(const mesh of hidden)mesh.visible=true
     hidden.length=0

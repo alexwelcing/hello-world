@@ -30,6 +30,14 @@ export function render({w,h,eye,target,fov,seed=42,empty=false,open=0,reduced=fa
   camera.position.copy(root.localToWorld(new T.Vector3(...eye)))
   camera.lookAt(root.localToWorld(new T.Vector3(...target)))
   update(3.78,open,reduced)
+  const u=root.children[0].material.uniforms
+  if(u.opened.value!==open||u.clock.value!==(reduced?0:3.78))throw Error('Light timing')
+  if(u.lamplit.value!==Number(!empty||withBatch))throw Error('Phantom light')
+  if(withBatch){
+    const {stove,lamp,bounds}=more.userData.lights
+    if(!u.fireAt.value.equals(new T.Vector3(...stove))||!u.wick.value.equals(new T.Vector3(...lamp))||
+      !u.kitchen.value.equals(new T.Vector2(...bounds)))throw Error('Fixture light does not follow plan')
+  }
   const children=root.children.filter(n=>n.isMesh)
   for(const {geometry:g} of children){
     for(const a of Object.values(g.attributes))if(!a.array.every(Number.isFinite))throw Error('Nonfinite attribute')
@@ -62,8 +70,10 @@ const shots={hearth:{...forward,open:0,eye:[0,1.29,-.31],target:[0,.87,-4.12]},i
   wide:{...forward,w:984,h:548,fov:57},
   reverse:{...backward,w:984,h:548,fov:57},
   embers:{...forward,w:622,h:584,eye:[-.45,1.03,-2.75],target:[-1.29,.98,-5.3],fov:53,open:0},
+  calendar:{w:824,h:544,eye:[1.871,1.55,-2.544],target:[4.1,1.36,-3.1],fov:52},
   alternate:{...forward,seed:8714,reduced:true},
   empty:{...forward,w:778,h:416,fov:59,empty:true,open:0},
+  side:{...forward,seed:8714,empty:true,withBatch:true,reduced:true},
   remote:{...forward,w:778,h:416,fov:59,empty:true,open:0,withBatch:true}}
 try{
   const page=await browser.newPage({viewport:{width:390,height:844}})
@@ -77,7 +87,9 @@ try{
     const r=stats[name]=await page.evaluate(p=>test.render(p),pose)
     assert.deepEqual(errors,[])
     assert.deepEqual(r.doorway,[],'Threshold obstructed')
-    assert.ok(r.calls<15&&r.triangles>0)
+    assert.ok(r.calls<=3&&r.triangles>0)
+    assert.ok(r.triangles<(pose.empty?25000:50000),'Room triangle budget')
+    assert.ok(r.bytes<(pose.empty?1000000:1580000),'Room geometry budget')
     assert.equal(r.retained.geometries,0,'Room kept geometry on eviction')
     assert.equal(r.retained.textures,0,'Room kept textures on eviction')
     if(pose.empty)assert.deepEqual(r.furniture,[])

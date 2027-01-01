@@ -3,48 +3,79 @@ import {lantern} from './room-hearth.js'
 
 const {sin,cos,PI,abs}=Math
 const dark=0x513829,oak=0x87633b,sapwood=0xb88a4c,iron=0x37332b,brass=0xab7e40
-const cotton=0xcdb999,flax=0xad8c55,red=0x8f402e,green=0x556255
+const cotton=0xcdb999,flax=0xad8c55,red=0x8f402e,green=0x39565b
 
 function chair(g){
-  const {rod,box,lathe}=g
+  const {rod,box,lathe,tri}=g
   for(const s of [-1,1]){
-    rod([.22*s,.016,.192],[.183*s,.479,.163],.031,dark,WOOD,.033)
-    rod([.214*s,.019,-.191],[.212*s,1.019,-.254],.031,dark,WOOD,.026)
-    rod([.202*s,.198,-.215],[.202*s,.198,.179],.017,oak)
+    rod([.22*s,.016,.192],[.183*s,.479,.163],.031,dark,WOOD,.033,6)
+    rod([.214*s,.019,-.191],[.212*s,1.019,-.254],.031,dark,WOOD,.026,6)
+    rod([.202*s,.198,-.215],[.202*s,.198,.179],.017,oak,WOOD,.017,5)
     box(0,.477,-.121*s,.496,.055,.236,oak)
     lathe(.211*s,1.018,-.254,[[0,.031],[.048,.046],[.078,.019],[.083,0]],oak,WOOD,8)
   }
-  rod([-.198,.209,.182],[.198,.209,.182],.02,dark)
-  for(let j=-2;j<=2;j++)rod([j*.067,.478,-.207],[j*.067,1.028,-.253],.013,oak)
+  rod([-.198,.209,.182],[.198,.209,.182],.02,dark,WOOD,.02,6)
+  for(let j=-2;j<=2;j++)rod([j*.067,.478,-.207],[j*.067,1.028,-.253],.013,oak,WOOD,.013,5)
   box(0,1.007,-.245,.429,.096,.042,oak)
+  for(const s of [-1,1]){
+    tri([0,1.034,-.222],[0,.979,-.222],[s*.044,1.004,-.222],dark)
+    tri([s*.048,1.007,-.222],[s*.103,1.012,-.222],[s*.158,1.006,-.222],sapwood)
+    tri([s*.239,.505,.181],[s*.19,.505,.201],[s*.121,.505,.19],sapwood)
+  }
   box(0,.899,-.239,.426,.042,.034,dark)
+}
+
+// Table mill with a turned hopper, shoulder crank, sliding drawer and
+// iron strap. Small screen details share the same mesh as the furniture.
+function coffeeMill(g){
+  const {box,rod,lathe}=g
+  box(0,.96,0,.218,.183,.206,oak)
+  box(0,.887,0,.251,.033,.223,dark)
+  box(0,.961,.107,.182,.083,.016,dark)
+  box(0,.961,.123,.169,.071,.017,0xb8723c)
+  rod([0,.96,.13],[0,.96,.156],.016,brass,IRON,.024,7)
+  box(0,1.05,0,.236,.031,.227,sapwood)
+  lathe(0,1.065,0,[[0,.1],[.018,.097],[.053,.072],[.071,.036],[.076,0]],iron,IRON,12)
+  lathe(0,1.078,0,[[0,.101],[.013,.098]],brass,IRON,12)
+  rod([0,1.102,0],[0,1.18,0],.019,iron,IRON,.013,6)
+  rod([0,1.176,0],[.177,1.19,-.071],.013,brass,IRON,.01,5)
+  lathe(.177,1.177,-.071,[[0,.014],[.048,.023],[.074,.018],[.079,0]],dark,WOOD,8)
 }
 
 function table(g){
   const {box,rod,lathe}=g
   for(const s of [-1,1])for(const t of [-1,1]){
-    rod([.759*s,.017,.309*t],[.759*s,.841,.309*t],.044,dark,WOOD,.061)
-    rod([.759*s,.572,.309*t],[.759*s,.735,.309*t],.066,oak)
-    box(0,.747,.311*s,1.536,.117,.044,dark)
+    rod([.759*s,.017,.309*t],[.759*s,.841,.309*t],.044,dark,WOOD,.061,7)
+    rod([.759*s,.572,.309*t],[.759*s,.735,.309*t],.066,oak,WOOD,.066,7)
+    if(t===1)box(0,.747,.311*s,1.536,.117,.044,dark)
   }
   for(let j=-2;j<=2;j++)box(0,.836,j*.16,1.787,.059,.155,blend(oak,sapwood,g.rnd()))
-  // Chipped stoneware and a cloth napkin with a striped selvedge.
-  lathe(.318,.867,.011,[[0,.128],[.026,.154],[.162,.226],[.171,.211],[.036,.11],[.034,0]],green)
+  coffeeMill(g.at(-.622,-.105,-.126))
+  // Cotton gingham draped over the table. The weft fades before the
+  // warp along the lower hem. Let the coloured threads cross in relief.
+  const check=(u,v)=>[-.219+.623*u,.871-.303*Math.max(0,(v-.72)/.28)+.005*sin(19*u),
+    -.366+.781*Math.min(v/.72,1)+.013*cos(17*u)]
+  for(let j=0;j<14;j++)for(let i=0;i<9;i++){
+    const c=(i%2&&j%2)?0x962e1e:(i+j)%2?0xc5805c:0xefd69e
+    g.quad(check(i/9,j/14),check((i+1)/9,j/14),check((i+1)/9,(j+1)/14),
+      check(i/9,(j+1)/14),j===13?red:c,CLOTH,.069,.077)
+  }
+  lathe(.318,.88,.011,[[0,.128],[.026,.154],[.162,.226],[.171,.211],[.036,.11],[.034,0]],green)
+  lathe(.318,1.041,.011,[[0,.228],[.01,.214]],cotton,GLAZE,16)
   for(let i=0;i<4;i++){
     const a=i*2.39
-    lathe(.31+.099*sin(a),.959+.036*(i%2),.011+.099*cos(a),
+    lathe(.31+.099*sin(a),1.003+.043*(i%2),.011+.099*cos(a),
       [[-.06,.019],[-.042,.057],[.017,.069],[.056,.048],[.047,0]],i%2?red:0xa97a35,GLAZE,10)
   }
-  g.cloth(12,14,(u,v)=>[-.589+.272*u,.88-.288*Math.max(0,(v-.49)/.51)+.01*sin(u*14),
-    .073+.336*Math.min(v/.49,1)+.014*cos(16*u)],u=>u<.09||u>.91?green:cotton,CLOTH,.28,.59)
-  lathe(-.198,.864,-.166,[[0,.09],[.014,.164],[.048,.193],[.049,.167],[.032,.12],[.03,0]],cotton)
+  lathe(-.177,.88,.111,[[0,.076],[.014,.156],[.049,.168],[.05,.146],[.032,.102],[.026,0]],cotton,GLAZE,15)
+  lathe(-.177,.919,.111,[[0,.166],[.013,.169],[.015,.153]],green,GLAZE,15)
 }
 
 // Tucked foot end, a rolled pillow and a quilt draped over the near rail.
 // Fold heights soften at the sewn borders, catching a little sill light.
 function bed(g){
   const {box,rod,lathe,cloth}=g
-  const bar=(a,b,r)=>rod(a,b,r,iron,IRON,r,7)
+  const bar=(a,b,r)=>rod(a,b,r,iron,IRON,r,5)
   box(0,.342,0,1.307,.109,2.196,dark)
   box(0,.474,0,1.288,.222,2.167,cotton,CLOTH)
   for(const s of [-1,1]){
@@ -54,7 +85,10 @@ function bed(g){
       bar([x,.014,z],[x,h,z],.033)
       lathe(x,h,z,[[0,.03],[.029,.061],[.081,.049],[.106,0]],brass,IRON,9)
     }
-    for(let j=-4;j<=4;j++)bar([j*.125,.387,z],[j*.125,h-.056+.079*cos(j*.49),z],.016)
+    for(let j=-4;j<=4;j++){
+      bar([j*.125,.387,z],[j*.125,h-.056+.079*cos(j*.49),z],.016)
+      if(j%2===0)bar([j*.125,h-.192,z],[j*.125,h-.125,z],.024)
+    }
     bar([-.643,h-.16,z],[.643,h-.16,z],.023)
     let from=[-.65,h-.098,z]
     for(let j=1;j<=12;j++){
@@ -63,17 +97,23 @@ function bed(g){
       from=end
     }
   }
-  cloth(20,12,(u,v)=>{
+  cloth(16,10,(u,v)=>{
     const a=sin(PI*u),b=sin(PI*v)
     return [(u-.5)*1.012,.61+.174*(a*b)**.42+.026*sin(u*17)*b,-.994+.464*v+.079*(u-.5)]
   },cotton,CLOTH,1.06,.5)
-  cloth(44,36,(u,v)=>{
+  cloth(36,25,(u,v)=>{
     const x=1.989*(u-.5),z=-.606+1.688*v
     const t=Math.max(0,abs(x)-.637)
     const drop=.019*cos(22*x+z*4)+.012*sin(12*z+x)+.008*cos(27*z)
     return [Math.sign(x)*(Math.min(.637,abs(x))+.55*t*t),.624+drop-t,z]
   },0x867648,QUILT,1.996,1.7)
-  cloth(32,5,(u,v)=>[(u-.5)*1.323,.681+.026*sin(7*u+v*2),-.61+.185*v],cotton,CLOTH,1.32,.184)
+  cloth(21,4,(u,v)=>[(u-.5)*1.323,.681+.026*sin(7*u+v*2),-.61+.185*v],v=>v===.25?green:cotton,CLOTH,1.32,.184)
+  // Faded two-stripe wool blanket folded across the foot.
+  cloth(30,10,(u,v)=>{
+    const x=2.185*(u-.5),t=Math.max(0,abs(x)-.674)
+    return [Math.sign(x)*(Math.min(.674,abs(x))+.52*t*t),.701+.012*cos(x*17+v*3)-t,
+      .583+v*.437+.026*sin(8*u+v*2)]
+  },(u,v)=>v===.1||v===.9?cotton:v===.3||v===.7?red:0x324752,CLOTH,2.17,.424)
 }
 
 function trunk(g){
@@ -84,7 +124,11 @@ function trunk(g){
   for(const s of [-1,1]){
     box(s*.387,.297,.343,.063,.564,.034,iron,IRON)
     box(s*.387,.603,0,.063,.023,.719,iron,IRON)
-    for(const y of [.073,.241,.481])rod([s*.387,y,.351],[s*.387,y,.37],.012,brass,IRON)
+    for(const y of [.073,.241,.481])rod([s*.387,y,.351],[s*.387,y,.37],.012,brass,IRON,.012,6)
+    for(const y of [.063,.529]){
+      box(s*.585,y,.341,.093,.108,.021,iron,IRON)
+      rod([s*.59,y,.349],[s*.59,y,.359],.014,brass,IRON,.013,5)
+    }
   }
   box(0,.493,.354,.11,.154,.027,brass,IRON)
   box(0,.47,.375,.021,.054,.018,iron,IRON)
@@ -96,18 +140,26 @@ function coat(g){
   const {rod,cloth,box}=g
   box(0,1.782,0,.569,.087,.067,oak)
   for(let i=-1;i<=1;i++)rod([i*.18,1.781,.031],[i*.18,1.829,.17],.019,dark,WOOD,.027,7)
-  const denim=0x434e4d
-  cloth(30,20,(u,t)=>{
+  const denim=0x334759,edge=0x5b737a
+  cloth(18,12,(u,t)=>{
     const a=u*TAU,h=sin(5*a+t)
     return [( .139+.081*sin(t*PI)+.043*t)*cos(a),1.776-1.061*t+.041*h*t,
       .145+.085*sin(a)+.017*h]
   },denim,CLOTH,.91,1.061)
+  box(0,1.245,.244,.033,.89,.017,edge,CLOTH)
+  for(let j=0;j<5;j++){
+    const y=.971+.131*j
+    rod([0,y,.253],[0,y,.264],.013,brass,IRON,.012,6)
+  }
   for(const s of [-1,1]){
-    cloth(13,12,(u,t)=>{
+    g.tri([s*.112,1.712,.251],[s*.17,1.591,.254],[0,1.459,.26],edge,CLOTH)
+    cloth(10,9,(u,t)=>{
       const a=TAU*u,r=.082-.036*t
       return [s*(.16+.108*sin(t*2.48))+r*cos(a),1.651-.796*t,.144+.094*t+r*sin(a)]
     },denim,CLOTH,.273,.796)
-    box(.103*s,1.127,.247,.108,.121,.017,0x4c5856,CLOTH,.061*s)
+    box(.103*s,1.127,.247,.108,.121,.017,edge,CLOTH,.061*s)
+    box(.103*s,1.17,.257,.117,.021,.013,denim,CLOTH,.061*s)
+    box(.229*s,.888,.238,.095,.065,.1,edge,CLOTH,.086*s)
   }
   // Brim and crown tilted out from a peg.
   const center=[-.167,1.858,.331]
@@ -130,7 +182,22 @@ function boots(g){
 function pantry(g){
   const {box,rod,lathe}=g
   box(0,.634,0,1.312,1.156,.55,dark)
-  for(let j=-1;j<=1;j++)box(j*.426,.563,.281,.399,.931,.042,green,PAINT)
+  // Pie safe. Pressed tin inserts with punched diamonds let warm bread
+  // cool behind closed doors. Alternate the ventilation and pin rows.
+  for(let j=-1;j<=1;j++){
+    const x=j*.426
+    box(x,.563,.281,.399,.931,.042,green,PAINT)
+    for(const Y of [.357,.765]){
+      box(x,Y,.308,.298,.353,.015,0x948d78,IRON)
+      for(let v=-2;v<=2;v++)for(let u=-2;u<=2;u++){
+        const d=abs(v)+abs(u)
+        if(d>2||d===1)continue
+        const X=x+u*.054,y=Y+v*.061
+        g.quad([X-.009,y,.317],[X,y+.014,.317],[X+.009,y,.317],[X,y-.014,.317],0x2e2723,IRON,.021,.029)
+      }
+    }
+    rod([x+.147,.56,.302],[x+.147,.56,.356],.019,brass,IRON,.029,6)
+  }
   box(0,1.187,0,1.376,.083,.61,oak)
   for(let j=-2;j<=2;j++){
     const x=.237*j,h=g.rnd(.17,.318)
@@ -158,7 +225,7 @@ function sheaf(g,x,y,z,h){
 }
 
 export function household(g){
-  const {rod,box,arc,lathe}=g
+  const {rod,box,lathe}=g
   bed(g.at(3.244,-4.162))
   trunk(g.at(3.302,-2.32,-1.57))
   table(g.at(-3.53,-2.623,PI*.5))
@@ -180,23 +247,30 @@ export function household(g){
   // Loop a dark insulated cord under the joists and return to the
   // ceiling rose. Slender stems keep each little sheaf visibly attached.
   let last=[-4.172,2.672,z+.11]
-  for(let j=1;j<=24;j++){
-    const t=j/24,next=[-4.172+t*(x+4.172),2.676-.28*sin(PI*t),z+.11]
+  for(let j=1;j<=16;j++){
+    const t=j/16,next=[-4.172+t*(x+4.172),2.676-.28*sin(PI*t),z+.11]
     rod(last,next,.009,iron,IRON,.009,4)
     last=next
   }
   rod([x,2.64,z],[x,2.681,z],.119,brass,IRON,.12,13)
   for(let j=0;j<2;j++)sheaf(g,-.761+.313*j,2.674,z+.107,j===0?.576:.429)
-  // Iron rings and a rack at either end of the rear wall.
-  for(const s of [-1,1]){
-    const X=s*3.219
-    box(X,1.981,-5.965,.796,.067,.113,oak)
-    for(let j=-1;j<=1;j++){
-      const Y=1.721+.06*j
-      rod([X+j*.24,1.98,-5.912],[X+j*.24,Y,-5.819],.012,iron,IRON)
-      arc(X+j*.24,Y,-5.817,.087,.084,0,TAU,.013,brass,IRON,11)
-    }
+  // A nested set of iron pans beside the wood box. Two long hooks
+  // set the handles clear of the window return.
+  box(-3.224,1.981,-5.905,.824,.067,.114,oak)
+  for(let j=0;j<3;j++){
+    const peg=-3.498+j*.278,y=1.399+j*.079,r=.146-j*.023
+    rod([peg,1.98,-5.864],[peg,y+.228,-5.75],.012,iron,IRON,.011,5)
+    rod([peg,y+.063,-5.75],[peg,y+.235,-5.75],.021,iron,IRON,.024,5)
+    rod([peg,y,-5.798],[peg,y,-5.729],r*.81,iron,IRON,r,14)
+    rod([peg,y,-5.729],[peg,y,-5.72],r,brass,IRON,r,14)
+    rod([peg,y,-5.72],[peg,y,-5.71],r*.89,0x242622,IRON,r*.89,14)
   }
+  // A sewn towel on a dowel within reach of the bed.
+  for(const X of [3.23,3.746])box(X,1.971,-5.947,.046,.096,.21,oak)
+  rod([3.18,1.977,-5.844],[3.8,1.977,-5.844],.021,sapwood,WOOD,.021,6)
+  g.cloth(14,14,(u,v)=>[3.27+.434*u+.014*sin(3*v),2.002-v*(.499+.025*sin(u*9)),
+    -5.801+.018*cos(u*24-v*2)],(u,v)=>v===12/14?red:v===.5||v===10/14?green:cotton,
+    CLOTH,.434,.516)
   return [
     {x:3.244,z:-4.162,width:1.446,depth:2.322,height:1.372},
     {x:3.302,z:-2.32,width:.723,depth:1.311,height:.638},

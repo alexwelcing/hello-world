@@ -5,6 +5,7 @@ import {door} from '../den/door.js'
 import {room} from '../den/room.js'
 import {floorPlan,roomAt,walk,localToWorld,shell} from './plan.js'
 import {fittings} from './fittings.js'
+import {aperture,facadeFills} from './aperture.js'
 import {compose} from '../camera/director.js'
 
 function release(group){
@@ -17,48 +18,31 @@ function release(group){
   })
 }
 
-// Project the physical door onto the plate. Looking in from the yard,
-// only this rectangle can show the room. Looking back from inside, only
-// this rectangle can show the landscape. At a near-plane intersection
-// we keep the full gate, never divide by a negative clip-space W.
-const projection=new T.Matrix4(),q=new T.Vector4()
+// Both sides share one depth surface. Looking away from an open door
+// must still light the floor, but need not submit the field beyond it.
 function portal(entry,camera,eye,open,enclosed){
   const {group,backdrop,gate}=entry
   backdrop.matrix.copy(group.matrix)
   backdrop.matrixWorldNeedsUpdate=true
   gate.inside=enclosed||eye.z<-.055
   gate.open=open
-  gate.visible=false
-  if(gate.inside&&!open)return gate
-  projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).multiply(group.matrix)
-  let l=1,r=-1,t=-1,b=1,behind=0
-  for(const x of [-1,1])for(const y of [0,1]){
-    q.set(x*(shell.entry*.5+.028),y*(shell.lintel+.045)-.024,-.049,1).applyMatrix4(projection)
-    if(q.w<=0){behind++;continue}
-    l=Math.min(l,q.x/q.w);r=Math.max(r,q.x/q.w)
-    b=Math.min(b,q.y/q.w);t=Math.max(t,q.y/q.w)
-  }
-  if(behind===4)return gate
-  if(behind||Math.abs(eye.z)<.26){l=b=-1;r=t=1}
-  l=Math.max(l,-1);r=Math.min(r,1);b=Math.max(b,-1);t=Math.min(t,1)
-  if(r<=l||t<=b)return gate
-  gate.visible=true
-  gate.rect.set(l*.5+.5,b*.5+.5,r*.5+.5,t*.5+.5)
+  gate.visible=(!gate.inside||!!open)&&aperture(camera,group.matrix,eye,gate.rect)
   return gate
 }
 
 // A streamed plot owns a single leaf. Interior geometry is needed for
 // only one threshold at a time, even in a field of adjoining farmsteads.
-export function buildings(stage){
+export function buildings(stage,prepare){
   const entries=new Set()
   const inverse=new T.Matrix4(),lens=new T.Vector3(),box=new T.Box3()
-  let facade=false
+  let facade=false,covered=false
   // Only reject whole batches behind the rear wall. In local space,
   // project their box onto the facade. A box is fully hidden only if
   // both its near and far faces project strictly inside the house.
   function obscures(bounds){
     if(!facade)return false
     const {min,max}=box.copy(bounds).applyMatrix4(inverse)
+    if(covered&&max.z<-.24)return true
     if(max.z>=-shell.depth)return false
     for(const z of [max.z,min.z]){
       const t=lens.z/(lens.z-z)
@@ -121,7 +105,11 @@ export function buildings(stage){
     const backdrop=entry.backdrop=new T.Scene()
     entry.gate={backdrop,rect:new T.Vector4()}
     backdrop.matrixAutoUpdate=false
-    backdrop.add(new T.Mesh(opaque.geometry,opaque.material))
+    // Let the panel write depth before shading the room behind it.
+    const shellMesh=new T.Mesh(opaque.geometry,opaque.material)
+    shellMesh.renderOrder=2
+    backdrop.add(shellMesh)
+    prepare?.(interior)
     entry.group.add(interior.root)
     entry.interior=interior
     entry.plan=plan
@@ -179,6 +167,7 @@ export function buildings(stage){
         inverse.copy(group.matrix).invert()
         lens.copy(view.wide.position).applyMatrix4(inverse)
         facade=lens.z>.33
+        covered=facade&&facadeFills(view.wide,inverse,lens)
         open=story?story.open:reduced?0:ramp(.14,.92,walker.elapsed)*(1-ramp(2.66,3.45,walker.elapsed))
         // Skip even the stove and motes when a closed door hides them.
         const room=entry.interior.root
@@ -195,6 +184,7 @@ export function buildings(stage){
       }
       entry.leaf.pose(open)
     }
+    if(gate)gate.covered=covered
     return gate
   }
   function stats(){

@@ -1,6 +1,7 @@
 // Tiny local light fields are baked once per room, independent of the
 // exterior sun map. Their coordinates are relative to the threshold.
 import * as T from 'three'
+import {horizon} from './horizon.js'
 import {pigment} from '../plains/paint.js'
 import {stream} from '../plains/landform.js'
 import {shell as dimensions} from '../buildings/plan.js'
@@ -53,7 +54,7 @@ function fields(g,start){
       if(x>=0&&x<W&&y>=0&&y<H&&z>=0&&z<D)voxels[x+y*W+z*W*H]=255
     }
   }
-  const scratch=new Uint8Array(voxels.length)
+  const scratch=new Uint8Array(Math.max(voxels.length,2*N*N))
   for(let j=0;j<2;j++)for(const [stride,size] of [[1,W],[W,H],[W*H,D]]){
     // Visit contiguous interior spans. The shell shader supplies edge
     // darkening, so retain only existing density at the boundary.
@@ -63,7 +64,33 @@ function fields(g,start){
       const end=base+span-stride
       for(let i=base+stride;i<end;i++)scratch[i]=(voxels[i-stride]+2*voxels[i]+voxels[i+stride])>>2
     }
-    voxels.set(scratch)
+    voxels.set(scratch.subarray(0,voxels.length))
+  }
+  // Filter visibility, never depth, at floor height. A flat weave
+  // crosses several texels of shadow under the cot. Store its penumbra
+  // in the two spare channels so movement needs no extra texture reads.
+  for(let j=0;j<N;j++){
+    const y=(j+.5)*3.02/N-.017
+    const sx=(8.45-y/.394)*30+2,sz=(6.1-y/.346)*255/6.1+2
+    for(let a=j*N*4,end=a+N*4;a<end;a+=4){
+      depth[a+2]=depth[a]>sx?255:0
+      depth[a+3]=depth[a+1]>sz?255:0
+    }
+  }
+  for(let pass=0;pass<2;pass++){
+    for(let j=0;j<N;j++){
+      const first=4*j*N,last=first+4*N-4
+      for(let c=2;c<4;c++){
+        scratch[first/2+c-2]=depth[first+c]
+        scratch[last/2+c-2]=depth[last+c]
+        for(let a=first+4;a<last;a+=4)
+          scratch[a/2+c-2]=(depth[a+c-4]+2*depth[a+c]+depth[a+c+4])>>2
+      }
+    }
+    for(let a=4*N;a<depth.length-4*N;a+=4)for(let c=2;c<4;c++){
+      const i=a/2+c-2
+      depth[a+c]=(scratch[i-2*N]+2*scratch[i]+scratch[i+2*N])>>2
+    }
   }
   const contact=new T.Data3DTexture(voxels,W,H,D)
   contact.format=T.RedFormat
@@ -86,7 +113,7 @@ const lighting=`
     vec2 q=abs(p);
     float pane=(1.-smoothstep(.475,.537,q.x))*(1.-smoothstep(.662,.733,q.y));
     float bar=min(q.x,min(q.y,abs(q.y-.345)));
-    return pane*(.24+.76*smoothstep(.015,.051,bar));
+    return pane*(.24+.76*smoothstep(.009,.063,bar));
   }
   // Sweep the latch about the left hinge, projecting its shadow onto
   // the sill plane. The strip of sky widens as the wooden leaf turns.
@@ -95,7 +122,7 @@ const lighting=`
     return clamp(.043-jamb+(2.*jamb-.014)*(cos(a)+.212*sin(a)),-jamb,jamb);
   }
   float door(vec2 p){
-    return smoothstep(latch()-.047,latch()+.038,p.x)*(1.-smoothstep(jamb-.089,jamb+.014,p.x))
+    return smoothstep(latch()-.079,latch()+.068,p.x)*(1.-smoothstep(jamb-.124,jamb+.045,p.x))
       *(1.-smoothstep(lintel-.12,lintel+.03,p.y))*smoothstep(.014,.28,opened);
   }
   vec2 sideRay(vec3 p){return p.zy+vec2(-.463,.394)*(4.2-p.x);}
@@ -106,10 +133,14 @@ const lighting=`
   }
 `
 
-export function finishRoom(geometry,casters,seed,empty){
+export function finishRoom(geometry,casters,seed,empty,lights){
   const {contact,shadow}=fields(geometry,casters)
-  const noise=pigment(seed^2893)
+  const noise=pigment(seed^2893),sky=horizon(seed)
+  const stove=lights?.stove||[-1.327,.66,-4.885],lamp=lights?.lamp||[.71,1.274,-5.]
   const uniforms={clock:{value:0},opened:{value:0},occupied:{value:empty?0:1},
+    kitchen:{value:new T.Vector2(...(lights?.bounds||[-5,5]))},
+    horizonMap:{value:sky},lamplit:{value:lights||!empty?1:0},
+    fireAt:{value:new T.Vector3(...stove)},wick:{value:new T.Vector3(...lamp)},
     field:{value:contact},raysMap:{value:shadow},fibre:{value:noise}}
   const wall=new T.ShaderMaterial({
     uniforms,side:T.DoubleSide,
@@ -128,7 +159,10 @@ export function finishRoom(geometry,casters,seed,empty){
       }`,
     fragmentShader:`
       uniform highp sampler3D field;
-      uniform sampler2D raysMap,fibre;
+      uniform sampler2D raysMap,fibre,horizonMap;
+      uniform vec3 fireAt,wick;
+      uniform float lamplit;
+      uniform vec2 kitchen;
       varying vec3 p,eye;
       varying vec4 tone;
       varying vec2 uvw;
@@ -147,16 +181,31 @@ export function finishRoom(geometry,casters,seed,empty){
         float d2=dot(v,v);
         return hue*(.38+.74*max(0.,dot(normalize(v),n)))/(.32+1.45*d2);
       }
+      // Break soft boundaries into directional paint marks rather than
+      // swimming screen noise. The broken colour stays on the boards.
+      vec3 glass(vec3 eyeRay,vec3 wash,vec3 speck){
+        vec2 sky=vec2(atan(-eyeRay.x,eyeRay.z)*.159155+.251, .504-.89*eyeRay.y);
+        sky+=.0014*(wash.rg-.5)+vec2(.00057,.0012)*sin(uvw.yx*13.);
+        vec3 ground=texture2D(horizonMap,sky).rgb;
+        float haze=clamp(ground.r+.27*wash.g,0.,1.);
+        vec3 c=mix(vec3(1.,.886,.641),vec3(.471,.604,.64),smoothstep(.49,1.12,sky.y+.13*haze));
+        c=mix(c,vec3(.731,.506,.242)*(.83+.34*haze),ground.g);
+        c=mix(c,vec3(.358,.293,.211),ground.b*.88);
+        float sill=1.-smoothstep(.02,.32,uvw.y+.077*speck.r);
+        float dirt=.5*sill+.24*smoothstep(.49,.86,.48*wash.r+.52*speck.g);
+        return c*(1.05-dirt*.42)+.044*(speck.b-.5);
+      }
       void main(){
         vec3 n=normalize(cross(dFdx(p),dFdy(p)));
         // The threads scatter light over both sides of a coil. Smooth
         // the geometric normal to approximate this at subpixel sizes.
-        if(abs(tone.w-9.)<.48)n=normalize(mix(n,vec3(0.,1.,0.),.74));
+        if(abs(tone.w-9.)<.48)n=normalize(mix(n,vec3(0.,1.,0.),.94));
         vec3 view=normalize(eye-p);
         vec3 axis=abs(n);
         vec2 st=axis.y>.65?p.xz:vec2(axis.x>.65?p.z:p.x,p.y);
         vec3 wash=dye(st*2.8+p.y*.73);
-        vec3 speck=dye(st*47.+wash.gb*2.);
+        vec2 brush=axis.y>.65?st.yx:st;
+        vec3 speck=dye(brush*vec2(13.,56.)+wash.gb*2.);
         float k=tone.w;
         vec3 c=tone.rgb;
         if(k<1.5){
@@ -164,7 +213,8 @@ export function finishRoom(geometry,casters,seed,empty){
           vec3 knot=dye(wood*vec2(2.1,.34));
           float twist=.16*sin(wood.x*4.+wood.y)+1.02*knot.r+.41*knot.g;
           vec3 veins=dye(wood*vec2(2.,3.74)+twist*3.3);
-          float annual=sin(wood.y*15.+twist*14.+2.*veins.g);
+          float annual=sin(wood.y*10.+twist*14.+2.*veins.g);
+          annual*=1.-smoothstep(.08,.31,fwidth(wood.y));
           float score=smoothstep(.64,.9,veins.r)*.26;
           float grain=.727+.269*knot.b+.193*veins.r+.134*veins.g+.062*annual-score;
           if(k>.5){
@@ -172,22 +222,22 @@ export function finishRoom(geometry,casters,seed,empty){
             c=mix(c,vec3(.37,.239,.132),chip*.8);
           }
           c*=grain;
-          c=mix(c,vec3(dot(c,vec3(.3,.53,.17))),.19);
+          // Boot-polished paths and grey dust at the foot of the walls.
+          float floorboard=(1.-step(.012,p.y))*step(.81,n.y);
+          float swept=1.-smoothstep(.38,1.09,abs(p.x+.19*sin(p.z*1.47))+.21*(wash.g-.5));
+          c=mix(c,vec3(dot(c,vec3(.3,.53,.17))),.11+.22*floorboard*(1.-swept));
+          c+=floorboard*(.038+.088*swept)*vec3(1.,.89,.65)*(.32+.89*speck.b);
         }else if(k<2.5){
           float wear=smoothstep(.48,.72,wash.g*.63+speck.b*.21+wash.r*.22);
-          c=mix(c,vec3(.51,.34,.221),wear*.57);
+          float damp=1.-smoothstep(.11,.61,p.y+.27*wash.b);
+          c=mix(c,vec3(.46,.34,.241),wear*.53+damp*.34);
+          c*=mix(vec3(.775,.858,.86),vec3(1.06,1.01,.934),wash.b);
           c*=.74+.27*wash.r+.14*speck.r;
         }else if(k>5.5&&k<6.5){
-          // Oiled, dusty glass retains a cool reflection of the sky over
-          // the darker horizontal scrub on the far bank.
-          float line=.53+.013*sin(uvw.x*25.)+.073*dye(uvw*vec2(22.,4.)).r;
-          float level=smoothstep(line-.077,line+.03,uvw.y+view.y*.27);
-          c=mix(vec3(.72,.539,.282),vec3(1.,.911,.712),level);
-          c*=.847+.19*wash.r+.089*speck.b;
-          gl_FragColor=vec4(c,1.);return;
+          gl_FragColor=vec4(glass(view,wash,speck),1.);return;
         }else if(k>6.5&&k<8.5){
           if(k<7.5){
-            vec2 fire=vec2((p.x+1.327)*3.64,(p.y-.573)*3.231);
+            vec2 fire=vec2((p.x-fireAt.x)*3.64,(p.y-fireAt.y+.087)*3.231);
             float flicker=dye(fire*vec2(8.,3.)-vec2(.173,2.71)*clock).r;
             float stream=dye(fire*vec2(17.,2.)+vec2(flicker*1.35,-clock*4.47)).g;
             float heat=(.72*flicker+.52*stream-.97*fire.y+.19)*pulse();
@@ -222,31 +272,42 @@ export function finishRoom(geometry,casters,seed,empty){
         }
         vec2 side=sideRay(p),entry=frontRay(p);
         float lit=sideWindow(side),porch=door(entry);
-        float sx=texture2D(raysMap,(side+vec2(6.1,0.))/vec2(6.1,3.02)).r;
-        float sz=texture2D(raysMap,(entry+vec2(4.25,0.))/vec2(8.5,3.02)).g;
-        lit*=1.-smoothstep(.005,.016,sx-(p.x+4.25)/8.5);
-        porch*=1.-smoothstep(.006,.019,sz-(p.z+6.1)/6.1);
+        vec4 sx=texture2D(raysMap,(side+vec2(6.1,0.))/vec2(6.1,3.02));
+        vec4 sz=texture2D(raysMap,(entry+vec2(4.25,0.))/vec2(8.5,3.02));
+        float floorMask=1.-smoothstep(.038,.092,p.y);
+        lit*=1.-mix(smoothstep(.005,.016,sx.r-(p.x+4.25)/8.5),sx.b,floorMask);
+        porch*=1.-mix(smoothstep(.006,.019,sz.g-(p.z+6.1)/6.1),sz.a,floorMask);
         vec3 pos=(p+vec3(4.25,0.,6.1)+n*.112)/vec3(8.5,3.02,6.1);
         float cavity=texture(field,pos).r;
         float contact=clamp(1.1-1.65*cavity,.32,1.);
         vec3 margin=vec3(4.195,1.48,3.)-abs(p-vec3(0.,1.5,-3.05))+axis;
         float seam=min(margin.x,min(margin.y,margin.z));
         contact*=.6+.4*smoothstep(-.025,.31,seam);
+        // Cool skylight keeps pigments alive in the shade. The lower
+        // hemisphere returns a much softer wash of red earth.
         float y=.5+.5*n.y;
-        vec3 ambient=mix(vec3(.231,.245,.282),vec3(.472,.477,.482),y);
+        vec3 ambient=mix(vec3(.158,.191,.234),vec3(.327,.425,.532),y);
         vec3 rear=vec3(2.56-abs(p.x),1.434-p.y,-6.05-p.z);
         vec3 west=vec3(4.2-abs(p.x),1.37-p.y,1.373-abs(p.z+3.07));
         float fill=1./(1.+dot(rear,rear))+.68/(1.+dot(west,west));
-        ambient+=vec3(.384,.449,.527)*fill;
-        vec3 v1=vec3(-1.327,.66,-4.885)-p;
-        vec3 v2=vec3(.71,1.274,-5.)-p;
+        ambient+=vec3(.327,.483,.659)*fill;
+        ambient+=vec3(.076,.039,.021)*(1.-y);
+        float opening=1./(1.+.29*dot(p.xz,p.xz));
+        ambient+=vec3(.43,.327,.189)*opened*opening;
+        vec3 v1=fireAt-p;
+        vec3 v2=wick-p;
         vec3 v3=vec3(1.15,1.59,-.32)-p;
-        vec3 fire=lamp(v1,n,vec3(1.37,.432,.109))*pulse();
-        fire+=lamp(v2,n,vec3(.789,.489,.224))+lamp(v3,n,vec3(.769,.477,.241));
-        fire+=lamp(vec3(.457,2.272,-3.012)-p,n,vec3(.514,.359,.234));
+        vec3 fire=lamp(v1,n,vec3(1.698,.47,.105))*pulse();
+        fire+=lamp(v2,n,vec3(1.129,.648,.257));
+        fire+=occupied*lamp(v3,n,vec3(.803,.431,.168));
+        fire+=occupied*lamp(vec3(.457,2.272,-3.012)-p,n,vec3(.312,.214,.124));
         vec3 sun=normalize(vec3(1.,.394,-.463)),front=normalize(vec3(.212,.346,1.));
         float direct=lit*(.24+1.84*max(0.,dot(n,sun)))+porch*(.29+1.62*max(0.,dot(n,front)));
-        vec3 light=(ambient+occupied*fire)*contact+vec3(1.132,.978,.767)*direct;
+        // Walls screen the neighbouring bedroom from the range.
+        float roomEdge=min(p.x-kitchen.x,kitchen.y-p.x);
+        fire*=.045+.955*smoothstep(-.075,.036,roomEdge);
+        vec3 light=(ambient+lamplit*fire)*contact+vec3(1.34,1.066,.682)*direct;
+        light*=.907+.082*wash.g+.105*speck.b;
         vec3 rgb=c*light;
         if(k>2.5&&k<4.5){
           float rim=pow(1.-max(0.,dot(n,view)),3.);
@@ -258,13 +319,17 @@ export function finishRoom(geometry,casters,seed,empty){
         rays+=shaft(sideRay(eye)+vec2(1.697,-1.377),side+vec2(1.697,-1.377),vec2(.517,.69));
         vec2 middle=vec2((latch()+jamb)*.5,lintel*.5);
         rays+=opened*shaft(frontRay(eye)-middle,entry-middle,vec2((jamb-latch())*.5,lintel*.5-.027));
-        float dust=length(p-eye)*(.008+.065*rays);
-        rgb=mix(rgb,vec3(1.,.777,.449),clamp(dust,0.,.61));
-        rgb=mix(rgb,vec3(dot(rgb,vec3(.272,.613,.115))),.107);
+        float dust=length(p-eye)*(.004+.081*rays)*(.82+.27*wash.b+.09*speck.g);
+        // Cobalt and smoke in the recesses, broken yellow ochre in light.
+        float shade=1.-smoothstep(.12,.48,dot(rgb,vec3(.27,.62,.11)));
+        rgb+=vec3(-.017,.005,.034)*shade*contact;
+        rgb+=vec3(.041,.028,.013)*smoothstep(.57,.88,speck.r)*direct;
+        rgb=mix(rgb,vec3(1.,.814,.516),clamp(dust,0.,.61));
+        rgb=mix(rgb,vec3(dot(rgb,vec3(.272,.613,.115))),.061);
         rgb=min(rgb,vec3(.58))+.407*(1.-exp(-max(rgb-.58,vec3(0.))*2.44));
         gl_FragColor=vec4(rgb,1.);
       }`})
-  wall.addEventListener('dispose',()=>{contact.dispose();shadow.dispose();noise.dispose()})
+  wall.addEventListener('dispose',()=>{contact.dispose();shadow.dispose();noise.dispose();sky.dispose()})
   return {uniforms,wall}
 }
 
@@ -298,10 +363,11 @@ export function motes(seed,uniforms){
 
 // One draw contains the faint scattering close to all four practical
 // lights. The quads are depth tested so the glow follows occlusion.
-export function scattering(uniforms){
+export function scattering(uniforms,lights){
   const xyz=[],uv=[],indices=[],size=[]
-  for(const [x,y,z,r,strength] of [[-1.327,.712,-4.862,.829,.59],[.71,1.221,-5.061,.581,.57],
-    [1.15,1.59,-.451,.558,.61],[.457,2.236,-3.012,.721,.479]]){
+  const sources=lights?[[...lights.stove,.894,.65],[...lights.lamp,.702,.68]]:[[-1.327,.712,-4.862,.829,.59],[.71,1.221,-5.061,.581,.57],
+    [1.15,1.59,-.451,.558,.61],[.457,2.236,-3.012,.721,.479]]
+  for(const [x,y,z,r,strength] of sources){
     const start=xyz.length/3
     for(const [i,j] of [[-1,-1],[1,-1],[1,1],[-1,1]]){
       xyz.push(x,y,z);uv.push(i,j);size.push(r,strength)
