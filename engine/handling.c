@@ -58,6 +58,11 @@ static int free_at(const Island *area,int x,int z,int r){
 static int deck(int x){return x< -4600;}
 static int home(int x,int z){return x> -4240&&z< -210;}
 static int in_area(int x,int z,int outside){return outside?deck(x):home(x,z);}
+// The porch is a walkable extension of the outdoor play space. A
+// journey still has to reach the requested side before it is complete.
+static int playable(int x,int z,int outside){
+    return in_area(x,z,outside)||(outside&&z>=0);
+}
 static void setup(void){
     Handling *s=&g.handling;
     *s=(Handling){.ready=1,.piece={
@@ -227,7 +232,7 @@ static void decide(const Island *area,int i){
     int top=INT_MIN,task=BROWSE,target=0;
     for(int id=1;id<=THINGS;id++){
         Item o=item(area,id);
-        if(held_by(id)>=0||!in_area(o.x,o.z,g.handling.outside)||o.y>890)continue;
+        if(held_by(id)>=0||!playable(o.x,o.z,g.handling.outside)||o.y>890)continue;
         int distance=dist(p->x-o.x,p->z-o.z),motion=mag(o.vx)+mag(o.vz);
         unsigned u=mix(key+id*71u);
         int score=(int)(u%2570)-distance/2+min(2200,motion);
@@ -247,6 +252,15 @@ static void decide(const Island *area,int i){
             action=runway>680&&(u>>8)%10<(g.handling.outside?8:4)?CLIMB:SHOVE;
             score+=g.handling.outside?645:260;
             if(o.mass>9000&&action==SHOVE)score-=175;
+        }
+        // Prefer nearby things on the open floor. If everything has
+        // drifted onto the porch, favour fetching a load back to it.
+        if(g.handling.outside&&!deck(o.x)){
+            score-=6000;
+            if(portable(id)){
+                score+=2100;
+                action=FETCH_OBJECT;
+            }
         }
         if(score>top){top=score;task=action;target=id;}
     }
@@ -358,7 +372,7 @@ static void act(const Island *area,int i){
     if(p->reach&&!--p->reach&&!h->task)p->focus=0;
     int greet=g.residents[i].action==GREET;
     int there=in_area(p->x,p->z,s->outside);
-    if(!there&&h->task!=TRAVEL){
+    if(h->task!=TRAVEL&&!playable(p->x,p->z,s->outside)){
         h->task=TRAVEL;h->target=h->held;h->time=0;p->delay=0;
     }
     if(p->delay||greet){
@@ -428,7 +442,7 @@ static void act(const Island *area,int i){
     Item o=item(area,id);
     int dx=o.x-p->x,dz=o.z-p->z,d=dist(dx,dz);
     int reach=o.r+640;
-    if(!in_area(o.x,o.z,s->outside)){rest(i,8);return;}
+    if(!playable(o.x,o.z,s->outside)){rest(i,8);return;}
     if(h->task==CLIMB){
         steer(area,i,o.x,o.z,speed);
         // Choose a ballistic arc to arrive over the top after the apex.

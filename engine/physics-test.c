@@ -48,11 +48,23 @@ static int reachable(const Physics *before,int i,int focus){
     int reach=physics_get(RADIUS_FIRST+focus-1)+640;
     return dx*dx+dz*dz<(reach+1)*(reach+1)&&b.y<=842;
 }
-static void visit(Stats *s,int seed,int seconds,int flick){
+static void travel(Stats *s,int intent){
+    int count=g.handling.crossings;
+    advance(s,intent);
+    for(int n=0;n<3600&&g.handling.crossings<count+2;n++)advance(s,NONE);
+    check(g.handling.crossings>=count+2,"outdoor trip stalled");
+}
+static void visit(Stats *s,int seed,int seconds,int flick,int outside){
     garden_init(seed,0);
     enter(s,FIND_HOUSE,AT_DOOR);
     enter(s,OPEN_DOOR,DOOR_OPEN);
     enter(s,MOVE_IN,IN_DEN);
+    if(outside){
+        for(int i=0;i<3600&&!g.handling.actor[0].held&&!g.handling.actor[1].held;i++)advance(s,NONE);
+        check(g.handling.actor[0].held||g.handling.actor[1].held,"no first grip");
+        travel(s,GO_OUT);
+    }
+    Handling arrived=g.handling;
     int gap=0;
     rng=seed;
     for(int t=0;t<seconds*60;t++){
@@ -93,17 +105,19 @@ static void visit(Stats *s,int seed,int seconds,int flick){
     if(!flick)for(int i=0;i<2;i++){
         Handler h=g.handling.actor[i];
         check(g.physics.pet[i].hits||h.grips||h.pushes||h.landings,"resident never played");
+        if(outside&&seconds>=180)check(h.launches>arrived.actor[i].launches,"no outdoor dismount");
     }
+    if(outside)travel(s,GO_IN);
 }
-static void run(int first,int count,int seconds,int flick){
+static void run(int first,int count,int seconds,int flick,int outside){
     Stats s={0};
-    for(int i=0;i<count;i++)visit(&s,i+first,seconds,flick);
+    for(int i=0;i<count;i++)visit(&s,i+first,seconds,flick,outside);
     // Count all meaningful play contacts now, including furniture and grips.
     // This is a baseline assertion only. The motor has no idle rescue.
     if(!flick)check(s.longest<60*30,"autonomous play stalled");
-    printf("PASS den %d seeds x %d s, %d flicks, %d motor steps including entry, "
+    printf("PASS %s %d seeds x %d s, %d flicks, %d motor steps including entry, "
            "%d reloads, %d strikes, longest quiet interval %d steps, peak %d mm\n",
-           count,seconds,s.flicks,s.steps,s.reloads,s.hits,s.longest,s.highest);
+           outside?"deck":"den",count,seconds,s.flicks,s.steps,s.reloads,s.hits,s.longest,s.highest);
     printf("     %d grasps, %d releases, %d shoves, %d elevated landings, %d launches from furniture\n",
            s.grips,s.drops,s.shoves,s.landings,s.jumps);
 }
@@ -137,12 +151,14 @@ static void landing(void){
 }
 int main(int argc,char **argv){
     if(argc==2&&!strcmp(argv[1],"--endurance")){
-        run(10,128,180,0);
-        run(42,16,3600,0);
+        run(10,128,180,0,0);
+        run(42,16,3600,0,0);
+        run(42,8,1800,0,1);
     }else if(argc==1){
         landing();
-        run(10,4,45,0);
-        run(10,4,45,1);
+        run(10,4,45,0,0);
+        run(10,4,45,1,0);
+        run(46,1,45,0,1);
     }else return 2;
     return 0;
 }
