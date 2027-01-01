@@ -21,7 +21,7 @@ async function state(){
   return page.evaluate(()=>{
     const {s,den,calls,triangles,session}=gardenProbe()
     return {tick:s[0],phase:s[115],age:s[116],scene:s[144],rag:s.slice(145,155),
-      hits:[s[183],s[192]],action:[s[34],s[50]],objects:den.objects,shot:den.shot,
+      hits:[s[183],s[192]],contacts:[s[183]+s[273]+s[275]+s[276],s[192]+s[284]+s[286]+s[287]],action:[s[34],s[50]],objects:den.objects,shot:den.shot,
       calls,triangles,revision:session.revision}
   })
 }
@@ -64,7 +64,9 @@ try{
     assert.equal(playing.phase,6)
     await photo('play-'+age)
   }
-  assert.ok(report.frames.at(-1).hits.every(n=>n>0))
+  // Either resident can pick up or shove instead of batting a ball.
+  assert.ok(report.frames.at(-1).contacts.every(n=>n>0))
+  assert.ok(report.frames.at(-1).hits.some(n=>n>0))
   assert.deepEqual(report.errors,[])
   console.log('PASS cancelled swipe, directed impulse and autonomous play by both residents')
 }catch(e){

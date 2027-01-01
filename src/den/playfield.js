@@ -160,7 +160,7 @@ export function roomPlay(company){
     const view=lens||hearth
     const [left,near]=projected(view,a),[right,far]=projected(view,b)
     const edge=Math.max(Math.abs(left),Math.abs(right))
-    if(s[116]>=42 && (edge>.86||Math.min(near,far)<1.66||
+    if(s[116]>=42 && s[116]-cut>=14 && (edge>.86||Math.min(near,far)<1.66||
         (s[116]-cut>53&&(edge>.69||Math.abs(left-right)<.39)))){
       lens=angle(a,b)
       cut=s[116]

@@ -116,17 +116,32 @@ try{
   assert.deepEqual(creek(restored),creek(approach))
   pass('The door closes behind the pair, the den is claimed on arrival and it reopens offline')
 
-  // Keep a contiguous, stationary sample separate from reload, still
-  // capture, live camera travel and shader compilation.
-  const startWindow=await page.evaluate(()=>({index:gardenProbe().samples.frames.length,
-    bakes:gardenProbe().plains.bakes,time:performance.now()}))
-  await page.waitForFunction(({index,time})=>gardenProbe().samples.frames.length>=index+25&&
-    performance.now()-time>2100,startWindow)
-  const interval=await page.evaluate(({index,bakes})=>{
+  // In a slow renderer the residents may cross the room during the
+  // sample. Count genuine camera cuts separately from static rebakes.
+  const interval=await page.evaluate(async()=>{
+    const first=gardenProbe(),started=performance.now()
+    const key=p=>JSON.stringify([p.den.eye,p.den.aim,p.den.open,p.span])
+    let lens=key(first),bakes=first.plains.bakes,count=first.samples.frames.length
+    let cuts=0,rebuilt=0
+    const frames=[]
+    while(frames.length<24||performance.now()-started<2100){
+      await new Promise(requestAnimationFrame)
+      const p=gardenProbe()
+      if(performance.now()-started>23000)throw Error('No stable hearth frames')
+      if(p.samples.frames.length===count)continue
+      count=p.samples.frames.length
+      const next=key(p)
+      if(next===lens){
+        frames.push(p.samples.frames.at(-1))
+        rebuilt+=p.plains.bakes-bakes
+      }else cuts++
+      bakes=p.plains.bakes;lens=next
+    }
     const p=gardenProbe()
-    return {frames:p.samples.frames.slice(index+1),bakes:p.plains.bakes-bakes,
+    return {frames,bakes:rebuilt,cuts,totalBakes:bakes-first.plains.bakes,
       low:p.low,calls:p.calls,triangles:p.triangles}
-  },startWindow)
+  })
+  assert.ok(interval.cuts<interval.frames.length/2,'Den camera cutting continuously')
   const ms=interval.frames.slice().sort((a,b)=>a-b)
   assert.ok(ms.length>=24&&ms.every(t=>t>0&&Number.isFinite(t)))
   assert.ok(interval.bakes<3,'Idle camera rebuilt the static room continuously')
@@ -156,7 +171,7 @@ try{
   const pick=await page.waitForFunction(()=>{
     const {points,den}=gardenProbe(),p=points.pip
     if(p.x<12||p.x>innerWidth-12||p.y<96||p.y>innerHeight-120)return
-    if(den.objects.some(h=>h.shown&&Math.hypot(h.x-p.x,h.y-p.y)<h.r+20))return
+    if(den.objects.some(h=>h.shown&&!h.local.outdoors&&Math.hypot(h.x-p.x,h.y-p.y)<h.r+20))return
     return [p.x,p.y]
   })
   await page.touchscreen.tap(...await pick.jsonValue())
