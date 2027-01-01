@@ -79,18 +79,23 @@ static void visit(Stats *s,int seed,int seconds,int flick){
     }
     if(!flick)check(g.physics.pet[0].hits&&g.physics.pet[1].hits,"resident never played");
 }
-static void run(int count,int seconds,int flick){
+static void run(int first,int count,int seconds,int flick){
     Stats s={0};
-    for(int i=0;i<count;i++)visit(&s,i+10,seconds,flick);
+    for(int i=0;i<count;i++)visit(&s,i+first,seconds,flick);
+    // Detect a room eventually losing every toy behind furniture.
+    // This is a baseline assertion only. The motor has no idle rescue.
+    if(!flick)check(s.longest<60*30,"autonomous play stalled");
     printf("PASS den %d seeds x %d s, %d flicks, %d motor steps including entry, "
            "%d reloads, %d strikes, longest quiet interval %d steps, peak %d mm\n",
            count,seconds,s.flicks,s.steps,s.reloads,s.hits,s.longest,s.highest);
 }
 int main(int argc,char **argv){
-    if(argc==2&&!strcmp(argv[1],"--endurance"))run(128,180,0);
-    else if(argc==1){
-        run(4,45,0);
-        run(4,45,1);
+    if(argc==2&&!strcmp(argv[1],"--endurance")){
+        run(10,128,180,0);
+        run(42,16,3600,0);
+    }else if(argc==1){
+        run(10,4,45,0);
+        run(10,4,45,1);
     }else return 2;
     return 0;
 }

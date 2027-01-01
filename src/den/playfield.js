@@ -103,7 +103,7 @@ export function roomPlay(company){
       }
       const yaw=p.walk>.38?Math.atan2(s[k+2],s[k+3]):Math.atan2(p.look[0]-x,p.look[2]-z)
       if(s[116]===0||reset)facing[i]=p.yaw
-      if(b||gesture===5||gesture===4)facing[i]+=turn(facing[i],yaw)*(1-Math.exp(-dt*(reduced?4:8)))
+      if(p.walk>.38||b||gesture===5||gesture===4)facing[i]+=turn(facing[i],yaw)*(1-Math.exp(-dt*(reduced?4:8)))
       p.yaw=facing[i]
     }
     // Hold the plate while the two silhouettes read. Reframe only when

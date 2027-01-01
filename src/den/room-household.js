@@ -229,8 +229,8 @@ export function household(g){
   bed(g.at(3.244,-4.162))
   trunk(g.at(3.302,-2.32,-1.57))
   table(g.at(-3.53,-2.623,PI*.5))
-  chair(g.at(-2.557,-2.638,-1.793))
-  chair(g.at(-3.34,-3.996,.451))
+  chair(g.at(-2.647,-2.638,-1.793))
+  chair(g.at(-3.34,-4.086,.451))
   pantry(g.at(-3.201,-.592,PI))
   chair(g.at(2.644,-.871,-2.551))
   coat(g.at(-1.239,-.123,PI))
@@ -275,8 +275,8 @@ export function household(g){
     {x:3.244,z:-4.162,width:1.446,depth:2.322,height:1.372},
     {x:3.302,z:-2.32,width:.723,depth:1.311,height:.638},
     {x:-3.53,z:-2.623,width:.826,depth:1.791,height:.866},
-    {x:-2.557,z:-2.638,width:.66,depth:.663,height:1.101},
-    {x:-3.34,z:-3.996,width:.701,depth:.705,height:1.101},
+    {x:-2.647,z:-2.638,width:.66,depth:.663,height:1.101},
+    {x:-3.34,z:-4.086,width:.701,depth:.705,height:1.101},
     {x:-3.201,z:-.592,width:1.376,depth:.641,height:1.597},
     {x:2.644,z:-.871,width:.735,depth:.721,height:1.101},
     {x:-2.218,z:-.457,width:.422,depth:.453,height:.371}

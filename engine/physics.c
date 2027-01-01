@@ -86,11 +86,14 @@ static Body *current(int kind){
 // A collider covers the occupied volume of each piece, not individual legs.
 static const int household[][5]={
     {3244,-4162,1446,2322,1372},{3302,-2320,723,1311,638},
-    {-3530,-2623,826,1791,866},{-2557,-2638,660,663,1101},
-    {-3340,-3996,701,705,1101},{-3201,-592,1376,641,1597},
+    {-3530,-2623,826,1791,866},{-2647,-2638,660,663,1101},
+    {-3340,-4086,701,705,1101},{-3201,-592,1376,641,1597},
     {2644,-871,735,721,1101},{-2218,-457,422,453,371},
     {-1327,-5405,1473,1063,2720},{-2547,-5371,910,686,840},
-    {1154,-5501,2188,936,1420},{-265,-5520,640,950,640}
+    {1204,-5501,2288,936,1420},{-265,-5520,640,950,640},
+    {-3593,-5264,1156,1376,866},{3214,-5709,1854,612,1032},
+    {3626,-913,1176,1464,910},{2634,-287,742,322,590},
+    {-4083,-3140,238,2780,472},{3932,-2320,482,1280,586}
 };
 static Solid span(const int *p,int h){
     return (Solid){p[0]-p[2]/2,0,p[1]-p[3]/2,p[0]+p[2]/2,h,p[1]+p[3]/2};
@@ -101,6 +104,7 @@ static Solid solid[24]={
     {-4700,-500,-6500,4700,3200,-6080},{-4700,-500,-85,4700,3200,500},
     {-4700,3010,-6500,4700,3600,500}
 };
+static_assert(SHELL+sizeof household/sizeof *household<=sizeof solid/sizeof *solid);
 static int prepare(int kind){
     static int cached,i,j,n;
     const Collection *a=g.physics.farm;
@@ -255,10 +259,23 @@ static int pursue(Playmate *p,const Playmate *peer,const Body *items,int i,int w
         score+=(int)(mix((unsigned)g.seed+(unsigned)g.tick/63u+127u*i+431u*k)%1260);
         if(score>best){best=score;choice=k;}
     }
-    if(choice<0)return 0;
-    int a=targets[choice];
+    int a=origin;
+    if(choice<0){
+        // A peer can seal a narrow aisle. When there is no reachable
+        // toy, look for unoccupied floor instead of waiting in its mouth.
+        // Choose among the nodes actually visited by the flood.
+        unsigned epoch=(unsigned)g.tick/81u;
+        int room=-1;
+        for(int n=1;n<end;n++){
+            int cell=queue[n],x=gx(cell),z=gz(cell);
+            int space=min(1800,length(x-peer->x,z-peer->z));
+            int score=space+min(1320,length(x-p->x,z-p->z))
+                +(int)(mix((unsigned)g.seed+epoch*973u+31u*i+cell)%1300);
+            if(score>room){room=score;a=cell;}
+        }
+    }else a=targets[choice];
     while(a!=origin&&parent[a]!=origin+1&&parent[parent[a]-1]!=origin+1)a=parent[a]-1;
-    if(a!=origin&&parent[a]!=origin+1){
+    if(choice<0||(a!=origin&&parent[a]!=origin+1)){
         *dx=gx(a)-p->x;*dz=gz(a)-p->z;
     }else{
         *dx=items[choice].x-p->x;*dz=items[choice].z-p->z;
@@ -332,7 +349,7 @@ static Pusher engage(int i,int walls){
         p->vx=p->vx*4/5;p->vz=p->vz*4/5;
     }else{
         int dx=0,dz=0;
-        if(!p->focus||p->effort==0||!g.substep)
+        if(!p->effort||!g.substep)
             p->focus=pursue(p,peer,s->den,i,walls,&dx,&dz);
         if(p->focus){
             Body *b=s->den+p->focus-1;
@@ -355,7 +372,11 @@ static Pusher engage(int i,int walls){
                 p->effort+=60;
             }
         }
-        if(!p->focus||p->effort>336){
+        if(!p->focus){
+            if(dx||dz)steer(p,peer,dx,dz,746,walls,i);
+            p->effort++;
+        }
+        if((!p->focus&&p->effort>91)||p->effort>336){
             p->delay=179+(int)(mix((unsigned)g.tick+17u*i)%193);
             p->effort=0;
             if(!p->reach)p->focus=0;

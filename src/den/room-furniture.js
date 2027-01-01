@@ -183,6 +183,71 @@ function kindling(g){
   }
 }
 
+// Deep bins beside the range and the door, a linen chest behind the
+// bed, a narrow boot box by the chair. Fit the hasps and iron bands
+// inside the measured outer dimensions used by the contact solver.
+function storage(g){
+  const bins=[]
+  function chest(x,z,width,depth,h,turn,color){
+    bins.push({x,z,width,depth,height:h})
+    const {box,rod,tri,rnd}=g.at(x,z,turn*PI/2)
+    const [w,d]=turn%2?[depth,width]:[width,depth]
+    const face=d/2-.033,cap=h-.074
+    const finish=color===oak?WOOD:PAINT
+    box(0,cap/2,-.018,w-.032,cap,d-.065,dark)
+    box(0,.038,0,w,.076,d-.016,dark)
+    const n=Math.round(h/.16),pitch=(cap-.08)/n
+    for(let i=0;i<n;i++){
+      const c=blend(color,honey,rnd(.04,.23))
+      box(0,.078+(i+.5)*pitch,-.014,w-.012,pitch-.006,d-.038,c,finish)
+    }
+    // Lid boards run perpendicular to the straps. Old paint has rubbed
+    // through along the edge nearest the lock.
+    const m=Math.max(2,Math.round(d/.186))
+    box(0,cap+.017,0,w-.008,.024,d-.028,dark)
+    for(let j=0;j<m;j++)
+      box(0,h-.032,(j+.5)*d/m-d/2,w,.044,d/m-.004,blend(color,oak,rnd(.06,.34)),finish)
+    for(const s of [-1,1]){
+      const u=s*(w/2-.132)
+      box(u,h-.005,0,.048,.01,d,metal,IRON)
+      box(u,h/2,d/2-.018,.048,h-.004,.028,iron,IRON)
+      for(const y of [.099,cap-.024])
+        rod([u,y,d/2],[u,y,d/2-.005],.011,brass,IRON,.013,5)
+      tri([s*.05,h-.054,face+.032],[s*.155,h-.054,face+.032],[s*.114,h-.036,face+.032],honey)
+      // Tapered scrapes from sliding a lid back against the wall.
+      tri([u+s*.026,h-.009,-d*.38],[u+s*.044,h-.009,-d*.38],
+        [u+s*.029,h-.009,d*.14],honey)
+    }
+    box(0,cap-.018,face+.016,.086,.183,.02,metal,IRON)
+    box(0,cap-.047,face+.028,.044,.038,.008,brass,IRON)
+    box(0,cap-.048,face+.0325,.011,.023,.001,iron,IRON)
+  }
+  chest(-3.593,-5.264,1.156,1.376,.866,1,oak)
+  chest(3.214,-5.709,1.854,.612,1.032,0,slate)
+  chest(3.626,-.913,1.176,1.464,.91,-1,0x734531)
+  chest(2.634,-.287,.742,.322,.59,2,0x615c3b)
+  return bins
+}
+
+// Shallow wall boxes hold spare boards where the bed and table
+// fall short of the wall. The washstand has a thick worn end panel.
+function wallBoxes(g){
+  g.box(2.286,.542,-5.50,.088,1.076,.912,slate,PAINT)
+  g.box(2.289,1.094,-5.50,.107,.045,.931,oak)
+  const bins=[{x:-4.083,z:-3.14,width:.238,depth:2.78,height:.472},
+    {x:3.932,z:-2.32,width:.482,depth:1.28,height:.586}]
+  for(const {x,z,width:w,depth:d,height:h} of bins){
+    const {box}=g.at(x,z)
+    box(0,h/2,0,w-.018,h-.03,d-.026,dark)
+    for(const edge of [-1,1]){
+      for(let i=0;i<3;i++)box(0,(i+.5)*h/3,edge*(d-.02)/2,w,h/3-.008,.02,i===2?honey:oak)
+      box(0,h-.016,edge*d*.24,w,.03,d*.47,oak)
+      box(0,h-.03,edge*d*.31,w,.055,.041,metal,IRON)
+    }
+  }
+  return bins
+}
+
 export function furnish(g){
   rug(g)
   hearth(g)
@@ -195,7 +260,8 @@ export function furnish(g){
     ...pieces,
     {x:-1.327,z:-5.405,width:1.473,depth:1.063,height:2.72},
     {x:-2.547,z:-5.371,width:.91,depth:.686,height:.84},
-    {x:1.154,z:-5.501,width:2.188,depth:.936,height:1.42},
-    {x:-.265,z:-5.52,width:.64,depth:.95,height:.64}
+    {x:1.204,z:-5.501,width:2.288,depth:.936,height:1.42},
+    {x:-.265,z:-5.52,width:.64,depth:.95,height:.64},
+    ...storage(g),...wallBoxes(g)
   ]
 }
