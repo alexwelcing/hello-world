@@ -277,3 +277,24 @@ The trail fixture covers 7,200 motor steps. Node Wasm performs 50 restores per r
 Run `make -C engine build/census` and `engine/build/census --all` to verify the entire index against the native survey. The county bounds are disjoint and the verifier tracks all occupied cells inside a county with a bitmap. The full trace is `ad313899`. The default test and `node tests/census.mjs` share a 1,000-county reference trace of `845423f6`. The Wasm test also visits every published county property and verifies save identity. A survey change that renumbers parcels must be treated as a versioned migration.
 
 After building the browser, `node tests/district-budget.mjs` measures the near and far farm geometry on all featured properties. `node tests/lamplight.mjs` and `node tests/skylight-render.mjs` exercise real WebGL render paths including clock changes, shading and cache invalidation. With the local server running, `node tests/counties.mjs` exercises touch selection, the final valid address and offline return.
+
+## Working farms
+
+`garden_stead(i,j)` assigns a trade from signed cell coordinates with unsigned 32-bit arithmetic. It is independent of district colours and the simulation clock. The build embeds one digit per county for the Farm 2 guide. `engine/build/census --work` emits the native input to the edition generator.
+
+Slots 4–6 and 7–9 are two groups of three. A kind code now selects one of twelve compound profiles. In order these are stool, bench, fork, crate, trunk, broom, tub, sawhorse, mallet, bale, desk and rolling pin. Within each triple the last shape is portable. Compound hulls approximate the rounded pieces. The tub has a separate base and eight walls. The new shapes check the floor contact hull before sleeping. Geometry accents such as hardware do not each add a collider.
+
+The 540-byte patch layout is unchanged. First visits seed authored poses. Neighbours in published yards and the starting district retain traditional forms. Other sites and road segments mix the six tool sets with traditional furniture by a stable hash. Save validation allows existing forms, checks procedural tools against their origin, and looks up an authored ID through a sorted secondary index. Retain every released ID and kind to keep saves readable. Old builds cannot interpret the new kinds.
+
+Run these from the repository root after building.
+
+```sh
+make -C engine test
+engine/build/crafts-test --stress
+node tests/work-objects.mjs
+node tests/work-objects.mjs --observe
+node tests/stead-budget.mjs
+node tests/heirlooms.mjs
+```
+
+The parity test checks 2,000 travel commands and 1,800 active steps plus seven save comparisons. The stress test throws objects at 1,000 sites. The observation run uses unmodified controllers with one address input per start, logs per-object contact counts, and checks snapshots every 30 seconds. These are deterministic observations. They provide no evidence of learning. With the local server running, `BASE_URL=http://127.0.0.1:4173 node tests/working-farms.mjs` checks the offline touch guide and the three identities on a return visit.

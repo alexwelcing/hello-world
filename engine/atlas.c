@@ -7,7 +7,7 @@
 #include <string.h>
 #include <limits.h>
 
-typedef struct {int i,j,slot,x,z,yaw,id;} Creation;
+typedef struct {int i,j,slot,x,z,yaw,id,kind;} Creation;
 #include "catalog.h"
 
 static int near(int n,int r){return n>=-r&&n<=r;}
@@ -40,6 +40,18 @@ static uint32_t mix(uint32_t x){
 static uint32_t hash(const Patch *p){
     return mix((unsigned)p->i)^mix((unsigned)p->j+13u)^mix((unsigned)p->u+71u)^mix((unsigned)p->v+107u);
 }
+// Shared with the landscape generator. Applications may visit the same
+// road from either end, so use its canonical key for the local trade.
+int garden_stead(int i,int j){
+    uint32_t n=(uint32_t)i*2654435761u^(uint32_t)j*2246822519u^0x68495031u;
+    n=(n^(n>>16))*0x7feb352du;
+    return (int)((n^(n>>15))%6u);
+}
+static int local_kind(const Patch *p,int k){
+    // Keep the starting district and some traditional farm furniture.
+    if((near(p->i,63)&&near(p->j,63))||!(hash(p)&1u))return form(k);
+    return trades[garden_stead(p->i,p->j)][form(k)-1];
+}
 // The generator sorts by signed (i,j,slot). No linear scan of distant
 // properties when streaming a new site or opening the field guide.
 enum { NCREATIONS=sizeof creations/sizeof *creations };
@@ -52,6 +64,18 @@ static int first_creation(int i,int j){
         else hi=mid;
     }
     return lo;
+}
+// Stable IDs are independent of sort order, region and the current
+// carrying slot. The second index makes each save lookup logarithmic.
+static int by_id(int id){
+    int lo=0,hi=NCREATIONS;
+    while(lo<hi){
+        int mid=lo+(hi-lo)/2,t=by_identity[mid];
+        if(creations[t].id==id)return t;
+        if(creations[t].id<id)lo=mid+1;
+        else hi=mid;
+    }
+    return -1;
 }
 int garden_card(int address){
     if(address<0x40000000)return 0;
@@ -79,6 +103,8 @@ static void seed(Patch *p,int serial){
         }
         p->mask=7;
     }
+    int first=p->road?NCREATIONS:first_creation(p->i,p->j);
+    int published=first<NCREATIONS&&creations[first].i==p->i&&creations[first].j==p->j;
     for(int k=0;k<5;k++){
         int x,z;
         h=mix(h+113u);
@@ -92,15 +118,17 @@ static void seed(Patch *p,int serial){
             x=xs[k];z=zs[k];
         }
         x+=(int)(h%301)-150;
-        p->piece[k]=(Compound){.kind=k%3+1,.x=x,.z=z,.yaw=(int)(h%6283)};
+        // Retain the existing neighbours of authored placements.
+        int kind=published?form(k+ITEMS):local_kind(p,k+ITEMS);
+        p->piece[k]=(Compound){.kind=kind,.x=x,.z=z,.yaw=(int)(h%6283)};
         p->mask|=1<<(k+ITEMS);
     }
     for(int k=0;k<THINGS;k++)if(live(p,k))p->id[k]=serial*THINGS+k+1;
-    if(!p->road)for(int j=first_creation(p->i,p->j);j<NCREATIONS;j++){
+    for(int j=first;j<NCREATIONS;j++){
         const Creation *a=creations+j;
         if(a->i!=p->i||a->j!=p->j)break;
         int k=a->slot-1;
-        p->piece[k-ITEMS]=(Compound){.kind=form(k),.x=a->x,.z=a->z,.yaw=a->yaw};
+        p->piece[k-ITEMS]=(Compound){.kind=a->kind,.x=a->x,.z=a->z,.yaw=a->yaw};
         p->mask|=1<<k;p->id[k]=a->id;
     }
 }
@@ -195,13 +223,13 @@ static void approach(Patch *p,Playmate *r,Handler *h,int speed,int i){
     if(h->y||h->vy||speed<390)return;
     for(int j=0;j<PIECES;j++){
         Compound *c=p->piece+j;
-        if(!c->kind||c->kind==FORK)continue;
+        if(!c->kind||compound_class(c->kind)==FORK)continue;
         int x=c->x-r->x,z=c->z-r->z;
         if(!near(x,2200)||!near(z,2200))continue;
         int forward=(x*r->vx+z*r->vz)/speed;
         if(forward<0)continue;
         // Brin often shoulders a stool that Pip prefers to clear.
-        int climb=(c->kind==LOW_BENCH||!i||g.residents[i].temperament>700);
+        int climb=(compound_class(c->kind)==LOW_BENCH||!i||g.residents[i].temperament>700);
         int height=compound_top(c);
         int lift=round_i(sqrt(19680.*(max(height,0)+98)));
         int flight=(lift+1390)*1000/9840;
@@ -381,8 +409,8 @@ static int valid_shape(const Patch *p,int k){
     }
     const Compound *c=p->piece+k-ITEMS;
     if(!live(p,k))return !memcmp(c,empty.piece,sizeof *c);
-    return c->kind==form(k)&&bounded(p,c->x,c->y,c->z,c->vx,c->vy,c->vz)&&
-        near(c->spin,6000)&&(unsigned)c->yaw<6283&&compound_valid(c);
+    return compound_valid(c)&&compound_class(c->kind)==form(k)&&bounded(p,c->x,c->y,c->z,c->vx,c->vy,c->vz)&&
+        near(c->spin,6000)&&(unsigned)c->yaw<6283;
 }
 static int valid_hand(const Handler *h,const Patch *p){
     if((unsigned)h->y>10000||!near(h->vy,18000)||(unsigned)h->task>TRAVEL||
@@ -411,7 +439,7 @@ int atlas_valid(const Garden *s){
         static const Handler empty[2];
         if(memcmp(a->actor,empty,sizeof empty))return 0;
     }
-    // O(visited) validation. Keep identity independent of the draw slot.
+    // Hash visited patches and check each authored load by its stable ID.
     uint16_t slots[2*PATCH_LIMIT]={0};
     uint8_t seen[THINGS*PATCH_LIMIT+1]={0};
     uint8_t placed[sizeof creations/sizeof *creations]={0};
@@ -431,11 +459,16 @@ int atlas_valid(const Garden *s){
             if(id>0&&id<=THINGS*a->count){
                 int slot=(id-1)%THINGS;
                 if(seen[id]++||(slot!=k&&!(slot==5&&k==8)))return 0;
+                // Old saves have traditional forms. A newer tool can move
+                // onto a road, so check its original patch, not its host.
+                if(k>=ITEMS){
+                    int kind=p->piece[k-ITEMS].kind;
+                    if(kind!=form(slot)&&kind!=local_kind(a->records+(id-1)/THINGS,slot))return 0;
+                }
             }else{
-                unsigned t=0;
-                while(t<sizeof creations/sizeof *creations&&id!=creations[t].id)t++;
-                if(t==sizeof creations/sizeof *creations||placed[t]++||k<ITEMS||
-                    form(k)!=form(creations[t].slot-1))return 0;
+                int t=by_id(id);
+                if(t<0||placed[t]++||k<ITEMS||form(k)!=form(creations[t].slot-1)||
+                   p->piece[k-ITEMS].kind!=creations[t].kind)return 0;
             }
         }
     }

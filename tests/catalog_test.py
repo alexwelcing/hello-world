@@ -68,7 +68,7 @@ class Catalog(unittest.TestCase):
         self.assertEqual(c.generate(self.directory, header), 2)
         lines = header.read_text().splitlines()
         self.assertIn('{3,11,5,', lines[2])
-        self.assertIn('{3,11,9,-1600,6000,375,1380655494}', lines[3])
+        self.assertIn('{3,11,9,-1600,6000,375,1380655494,3}', lines[3])
 
     def test_checked_in_catalogue(self):
         self.assertGreater(c.check(c.DEFAULT, c.HEADER), 0)
@@ -148,6 +148,30 @@ class Catalog(unittest.TestCase):
         for bad in [b' '*(c.EDITION_LIMIT+1), b'[]', b'{"edition":1,"edition":1}']:
             with self.assertRaises(c.Invalid):
                 c.volume(bad)
+
+    def test_work(self):
+        data = (c.DEFAULT / 'editions' / 'work-01.json').read_bytes()
+        self.assertEqual(len(c.volume(data, c.WORK)), 3000)
+        with self.assertRaises(c.Invalid):
+            c.volume(data)  # An edition may never be promoted under another ID.
+        spec = json.loads(data)
+        records = spec['objects']
+        self.assertEqual(set(o['kind'] for o in records), set(c.KINDS[3:]))
+        for change in [dict(id='work-0001-crate', kind='crate'), dict(slot=4),
+                       dict(x=records[1]['x'], z=records[1]['z'])]:
+            with self.assertRaises(c.Invalid):
+                c.volume(c.encode(dict(spec, objects=[dict(records[0], **change), *records[1:]])), c.WORK)
+        doc = {'name': c.EDITION_PATH+'/work-01', 'fields':{'catalogue':{'stringValue':data.decode()}}}
+        with patch.object(c, 'survey_edition'):
+            fake = client({}, doc, doc, doc)
+            c.publish_edition(fake, data, c.WORK)
+            self.assertEqual(fake.request.call_args.kwargs['params'], {'documentId': 'work-01'})
+            self.assertEqual(c.pull_edition(fake, self.directory, c.WORK), 3000)
+            self.assertEqual(c.pull_edition(fake, self.directory, c.WORK), 0)
+        fake = client({})
+        with self.assertRaises(c.Invalid):
+            c.publish(fake, dict(records[0], slot=4, id='near-kitchen'), records)
+        self.assertEqual(fake.request.call_count, 1)
 
     def test_paged_pull(self):
         fake = client({'documents': [document(FIRST)], 'nextPageToken': 'page2'},

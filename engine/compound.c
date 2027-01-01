@@ -1,34 +1,86 @@
 #include "compound.h"
 
-enum { Q=16384, TURN=6283, LIMIT=6000, SUB=4, HZ=60*SUB, PARTS=5 };
+enum { Q=16384, TURN=6283, LIMIT=6000, SUB=4, HZ=60*SUB, PARTS=11 };
 typedef struct { int x,y,z; } V;
 typedef struct { V axis[3]; } Basis;
-typedef struct { int x,z,hx,hz,lo,hi,yaw; } Piece;
+typedef struct { int x,z,hx,hz,lo,hi,yaw,pitch; } Piece;
 typedef struct {
     int count,radius,height,mass,friction;
-    int com;
+    int com,cx;
     V inertia;
     Piece part[PARTS];
 } Profile;
-// Piece centres and half extents use local millimetres. com is the
-// height of the centre of mass. Body-space inertia stores I / mass
-// in mm² for each principal axis, including parallel-axis offsets.
+// Piece centres and half extents use local millimetres. The centre of
+// mass is (cx,com,0). Pitch splays the trestle legs and turns the barrel.
+// Body-space inertia stores I / mass in mm² for each principal axis,
+// including parallel-axis offsets of angled and asymmetric parts.
 // The two fork prongs share a rigid body with the shaft.
 static const Profile furniture[]={
-    [STEP_STOOL]={5,380,360,4100,2470,281,{27737,55400,43326},{
-        {0,0,300,230,288,360,0},
-        {-228,-162,37,37,0,288,0},{228,-162,37,37,0,288,0},
-        {-228,162,37,37,0,288,0},{228,162,37,37,0,288,0}}},
-    [LOW_BENCH]={5,610,540,12300,3120,433,{43379,147500,141380},{
-        {0,0,550,258,460,540,0},
-        {-436,-182,45,45,0,460,0},{436,-182,45,45,0,460,0},
-        {-436,182,45,45,0,460,0},{436,182,45,45,0,460,0}}},
-    [FORK]={3,430,100,510,1670,50,{9200,63000,55500},{
-        {-158,0,222,50,0,100,0},
-        {185,86,192,42,8,92,-470},{185,-86,192,42,8,92,470}}}
+    [STEP_STOOL]={5,380,360,4100,2470,281,0,{27737,55400,43326},{
+        {0,0,300,230,288,360,0,0},
+        {-228,-162,37,37,0,288,0,0},{228,-162,37,37,0,288,0,0},
+        {-228,162,37,37,0,288,0,0},{228,162,37,37,0,288,0,0}}},
+    [LOW_BENCH]={5,610,540,12300,3120,433,0,{43379,147500,141380},{
+        {0,0,550,258,460,540,0,0},
+        {-436,-182,45,45,0,460,0,0},{436,-182,45,45,0,460,0,0},
+        {-436,182,45,45,0,460,0,0},{436,182,45,45,0,460,0,0}}},
+    [FORK]={3,430,100,510,1670,50,0,{9200,63000,55500},{
+        {-158,0,222,50,0,100,0,0},
+        {185,86,192,42,8,92,-470,0},{185,-86,192,42,8,92,470,0}}},
+    [CRATE]={5,373,400,3450,2810,156,0,{42239,69817,59972},{
+        {0,0,300,220,0,36,0,0},
+        {0,-205,300,15,36,400,0,0},
+        {0,205,300,15,36,400,0,0},
+        {-285,0,15,190,36,400,0,0},
+        {285,0,15,190,36,400,0,0}}},
+    [TRUNK]={2,582,500,16200,3230,254,0,{44436,104373,102475},{
+        {0,0,490,260,0,420,0,0},
+        {0,0,510,280,420,500,0,0}}},
+    [BROOM]={5,482,100,635,2180,50,114,{3396,59392,57117},{
+        {-168,0,282,21,29,71,0,0},
+        {155,0,47,57,0,100,0,0},
+        {318,0,132,91,0,100,0,0},
+        {318,-103,130,33,8,92,290,0},
+        {318,103,130,33,8,92,-290,0}}},
+    [WASHTUB]={11,364,330,2780,1730,132,0,{39584,75300,57904},{
+        {0,0,157,226,0,24,0,0},
+        {242,0,85,131,0,24,0,0},
+        {-242,0,85,131,0,24,0,0},
+        {0,-238,166,12,24,330,0,0},
+        {0,238,166,12,24,330,0,0},
+        {-318,0,12,126,24,330,0,0},
+        {318,0,12,126,24,330,0,0},
+        {-241,-182,104,12,24,330,626,0},
+        {-241,182,104,12,24,330,-626,0},
+        {241,-182,104,12,24,330,-626,0},
+        {241,182,104,12,24,330,626,0}}},
+    [SAWHORSE]={5,555,610,7910,3040,416,0,{42180,136328,159380},{
+        {0,0,550,65,510,610,0,0},
+        {-392,-125,40,40,0,528,0,304},
+        {-392,125,40,40,0,528,0,-304},
+        {392,-125,40,40,0,528,0,304},
+        {392,125,40,40,0,528,0,-304}}},
+    [MALLET]={2,337,150,1140,2510,75,177,{6117,24963,21950},{
+        {-72,0,238,27,48,102,0,0},
+        {238,0,72,130,0,150,0,0}}},
+    [HAY_BALE]={2,410,410,13700,4390,205,0,{28849,55674,54842},{
+        {0,0,350,211,0,410,0,0},
+        {0,0,319,240,24,386,0,0}}},
+    [DESK]={6,615,640,17800,3140,524,0,{42227,133751,127321},{
+        {0,0,550,275,580,640,0,0},
+        {0,0,515,223,444,580,0,0},
+        {-455,-210,36,36,0,444,0,0},
+        {-455,210,36,36,0,444,0,0},
+        {455,-210,36,36,0,444,0,0},
+        {455,210,36,36,0,444,0,0}}},
+    [ROLLING_PIN]={4,322,110,796,1250,55,0,{903,22677,22677},{
+        {0,0,200,39,16,94,0,0},
+        {0,0,200,39,16,94,0,785},
+        {-260,0,60,22,33,77,0,0},
+        {260,0,60,22,33,77,0,0}}}
 };
 static const Profile *profile(int kind){
-    return &furniture[kind>0&&kind<=FORK?kind:0];
+    return &furniture[kind>0&&kind<=ROLLING_PIN?kind:0];
 }
 int compound_radius(int kind){return profile(kind)->radius;}
 int compound_height(int kind){return profile(kind)->height;}
@@ -177,13 +229,18 @@ static void pose(Shape *s,V centre){
     for(int k=0;k<p->count;k++){
         const Piece *a=p->part+k;
         int half=(a->hi-a->lo)/2;
-        V offset=to_world(&r,(V){a->x,a->lo+half-p->com,a->z});
+        V offset=to_world(&r,(V){a->x-p->cx,a->lo+half-p->com,a->z});
         Box *b=s->parts+k;
         *b=(Box){add(centre,offset),{0},r,{a->hx,half,a->hz}};
         if(a->yaw){
             Basis yaw=horizontal(a->yaw);
             b->axes.axis[0]=to_world(&r,yaw.axis[0]);
             b->axes.axis[2]=to_world(&r,yaw.axis[2]);
+        }else if(a->pitch){
+            int si=sine(a->pitch),co=sine(a->pitch+1571);
+            b->axes.axis[1]=to_world(&r,(V){0,co,si});
+            b->axes.axis[2]=to_world(&r,(V){0,-si,co});
+            s->flat=0;
         }
         const V *v=b->axes.axis;
         V e={div_near(abs_i(v[0].x)*a->hx+abs_i(v[1].x)*half+abs_i(v[2].x)*a->hz,Q),
@@ -196,7 +253,8 @@ static void pose(Shape *s,V centre){
     s->lower=lo;s->upper=hi;
 }
 static V centre(const Compound *c,const Basis *r){
-    return add((V){c->x,c->y,c->z},scale(r->axis[1],profile(c->kind)->com));
+    const Profile *p=profile(c->kind);
+    return add((V){c->x,c->y,c->z},to_world(r,(V){p->cx,p->com,0}));
 }
 int compound_center(const Compound *c){
     Basis r=orientation(c);
@@ -622,12 +680,44 @@ static int integrate(int *residual,int speed){
     *residual-=whole*HZ;
     return whole;
 }
+// A splayed leg or an offset handle can settle on a face that is not
+// parallel to any body axis. Test whether gravity falls strictly inside
+// the convex hull of the floor contacts. Allow a few millimetres for
+// rounding at the vertices. A single edge or corner must keep tipping.
+static int balanced(const Motion *a){
+    const Shape *s=a->s;
+    if(a->pos.y+s->lower.y!=0)return 0;
+    V pad[8*PARTS];
+    int count=0;
+    for(int k=0;k<s->p->count;k++){
+        const Box *b=s->parts+k;
+        if(b->centre.y-b->extent.y>4)continue;
+        V r[3];
+        for(int j=0;j<3;j++)r[j]=scale(b->axes.axis[j],b->half[j]);
+        for(int i=0;i<8;i++){
+            V v=b->centre;
+            for(int j=0;j<3;j++)v=(i>>j)&1?add(v,r[j]):sub(v,r[j]);
+            if(v.y<=4&&(v.x!=a->pos.x||v.z!=a->pos.z))pad[count++]=sub(v,a->pos);
+        }
+    }
+    // A line through the centre and any contact must split the rest.
+    for(int i=0;i<count;i++){
+        int sides=0;
+        for(int j=0;j<count&&sides!=3;j++){
+            int cross2=pad[i].x*pad[j].z-pad[i].z*pad[j].x;
+            if(cross2)sides|=cross2>0?1:2;
+        }
+        if(sides!=3)return 0;
+    }
+    return count>=3;
+}
 // A body initially balanced on just one corner still needs gravity to
 // rotate it. Admit the numerical dead band only on a near-level face.
 static int supported(const Motion *a){
     if(!zero(a->v)||!zero(a->w)||a->pos.y+a->s->lower.y)return 0;
     const V *r=a->s->basis.axis;
-    return max(abs_i(r[0].y),max(abs_i(r[1].y),abs_i(r[2].y)))>=Q-3;
+    return max(abs_i(r[0].y),max(abs_i(r[1].y),abs_i(r[2].y)))>=Q-3||
+        (a->s->p>=furniture+CRATE&&balanced(a));
 }
 // Only the implicit, stationary floor can keep an island asleep. Recheck
 // every boundary and moving body on each call. A missing support, new
@@ -725,9 +815,13 @@ void compound_step(Compound *c,int n,const Solid *boxes,int nwall,
             a->w.z=diminish(a->w.z,33);
             if(abs_i(a->v.y)<30)a->v.y=0;
             if(abs_i(a->w.y)<30)a->w.y=0;
+            if(p>=furniture+CRATE&&!a->v.x&&!a->v.z&&!a->w.y&&abs_i(a->v.y)<=82&&
+               abs_i(a->w.x)<125&&abs_i(a->w.z)<125&&balanced(a)){
+                a->v.y=a->w.x=a->w.z=0;
+            }
         }
         Compound *b=c+i;
-        V base=sub(a->pos,scale(a->s->basis.axis[1],p->com));
+        V base=sub(a->pos,to_world(&a->s->basis,(V){p->cx,p->com,0}));
         b->x=base.x;b->z=base.z;b->y=base.y;
         b->vx=a->v.x;b->vz=a->v.z;b->vy=a->v.y;
         b->wx=a->w.x;b->spin=a->w.y;b->wz=a->w.z;

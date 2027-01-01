@@ -1,3 +1,4 @@
+import {steads,stead} from '../plains/stead.js'
 import {district,districts} from '../plains/district.js'
 import {impulse,pickDistance,activeMask} from './playfield.js'
 const get=id=>document.getElementById(id)
@@ -149,7 +150,7 @@ export function denInterface({view,send,watch,message,pet,resume}){
       const count=(mask&1)+((mask>>1)&1)+((mask>>2)&1)
       const recall=count===1?'Remembers one room':'Remembers '+count+' rooms'
       const h=266+subject*11,held=s[208]===2?s[h+3]:0
-      const words=held?(held>3?'Carrying a branch':held===1?'Carrying the ball':held===2?'Carrying the apple':'Carrying a load'):
+      const words=held?(held>3?'Carrying a '+({6:'broom',9:'mallet',12:'rolling pin'}[s[212+9*(held-4)]]||'branch'):held===1?'Carrying the ball':held===2?'Carrying the apple':'Carrying a load'):
         road?'On the trail · '+s[142]+' m':count&&(s[135]<86||goal===5)?recall:activity[goal]
       const text=(subject?'Brin':'Pip')+' · '+words
       if(caption.textContent!==text)caption.textContent=text
@@ -174,7 +175,7 @@ export function denInterface({view,send,watch,message,pet,resume}){
     }
     if(walking){
       const title=s[136]===3||s[136]===5?'Open country':s[141]?'Farm '+(s[141]+1):
-        s[136]===4?districts[district(s[137],s[138])]:'Farm walk'
+        s[136]===4?(s[144]===2?steads[stead(s[137],s[138])]:districts[district(s[137],s[138])]):'Farm walk'
       if(house.textContent!==title)house.textContent=title
     }
     yard.hidden=phase!==6||!s[208]||paused

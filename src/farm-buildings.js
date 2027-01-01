@@ -1,6 +1,7 @@
 // Sun-bleached horizontal lap siding, vertical barn boards, and sheets of
 // standing-seam tin. Each surface has its own grain direction. Cast-offs and
 // spalls are strokes of geometry in that plane, not a repeating image.
+import {trades,shopfront} from './farm-trades.js'
 import {blend} from './plains/mesh.js'
 import {regionalPorch} from './farm-local.js'
 import {site} from './plains/landform.js'
@@ -240,6 +241,7 @@ function porch(g,front,door,wide,c){
     rod([x,2.474,f+.13],[x,2.973,front],.087,.085,0x433329)
   }
   if(g.palette)regionalPorch(g,poles,f)
+  if(g.work>=0)shopfront(g,poles,f)
   if(far)return
   for(let k=0;k<11;k++){
     const z=front+.166*k
@@ -336,7 +338,12 @@ export function frameHouse(g){
     trim=blend(trim,g.palette.trim,.9)
     tin=blend(tin,g.palette.roof,.77)
   }
-  const door=0,wide=rand()<.65||g.home
+  if(g.work>=0){
+    const {paint,wall}=trades[g.work]
+    trim=blend(trim,paint,.74)
+    white=blend(white,wall,.44)
+  }
+  const door=0,wide=rand()<.65||g.home||g.work>=0
   const style=g.key%11,end=rand()<.49?-1:1
   const cedar=g.region===2?false:g.region===1||style<5
   const loft=!hip&&(style>=2&&style<8||g.region===3&&style<9)

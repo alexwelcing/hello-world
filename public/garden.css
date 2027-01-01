@@ -314,3 +314,28 @@ dialog{background:linear-gradient(150deg,#f7edd1,#ecdec1 60%,#dfcfac);outline:1p
 }
 #denTitle{text-wrap:balance;line-height:1.08}
 @media(max-width:365px){#denTitle{font-size:12px;letter-spacing:.8px}}
+
+.farmLinks{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:0 12px 12px}
+#contents .farmLinks .countyLink{margin:0;gap:7px;padding:9px;width:auto;font-size:clamp(15px,4.4vw,20px);line-height:1.15}
+.farmLinks svg{width:23px;height:24px;flex-shrink:0}
+.farmLinks small{margin-top:2px;font-size:12px}
+#contents .farmLinks [data-do=work]{background:#873920}
+#contents .farmLinks button:enabled:hover{background:#563a29}
+.workList{padding:0 14px 8px}
+.workStamp{font:bold 11px Nunito,sans-serif;border-block:3px double #72543e;color:#763f27;text-align:center;letter-spacing:2px;padding:6px;margin-bottom:5px}
+#contents .workList .workType{display:flex;align-items:center;gap:13px;text-align:left;background:transparent;border:0;border-bottom:1px solid #73552c67;font:600 clamp(17px,5vw,22px)/1.2 Garden,Georgia,serif;padding:8px 5px;width:100%}
+#contents .workList .workType:hover{background:#ebd2a3}
+.workType .device{width:clamp(46px,8dvh,71px);display:block;flex-shrink:0}
+.workType svg{display:block;width:100%;height:auto;color:#4f3320}
+.workType small{display:block;font:700 14px/1.3 Nunito,system-ui,sans-serif;margin-top:3px;color:#795033}
+.workType .turn{color:#84331c;font-size:24px;margin-left:auto}
+#tools:not(:empty){display:flex;justify-content:space-evenly;border-block:1px solid #beab84;padding:6px 0;gap:7px;margin-bottom:8px}
+#tools span{display:flex;flex-direction:column;align-items:center;color:#503621;font-size:14px}
+#tools svg{height:42px;width:auto}
+@media(max-height:730px) and (orientation:portrait){
+  #tools svg{height:29px}
+  #contents .workList .workType{padding-block:5px}
+  .workType small{font-size:12px}
+  #tools:not(:empty){margin-bottom:5px;padding:2px 0}
+}
+@media(max-width:370px){.farmLinks svg{display:none}.farmLinks small{font-size:11px}.workType small{font-size:12px}}

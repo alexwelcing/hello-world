@@ -45,8 +45,9 @@ export function createWorld({canvas,modal,close,send,message,view,watch,resume})
       '<div class="chartline">'+art('flag')+'<b>'+count(s)+'/6</b>'+
       label('discoveries',art('glow')+bits(s[114])+'/9')+
       label('bag','Market '+art('arrow'))+'</div>'+
-      label('county',art('chart')+'<span>County atlas<small>'+
-        (s[118]?'1,000 counties · 4,096 farms each':'Available at a quiet Reed Bend')+'</small></span>'+art('arrow'),'countyLink',!s[118]),'atlas')
+      '<div class="farmLinks">'+label('county',art('chart')+'<span>County atlas<small>'+
+        (s[118]?'1,000 counties':'At Reed Bend')+'</small></span>','countyLink',!s[118])+
+      label('work','<span>Working farms<small>Six places to visit</small></span>'+art('arrow'),'countyLink',!s[118])+'</div>','atlas')
   }
   function discoveries(){
     const list=rituals.map((title,i)=>{
@@ -127,6 +128,7 @@ export function createWorld({canvas,modal,close,send,message,view,watch,resume})
   function route(id){
     if(id==='resumeAway')resume()
     else if(id==='atlas')map()
+    else if(id==='work'&&s[118])counties.browse()
     else if(id==='county'&&s[118])counties.open()
     else if(id==='bag')bag()
     else if(id==='discoveries')discoveries()

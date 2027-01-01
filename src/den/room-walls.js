@@ -185,12 +185,17 @@ function floorboards(g){
   }
 }
 
-export function shell(g,empty){
+export function shell(g,empty,trade){
   const {box,rnd,rod}=g
   const style={
     panel:blend(0x466158,0x8f7757,rnd()),
     trim:blend(0xaf9468,0xc8b489,rnd()),
     wall:blend(0xb49b72,0xdbc295,rnd())
+  }
+  if(trade){
+    style.wall=blend(style.wall,trade.wall,.64)
+    style.panel=blend(style.panel,trade.paint,.74)
+    style.trim=blend(style.trim,trade.paint,.51)
   }
   // Decorative wear has a separate deterministic sequence. Adding a
   // stencil or a mended pane must never move a chair or change a quilt.

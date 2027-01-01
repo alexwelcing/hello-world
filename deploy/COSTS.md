@@ -1,6 +1,24 @@
 # Delivery costs
 
-## Live Firebase Hosting development site
+## Working farms increment, January 1, 2027
+
+The [Google Cloud Billing Catalog API](https://cloud.google.com/billing/docs/reference/rest/v1/services.skus/list) was queried through managed OIDC on January 1. Hosting and Firestore rates below were effective January 1, logging and network rates December 31. USD estimates below use the full marginal rates before shared allowances. This is one additional static release on the existing global development site and one create-only edition in the existing Standard Firestore database in nam5. Clients run locally. No paid build service, GPU or always-on compute is added.
+
+| Increment over 30 days | SKU and assumption | USD |
+|---|---|---:|
+| Global delivery | 5DF2-5F92-77F0, extra 0.10 GiB over 200 visits at $0.15/GiB | 0.015000 |
+| Hosting retention | 6B36-F770-533F, 13th build, 0.002 GiB at $0.026/GiB-month | 0.000052 |
+| Firestore storage | D36D-B95D-8F80, 0.004 GiB including index allowance at $0.18/GiB-month | 0.000720 |
+| One document create | 0FD8-FD9E-2D84, 329,758 bytes | 0.0000018 |
+| 100 team edition reads | 369B-DC02-4DAB, $0.0000006 each | 0.000060 |
+| Americas network | F274-1692-F213, 0.05 GiB at $0.12/GiB | 0.006000 |
+| Possible logging | 143F-A1B0-E0BE, 0.01 GiB at $0.50/GiB | 0.005000 |
+
+The write and verification cost less than $0.001 once. The first 30 days add about **$0.027**, bringing the garden estimate below to **$0.116** including the previous $0.088886. Subsequent months omit the create. The estimate assumes normal test traffic, no paid backups or custom domain, and excludes taxes, support and unrelated workloads. Bots, player locations, network tiers, index size, caching, retention and logging can materially change usage.
+
+The latest accessible billing export stopped on November 29, 2026 at 21:00 UTC, with $588.49 net account usage and $456.12 project usage for the partial November period. Current month-to-date charges and recurring spend cannot be determined from this snapshot. The inventory included 39 Cloud Run services with zero minimum instances, two stopped SQL instances retaining disks, one reserved IP and 17 buckets. The projected account total is the unknown existing forecast plus the increment. A comparison with the $1,000 target is inconclusive. No account cap was verified. No changes to billing, permissions or database rules are needed.
+
+## Prior Firebase Hosting development site baseline
 
 The dedicated public site uses global Firebase Hosting in the existing project. It serves static files continuously with no provisioned compute or container build. Google Cloud's [Billing Catalog API](https://cloud.google.com/billing/docs/reference/rest/v1/services.skus/list) returned these USD rates effective 2026-12-31 in an authenticated query on 2027-01-01 using managed OIDC. Estimates use marginal rates before any shared free allowances.
 

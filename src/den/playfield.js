@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {heights} from './profiles.js'
 import {movableObjects,foothold} from './movable.js'
 import {threshingDeck} from './deck.js'
 import {looseObjects} from './loose.js'
@@ -41,7 +42,11 @@ function angle(a,b){
 }
 
 const keys=['x','y','z','rx','ry','rz']
-const heights=[0,.36,.54,.10],radii=[0,.301,.418,.168]
+// Finger targets in metres. The length and radius of a long handle's
+// projected capsule need not match those of the broad end or entire hull.
+const radii=[0,.301,.418,.168,.281,.38,.153,.291,.354,.132,.328,.419,.104]
+const spans=[0,0,.33,.29,0,.28,.37,0,.403,.224,0,.32,.262]
+const widths=[0,0,.65,.74,0,.72,.68,0,.56,.79,0,.66,.67]
 const outdoors=(x,z)=>x< -4.3||z>=0
 // Older den snapshots have no mask, or zeroes at the new offsets.
 // A streamed parcel with a real zero mask must remain empty.
@@ -135,7 +140,7 @@ export function roomPlay(company){
       const b=last.poses[i],out=bodies[i],prev=prior.poses[i]
       out.id=b.id;out.hidden=b.hidden
       if(out.hidden)continue
-      const a=prev.hidden||prev.id!==b.id?b:prev
+      const a=prev.hidden||prev.id!==b.id||prev.kind!==b.kind?b:prev
       for(let j=0;j<(i<3?6:3);j++){
         const k=keys[j]
         out[k]=a[k]+f*(j<3?b[k]-a[k]:turn(a[k],b[k]))
@@ -252,7 +257,7 @@ export function roomPlay(company){
       if(b.hidden){h.shown=false;continue}
       // The grasp and the pick point share the body's orientation.
       // Follow the plank of a seat even after it lands on its side.
-      if(b.kind===1||b.kind===2){
+      if(b.kind===1||b.kind%3===2){
         origin.set(0,heights[b.kind]*.43,0).applyQuaternion(b.q).add(b.center)
       }else origin.copy(b.center)
       const local=h.local??={}
@@ -267,16 +272,16 @@ export function roomPlay(company){
       h.dx=right.x;h.dz=right.z
       // Use the projected long axis of a fork or bench. A finger down
       // on the tip should still catch it when it has rolled end-on.
-      if(h.shown&&(b.kind===3||b.kind===2)){
+      if(h.shown&&spans[b.kind]){
         const segment=h.segment??={}
-        const length=b.kind===3?.29:.33
+        const length=spans[b.kind]
         origin.set(length,0,0).applyQuaternion(b.q)
         origin.x+=local.x;origin.y+=local.y+.04;origin.z+=local.z
         const tip=company.localToWorld(origin).project(camera)
         segment.x=(tip.x+1)*.5*width-h.x
         segment.y=(1-tip.y)*.5*height-h.y
-        segment.r=Math.max(24,h.r*(b.kind===3?.74:.65))
-      }
+        segment.r=Math.max(24,h.r*widths[b.kind])
+      }else h.segment=null
     }
   }
   function dispose(){

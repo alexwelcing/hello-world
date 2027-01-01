@@ -1,3 +1,4 @@
+import {stead} from '../src/plains/stead.js'
 import {build} from 'esbuild'
 import {readFileSync,writeFileSync,copyFileSync,mkdirSync,readdirSync} from 'node:fs'
 import {createHash} from 'node:crypto'
@@ -18,7 +19,11 @@ for(const [name,weight] of [['fraunces',600],['nunito',700]]){
 }
 add('three.txt','node_modules/three/LICENSE')
 add('garden.wasm','engine/build/garden.wasm')
-await build({entryPoints:{garden:'src/main.js',sim:'src/sim.worker.js'},bundle:true,minify:true,outdir:'dist',target:'es2020',legalComments:'none'})
+// One digit per county. Keep names, coordinates and transforms out of JS.
+const records=JSON.parse(readFileSync('world/objects/editions/work-01.json')).objects
+const directory=records.filter(o=>o.slot===7).map(o=>stead(...o.site)).join('')
+if(!/^[0-5]{1000}$/.test(directory))throw Error('Incomplete working farm index')
+await build({define:{WORK_DIRECTORY:JSON.stringify(directory)},entryPoints:{garden:'src/main.js',sim:'src/sim.worker.js'},bundle:true,minify:true,outdir:'dist',target:'es2020',legalComments:'none'})
 add('garden.js');add('sim.js')
 const entries=files.map(f=>[f,readFileSync('dist/'+f)])
 const manifest={

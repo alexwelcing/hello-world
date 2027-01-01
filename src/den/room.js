@@ -10,7 +10,7 @@ import {furnish} from './room-furniture.js'
 // door belongs to the facade. Open fraction controls the light it admits.
 export function room(seed=42,empty=false,extra=null){
   const g=joinery(seed,empty?39760:60000),root=new T.Group()
-  shell(g,empty)
+  shell(g,empty,extra?.userData.trade)
   const casters=g.indexCount
   const furniture=empty?[]:furnish(g)
   const lights=extra?.userData.lights

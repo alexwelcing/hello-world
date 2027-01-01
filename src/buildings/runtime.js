@@ -4,6 +4,7 @@ import {parcels,threshold} from '../plains/settlement.js'
 import {door} from '../den/door.js'
 import {room} from '../den/room.js'
 import {floorPlan,roomAt,walk,localToWorld,shell} from './plan.js'
+import {stead} from '../plains/stead.js'
 import {fittings} from './fittings.js'
 import {aperture,facadeFills} from './aperture.js'
 import {compose} from '../camera/director.js'
@@ -96,7 +97,7 @@ export function buildings(stage,prepare){
     if(!entry)return
     const {seed,primary}=entry
     const plan=floorPlan(seed,primary)
-    const extra=primary?null:fittings(plan)
+    const extra=primary?null:fittings(plan,stead(entry.i,entry.j))
     const interior=room(seed,!primary,extra)
     plan.furniture.push(...interior.furniture)
     // An indoor stop can reuse the landscape colour/depth target. Only

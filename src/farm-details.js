@@ -95,7 +95,7 @@ export function dressPorch(g,poles,front,edge){
   const [left,inside,,right]=poles
   if(g.home||g.key%17>6)quilt(g,left,inside,edge)
   if(g.key%5!==0)lantern(g,g.key%3===1?-1.163:1.163,1.78,front+.257)
-  if(g.home||g.key%7<4)washday(g,right-.616,front+.994)
+  if(g.work<0&&(g.home||g.key%7<4))washday(g,right-.616,front+.994)
 }
 
 // A sheet-iron rooster, cut out in silhouette above the hay ventilator.

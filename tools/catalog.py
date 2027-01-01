@@ -20,8 +20,18 @@ HEADER = ROOT / 'engine/catalog.h'
 PROJECT = 'witching-606c6'
 COLLECTION = f'projects/{PROJECT}/databases/(default)/documents/ftlcGardenCreationsV1'
 URL = 'https://firestore.googleapis.com/v1/' + COLLECTION
-LIMIT, MAX_BYTES = 4096, 4096
-KINDS = {4: 'stool', 5: 'bench', 6: 'fork', 7: 'stool', 8: 'bench', 9: 'fork'}
+LIMIT, MAX_BYTES = 8192, 4096
+KINDS = ('stool', 'bench', 'fork', 'crate', 'trunk', 'broom', 'tub', 'sawhorse',
+         'mallet', 'bale', 'desk', 'pin')
+TRADES = ((4, 5, 6), (7, 5, 6), (4, 8, 9), (10, 8, 6), (7, 11, 12), (4, 11, 9))
+
+
+def stead(i, j):
+    # Unsigned 32-bit arithmetic, shared with atlas.c and stead.js
+    n = (i * 2654435761 ^ j * 2246822519 ^ 0x68495031) & 0xffffffff
+    n = ((n ^ (n >> 16)) * 0x7feb352d) & 0xffffffff
+    return (n ^ (n >> 15)) % len(TRADES)
+
 FIELDS = {'schema', 'id', 'site', 'slot', 'kind', 'x', 'z', 'yaw'}
 
 
@@ -61,7 +71,7 @@ def decode(data):
     require(isinstance(site, list) and len(site) == 2 and all(integer(v, -16384, 16383) for v in site),
             'Expected two signed 15-bit site coordinates')
     slot = obj['slot']
-    require(integer(slot, 4, 9) and obj['kind'] == KINDS[slot], 'Slot and kind disagree')
+    require(integer(slot, 4, 9) and obj['kind'] in KINDS[(slot-4)%3::3], 'Slot and kind disagree')
     for field, low, high in [('x', -3450, 3450), ('z', 5200, 10500), ('yaw', 0, 6282)]:
         require(integer(obj[field], low, high), f'{field} must be an integer from {low} to {high}')
     return obj
@@ -92,7 +102,7 @@ def checked(objects):
     names, ids, occupied, sites = set(), set(), set(), {}
     for obj in objects:
         name = obj['id']
-        require(len(names) < LIMIT, 'Catalogue exceeds 4096 objects')
+        require(len(names) < LIMIT, f'Catalogue exceeds {LIMIT} objects')
         require(address(obj) not in occupied, 'Slot already occupied at ' + key(obj))
         require(name not in names, 'Duplicate ID ' + name)
         require(identity(obj) not in ids, 'Integer identity collision at ' + name)
@@ -121,21 +131,29 @@ def read(path):
 # They expand into ordinary Creation records in the native compilation.
 EDITION_LIMIT = 480_000
 EDITION = 'county-01'
+WORK = 'work-01'
+EDITIONS = {EDITION: 1000, WORK: 3000}
 EDITION_PATH = f'projects/{PROJECT}/databases/(default)/documents/ftlcGardenEditionsV1'
 
 
-def volume(data):
+def volume(data, edition=EDITION):
     require(len(data) <= EDITION_LIMIT, 'Edition exceeds the transport limit')
     try:
         spec = json.loads(data.decode('utf-8'), object_pairs_hook=unique_fields)
     except (ValueError, RecursionError) as exc:
         raise Invalid('Invalid edition JSON') from exc
-    require(isinstance(spec, dict) and spec.keys() == {'edition','objects'} and
-            spec['edition'] == EDITION and isinstance(spec['objects'], list) and
-            len(spec['objects']) == 1000, 'Expected the first county edition')
+    require(edition in EDITIONS and isinstance(spec, dict) and spec.keys() == {'edition','objects'} and
+            spec['edition'] == edition and isinstance(spec['objects'], list) and
+            len(spec['objects']) == EDITIONS[edition], 'Incomplete or unexpected edition')
     objects = [decode(encode(o)) for o in spec['objects']]
     for k, obj in enumerate(objects):
-        require(obj['id'] == f"county-{k+1:04d}-{obj['kind']}", 'Out of order county collection')
+        if edition == EDITION:
+            require(obj['id'] == f"county-{k+1:04d}-{obj['kind']}" and obj['kind'] in KINDS[:3],
+                    'Out of order county collection')
+        else:
+            require(obj['id'] == f"work-{k//3+1:04d}-{obj['kind']}" and obj['slot'] == 7+k%3 and
+                    obj['kind'] == KINDS[TRADES[stead(*obj['site'])][k%3]-1],
+                    'Work object disagrees with its setting or order')
     checked(objects)
     return objects
 
@@ -143,12 +161,13 @@ def volume(data):
 def local(directory):
     require(directory.is_dir(), f'Missing object directory {directory}')
     objects = [read(p) for p in sorted(directory.glob('*.json'))]
-    edition = directory / 'editions' / (EDITION + '.json')
-    if edition.exists():
-        require(edition.is_file() and not edition.is_symlink() and not edition.parent.is_symlink(),
-                'Invalid edition file')
-        with edition.open('rb') as stream:
-            objects.extend(volume(stream.read(EDITION_LIMIT + 1)))
+    for name in EDITIONS:
+        edition = directory / 'editions' / (name + '.json')
+        if edition.exists():
+            require(edition.is_file() and not edition.is_symlink() and not edition.parent.is_symlink(),
+                    'Invalid edition file')
+            with edition.open('rb') as stream:
+                objects.extend(volume(stream.read(EDITION_LIMIT + 1), name))
     return checked(objects)
 
 
@@ -157,8 +176,15 @@ def render(directory):
     require(entries, 'Cannot generate an empty catalogue')
     lines = ['// Generated by python3 tools/catalog.py generate', 'static const Creation creations[]={']
     for obj in entries:
-        fields = (*address(obj), obj['x'], obj['z'], obj['yaw'], identity(obj))
+        fields = (*address(obj), obj['x'], obj['z'], obj['yaw'], identity(obj), KINDS.index(obj['kind']) + 1)
         lines.append('    {' + ','.join(map(str, fields)) + '},')
+    lines.extend(['};','static const unsigned short by_identity[]={'])
+    order = sorted(range(len(entries)), key=lambda i: identity(entries[i]))
+    for off in range(0, len(order), 18):
+        lines.append('    ' + ','.join(map(str, order[off:off+18])) + ',')
+    lines.extend(['};', 'static const int trades[6][3]={'])
+    for kinds in TRADES:
+        lines.append('    {' + ','.join(map(str, kinds)) + '},')
     return len(entries), '\n'.join(lines + ['};', '']).encode('ascii')
 
 
@@ -237,8 +263,8 @@ def remote(client):
         params['pageToken'] = token
 
 
-def publish(client, obj):
-    checked([*remote(client), obj])
+def publish(client, obj, editions=()):
+    checked([*remote(client), *editions, obj])
     # createDocument also protects against another writer taking the slot
     # between listing and creation. Pull rechecks cross-slot spacing.
     field = {'stringValue': encode(obj).decode('ascii').rstrip()}
@@ -262,28 +288,33 @@ def pull(client, directory):
     return len(new)
 
 
-def survey_edition(objects):
+def survey_edition(objects, edition=EDITION):
     exe = ROOT / 'engine/build/census'
     require(exe.is_file(), 'Build the native index with make -C engine build/census')
-    rows = subprocess.check_output([str(exe),'--index'], text=True).splitlines()
-    require(len(rows) == len(objects) == 1000, 'Incomplete native county index')
-    for k, (row,obj) in enumerate(zip(rows, objects)):
-        require(list(map(int,row.split())) == [k+1,*obj['site']], 'Edition disagrees with native index')
+    rows = subprocess.check_output([str(exe), '--work' if edition == WORK else '--index'],
+                                   text=True).splitlines()
+    require(len(rows) == 1000 and len(objects) == EDITIONS[edition], 'Incomplete native county index')
+    width = len(objects) // 1000
+    for k, row in enumerate(rows):
+        for obj in objects[k*width:(k+1)*width]:
+            require(list(map(int, row.split())) == [k+1, *obj['site']], 'Edition disagrees with native index')
 
 
-def publish_edition(client, data):
-    objects = volume(data)
-    survey_edition(objects)
-    checked([*remote(client), *objects])
+def publish_edition(client, data, edition=EDITION):
+    objects = volume(data, edition)
+    survey_edition(objects, edition)
+    others = [o for name in EDITIONS if name != edition
+              for o in volume((DEFAULT/'editions'/(name+'.json')).read_bytes(), name)]
+    checked([*remote(client), *others, *objects])
     doc = {'fields':{'catalogue':{'stringValue':data.decode('utf-8')}}}
-    result = request(client, {'documentId':EDITION}, doc,
+    result = request(client, {'documentId':edition}, doc,
                      endpoint='https://firestore.googleapis.com/v1/'+EDITION_PATH)
-    require(result.get('name') == EDITION_PATH+'/'+EDITION and result.get('fields') == doc['fields'],
+    require(result.get('name') == EDITION_PATH+'/'+edition and result.get('fields') == doc['fields'],
             'Unexpected Firestore edition response')
 
 
-def read_edition(client):
-    name = EDITION_PATH + '/' + EDITION
+def read_edition(client, edition=EDITION):
+    name = EDITION_PATH + '/' + edition
     result = request(client, {}, endpoint='https://firestore.googleapis.com/v1/'+name)
     require(result.get('name') == name, 'Unexpected edition path')
     try:
@@ -293,20 +324,20 @@ def read_edition(client):
         data = fields['catalogue']['stringValue'].encode('utf-8')
     except (AttributeError, KeyError, TypeError, UnicodeError) as exc:
         raise Invalid('Expected an edition document') from exc
-    objects = volume(data)
-    survey_edition(objects)
+    objects = volume(data, edition)
+    survey_edition(objects, edition)
     return data
 
 
-def pull_edition(client, directory):
-    data = read_edition(client)
-    target = directory / 'editions' / (EDITION + '.json')
+def pull_edition(client, directory, edition=EDITION):
+    data = read_edition(client, edition)
+    target = directory / 'editions' / (edition + '.json')
     require(not target.parent.is_symlink() and not target.is_symlink(), 'Invalid edition path')
     existing = local(directory) if directory.exists() else []
     if target.exists():
         require(target.read_bytes() == data, 'Local and hosted editions differ')
         return 0
-    objects = volume(data)
+    objects = volume(data, edition)
     checked([*existing, *objects])
     target.parent.mkdir(parents=True, exist_ok=True)
     # A hard link makes the fully written file visible in one operation and
@@ -324,11 +355,13 @@ def main():
     for command in ['validate', 'pull', 'pull-edition', 'generate', 'check']:
         p = commands.add_parser(command)
         p.add_argument('directory', type=Path, nargs='?', default=DEFAULT)
+        if command == 'pull-edition':
+            p.add_argument('--edition', choices=EDITIONS, default=EDITION)
         if command in ('generate', 'check'):
             p.add_argument('--output', type=Path, default=HEADER)
     commands.add_parser('publish').add_argument('file', type=Path)
-    commands.add_parser('publish-edition')
-    commands.add_parser('verify-edition')
+    for action in ('publish-edition', 'verify-edition'):
+        commands.add_parser(action).add_argument('--edition', choices=EDITIONS, default=EDITION)
     args = parser.parse_args()
     try:
         if args.action == 'validate':
@@ -339,29 +372,32 @@ def main():
             print('Matched', check(args.directory, args.output), 'entries in', args.output)
         elif args.action == 'pull-edition':
             with session() as client:
-                print('Downloaded', pull_edition(client, args.directory), 'county objects')
+                print('Downloaded', pull_edition(client, args.directory, args.edition), args.edition, 'objects')
         elif args.action in ('publish-edition','verify-edition'):
             check(DEFAULT, HEADER)
-            data = (DEFAULT/'editions'/(EDITION+'.json')).read_bytes()
+            data = (DEFAULT/'editions'/(args.edition+'.json')).read_bytes()
             with session() as client:
                 if args.action == 'publish-edition':
-                    publish_edition(client, data)
-                require(read_edition(client) == data, 'Local and hosted editions differ')
-                print('Verified', EDITION, 'in Firestore, 1000 objects')
+                    publish_edition(client, data, args.edition)
+                require(read_edition(client, args.edition) == data, 'Local and hosted editions differ')
+                print('Verified', args.edition, 'in Firestore,', EDITIONS[args.edition], 'objects')
         elif args.action == 'publish':
             obj = read(args.file)
             # A draft can already be in the checked-out collection. Validate
             # against shipped county placements, even when working offline.
-            edition = DEFAULT/'editions'/(EDITION+'.json')
-            require(edition.is_file(), 'Pull the published county edition before publishing')
-            checked([*volume(edition.read_bytes()), obj])
+            editions = []
+            for name in EDITIONS:
+                path = DEFAULT / 'editions' / (name + '.json')
+                require(path.is_file(), f'Pull {name} before publishing')
+                editions.extend(volume(path.read_bytes(), name))
+            checked([*editions, obj])
             garden = ROOT / 'engine/build/garden'
             require(garden.is_file(), 'Build the native survey first with make -C engine build/garden')
             result = subprocess.run([str(garden), 'lot', *map(str, obj['site'])], check=False)
             require(result.returncode != 1, 'The selected site has no house')
             require(result.returncode == 0, 'Survey failed. Rebuild with make -C engine build/garden')
             with session() as client:
-                print('Created', publish(client, obj))
+                print('Created', publish(client, obj, editions))
         else:
             with session() as client:
                 print('Downloaded', pull(client, args.directory), 'new objects')

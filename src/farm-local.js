@@ -91,6 +91,7 @@ export function regionalPorch(g,poles,z){
   const id=g.region
   if(id===0||id===7)for(const x of [l,r])adobe(g,x,z-.046)
   for(const [x,y] of [[l,a],[b,r]]){
+    if(g.work>=0&&x>0)continue // The right bay belongs to the workshop.
     if(id===1||id===5)canvas(g,x+.07,y-.07,z)
     if(id===3||id===6||id===7)lattice(g,x+.061,y-.061,z)
     if((id===0||id===4)&&((x<0)===(g.key%2===1)))screen(g,x+.103,y-.103,z)

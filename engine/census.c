@@ -11,7 +11,8 @@ static void fail(int c,int n){
 }
 int main(int argc,char **argv){
     const int full=argc==2&&!strcmp(argv[1],"--all");
-    const int index=argc==2&&!strcmp(argv[1],"--index");
+    const int work=argc==2&&!strcmp(argv[1],"--work");
+    const int index=work||(argc==2&&!strcmp(argv[1],"--index"));
     if(!full&&!index&&argc!=1)return 2;
     if(garden_farm(0,1)||garden_farm(1001,1)||garden_farm(1,0)||garden_farm(1,4097))fail(0,0);
     uint32_t sum=2166136261u;
@@ -22,7 +23,7 @@ int main(int argc,char **argv){
         // range and reject duplicates, including duplicates across pages.
         static unsigned char seen[768*768/8];
         memset(seen,0,sizeof seen);
-        int first=index?1:full?1:1+((c*683)%4096);
+        int first=work?2:(index||full)?1:1+((c*683)%4096);
         for(int n=first;n<=(full?4096:first);n++){
             int a=garden_farm(c,n),i=((a>>15)&32767)-16384,j=(a&32767)-16384;
             int u=i-((c-1)%40-20)*768,v=j-((c-1)/40-12)*768;

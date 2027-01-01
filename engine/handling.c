@@ -90,7 +90,7 @@ static Item item(const Island *area,int id){
         compound_radius(c->kind),c->kind,compound_mass(c->kind)};
 }
 static int portable(int id){
-    return id>=1&&id<=THINGS&&(id<=ITEMS||g.handling.piece[id-ITEMS-1].kind==FORK);
+    return id>=1&&id<=THINGS&&(id<=ITEMS||compound_class(g.handling.piece[id-ITEMS-1].kind)==FORK);
 }
 static void rest(int i,int wait){
     Handler *h=g.handling.actor+i;
@@ -250,7 +250,7 @@ static void decide(const Island *area,int i){
         if(!o.kind){
             score+=id==(i?3:1)?620:290;
             action=motion>800||(u>>8)%10<5?BAT:FETCH_OBJECT;
-        }else if(o.kind==FORK){
+        }else if(compound_class(o.kind)==FORK){
             action=FETCH_OBJECT;
             score+=i?430:80;
         }else{
@@ -280,7 +280,7 @@ void land(Handler *h,Playmate *p,Compound *pieces){
     int id=0,base=0;
     for(int j=0;j<PIECES;j++){
         const Compound *c=pieces+j;
-        if(!c->kind||c->kind==FORK||mag(p->x-c->x)>1100||mag(p->z-c->z)>1100)continue;
+        if(!c->kind||compound_class(c->kind)==FORK||mag(p->x-c->x)>1100||mag(p->z-c->z)>1100)continue;
         int height=compound_support(c,p->x,p->z,97);
         // A rider can follow a small rise underfoot. A falling paw must
         // approach the actual top from above, including on a tipped seat.
@@ -470,7 +470,7 @@ static void act(const Island *area,int i){
         steer(area,i,o.x,o.z,speed);
         // Choose a ballistic arc to arrive over the top after the apex.
         if(!h->y&&!h->vy&&d<speed*53/100+105&&d>330)
-            takeoff(h,p,s->piece,o.kind==LOW_BENCH?3880:3510);
+            takeoff(h,p,s->piece,compound_class(o.kind)==LOW_BENCH?3880:3510);
         return;
     }
     if(h->task==SHOVE){

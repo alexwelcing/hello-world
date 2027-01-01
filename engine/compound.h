@@ -6,7 +6,14 @@
 // velocity is world (wx,spin,wz) in mrad/s. The unit quaternion is XYZW
 // scaled by 1,000,000. A zero quaternion means upright at legacy yaw.
 // Yaw accumulates world Y rotation, wrapping at 6283 mrad.
-enum { STEP_STOOL=1, LOW_BENCH=2, FORK=3, COMPOUND_CAPACITY=12 };
+// Kinds repeat in support, furniture and hand-tool groups. Save records
+// already include a kind word independent of placement and orientation.
+enum {
+    STEP_STOOL=1, LOW_BENCH, FORK, CRATE, TRUNK, BROOM,
+    WASHTUB, SAWHORSE, MALLET, HAY_BALE, DESK, ROLLING_PIN,
+    COMPOUND_CAPACITY=12
+};
+static inline int compound_class(int kind){return 1+(kind-1)%3;}
 typedef struct {
     int32_t kind,x,y,z,vx,vy,vz,yaw,spin;
     int32_t qx,qy,qz,qw,wx,wz;

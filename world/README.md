@@ -28,12 +28,12 @@ Use one UTF-8 JSON file per object in [objects](objects), named after its ID. [O
 | `schema` | Integer 1 |
 | `id` | Unique lowercase slug of at most 48 letters, digits and single separating hyphens |
 | `site` | Two survey indices `[i,j]`, each from −16,384 through 16,383. Each cell spans 32 metres. Choose a surveyed house. |
-| `kind` and `slot` | `stool` in 4 or 7, `bench` in 5 or 8, `fork` in 6 or 9. Slots 1–3 belong to rolling objects. |
+| `kind` and `slot` | 4 or 7 for `stool`, `crate`, `tub`, `bale`. 5 or 8 for `bench`, `trunk`, `sawhorse`, `desk`. 6 or 9 for `fork`, `broom`, `mallet`, `pin`. Slots 1–3 belong to rolling objects. |
 | `x` | Local millimetres along the front of the house, −3,450 through 3,450 |
 | `z` | Local millimetres out from the threshold into the yard, 5,200 through 10,500 |
 | `yaw` | Rotation around the up axis in milliradians, 0 through 6,282 |
 
-All numbers must be integers. The file limit is 4,096 bytes. Extra or repeated fields fail validation. Keep at least 1,350 mm between the centres of authored objects at the same site. The catalogue accepts up to 4,096 definitions. This is separate from the save capacity of 4,096 visited sites and trail segments.
+All numbers must be integers. The file limit is 4,096 bytes. Extra or repeated fields fail validation. Keep at least 1,350 mm between the centres of authored objects at the same site. The catalogue accepts up to 8,192 definitions. This is separate from the save capacity of 4,096 visited sites and trail segments.
 
 A definition takes its assigned slot when the engine first creates the site. Its numeric identity derives from the site, slot and slug. Keep released definitions in the catalogue so previously saved objects retain their identities.
 
@@ -74,20 +74,24 @@ npm test
 The check compares [engine/catalog.h](../engine/catalog.h) byte for byte with a fresh rendering of the local definitions. Commit the reviewed JSON files and generated header together. For a local preview after the build, run `npm start`. Neither staging nor building edits player saves. Previously visited sites resume their recorded bodies, including poses and velocities. A newly released object appears when a player first visits its site in a garden that has no saved record there.
 
 
-## County edition
+## County and working farm editions
 
 Farm 1 in every county has one additional placement. The editor's **Find a farm in the county atlas** control resolves the same numbers as the game. **Locate** fills the cell coordinates and shows occupied slots. You can choose any of the 4,096 farms per county.
 
+Farm 2 has three placements in slots 7, 8 and 9. County 1, Farm 2 is a kitchen. Locate it and try a rolling pin in slot 6 at (2550, 9600). Replacing an indoor or yard object affects new visits only. The edition uses 3,000 independently movable objects in a single 329,758-byte document at `ftlcGardenEditionsV1/work-01`. Its generator checks the native survey, setting, slot, ID and spacing. Use `python3 -B tools/work-edition.py` to reproduce it.
+
 The 1,000-object first edition lives in `ftlcGardenEditionsV1/county-01` in the same private database. A single read retrieves that complete collection. Individual contributions continue in `ftlcGardenCreationsV1`. The shipping build includes both sources and never needs a Firestore connection. Each object has an independent simulation ID. A finish comes from the ID, so moving a bench cannot change its paint.
 
-To reconstruct the reviewed catalogue in a fresh directory with authorized ADC credentials, run these commands from the repository root. The last command compares with the checked-in table and will also flag any newer, unreviewed team submissions.
+To reconstruct the reviewed catalogue in a fresh directory with authorized ADC credentials, run these commands from the repository root. The check command compares with the checked-in table and will also flag any newer, unreviewed team submissions.
 
 ```sh
 make -C engine build/census
 python3 -B tools/catalog.py pull-edition test-results/checkout
+python3 -B tools/catalog.py pull-edition test-results/checkout --edition work-01
 python3 -B tools/catalog.py pull test-results/checkout
 python3 -B tools/catalog.py check test-results/checkout
 python3 -B tools/catalog.py verify-edition
+python3 -B tools/catalog.py verify-edition --edition work-01
 ```
 
 To confirm the edition offline, run `python3 -B tools/county-edition.py` after building the census. The generator refuses to replace different data in a published file. The edition was published once with `publish-edition`, which only creates a new document. Duplicate publication fails. These tools provide no edit or delete operation for released objects. Database administrators still control retention. The recipes, JSON and generated C table are also versioned in Git.

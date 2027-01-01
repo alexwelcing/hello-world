@@ -107,6 +107,8 @@ int garden_replay(int intent, uint32_t record); // one motor step, negative on d
 // Query only. Returns a START_WALK address, zero for an unknown location.
 // Both county and house number are one-based.
 int garden_farm(int county,int number);
+// Working landscape type, numbered 0..5 for signed survey cells.
+int garden_stead(int i,int j);
 // Read-only index queries. garden_address(-1) is the number of saved
 // parcels. Other indices give the farm's START_WALK address or 0 for a leg.
 int garden_address(int patch);

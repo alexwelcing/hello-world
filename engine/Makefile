@@ -6,7 +6,7 @@ CROSS ?= $(TOOLS)/cross-wasm32-wasi
 CORE := county.c atlas.c handling.c compound.c physics.c dynamics.c garden.c wire.c progress.c den.c walk.c survey.c trail.c
 HEADERS := catalog.h atlas.h handling.h compound.h physics.h dynamics.h api.h internal.h plots.h survey.h trail.h
 FLAGS := -std=c23 -Wall -Wextra
-EXPORTS := garden_address garden_card garden_farm garden_init garden_step garden_get garden_morph garden_visit garden_buffer garden_save garden_load garden_record garden_replay
+EXPORTS := garden_stead garden_address garden_card garden_farm garden_init garden_step garden_get garden_morph garden_visit garden_buffer garden_save garden_load garden_record garden_replay
 
 .PHONY: all test gcc bootstrap versions
 all: build/garden.wasm build/garden
@@ -33,12 +33,15 @@ build/compound-test: compound.c compound.h compound-test.c dynamics.c dynamics.h
 	$(FTLC) $(FLAGS) -O3 dynamics.c compound.c compound-test.c -lm -o $@
 build/physics-test: $(CORE) $(HEADERS) physics-test.c | build
 	$(FTLC) $(FLAGS) -O3 $(CORE) physics-test.c -lm -o $@
+build/crafts-test: $(CORE) $(HEADERS) crafts-test.c | build
+	$(FTLC) $(FLAGS) -O3 $(CORE) crafts-test.c -lm -o $@
 build/atlas-test: $(CORE) $(HEADERS) atlas-test.c | build
 	$(FTLC) $(FLAGS) -O3 $(CORE) atlas-test.c -lm -o $@
 build/census: county.c survey.c census.c api.h survey.h | build
 	$(FTLC) $(FLAGS) -O3 county.c survey.c census.c -lm -o $@
-test: all build/census build/atlas-test build/journey build/check-survey build/trek-test build/dynamics-test build/physics-test build/compound-test
+test: all build/crafts-test build/census build/atlas-test build/journey build/check-survey build/trek-test build/dynamics-test build/physics-test build/compound-test
 	build/census
+	build/crafts-test
 	build/atlas-test
 	build/compound-test
 	build/dynamics-test
@@ -47,8 +50,11 @@ test: all build/census build/atlas-test build/journey build/check-survey build/t
 	build/journey
 	build/trek-test
 	node parity.mjs
+	node crafts-parity.mjs
 GCC_FLAGS := $(FLAGS) -Werror -pedantic-errors -O2 -fsanitize=undefined -fno-sanitize-recover
 gcc: | build
+	gcc $(GCC_FLAGS) $(CORE) crafts-test.c -lm -o build/gcc-crafts
+	build/gcc-crafts
 	gcc $(GCC_FLAGS) dynamics.c compound.c compound-test.c -lm -o build/gcc-compound
 	build/gcc-compound
 	gcc $(GCC_FLAGS) dynamics.c dynamics-test.c -lm -o build/gcc-dynamics

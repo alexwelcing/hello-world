@@ -8,6 +8,23 @@ Pip and Brin live on opposite banks of Reed Bend. Raise them together, travel al
 
 For local play, the packaged build only needs Node 24. From its extracted folder run `node tools/serve.mjs` and open [the garden](http://127.0.0.1:4173/). Keep the same browser profile, hostname and port for both visits. IndexedDB and the service worker are origin-specific. A current WebGL 2 browser with site storage enabled is required.
 
+### Working farms
+
+At a quiet Reed Bend, tap **Explore → Working farms → Wheelwright shop → Walk here**. Look for the hand-painted sign, the iron hoop and the sawhorse in the yard. Follow Pip or Brin inside. To try a different site in the same trade, tap **Another farm** before setting out. You can also enter the numbers below in the county atlas.
+
+| Setting | First county | Farm | New movable objects |
+|---|---:|---:|---|
+| Orchard packing house | 6 | 2 | Slatted crate, travel trunk, straw broom |
+| Washhouse | 2 | 2 | Washtub, trunk, broom |
+| Wheelwright shop | 11 | 2 | Crate, sawhorse, mallet |
+| Hay barn | 15 | 2 | Hay bale, sawhorse, broom |
+| Farm kitchen | 1 | 2 | Washtub, desk, rolling pin |
+| Survey office | 7 | 2 | Crate, desk, mallet |
+
+Each county has one of these sets on Farm 2. The small hand tools can travel, and the larger pieces can be pushed or climbed. Movable objects share a contact solver wherever they end up. Signs, wall tools, hanging laundry and other architectural details are fixed. The six settings also appear on unlisted farms. The starting creek and home den keep their own designs.
+
+Already visited Farm 2 before this release? Your saved furniture takes priority. Try **Another farm** for a fresh arrangement. The [Yard Workshop](world/README.md) lets the team place all twelve compound shapes and export a draft for review.
+
 ### County atlas
 
 At a quiet Reed Bend tap **Explore → County atlas**. Choose a county and a farm, then **Walk here**. Tap any dot to switch farms in the current section. The blue ink follows the creeks. Each of 1,000 counties has 64 sections with 64 surveyed starts apiece. Share both numbers with someone else to visit the same starting yard. Each browser keeps its own history.

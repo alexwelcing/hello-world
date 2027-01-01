@@ -2,6 +2,7 @@ import {homestead,footprint} from '../homestead.js'
 import {hash,SIZE,site,ramp} from './landform.js'
 import {batch} from './mesh.js'
 import {road} from './lines.js'
+import {stead} from './stead.js'
 import {district} from './district.js'
 
 // One survey anchors the view at the simulation origin. All the other
@@ -160,7 +161,7 @@ export function farm(mesh,world,i,j,lod){
     if(fanMesh)fanMesh.kind=1
     const base=type==='house'?pad(world,plot):undefined
     const hub=homestead({mesh,fanMesh,ground:world.surface,x,z,type,rotation,scale,far:!near,seed,
-      base,home:plot===home,region:bend.includes(plot)?-1:region})
+      base,home:plot===home,work:type==='house'&&plot!==home?stead(i,j):-1,region:bend.includes(plot)?-1:region})
     if(fanMesh&&hub&&fanMesh.count)fans.push({...hub,g:fanMesh.finish()})
   }
   return fans

@@ -1,3 +1,4 @@
+import {trades} from '../farm-trades.js'
 import {shell} from './plan.js'
 import {joinery,blend,WOOD,PAINT,IRON,GLAZE,CLOTH,QUILT} from '../den/room-mesh.js'
 import {cookstove,table,workbench} from './farmhouse.js'
@@ -209,17 +210,22 @@ export function practicalLights(plan){
   return table&&stove?{bounds:[minX,maxX],lamp:[table.x-.23*table.width,1.25,table.z-.13],stove:[stove.x,.625,stove.z+.387]}:null
 }
 
-export function fittings(plan){
+export function fittings(plan,work=-1){
   const g=joinery(plan.seed+74,13312)
-  const accent=blend(blue,0x567451,g.rnd())
-  const paint=blend(0x627369,0xb38354,g.rnd())
+  const trade=trades[work]
+  let accent=blend(blue,0x567451,g.rnd())
+  let paint=blend(0x627369,0xb38354,g.rnd())
+  if(trade){
+    accent=blend(trade.wall,trade.paint,.39)
+    paint=blend(paint,trade.paint,.83)
+  }
   partitions(g,plan,paint)
   for(const {kind,x,z,width:w,depth:d,height:h} of plan.furniture){
     const f=g.at(x,z)
     if(kind==='runner')runner(f,w,d,accent)
     if(kind==='cot')cot(f,w,d,h)
     if(kind==='workbench')workbench(f,w,d,h,paint)
-    if(kind==='table')table(f,w,d,h,paint)
+    if(kind==='table')table(f,w,d,h,paint,work)
     if(kind==='stove')cookstove(f)
     if(kind==='crate')crate(f,w,h,d)
     if(kind==='shelves'){
@@ -230,5 +236,6 @@ export function fittings(plan){
   const geometry=g.geometry()
   geometry.computeBoundingSphere()
   geometry.userData.lights=practicalLights(plan)
+  geometry.userData.trade=trade
   return geometry
 }

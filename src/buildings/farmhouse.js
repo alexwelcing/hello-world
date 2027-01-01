@@ -1,5 +1,7 @@
 // Purpose-built furnishings for the smaller houses. Use short lathe
 // profiles, open handles and painted drawers for readable silhouettes.
+import {workRack} from '../farm-trades.js'
+import {countertop} from './countertop.js'
 import {blend,WOOD,PAINT,IRON,GLAZE,CLOTH,COALS,FLAME,STONE} from '../den/room-mesh.js'
 
 const {PI,sin}=Math
@@ -104,7 +106,7 @@ function bench(g,w,d,h,paint){
   }
 }
 
-export function table(g,w,d,h,paint){
+export function table(g,w,d,h,paint,work=-1){
   const {lathe,arc,cloth,box}=g
   bench(g,w,d,h,paint)
   // A flour-sack towel, still hanging off the near edge, as well as
@@ -113,12 +115,17 @@ export function table(g,w,d,h,paint){
   cloth(10,9,(u,v)=>[w*-.257+.243*(u-.5),h+.009-.49*Math.max(0,v-.334)+.009*sin(14*u)*v,
     edge-.534*Math.max(0,.334-v)+.013*sin(16*u)*v+.015*v],u=>u<.12||u>.88?blue:ivory,CLOTH,.243,.551)
   lamp(g,-.23*w,-.13)
-  const x=.168*w
-  lathe(x,h,-.062,[[0,.123],[.153,.18],[.158,.167],[.026,.107],[.023,.005]],ivory,GLAZE,14)
-  lathe(x,h,-.062,[[.146,.181],[.16,.186],[.164,.164]],blue,IRON,14)
-  lathe(x-.04,h,.228,[[0,.057],[.129,.071],[.127,.059],[.018,.049],[.017,.005]],ivory,GLAZE,9)
-  lathe(x-.04,h,.228,[[.122,.072],[.132,.072],[.134,.059]],blue,IRON,9)
-  arc(x+.022,h+.071,.228,.041,.044,-1.57,1.57,.009,blue,IRON,5)
+  if(work>=0){
+    workRack(g,w,work)
+    countertop(g.at(.213*w,0),h,work)
+  }else{
+    const x=.168*w
+    lathe(x,h,-.062,[[0,.123],[.153,.18],[.158,.167],[.026,.107],[.023,.005]],ivory,GLAZE,14)
+    lathe(x,h,-.062,[[.146,.181],[.16,.186],[.164,.164]],blue,IRON,14)
+    lathe(x-.04,h,.228,[[0,.057],[.129,.071],[.127,.059],[.018,.049],[.017,.005]],ivory,GLAZE,9)
+    lathe(x-.04,h,.228,[[.122,.072],[.132,.072],[.134,.059]],blue,IRON,9)
+    arc(x+.022,h+.071,.228,.041,.044,-1.57,1.57,.009,blue,IRON,5)
+  }
   // Tucked three-plank stool, clear of the paths around the table.
   box(-w*.26,.436,.22,.362,.053,.316,oak)
   for(const s of sides)box(-w*.26+s*.124,.209,.22,.059,.409,.254,pine,WOOD,.124*s)

@@ -1,6 +1,8 @@
 // Generate one self-contained offline team editor. Keep its Wasm survey,
 // authoring catalogue and fonts in sync with the build being reviewed.
 import {execFileSync} from 'node:child_process'
+import {icon,labels,print} from '../src/roam/implements.js'
+import {steads} from '../src/plains/stead.js'
 import {dirname} from 'node:path'
 import {mkdirSync,readFileSync as read,writeFileSync as write,readdirSync as ls} from 'node:fs'
 const out=process.argv[2]||'test-results/workshop/Yard-Workshop.html'
@@ -9,13 +11,13 @@ if(!read('dist/garden.wasm').equals(read('engine/build/garden.wasm')))
   throw Error('Rebuild the web bundle with npm run build before generating the editor.')
 const b64=file=>read('dist/'+file).toString('base64')
 const defs=ls('world/objects').filter(n=>n.endsWith('.json')).sort().map(n=>JSON.parse(read('world/objects/'+n)))
-defs.push(...JSON.parse(read('world/objects/editions/county-01.json')).objects)
+for(const f of ls('world/objects/editions').filter(n=>n.endsWith('.json')).sort())
+  defs.push(...JSON.parse(read('world/objects/editions/'+f)).objects)
 const host=read('engine/host.mjs','utf8').replace('export async','async')
 function app(){
   const $=id=>document.getElementById(id)
   const on=(id,event,fn)=>$(id).addEventListener(event,fn)
-  const names=['stool','bench','fork']
-  const kind=n=>names[(n-4)%3]
+  const family=k=>names.indexOf(k)%3
   let core,site,props=[],members=[],selected='bench'
   const angle=()=>+$('yaw').value*180/Math.PI/1000
   const slot=()=>+$('slot').value
@@ -30,18 +32,18 @@ function app(){
   function choices(){
     const available=n=>!members.some(o=>o.slot===n)
     for(const k of names){
-      const base=4+names.indexOf(k)
+      const base=4+family(k)
       $(k+'Btn').disabled=!available(base)&&!available(base+3)
     }
     if($(selected+'Btn').disabled)selected=names.find(k=>!$(k+'Btn').disabled)||'bench'
-    const old=slot(),base=4+names.indexOf(selected)
+    const old=slot(),base=4+family(selected)
     $('slot').replaceChildren()
     for(const n of [base+3,base]){
       const opt=new Option('No. '+n+(available(n)?'':'  ·  Taken'),n)
       opt.disabled=!available(n)
       $('slot').append(opt)
     }
-    if(kind(old)===selected&&available(old))$('slot').value=old
+    if((old===base||old===base+3)&&available(old))$('slot').value=old
     for(const k of names)$(k+'Btn').setAttribute('aria-pressed',String(k===selected))
     render()
   }
@@ -54,7 +56,7 @@ function app(){
       !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(o.id)||o.id.length>48?'Use a short ID with lowercase letters, digits and single hyphens.':
       same?'This ID is already in the catalogue. Choose a new one.':
       !xy?'Set X from −3450 to 3450 and Z from 5200 to 10500 mm.':
-      near?'Leave 1350 mm around '+near.id+'.':definitions.length>=4096?'The catalogue is full.':''
+      near?'Leave 1350 mm around '+near.id+'.':definitions.length>=8192?'The catalogue is full.':''
     $('board').classList.toggle('inactive',!site)
     $('current').textContent=site?'LOT  '+site[0]+' / '+site[1]:'NO HOUSE'
     $('angle').textContent=angle().toFixed(1)+'°'
@@ -66,10 +68,10 @@ function app(){
     )+symbol(p.kind,p.x,p.z,p.yaw,p.authored?1:0)).join(''):''
     $('pilot').innerHTML=site&&xy&&slot()?'<g transform="translate('+o.x+' '+o.z+')" stroke="#aa3825" stroke-width="27" fill="none"><circle r="790" stroke-dasharray="100 50"/><path d="M-960 0h280M680 0h280M0 -960v280M0 680v280"/><circle r="88" cx="790" fill="#fbefd5" transform="rotate('+(-angle())+')"/></g>'+symbol(selected,o.x,o.z,o.yaw,2):''
     const prior=props.find(p=>p.slot===o.slot)
-    $('where').textContent=site&&prior?'Replaces the '+(prior.z<0?'indoor':'yard')+' '+prior.kind+' in slot '+o.slot+'.':''
+    $('where').textContent=site&&prior?'Replaces the '+(prior.z<0?'indoor':'yard')+' ' +labels[prior.kind].toLowerCase()+' in slot '+o.slot+'.':''
   }
   function survey(){
-    props=[];site=null;members=[]
+    props=[];site=null;members=[];$('setting').textContent=''
     let msg=''
     if(!valid('i')||!valid('j'))msg='Use whole numbers from −16384 to 16383.'
     else if(core){
@@ -78,6 +80,7 @@ function app(){
       const result=core.garden_step(0x40000000|((i+16384)<<15)|(j+16384))
       const g=core.garden_get
       if((result&4)&&g(120)===4&&g(144)===2){
+        $('setting').textContent=steads[core.garden_stead(i,j)]
         site=[i,j];members=definitions.filter(p=>p.site[0]===i&&p.site[1]===j)
         for(let n=0;n<6;n++)if(g(326)&(1<<(n+3))){
           const k=212+9*n
@@ -153,11 +156,7 @@ const grass=repeat(98,i=>{
   return 'M'+Math.round(x)+' '+Math.round(z)+'l-87 -146m87 146l20 -196m-20 196l101 -95'
 })
 const dust=repeat(690,i=>'M'+Math.round(-4600+rand()*9200)+' '+Math.round(2200+rand()*9200)+'l'+Math.round(10+rand()*73)+' -8')
-const icon={
-  stool:'<path d="M18 26l-5 19 5 2 8-20m17-2 3 18 5-1-1-19M30 28v22l5-1 3-23"/><path d="m9 17 22 8 22-8v7l-21 8-23-8z"/><path fill="#e9d4ad" d="M9 17l22-7 22 7-22 8z"/><path d="m17 15 22 7M26 12l21 7"/>',
-  bench:'<path d="M9 26v15l5 2 2-16m33-6v14l4-1V20M22 30v19l5-1 2-18m9-5v14l4-1V22"/><path d="M4 21v7l18 7 36-13v-7L22 28z"/><path fill="#e9d4ad" d="m4 21 37-13 17 7-36 13z"/><path d="M12 24 50 11M22 28v7"/>',
-  fork:'<path d="M7 44l22-19L33 6l6 1-2 15L54 18l1 6-21 6L12 49Z"/><path d="m11 46 22-20 3-18m-3 18 19-4"/>'
-}
+
 const file=`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';font-src data:;script-src 'unsafe-inline' 'wasm-unsafe-eval';img-src data:">
 <title>Yard Workshop · FTLC Garden</title>
@@ -194,8 +193,8 @@ button:focus-visible,input:focus-visible,#map:focus-visible,select:focus-visible
 .row>div{flex:1;min-width:0}
 .row>div:first-child.wide{flex:1.95}
 label{margin-bottom:5px;font-size:11px;letter-spacing:1.4px}
-#kinds{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:12px 0}
-#kinds button{height:83px;display:grid;justify-items:center;align-content:center;gap:1px;font:16px Fraunces}
+#kinds{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:12px 0}
+#kinds button{height:72px;padding:1px;display:grid;justify-items:center;align-content:center;gap:1px;font:14px Fraunces}
 #kinds svg{height:43px}
 #kinds [aria-pressed=true]{border:2px solid var(--red);color:var(--red);background:#ecd3b4}
 .group{margin-bottom:19px}
@@ -224,12 +223,12 @@ summary{display:list-item}
  input,select{padding:7px}
  .legend{margin-top:6px;gap:14px;font-size:12px}
  .group{margin-bottom:10px}
- #kinds{margin:8px 0}
+ #kinds{margin:8px 0;grid-template-columns:repeat(3,minmax(0,1fr))}
  #kinds button{height:73px}
 }
 </style>
 <main>
-<header>${wheat}<div><small>FTLC Garden</small><h1>Yard Workshop</h1></div><div class="stamp"><b>Field edition</b>Offline · 01</div></header>
+<header>${wheat}<div><small>FTLC Garden</small><h1>Yard Workshop</h1></div><div class="stamp"><b>Field edition</b>Offline · 02</div></header>
 <div class="grid"><figure style="margin:0">
 <div class="bar">Yard plan<span>Tap or drag to place</span></div>
 <div id="board"><svg id="map" viewBox="-4550 2110 9100 9270" tabindex="0" aria-label="Yard plan. Tap or drag the red object, or use the arrow keys.">
@@ -240,6 +239,15 @@ summary{display:list-item}
 <g id="stool" fill="currentColor" stroke="currentColor" stroke-width="47"><rect x="-304" y="-240" width="608" height="480" rx="60"/><path stroke="#f2dfb9" stroke-width="23" d="M-294 -80h588M-293 80h586M-205 -187v64M203 -187v64M-205 118v61M203 118v61"/></g>
 <g id="bench" fill="currentColor" stroke="currentColor" stroke-width="40"><rect x="-551" y="-250" width="1102" height="500" rx="20"/><path stroke="#f1d5a5" stroke-width="23" d="M-551 -84h1102M-551 84h1102M-445 -205v72M445 -205v72M445 142v62M-445 142v62M-240 -15q220 21 314 3M-320 165h390"/></g>
 <g id="fork" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="116"><path d="M-360 0H0L381 -174M0 0l370 174"/></g>
+<g id="crate" fill="currentColor"><rect x="-300" y="-220" width="600" height="440"/><path d="M-250 -170H250V170H-250ZM-160 -170V170M0 -170V170M160 -170V170" stroke="#f1d5a5" stroke-width="24"/></g>
+<g id="trunk" fill="currentColor"><rect x="-510" y="-280" width="1020" height="560" rx="35"/><path d="M-330 -280V280M330 -280V280M-50 225h100v45h-100z" stroke="#f1d5a5" stroke-width="44"/></g>
+<g id="broom" fill="currentColor"><path d="M-450 -21H140V21H-450ZM130 -60 450 -175V175L130 60Z"/><path d="M204 -80V80M265 -84l146 -39M265 84l146 39M255 0H430" stroke="#f1d5a5" stroke-width="24"/></g>
+<g id="tub" fill="currentColor"><path d="M-156 -250H156L330 -125V125L156 250H-156L-330 125V-125Z"/><ellipse rx="265" ry="184" stroke="#f1d5a5" stroke-width="30"/></g>
+<g id="sawhorse" fill="currentColor"><rect x="-550" y="-65" width="1100" height="130"/><path d="M-392 -234V234M392 -234V234" stroke="currentColor" stroke-width="80"/><path d="M-526 0H526" stroke="#f1d5a5" stroke-width="22"/></g>
+<g id="mallet" fill="currentColor"><path d="M-310 -27H166V-130H310V130H166V27H-310Z"/></g>
+<g id="bale" fill="currentColor"><rect x="-350" y="-240" width="700" height="480" rx="46"/><path d="M-224 -240V240M224 -240V240M-137 -140l224 -5M-46 7H87M-126 137H151" stroke="#f1d5a5" stroke-width="27"/></g>
+<g id="desk" fill="currentColor"><rect x="-550" y="-275" width="1100" height="550"/><path d="M-490 -210H490V210H-490ZM-120 205H130" stroke="#f1d5a5" stroke-width="30"/></g>
+<g id="pin" fill="currentColor"><path d="M-320 -22H-200V-55H200V-22H320V22H200V55H-200V22H-320Z"/></g>
 </defs>
 <rect x="-4550" y="2110" width="9100" height="9270" fill="#dfca9f"/>
 <path fill="#cfb787" d="M-4300 2100H4300V3500l-1100 259 -660 994-1980 349-2511 -550-1662-110Z"/>
@@ -258,7 +266,7 @@ summary{display:list-item}
 <g id="pieces"/><g id="pilot"/></svg></div>
 <figcaption class="legend"><span style="--c:#ad4328">Your object</span><span style="--c:#a17530">Team</span><span style="--c:#46534a">Farm</span></figcaption></figure>
 <section>
-<div class="group" id="farm"><div class="bar">01 &nbsp; Farmstead<span>Native survey</span></div>
+<div class="group" id="farm"><div class="bar">01 &nbsp; Farmstead<span id="setting"></span></div>
 <div class="row"><div class="wide"><label for="preset">Survey lot</label><select id="preset"><option value="3,11">Orchard</option><option value="-3,-5">West farm</option><option value="-9,-1">Far west</option><option value="">Custom</option></select></div>
 ${['i','j'].map((n,i)=>'<div><label for="'+n+'">Cell '+n+'</label><input required type="number" min="-16384" max="16383" id="'+n+'" value="'+[3,11][i]+'"></div>').join('')}</div>
 <details><summary>Find a farm in the county atlas</summary>
@@ -267,7 +275,7 @@ ${['i','j'].map((n,i)=>'<div><label for="'+n+'">Cell '+n+'</label><input require
 <div><button id="find">Locate</button></div></div></details>
 <p id="alert" role="alert"></p></div>
 <div class="group"><div class="bar">02 &nbsp; Object</div>
-<div id="kinds">${Object.entries(icon).map(([k,path])=>'<button id="'+k+'Btn" aria-pressed="'+(k==='bench')+'"><svg viewBox="0 0 62 56" fill="#b09873" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round">'+path+'</svg>'+k[0].toUpperCase()+k.slice(1)+'</button>').join('')}</div>
+<div id="kinds">${Object.keys(icon).map(k=>'<button id="'+k+'Btn" aria-pressed="'+(k==='bench')+'">'+print(k)+labels[k]+'</button>').join('')}</div>
 <div class="row"><div class="wide"><label for="name">Object ID</label><input id="name" required spellcheck="false" autocapitalize="none" maxlength="48" value="field-bench"></div><div><label for="slot">Slot</label><select id="slot"></select></div></div>
 <div id="where"></div></div>
 <div><div class="bar">03 &nbsp; Placement<span>millimetres</span></div>
@@ -283,6 +291,7 @@ ${['i','j'].map((n,i)=>'<div><label for="'+n+'">Cell '+n+'</label><input require
 </main>
 <script type="module">
 ${host}
+const names=${JSON.stringify(Object.keys(icon))},steads=${JSON.stringify(steads)},labels=${JSON.stringify(labels)};
 const wasm='${b64('garden.wasm')}',definitions=${JSON.stringify(defs)};
 (${app.toString()})();
 </script>

@@ -4,6 +4,8 @@
 import * as T from 'three'
 import {borrow,receivers,receiverGLSL,shadowGLSL} from './window-light.js'
 import {joinery,blend,TAU,WOOD,PAINT,IRON} from './room-mesh.js'
+import {heirlooms} from './heirlooms.js'
+import {compounds} from './profiles.js'
 import {stream} from '../plains/landform.js'
 
 const {sin,cos}=Math
@@ -114,25 +116,69 @@ function branch(g){
   g.tri([-.304,.081,.028],[-.313,.067,.038],[-.125,.084,.035],pine)
   g.tri([.313,.066,.17],[.382,.088,.192],[.347,.038,.182],flax)
 }
-function geometry(){
-  const g=joinery(1935,2700),parts=[]
-  for(let i=0;i<3;i++){
+// One shared random stream for the original patterns. Keep each one's
+// geometry and grain identical when another slot changes underneath it.
+// The templates stay on the CPU and are never uploaded individually.
+const templates=[]
+function patterns(){
+  const g=joinery(1935,2700)
+  for(let i=1;i<=3;i++){
     const start=g.indexCount
-    if(i===2)branch(g)
-    else seat(g,i===1)
-    parts.push([start,g.indexCount])
+    if(i===3)branch(g)
+    else seat(g,i===2)
+    const part=g.geometry(),first=part.index.array[start]
+    if(first){
+      part.index.array=part.index.array.slice(start).map(v=>v-first)
+      part.index.count=part.index.array.length
+      for(const attr of Object.values(part.attributes)){
+        attr.array=attr.array.slice(first*attr.itemSize)
+        attr.count-=first
+      }
+    }
+    templates[i]=part
   }
-  const mesh=g.geometry(),index=mesh.index.array
-  const body=new Uint8Array(mesh.attributes.position.count)
-  for(const [i,[a,b]] of parts.entries())for(let j=a;j<b;j++)body[index[j]]=i
-  mesh.setAttribute('body',new T.BufferAttribute(body,1))
-  return mesh
+}
+function pattern(kind){
+  if(!templates[kind]){
+    const g=joinery(1935+kind,2304)
+    heirlooms[kind-4](g)
+    templates[kind]=g.geometry()
+  }
+  return templates[kind]
+}
+function geometry(kinds){
+  if(!templates[1])patterns()
+  const parts=kinds.map(pattern)
+  const count=parts.reduce((n,g)=>n+g.attributes.position.count,0)
+  const merged=new T.BufferGeometry()
+  for(const [key,attr] of Object.entries(parts[0].attributes)){
+    const array=new attr.array.constructor(count*attr.itemSize)
+    let offset=0
+    for(const {attributes} of parts){
+      array.set(attributes[key].array,offset)
+      offset+=attributes[key].array.length
+    }
+    merged.setAttribute(key,new T.BufferAttribute(array,attr.itemSize))
+  }
+  const index=new Uint16Array(parts.reduce((n,g)=>n+g.index.count,0))
+  const body=new Uint8Array(count)
+  let offset=0,k=0
+  for(const [i,g] of parts.entries()){
+    const end=offset+g.attributes.position.count
+    body.fill(i,offset,end)
+    for(const n of g.index.array)index[k++]=n+offset
+    offset=end
+  }
+  merged.setIndex(new T.BufferAttribute(index,1))
+  merged.setAttribute('body',new T.BufferAttribute(body,1))
+  return merged
 }
 const vertexShader=`
   attribute vec4 pigment;
   attribute vec2 grainUV;
   attribute float body;
   uniform vec4 marks[3];
+  uniform vec3 kinds;
   uniform mat4 pose[3];
   uniform vec4 ground[3];
   varying vec4 tint;
@@ -147,7 +193,7 @@ const vertexShader=`
     point=(pose[i]*vec4(position,1.)).xyz;
     tint=vec4(pigment.rgb/255.,pigment.a);
     float floorY=ground[i].x+dot(ground[i].zw,point.xz-pose[i][3].xz);
-    state=vec4(position.y,body,floorY,ground[i].y);
+    state=vec4(position.y,kinds[i],floorY,ground[i].y);
     uvw=grainUV;
     view=inverse(modelViewMatrix)[3].xyz-point;
     gl_Position=pose[i][3].w==0.?vec4(0.,0.,2.,1.):projectionMatrix*modelViewMatrix*vec4(point,1.);
@@ -170,7 +216,7 @@ const fragmentShader=`
     vec3 n=normalize(cross(dFdx(point),dFdy(point)));
     vec3 eye=normalize(view);
     float outside=state.w;
-    float y=state.x;
+    float y=state.x,form=floor(state.y+.5);
     vec3 c=tint.rgb;
     vec3 wash=dye(uvw*vec2(7.,11.));
     vec2 p=uvw*vec2(3.,31.);
@@ -185,14 +231,32 @@ const fragmentShader=`
       c*=.79+.257*grain.r+.17*wash.b+.069*ring*fine;
       c+=.106*(flake.r-.5)*fine;
       c*=1.-.23*fine*smoothstep(.67,.89,grain.g);
+    }else if(tint.w>14.5){
+      // Fibres run along the length of the bundle. Break up the flat
+      // faces with chaff and loose stalks at the edge of the paint.
+      vec2 fibreUV=uvw*vec2(31.,297.)+1.82*wash.gb;
+      if(form==10.&&abs(timber.x)>.348)fibreUV=timber.zy*vec2(186.,96.);
+      vec3 stems=dye(fibreUV);
+      c*=.49+.51*stems.r+.23*wash.b+.17*flake.r;
+      c+=.20*fine*(stems.b-.49);
+    }else if(tint.w>13.5){
+      c=mix(c,vec3(.61,.39,.19),wear*.52);
+      c*=.74+.3*wash.g+.22*flake.b;
+    }else if(tint.w>12.5){
+      // Dappled galvanizing gives way to iron at the bottom seam.
+      c*=.76+.25*wash.g+.2*flake.b+.13*grain.r;
+      c=mix(c,vec3(.46,.22,.12),wear*(1.-.65*smoothstep(.02,.085,y)));
     }else if(tint.w>11.5){
       c=mix(c,vec3(.755,.652,.411),wear*.75);
       c*=.45+.52*grain.g+.31*wash.r+.29*flake.r;
+    }else if(tint.w>4.5){
+      c*=.71+.26*wash.r+.24*flake.b+.14*grain.r;
+      c+=.12*wear;
     }
     // County pieces retain their worn oxides, paired milk-paint rings
     // and chipped edges even when they change batch or turn upside down.
-    if(finish.a>0.&&(tint.w<2.5||tint.w>11.5)){
-      float fork=step(1.5,state.y);
+    if(finish.a>0.&&(tint.w<2.5||(tint.w>11.5&&tint.w<12.5))){
+      float fork=1.-step(.5,mod(form,3.));
       float offset=.131*(finish.a-.5);
       float edge=abs(timber.x+mix(-.091,.233,fork)+offset*(1.+timber.z));
       float stripe=1.-smoothstep(.013,.022,abs(edge-.043));
@@ -202,9 +266,16 @@ const fragmentShader=`
       c=mix(c,vec3(.947,.794,.515)*(.49+.66*wash.g),stripe*chip*.84);
       c=mix(c,finish.rgb,(1.-smoothstep(.019,.036,edge))*chip*.74);
     }
-    // Soft overhang shadow follows the apron around the legs.
-    float seat=state.y<.5?.288:.46;
-    float ao=state.y>1.5?1.:.78+.22*smoothstep(-.023,.045,y-seat);
+    // Dyes in the travelling canvas, twine and oxidised metal persist
+    // even on pieces without exposed wood.
+    if(finish.a>0.&&form>=4.&&tint.w>4.5){
+      float patina=.24*smoothstep(.26,.82,.76*wash.g+.41*grain.r);
+      c=mix(c,finish.rgb*(.67+.62*grain.r),patina);
+    }
+    // Soft overhang shadow follows aprons and the inside of open shells.
+    float seat=form==1.?.288:form==2.?.46:form==8.?.51:form==11.?.444:0.;
+    float ao=seat>0.?.78+.22*smoothstep(-.023,.045,y-seat):1.;
+    if(form==4.||form==7.)ao*=.83+.17*smoothstep(.046,.32,y);
     float contact=smoothstep(.001,.13,point.y-state.z);
     vec3 sun=normalize(mix(vec3(1.,.68,-.43),localSun,outside));
     float key=dot(n,sun)+.183*(wash.r-.5);
@@ -218,41 +289,31 @@ const fragmentShader=`
     vec3 rgb=c*light*ao*(.47+.53*contact);
     float gloss=dot(normalize(eye+sun),n);
     float spec=tint.w>2.5&&tint.w<3.5?.39:.059;
+    if(tint.w>12.5&&tint.w<13.5){
+      rgb+=vec3(.31,.33,.35)*smoothstep(.76,.999,gloss)*(.57+.65*wash.r);
+    }
     rgb+=spec*smoothstep(.931,.999,gloss)*vec3(.978,.868,.681);
     gl_FragColor=vec4(rgb,1.);
   }`
-
-// Same local half-extents as the native stool and bench. Both gait
-// queries and projected shadows use these five independent solids.
-const seats=[false,true].map(bench=>{
-  const end=bench?.46:.288,t=bench?.04:.036,r=bench?.045:.037
-  const parts=[]
-  function part(x,y,z,w,h,d){
-    const bounds=new T.Box3(new T.Vector3(x-w,y-h,z-d),new T.Vector3(x+w,y+h,z+d))
-    parts.push({x,y,z,w,h,d,bounds})
-  }
-  part(0,end+t,0,bench?.55:.3,t,bench?.258:.23)
-  for(const s of [-1,1])for(const v of [-1,1])
-    part(s*(bench?.436:.228),end/2,v*(bench?.182:.162),r,end/2,r)
-  return parts
-})
 
 // Clip each pad's vertical probe against every oriented part, including
 // an upturned leg. Native support alone decides when a resident lands.
 // Limit leg extension over the lip when a paw overhangs the wood.
 export function foothold(){
-  const inverse=new T.Quaternion(),ray=new T.Ray(),hit=new T.Vector3()
+  const inverse=new T.Quaternion(),ray=new T.Ray(),local=new T.Ray(),hit=new T.Vector3()
   let body,sole
   function sample(x,z){
     ray.origin.set(x-body.x,2,z-body.z).applyQuaternion(inverse)
     let y=sole-.095
-    for(const {bounds} of seats[body.kind-1]){
-      if(ray.intersectBox(bounds,hit))y=Math.max(y,body.y+2-ray.origin.distanceTo(hit))
+    for(const {bounds,center,rotation} of compounds[body.kind]){
+      local.origin.copy(ray.origin).sub(center).applyQuaternion(rotation)
+      local.direction.copy(ray.direction).applyQuaternion(rotation)
+      if(local.intersectBox(bounds,hit))y=Math.max(y,body.y+2-local.origin.distanceTo(hit))
     }
     return Math.min(sole+.12,y)
   }
   return (b,y)=>{
-    if(!b||b.hidden||!seats[b.kind-1])return null
+    if(!b||b.hidden||!compounds[b.kind]||b.kind%3===0)return null
     body=b;sole=y
     inverse.copy(b.q).invert()
     ray.direction.set(0,-1,0).applyQuaternion(inverse)
@@ -263,26 +324,28 @@ export function foothold(){
 // Project each physical part onto its local ground plane. The three
 // projected box axes bound a convex hexagon. Its silhouette stays valid
 // as a board tips over, even when a pair of legs lies flat on the dirt.
-function shadows(uniforms){
+function shadowGeometry(kinds){
   const geo=new T.InstancedBufferGeometry()
   geo.setAttribute('position',new T.Float32BufferAttribute([-1,0,1,1,0,1,1,0,-1,-1,0,-1],3))
   geo.setIndex([0,1,2,0,2,3])
-  const centers=[],sizes=[]
-  function part(i,x,y,z,w,h,d,a=0){
-    centers.push(x,y,z,i)
-    sizes.push(w,h,d,a)
+  const centers=[],axes=[[],[],[]]
+  for(const [i,kind] of kinds.entries()){
+    for(const {center,basis} of compounds[kind]){
+      centers.push(center.x,center.y,center.z,i)
+      for(let k=0;k<3;k++)axes[k].push(...basis[k])
+    }
   }
-  for(const [i,pieces] of seats.entries()){
-    for(const {x,y,z,w,h,d} of pieces)part(i,x,y,z,w,h,d)
-  }
-  part(2,-.158,.05,0,.222,.05,.05)
-  for(const s of [-1,1])part(2,.185,.05,s*.086,.192,.042,.042,-s*.47)
   geo.setAttribute('centerId',new T.InstancedBufferAttribute(new Float32Array(centers),4))
-  geo.setAttribute('halfBox',new T.InstancedBufferAttribute(new Float32Array(sizes),4))
+  for(let k=0;k<3;k++)geo.setAttribute('local'+'XYZ'[k],new T.InstancedBufferAttribute(new Float32Array(axes[k]),3))
   geo.instanceCount=centers.length/4
+  return geo
+}
+function shadows(uniforms,kinds){
+  const geo=shadowGeometry(kinds)
   const material=new T.ShaderMaterial({uniforms,transparent:true,depthWrite:false,
     vertexShader:`
-      attribute vec4 centerId,halfBox;
+      attribute vec4 centerId;
+      attribute vec3 localX,localY,localZ;
       ${shadowGLSL}
       uniform mat4 pose[3];
       uniform vec4 ground[3];
@@ -300,10 +363,9 @@ function shadows(uniforms){
         vec4 g=ground[i];
         vec2 ray=castRay(m[3].xyz,g.y);
         ray/=max(.55,1.+dot(ray,g.zw));
-        float c=cos(halfBox.w),s=sin(halfBox.w);
-        vec3 U=(c*m[0].xyz-s*m[2].xyz)*halfBox.x;
-        vec3 V=m[1].xyz*halfBox.y;
-        vec3 W=(s*m[0].xyz+c*m[2].xyz)*halfBox.z;
+        vec3 U=mat3(m)*localX;
+        vec3 V=mat3(m)*localY;
+        vec3 W=mat3(m)*localZ;
         vec2 u=projectAxis(U,g.zw,ray),v=projectAxis(V,g.zw,ray),w=projectAxis(W,g.zw,ray);
         vec3 mid=(m*vec4(centerId.xyz,1.)).xyz;
         float h=max(0.,mid.y-g.x-dot(mid.xz-m[3].xz,g.zw));
@@ -346,16 +408,33 @@ export function movableObjects(){
   dye.needsUpdate=true
   const stove=new T.Vector3(),lamp=new T.Vector3(),bounds=new T.Vector2()
   const marks=Array.from({length:3},()=>new T.Vector4())
-  const uniforms={...receivers(),marks:{value:marks},pose:{value:pose},ground:{value:ground},fibre:{value:dye},
+  const uniforms={...receivers(),kinds:{value:new T.Vector3(1,2,3)},marks:{value:marks},pose:{value:pose},ground:{value:ground},fibre:{value:dye},
     stove:{value:stove},lamp:{value:lamp},bounds:{value:bounds}}
   const material=new T.ShaderMaterial({uniforms,vertexShader,fragmentShader,side:T.DoubleSide})
-  const mesh=new T.Mesh(geometry(),material),shade=shadows(uniforms)
+  const kinds=[1,2,3]
+  const mesh=new T.Mesh(geometry(kinds),material),shade=shadows(uniforms,kinds)
   mesh.frustumCulled=shade.frustumCulled=false
   root.add(mesh,shade)
   root.visible=false
   function update(poses,lights){
     root.visible=!!poses
     if(!poses)return
+    // Rebuild both buffers together only when a visible profile changes.
+    // Transfers between IDs of the same kind just rebind pigment and pose.
+    let changed=false
+    for(let i=0;i<3;i++){
+      const p=poses[i]
+      if(!p||p.hidden)continue
+      const kind=compounds[p.kind]?p.kind:i+1
+      if(kind!==kinds[i]){kinds[i]=kind;changed=true}
+    }
+    if(changed){
+      uniforms.kinds.value.fromArray(kinds)
+      mesh.geometry.dispose()
+      shade.geometry.dispose()
+      mesh.geometry=geometry(kinds)
+      shade.geometry=shadowGeometry(kinds)
+    }
     if(lights){
       stove.fromArray(lights.stove)
       lamp.fromArray(lights.lamp)

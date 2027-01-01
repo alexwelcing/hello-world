@@ -2,6 +2,8 @@
 // and sends the same address intent as a walk picked in the landscape.
 import {district,districts} from '../plains/district.js'
 import {landform,SIZE} from '../plains/landform.js'
+import {steads,stead} from '../plains/stead.js'
+import {print,labels} from './implements.js'
 import {woodcut} from './woodcut.js'
 
 const $=id=>document.getElementById(id)
@@ -9,6 +11,10 @@ const cell=a=>[((a>>15)&32767)-16384,(a&32767)-16384]
 const field=(id,label,max)=>`<label>${label}<small>1 – ${max}</small>
   <input id="${id}" type="number" inputmode="numeric" min="1" max="${max}" required></label>`
 const objects={7:'Stool',8:'Bench',9:'Forked branch'}
+export const kits=[
+  ['crate','trunk','broom'],['tub','trunk','broom'],['crate','sawhorse','mallet'],
+  ['bale','sawhorse','broom'],['tub','desk','pin'],['crate','desk','mallet']
+]
 const terrain=landform(42)
 
 function plot(canvas,addresses,index,saved,choose){
@@ -62,12 +68,32 @@ function plot(canvas,addresses,index,saved,choose){
 
 export function countyAtlas(send,intent,modal){
   let ticket=0,county=1,number=1,selected=0,saved
-  function open(){
+  let filter=-1
+  function browse(){
+    const rows=steads.map((name,k)=>{
+      const kit=kits[k]
+      return `<button class="workType" value="${k}">
+        <span class="device">${print(kit[[0,0,2,0,2,1][k]])}</span>
+        <span>${name}<small>${kit.map(n=>labels[n]).join(' · ')}</small></span>
+        <span class="turn" aria-hidden="true">›</span></button>`
+    }).join('')
+    modal('Working farms',`<div class="workList">
+      <div class="workStamp">FIELD GUIDE &nbsp; / &nbsp; 1,000 YARDS</div>${rows}
+      <div class="row"><button data-do="atlas">Back to map</button></div></div>`,'counties')
+    for(const b of document.querySelectorAll('.workType'))b.onclick=()=>{
+      county=WORK_DIRECTORY.indexOf(b.value)+1
+      number=2
+      open(+b.value)
+    }
+  }
+  function open(type=-1){
+    filter=type
     saved=null
     modal('County atlas',`<canvas id="countyPrint" aria-hidden="true"></canvas>
       <div class="register">
         <div id="countyTitle" aria-live="polite"></div>
         <div id="countyNote"></div>
+        <div id="tools"></div>
         <div class="plots">
           <canvas id="sectionMap" width="400" height="400" role="img" aria-label="Tap a farm on the map, or enter its number"></canvas>
           <div>${field('countyNo','County',1000)}${field('farmNo','Farm',4096)}
@@ -75,16 +101,19 @@ export function countyAtlas(send,intent,modal){
           </div>
         </div>
         <div id="mapLegend"></div>
-        <div class="row"><button data-do="atlas">Back</button>
+        <div class="row"><button data-do="${filter<0?'atlas':'work'}">Back</button>
           <button id="countyWalk" class="main" disabled>Walk here</button></div>
         <select id="revisit" aria-label="Revisit a saved farm" hidden></select>
       </div>`,'counties')
     const region=$('countyNo'),farm=$('farmNo')
     region.value=county;farm.value=number
-    region.oninput=farm.oninput=query
+    region.oninput=farm.oninput=()=>{filter=-1;query()}
     $('nextCounty').onclick=()=>{
-      region.value=county%1000+1
-      farm.value=1
+      if(filter>=0){
+        const next=WORK_DIRECTORY.indexOf(String(filter),county)
+        region.value=(next<0?WORK_DIRECTORY.indexOf(String(filter)):next)+1
+      }else region.value=county%1000+1
+      farm.value=number===2?2:1
       query()
     }
     $('countyWalk').onclick=()=>{if(selected)intent(selected)}
@@ -97,6 +126,8 @@ export function countyAtlas(send,intent,modal){
     selected=0
     $('countyWalk').disabled=true
     $('sectionMap').onclick=null
+    $('nextCounty').textContent=filter<0?'Next county ›':'Another farm ›'
+    $('tools').replaceChildren()
     if(!region.validity.valid||!farm.validity.valid){
       $('countyNote').textContent='Enter a county from 1 to 1,000 and a farm from 1 to 4,096.'
       return
@@ -122,15 +153,18 @@ export function countyAtlas(send,intent,modal){
     const [i,j]=cell(selected),id=district(i,j)
     woodcut($('countyPrint'),id,i,j)
     plot($('sectionMap'),addresses,index,saved,n=>{
+      filter=-1
       $('farmNo').value=section*64+1+n
       query()
     })
     const full=data.count>=4096&&!saved.has(selected)
-    $('countyTitle').textContent=districts[id]
+    const work=number===2?stead(i,j):-1
+    $('countyTitle').textContent=work<0?districts[id]:steads[work]
+    if(work>=0)$('tools').innerHTML=kits[work].map(k=>'<span>'+print(k)+labels[k]+'</span>').join('')
     $('countyNote').textContent=full?'Journal full. Choose a saved farm.':
-      [saved.has(selected)?'Visited':'Survey '+i+', '+j,slot&&objects[slot]+' site'].filter(Boolean).join('  ·  ')
+      [saved.has(selected)?'Visited':'Survey '+i+', '+j,work>=0?districts[id]:slot&&objects[slot]&&objects[slot]+' site'].filter(Boolean).join('  ·  ')
     $('mapLegend').textContent='Section '+(section+1)+' of 64    ·    Tap a dot to choose a farm'
     $('countyWalk').disabled=full||!selected
   }
-  return {open,receive}
+  return {open,browse,receive}
 }
