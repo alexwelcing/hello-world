@@ -83,7 +83,7 @@ export function createResident(index,recipe,room=0,low=false){
     trail=goal+(d+v*dt)*h
     velocity=(velocity-k*v*dt)*h
   }
-  let compression=0
+  let compression=0,brace=0
   function animate({
     t=0,dt=1/60,walk=0,look,grip=0,joy=0,shy=0,blink=0,
     rest=0,curious=0,pet=0,reduced=false,grasp=null,ground=null,carrying=false,flight=0
@@ -108,14 +108,17 @@ export function createResident(index,recipe,room=0,low=false){
     const distance=hypot(aim.x,aim.z)
     const low=clamp((.37-aim.y)*5,0,1)*clamp(1.82-distance,0,1)
     forage+=(low*(1-grip)*(1-rest)*(1-pace)-forage)*ease
-    const tuck=min(.315,.265*rest+.043*shy+.085*grip+.034*pet+.156*forage)
+    // Keep the muzzle clear of an object between the forepaws. Pick up
+    // low, then rock back on the hind legs and look over the load.
+    brace+=(Number(carrying)-brace)*(first||reduced?1:1-exp(-dt*14))
+    const tuck=min(.315,.265*rest+.043*shy+.085*grip+.034*pet+.156*forage)-.108*brace
     body.set(.016*sin(stride)*pace+.006*breath,rise-tuck,.045*grip+.017*curious-.052*rest).multiplyScalar(size)
     if(stance){
       body.x+=stance.load
       body.y+=stance.heave+.036*pace*size
     }
     const pitchAir=clamp(-flight*.056,-.2,.21)*f
-    torso.copy(rotate((stance?.slope||0)+pitchAir,0,stance?.bank||0))
+    torso.copy(rotate((stance?.slope||0)+pitchAir-.18*brace,0,stance?.bank||0))
     translation.copy(body).add(pivot).sub(tmp.copy(pivot).applyQuaternion(torso))
     // Make room for the lowest support before the analytic two-bone
     // solve. Never stretch a limb to compensate for a porch step. Take
@@ -123,7 +126,7 @@ export function createResident(index,recipe,room=0,low=false){
     if(stance){
       let drop=0
       for(const [i,f] of stance.pads.entries()){
-        if(!f.planted)continue
+        if(!f.planted||carrying&&i<2)continue
         const rear=i>=2
         onSpine(jointBase.set((i&1?1:-1)*m.shoulder,m.trunk,(rear?-.337:.267)*size))
         const reach=(rear?.668*size:m.reach)-.0002
@@ -146,7 +149,7 @@ export function createResident(index,recipe,room=0,low=false){
     first=false
     gaze.x+=(clamp((bearing-yaw*.71)*.34,-.39,.39)-gaze.x)*dart
     gaze.y+=(clamp(elevation*.24,-.18,.17)-gaze.y)*dart
-    const nod=.078*sniff+.074*shy+.19*rest+.19*grip-.17*pet+.018*breath-.043*joy+.27*forage
+    const nod=.078*sniff+.074*shy+.19*rest+.19*grip-.17*pet+.018*breath-.043*joy+.27*forage-.435*brace
     const bend=.48-.44*pitch+nod+.27*rest+.113*pace+.198*forage
     neckQ.copy(rotate(bend-(stance?.slope||0)*.36,yaw*.74,-.063*sin(stride)*pace))
     joint(J.neck,neck,neckQ)
