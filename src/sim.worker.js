@@ -6,7 +6,7 @@ const TICK = 0, SUBSTEP = 1, VISIT = 2, FLAGS = 3, REED = 6, OWNER = 7
 const SUCCESSES = 13, CAN_VISIT = 14, EVENTS = 21
 const COMMIT = 1, ACCEPT = 4, CHANGE = 8, AWARD = 16, RESOLVED = 32
 const MODE = 64
-const OBJECTS = 144
+const OBJECTS = 144, HANDLING = 208
 const motorMs = 1000 / 60
 const inputs = []
 let wasm, current, blocked, timer, due, hidden = true
@@ -41,7 +41,7 @@ function restore(core, bytes, flags) {
 
 function publish(events = 0, recipe = false) {
   const { core, flags, rehearsal, revision } = current
-  const s = new Int32Array(core.garden_get(OBJECTS) > 0 ? 208 : 144)
+  const s = new Int32Array(core.garden_get(HANDLING) === 1 ? 290 : core.garden_get(OBJECTS) > 0 ? 208 : 144)
   for (let i = 0; i < s.length; i++) s[i] = core.garden_get(i)
   s[EVENTS] = events // never reissue a prior award on restore or resume
   const state = { type: 'state', s, events, flags, rehearsal, revision, paused: hidden }
@@ -177,6 +177,8 @@ async function command(msg) {
     const i = msg.intent
     if ((i >= 1 && i <= 5) || (i >= 10 && i <= 57) ||
         (i >= 0x20000000 && i <= 0x2fffffff) || // physical impulse
+        i === 0x30000001 || i === 0x30000002 || // yard and den
+        (i >= 0x34000000 && i <= 0x36ffffff) || // deck compound impulse
         (i >= 0x40000000 && i <= 0x7fffffff)) inputs.push(i) // survey address
   }
 }

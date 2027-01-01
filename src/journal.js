@@ -3,12 +3,11 @@
 const stores = ['heads', 'previous', 'pending']
 let db
 
-// Preserve the v1 resident offsets. Only worlds retaining physical objects
-// have the optional 512-byte block after the second resident. The reactor
-// still checks the version, contents and integrity of the entire packet.
+// The two resident packets keep their v1 offsets. Schema 2 adds PHYS,
+// schema 3 also adds HAND. The reactor verifies each block on import.
 export function validSnapshotSize(size) {
   const base=512+2*65536
-  return size===base || size===base+512
+  return size===base || size===base+512 || size===base+1024
 }
 
 async function open() {

@@ -272,3 +272,11 @@ dialog{background:linear-gradient(150deg,#f7edd1,#ecdec1 60%,#dfcfac);outline:1p
 @media(max-height:520px){
   #walkHere{bottom:calc(69px + env(safe-area-inset-bottom))}
 }
+
+#playDeck{display:flex;align-items:center;justify-content:center;gap:7px;min-height:52px;padding:0 14px;white-space:nowrap;font:600 17px Garden,Georgia,serif}
+#playDeck svg{color:#fbd087}
+#denDock:has(#playDeck:not([hidden])){gap:9px}
+@media(max-width:390px){
+  #denDock:has(#playDeck:not([hidden])) .brass{min-width:0;font-size:16px;padding:0 10px}
+  #playDeck{padding:0 10px;font-size:16px}
+}

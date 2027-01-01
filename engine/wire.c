@@ -11,12 +11,15 @@ static_assert(72*200+200*160+160*98+98*20+200+160+98+20 < 65536);
 #define WORD(field) +1
 static_assert(32+4*(0 WORLD_FIELDS(WORD) PROGRESS_FIELDS(WORD))<=ENVELOPE);
 enum {
-    EXTENDED_SCHEMA=2, PHYS_MAGIC=0x53594850, PHYS_VERSION=1,
-    PHYS_WORDS=0 PHYSICS_FIELDS(WORD), PHYS_DATA=SNAPSHOT+12
+    PHYS_MAGIC=0x53594850, PHYS_VERSION=1,
+    PHYS_WORDS=0 PHYSICS_FIELDS(WORD), PHYS_DATA=SNAPSHOT+12,
+    HAND_MAGIC=0x444e4148, HAND_VERSION=1,
+    HAND_COUNT=0 HANDLING_FIELDS(WORD), HAND_DATA=PHYSICAL_SNAPSHOT+12
 };
 static_assert(PHYS_WORDS>0 && PHYS_DATA+4*PHYS_WORDS<=PHYSICAL_SNAPSHOT);
+static_assert(HAND_COUNT>0 && HAND_DATA+4*HAND_COUNT<=HANDLING_SNAPSHOT);
 #undef WORD
-static uint8_t bytes[PHYSICAL_SNAPSHOT];
+static uint8_t bytes[HANDLING_SNAPSHOT];
 static Garden staging;
 static const uint8_t shape[9] = {4,68,72,200,160,98,20,18,16};
 
@@ -143,7 +146,7 @@ int resident_decode(Resident *r, const uint8_t *p, int length, int id) {
 uint8_t *garden_buffer(void) { return bytes; }
 
 // Keep both resident records and the original two-visit timeline byte
-// identical. A world with retained bodies gets one final versioned block.
+// identical. PHYS and HAND append independent fixed-size versioned blocks.
 // The field list defines the format independently of C layout or padding.
 static int has_physics(const Garden *s) {
 #define NONZERO(field) | s->field
@@ -152,10 +155,10 @@ static int has_physics(const Garden *s) {
 }
 
 int garden_save(void) {
-    int extended=has_physics(&g);
-    int length=extended ? PHYSICAL_SNAPSHOT : SNAPSHOT;
+    int length=g.handling.ready ? HANDLING_SNAPSHOT :
+        has_physics(&g) ? PHYSICAL_SNAPSHOT : SNAPSHOT;
     put32(bytes,0x4e445247); // GRDN
-    put32(bytes+4,extended ? EXTENDED_SCHEMA : SCHEMA);
+    put32(bytes+4,snapshot_schema(length));
     put32(bytes+8,length);
     put32(bytes+16,POLICY);
     put32(bytes+20,MODEL);
@@ -166,12 +169,20 @@ int garden_save(void) {
     WORLD_FIELDS(WRITE) PROGRESS_FIELDS(WRITE)
     while (k<ENVELOPE) bytes[k++]=0;
     for (int i=0;i<2;++i) resident_encode(bytes+ENVELOPE+i*WIRE,&g.residents[i],i);
-    if (extended) {
+    if (length>=PHYSICAL_SNAPSHOT) {
         put32(bytes+SNAPSHOT,PHYS_MAGIC);
         put32(bytes+SNAPSHOT+4,PHYS_VERSION);
         put32(bytes+SNAPSHOT+8,PHYS_WORDS);
         k=PHYS_DATA;
         PHYSICS_FIELDS(WRITE)
+        while (k<PHYSICAL_SNAPSHOT) bytes[k++]=0;
+    }
+    if (length==HANDLING_SNAPSHOT) {
+        put32(bytes+PHYSICAL_SNAPSHOT,HAND_MAGIC);
+        put32(bytes+PHYSICAL_SNAPSHOT+4,HAND_VERSION);
+        put32(bytes+PHYSICAL_SNAPSHOT+8,HAND_COUNT);
+        k=HAND_DATA;
+        HANDLING_FIELDS(WRITE)
         while (k<length) bytes[k++]=0;
     }
 #undef WRITE
@@ -227,9 +238,8 @@ static int consistent(const Garden *s) {
 }
 
 int garden_load(int length) {
-    int extended=length==PHYSICAL_SNAPSHOT;
-    if ((!extended && length!=SNAPSHOT) || get32(bytes)!=0x4e445247 ||
-        get32(bytes+4)!=(extended ? EXTENDED_SCHEMA : SCHEMA) ||
+    int schema=snapshot_schema(length);
+    if (!schema || get32(bytes)!=0x4e445247 || get32(bytes+4)!=(uint32_t)schema ||
         get32(bytes+8)!=(uint32_t)length || get32(bytes+12)!=digest(bytes+16,length-16) ||
         get32(bytes+16)!=POLICY || get32(bytes+20)!=MODEL ||
         get32(bytes+24)!=BASIS || get32(bytes+28)!=MATERIAL) return 0;
@@ -240,18 +250,28 @@ int garden_load(int length) {
     // Older snapshots can be read after an extended save or a failed
     // import. Never retain a body from the previous staging attempt.
     staging.physics=(Physics){0};
-    if (extended) {
+    staging.handling=(Handling){0};
+    if (length>=PHYSICAL_SNAPSHOT) {
         if (get32(bytes+SNAPSHOT)!=PHYS_MAGIC || get32(bytes+SNAPSHOT+4)!=PHYS_VERSION ||
             get32(bytes+SNAPSHOT+8)!=PHYS_WORDS) return 0;
         k=PHYS_DATA;
         PHYSICS_FIELDS(READ)
-        if (!has_physics(&staging) || !zeroes(bytes+k,length-k)) return 0;
+        if (!has_physics(&staging) || !zeroes(bytes+k,PHYSICAL_SNAPSHOT-k)) return 0;
+    }
+    if (length==HANDLING_SNAPSHOT) {
+        if (get32(bytes+PHYSICAL_SNAPSHOT)!=HAND_MAGIC ||
+            get32(bytes+PHYSICAL_SNAPSHOT+4)!=HAND_VERSION ||
+            get32(bytes+PHYSICAL_SNAPSHOT+8)!=HAND_COUNT) return 0;
+        k=HAND_DATA;
+        HANDLING_FIELDS(READ)
+        if (staging.handling.ready!=1 || !zeroes(bytes+k,length-k)) return 0;
     }
 #undef READ
     for (int i=0;i<2;++i)
         if (!resident_decode(&staging.residents[i],bytes+ENVELOPE+i*WIRE,WIRE,i)) return 0;
     if (!consistent(&staging) || !progress_valid(&staging) ||
-        (extended && !physics_valid(&staging))) return 0;
+        (length>=PHYSICAL_SNAPSHOT && !physics_valid(&staging)) ||
+        (length==HANDLING_SNAPSHOT && !handling_valid(&staging))) return 0;
     g=staging;
     return 1;
 }
@@ -262,11 +282,17 @@ const char *wire_field(int offset) {
     static const char *world[] = { WORLD_FIELDS(NAME) PROGRESS_FIELDS(NAME) };
     static const char *resident[] = { RESIDENT_FIELDS(NAME) };
     static const char *physics[] = { PHYSICS_FIELDS(NAME) };
+    static const char *handling[] = { HANDLING_FIELDS(NAME) };
 #undef NAME
     if (offset<32) return "header or release";
     if (offset<ENVELOPE) {
         unsigned i=(unsigned)(offset-32)/4;
         return i<sizeof(world)/sizeof(*world) ? world[i] : "world padding";
+    }
+    if (offset>=PHYSICAL_SNAPSHOT) {
+        if (offset<HAND_DATA) return "handling header";
+        unsigned i=(unsigned)(offset-HAND_DATA)/4;
+        return i<HAND_COUNT ? handling[i] : "handling padding";
     }
     if (offset>=SNAPSHOT) {
         if (offset<PHYS_DATA) return "physics header";

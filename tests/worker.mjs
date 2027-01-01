@@ -1,6 +1,7 @@
 // Against the actual built /sim.js and /garden.wasm on a disposable origin.
 // No app boot or service worker. The fault shim lives only in this test context.
 import { chromium } from 'playwright-core'
+import { instantiate } from '../engine/host.mjs'
 
 const origin = process.env.BASE_URL || 'http://127.0.0.1:4173'
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || '/usr/bin/chromium' })
@@ -20,7 +21,15 @@ try {
     importScripts('/sim.js')
   ` }))
   await page.goto(new URL('/worker-check', origin).href)
-  const checks = await page.evaluate(async () => {
+  // Reach the den using the same reactor without waiting through the
+  // approach in real time. Import this exact state into a fresh worker.
+  const core = await instantiate(await (await page.request.get(origin + '/garden.wasm')).body())
+  core.garden_init(42, 0)
+  for (const [command, ticks] of [[49,180],[50,46],[51,138]])
+    for (let i = 0; i < ticks * 3; i++) core.garden_step(i ? 0 : command)
+  const size = core.garden_save()
+  const den = Buffer.from(core.memory.buffer, core.garden_buffer(), size).toString('base64')
+  const checks = await page.evaluate(async encoded => {
     const passed = []
     function check(ok, label) {
       if (!ok) throw Error(label)
@@ -151,13 +160,34 @@ try {
     await reader.send({ type: 'import', bytes: thrown.bytes.slice(0, 131584) }, error)
     check((await read('heads', 'practice:0')).revision === landed.revision && await same(thrown.bytes),
       'Physics • damaged or truncated trailer preserves both heads')
+    const handled = Uint8Array.from(atob(encoded), ch => ch.charCodeAt(0)).buffer
+    const inside = await reader.send({ type: 'import', bytes: handled })
+    check(handled.byteLength === 132608 && inside.s.length === 290 && inside.s[208] === 1 &&
+      inside.s[115] === 6 && await same(handled), 'Handling • den import publishes full state and exact bytes')
+    const broken = handled.slice(0)
+    new Uint8Array(broken)[132108] ^= 1
+    await reader.send({ type: 'import', bytes: broken }, error)
+    await reader.send({ type: 'import', bytes: handled.slice(0, 132096) }, error)
+    check((await read('heads', 'practice:0')).revision === inside.revision && await same(handled),
+      'Handling • damaged HAND and truncated schema 3 preserve both heads')
+    await reader.paused(false)
+    const go = intent => reader.send({ type: 'input', intent }, m => m.events & 4)
+    const leaving = await go(0x30000001)
+    const nudged = await go(0x36000000 | (30 << 18) | (256 << 9) | 352)
+    const back = await go(0x30000002)
+    await reader.paused(true)
+    check(leaving.s[209] === 1 && nudged.s[265] > 0 && nudged.s[238] === 0 && back.s[209] === 0,
+      'Handling • worker forwards travel requests and preserves the deck fork identity')
+    const prior = await reader.send({ type: 'import', bytes: thrown.bytes })
+    check(prior.s.length === 208 && await same(thrown.bytes),
+      'Handling • schema 2 import drops all handling state')
     const old = await reader.send({ type: 'import', bytes })
     check(old.s.length === 144 && await same(bytes) && (await read()).id === head.id,
       'Physics • returning to a v1 snapshot clears the rehearsal bodies')
     reader.stop()
     db.close()
     return passed
-  })
+  }, den)
   console.log(browser.version(), checks.length + ' worker checks passed')
   for (const check of checks) console.log('  ' + check)
 } finally {

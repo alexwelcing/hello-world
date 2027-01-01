@@ -1,6 +1,7 @@
 #pragma once
 #include "api.h"
 #include "physics.h"
+#include "handling.h"
 
 // One list is shared by the codec and checkpoint mismatch reporter. Wire fields
 // have fixed widths. Their order must stay frozen for save version 1.
@@ -73,16 +74,23 @@ typedef struct {
     Progress progress;
     FarmWalk walk;
     Physics physics;
+    Handling handling;
 } Garden;
 #undef DECLARE
 
 enum {
     WIRE=65536, ENVELOPE=512, SNAPSHOT=ENVELOPE+2*WIRE,
-    PHYSICAL_SNAPSHOT=SNAPSHOT+512,
+    PHYSICAL_SNAPSHOT=SNAPSHOT+512, HANDLING_SNAPSHOT=PHYSICAL_SNAPSHOT+512,
     STATE=16, RELATIONS=528, MOTOR=1552, MIND=5648, SKILLS=54800, TRACE=58896,
     SCHEMA=1, MODEL=1, POLICY=1, BASIS=1, MATERIAL=1, BEND=1,
     MAX_TICK=0x3fffffff
 };
+
+// The envelope binds its schema to one exact packet size.
+static inline int snapshot_schema(int length) {
+    return length==SNAPSHOT ? SCHEMA : length==PHYSICAL_SNAPSHOT ? 2 :
+        length==HANDLING_SNAPSHOT ? 3 : 0;
+}
 
 extern Garden g;
 void put32(uint8_t *p, uint32_t word);
@@ -109,3 +117,4 @@ int walk_get(int field);
 int walk_valid(const Garden *s);
 int walk_record(void);
 int physics_valid(const Garden *s);
+int handling_valid(const Garden *s);

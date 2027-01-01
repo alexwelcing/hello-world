@@ -14,7 +14,7 @@ assert.deepEqual(colliders,furniture.map(({x,z,width,depth,height})=>
 
 const module=await WebAssembly.compile(readFileSync('engine/build/garden.wasm'))
 const source=await instantiate(module)
-const legacy=512+2*65536,ACCEPT=4
+const legacy=512+2*65536,physical=legacy+512,handling=physical+512,ACCEPT=4
 const save=core=>{
   const n=core.garden_save()
   return Buffer.from(new Uint8Array(core.memory.buffer,core.garden_buffer(),n))
@@ -46,7 +46,11 @@ assert.equal(source.garden_step(flick(100))&ACCEPT,0,'no moving toys from the th
 action(source,51,138*3-1)
 assert.equal(source.garden_get(115),6)
 const entry=save(source)
-assert.equal(entry.length,legacy+512)
+assert.equal(entry.length,handling)
+assert.equal(entry.readUInt32LE(4),3)
+assert.equal(entry.toString('ascii',physical,physical+4),'HAND')
+assert.equal(entry.readUInt32LE(physical+12),1)
+assert.equal(source.garden_get(208),1)
 assert.equal(entry.toString('ascii',legacy,legacy+4),'PHYS')
 
 // Change just one input. Test directions, material response and resulting
@@ -101,7 +105,11 @@ console.log('PASS changed only first impulse, left / none / right, rag x at 200 
 
 // Correctly checksummed malformed trailers must fail atomically.
 const before=save(source)
-for(const [offset,value] of [[legacy,0],[legacy+12+4*4,6001]]){ // tag, rag vx
+for(const [offset,value] of [
+  [legacy,0],[legacy+12+4*4,6001],             // PHYS tag and rag vx
+  [physical,0],[physical+12,2],                // HAND tag and ready flag
+  [physical+28,0x7fffffff],[handling-4,1]      // unknown compound kind and nonzero padding
+]){
   const bad=Buffer.from(airborne)
   bad.writeInt32LE(value,offset)
   bad.writeUInt32LE(bad.subarray(16).reduce((h,b)=>Math.imul(h^b,16777619),2166136261)>>>0,12)

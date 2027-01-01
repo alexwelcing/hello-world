@@ -20,7 +20,7 @@ const startup = calls.splice(0);
 
 function save(expectedSize=bytes) {
   const size=core.garden_save();
-  assert.ok(size===bytes || size===bytes+512,'unexpected snapshot size');
+  assert.ok(size===bytes || size===bytes+512 || size===bytes+1024,'unexpected snapshot size');
   if (expectedSize!==null) assert.equal(size,expectedSize);
   return Buffer.from(core.memory.buffer,core.garden_buffer(),size);
 }
@@ -208,7 +208,7 @@ evidence.journey=verify('journey',5400,'3fdd02bed573da73441e3d76a0b5c7867549c5b9
     assert.equal(core.garden_get(13),3);
   }
 });
-evidence.den=verify('den',2700,'912b317bb76aa45820dc1f65738eb649b32d8e6a54872af5775b213fbb794e91',index=>{
+evidence.den=verify('den',2700,'b8e458d8940403dedacbd9c8a632a714a8d69e1c5652c351297e6662451b4810',index=>{
   assert.equal(core.garden_get(115),[1,2,3,4,5,6,6,7,0][index]);
   assert.equal(core.garden_get(117),Number(index>=5));
   if(index===6)assert.equal(core.garden_get(50),5);

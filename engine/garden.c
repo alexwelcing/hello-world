@@ -438,7 +438,7 @@ static int advance(int intent) {
     g.events = 0;
     g.record = 0;
     if (g.tick >= MAX_TICK) return 0;
-    if ((intent & 0x70000000)!=0x20000000) interact(intent);
+    if ((intent & 0x60000000)!=0x20000000) interact(intent);
     if (!g.walk.site && !g.progress.den_phase) motor();
     if (++g.substep == 3) {
         g.substep = 0;

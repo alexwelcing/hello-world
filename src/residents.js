@@ -86,7 +86,7 @@ export function createResident(index,recipe,room=0,low=false){
   let compression=0
   function animate({
     t=0,dt=1/60,walk=0,look,grip=0,joy=0,shy=0,blink=0,
-    rest=0,curious=0,pet=0,reduced=false,grasp=null,ground=null
+    rest=0,curious=0,pet=0,reduced=false,grasp=null,ground=null,carrying=false,flight=0
   }={}){
     const f=reduced?.10:1,phase=pip?0:2.19
     const stance=ground?support.solve(root.position,root.rotation.y,ground,dt,walk,reduced):null
@@ -114,7 +114,8 @@ export function createResident(index,recipe,room=0,low=false){
       body.x+=stance.load
       body.y+=stance.heave+.036*pace*size
     }
-    torso.copy(rotate(stance?.slope||0,0,stance?.bank||0))
+    const pitchAir=clamp(-flight*.056,-.2,.21)*f
+    torso.copy(rotate((stance?.slope||0)+pitchAir,0,stance?.bank||0))
     translation.copy(body).add(pivot).sub(tmp.copy(pivot).applyQuaternion(torso))
     // Make room for the lowest support before the analytic two-bone
     // solve. Never stretch a limb to compensate for a porch step. Take
@@ -180,9 +181,18 @@ export function createResident(index,recipe,room=0,low=false){
           const pad=stance.pads[i+(rear?2:0)]
           foot.set(pad.x,pad.y+hop*size,pad.z+.139*rest*size)
         }
-        if(!rear&&i===lead){
+        if(flight&&!reduced){
+          const gather=clamp(1-Math.abs(flight)*.19,.12,1)
+          foot.y+=.17*gather*size
+          foot.z+=(rear?-.08:.11)*size
+        }
+        if(!rear&&(i===lead||carrying)){
           if(grasp)root.worldToLocal(target.copy(grasp)).multiplyScalar(1/SCALE)
           else gripTarget(m,target)
+          if(carrying){
+            target.x+=s*.102*size
+            target.y-=.044*size
+          }
           foot.lerp(target,grip)
         }
         leg(i,s,rear,.31*lift-.052*grip)

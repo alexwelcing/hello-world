@@ -38,7 +38,7 @@ try {
           if(event<0 || core.garden_record()>>>0!==word)throw Error('Decision divergence at motor '+n);
           if((n+1)%300!==0)continue;
           const length=packets.getUint32(base+8,true);
-          if ((length!==size && length!==size+512) || base+length>expected.length)
+          if ((length!==size && length!==size+512 && length!==size+1024) || base+length>expected.length)
             throw Error('Invalid journey checkpoint at motor '+n);
           for (let generation=0;generation<2;generation++) {
             if (core.garden_save()!==length)throw Error('Invalid snapshot size at motor '+n);

@@ -54,7 +54,7 @@ The selected rank-four adapter fixture covers widths 72, 200, 160, 98 and 20. Fo
 
 The 131,584-byte base starts with a 512-byte envelope, then Pip and Brin in that order. Its header holds GRDN, world schema, total byte length and FNV-1a over all bytes from offset 16 onward. Policy, motor model, basis and material version IDs occupy bytes 16 through 31. The original 35 ordered world fields fill bytes 32–171. Bytes 172–479 carry progression and farm walks. Bytes 480–511 carry trail state. Ownership, the witnessed contact and outcome, bend, choice and milestone IDs are independent of the resident's rolling record. The local browser journal separately stores parent revision, operation ID, command trace and the prior complete generation.
 
-A world with no stored physical state keeps this exact schema 1 encoding. A world retaining objects uses schema 2 and appends a 512-byte block **after** Brin, bringing the total to 132,096 bytes. The resident layout, version and offsets stay unchanged. Old readers reject the larger packet. When reading a schema 1 save, the decoder clears the physical state. An active scene acquires its objects at the next motor step. Both snapshot sizes can appear in one replay. Each checkpoint's little-endian length at offset 8 determines where the next begins.
+A world with no stored physical state keeps this exact schema 1 encoding. Schema 2 appends a 512-byte PHYS block after Brin for a total of 132,096 bytes. Schema 3 appends a further 512-byte HAND block after PHYS for a total of 132,608 bytes. The resident layout, version and offsets stay unchanged. Old readers reject larger packets. The decoder clears absent layers on every import, so loading and immediately re-exporting an old world preserves every byte, even in a process that previously loaded a newer world. Entering an active scene can initialize a new layer at the next motor step. All three snapshot sizes can appear in one replay. Each checkpoint's little-endian length at offset 8 determines where the next begins.
 
 | Bytes, inclusive | Schema 2 extension |
 | --- | --- |
@@ -65,6 +65,16 @@ A world with no stored physical state keeps this exact schema 1 encoding. A worl
 | 132,056–132,095 | One ball during a creek play session |
 
 [physics.h](physics.h) defines the exact word order. A body stores centre XYZ in millimetres, velocity XYZ in millimetres per second, three rolling angles in milliradians and a rest counter, all as 32-bit integers. Pending impulses enter through the ordered input journal. Render interpolation, shadow placement and camera state stay out of the snapshot.
+
+| Bytes, inclusive | Schema 3 extension |
+| --- | --- |
+| 132,096–132,107 | HAND, block version 1 and word count 100, four bytes each |
+| 132,108–132,123 | Ready flag, destination, door and crossing count |
+| 132,124–132,339 | Six compound bodies, nine words each |
+| 132,340–132,507 | Two resident control states, 21 words each |
+| 132,508–132,607 | Reserved zero bytes |
+
+[handling.h](handling.h) defines the HAND word order. A compound stores its kind, base centre, linear velocity, yaw and angular velocity. The resident state includes support, grasp ownership, movement targets, timing, effort and cumulative interaction counts. The renderer receives only the fields it needs to reconstruct poses.
 
 The decoder validates lengths, versions, checksums, dimensions, exact IDs, ranges and event consistency in staging. Only a successful import replaces the current instance. Checksums detect accidental damage. They do not authenticate a client save.
 
@@ -149,7 +159,9 @@ Snapshot bytes 376–387 store the start counter and two persistent site memorie
 
 [physics.c](physics.c) assigns each active room a set of moving spheres and uses [dynamics.c](dynamics.c) to resolve contacts at the 60 Hz motor clock. A thumb impulse encodes `0x20000000 | (scene << 26) | (id << 24) | (lift << 18) | ((z+256) << 9) | (x+256)`. The native engine checks the scene, object index and action availability. X and Z range from −256 to 255, with lift from 0 to 63. The solver limits the resulting velocity. The replay word mixes seven bits of a body-state check into bits 13–19 using XOR. The full checkpoint comparison still covers every field.
 
-The worker sends 144 integers when there are no active objects and 208 otherwise. Slots 0–143 retain their original meanings. A state can retain an inactive room on disk without sending its bodies to the renderer.
+When handling is active, `0x30000001` and `0x30000002` ask both residents to travel out to the deck or back into the den. The door value runs from 0 to 60, with the sill open at 40. The room and deck share one floor coordinate system and one catalogue. Handles 1–3 identify the original spheres, 4–6 the indoor stool, bench and forked stick, and 7–9 their deck counterparts. Handle 0 means no held object or target. Support uses compound indices 1–6. Impulses address the spheres by scene 1, indoor compounds by scene 0 and deck compounds by scene 5, each with a slot from 0 to 2. An object's address stays fixed when it moves across the doorway.
+
+The worker sends 144 integers when no objects are active, 208 for the original object layer and 290 for a scene with active handling. Slots 0–143 retain their original meanings. A state can retain an inactive room on disk without sending its bodies to the renderer.
 
 | World field | Meaning |
 | --- | --- |
@@ -158,6 +170,10 @@ The worker sends 144 integers when there are no active objects and 208 otherwise
 | 175–192 | Den playmates, nine words each for X, Z, VX, VZ, focus, delay, effort, reach and hit count |
 | 193–195 | Radii in millimetres |
 | 196–207 | Reserved |
+| 208–211 | Active handling, destination, door and crossing count |
+| 212–265 | Six compound body poses in wire order |
+| 266–287 | Two 11-word resident poses, each holding height, vertical velocity, support, held object, task, target X and Z, grips, placements, pushes and launches |
+| 288–289 | Current control target for Pip and Brin |
 
 ### Costs and rewards
 

@@ -31,3 +31,4 @@ typedef struct {
 void physics_step(int intent);
 int physics_get(int field);
 int physics_record(void);
+void physics_bat(Playmate *p,const Playmate *peer,Body *b,int tempo,uint32_t u);

@@ -7,6 +7,7 @@ const actions={2:['Open door',50],4:['Move in',51],6:['Step outside',52]}
 export function denInterface({view,send,watch,message,pet,resume}){
   const hud=get('hud'),marker=get('shelter'),cancel=get('denBack'),go=get('denAction')
   const look=get('denLook'),tour=get('doorTour'),deck=get('denControls')
+  const yard=get('playDeck')
   const house=get('denTitle'),trail=get('farmWalk'),panel=get('walkPanel')
   const local=get('walkHere'),range=get('range'),previous=get('previousFarm')
   const rangeText=range.querySelector('span'),travel=get('trailControls')
@@ -25,6 +26,9 @@ export function denInterface({view,send,watch,message,pet,resume}){
   let s,paused=false,last=-1,owned=-1
   function command(intent){
     if(!paused&&s&&!s[64])send('input',{intent})
+  }
+  yard.onclick=()=>{
+    if(s?.[115]===6)command(s[209]?0x30000002:0x30000001)
   }
   marker.onclick=()=>{if(s?.[118])command(49)}
   range.onclick=()=>command(56)
@@ -62,13 +66,14 @@ export function denInterface({view,send,watch,message,pet,resume}){
     if(!canThrow())return
     const {hits}=view().den.play
     let best=1
-    for(let id=0;id<(s[144]===3?1:3);id++){
+    for(let id=0;id<(s[144]===3?1:s[208]?9:3);id++){
       const h=hits[id]
       if(!h.shown)continue
       const score=Math.hypot(e.clientX-h.x,e.clientY-h.y)/h.r
       if(score>best)continue
-      if(s[144]!==3&&view().plains.houses.obstructed(h.local))continue
-      held={pointer:e.pointerId,x:e.clientX,y:e.clientY,time:e.timeStamp,h:{...h},scene:s[144],id}
+      if(s[208]&&!!h.local.outdoors!==!!s[209])continue
+      if(s[144]!==3&&!h.local.outdoors&&view().plains.houses.obstructed(h.local))continue
+      held={pointer:e.pointerId,x:e.clientX,y:e.clientY,time:e.timeStamp,h:{...h},scene:s[144],area:s[209],id}
       best=score
     }
     if(held)canvas.setPointerCapture(e.pointerId)
@@ -77,8 +82,11 @@ export function denInterface({view,send,watch,message,pet,resume}){
     if(!held||e.pointerId!==held.pointer)return
     const a=held
     held=null;suppress=true
-    if(canThrow()&&a.scene===s[144])
-      command(impulse(a.scene,a.id,a.h,e.clientX-a.x,e.clientY-a.y,e.timeStamp-a.time))
+    if(canThrow()&&a.scene===s[144]&&a.area===s[209]){
+      const group=a.id<3?a.scene:a.id<6?0:5
+      const word=impulse(group,a.id%3,a.h,e.clientX-a.x,e.clientY-a.y,e.timeStamp-a.time)
+      command(word)
+    }
   })
   function drop(e){if(held?.pointer===e.pointerId)held=null}
   canvas.addEventListener('pointercancel',drop)
@@ -140,9 +148,23 @@ export function denInterface({view,send,watch,message,pet,resume}){
       const title=s[136]===3||s[136]===5?'Open country':s[141]?'Farm '+(s[141]+1):'Farm walk'
       if(house.textContent!==title)house.textContent=title
     }
+    yard.hidden=phase!==6||!s[208]||paused
+    if(phase===6&&s[208]){
+      const outside=!!s[209]
+      const label=outside?'Go inside':'Deck'
+      if(yard.querySelector('span').textContent!==label){
+        yard.querySelector('span').textContent=label
+        yard.querySelector('use').setAttribute('href',outside?'#door':'#path')
+        yard.setAttribute('aria-label',outside?'Call them inside':'Play on the outdoor deck')
+      }
+      const title=outside?'The deck':'The den'
+      if(house.textContent!==title)house.textContent=title
+      look.hidden=outside||paused
+      go.hidden=!paused&&outside
+    }
     if(phase===6&&!paused&&!hinted&&s[144]){
       hinted=true
-      message('Flick a ball or tap the apple to toss it.',3200)
+      message('Flick a toy or push a seat. Tap Deck to head outdoors.',3200)
     }
     cancel.disabled=look.disabled=paused
   }

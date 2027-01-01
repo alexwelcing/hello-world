@@ -246,7 +246,7 @@ static void study(int write_file) {
 int main(int argc, char **argv) {
     if (argc==3 && !strcmp(argv[1],"field")) {
         int offset=atoi(argv[2]);
-        if (offset<0 || offset>=PHYSICAL_SNAPSHOT) return 2;
+        if (offset<0 || offset>=HANDLING_SNAPSHOT) return 2;
         printf("%s.%s",offset<ENVELOPE || offset>=SNAPSHOT ? "world" : offset<ENVELOPE+WIRE ? "Pip" : "Brin",wire_field(offset));
         return 0;
     }

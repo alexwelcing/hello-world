@@ -50,7 +50,7 @@ static int reload(void){
     FarmWalk expected=g.walk;
     Physics objects=g.physics;
     int length=garden_save();
-    if(length!=SNAPSHOT && length!=PHYSICAL_SNAPSHOT)return 0;
+    if(!snapshot_schema(length))return 0;
     garden_init(999,SCREENED);
     ++reloads;
     return garden_load(length) && !memcmp(&expected,&g.walk,sizeof expected) &&

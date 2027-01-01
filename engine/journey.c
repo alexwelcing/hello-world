@@ -17,7 +17,7 @@ static int motors;
 
 static int snapshot(void) {
     int length=garden_save();
-    REQUIRE(length==SNAPSHOT || length==PHYSICAL_SNAPSHOT);
+    REQUIRE(snapshot_schema(length));
     return length;
 }
 
@@ -425,7 +425,7 @@ static void den_rejections(void) {
     accept(FIND_HOUSE,180);
     accept(OPEN_DOOR,35);
     uint8_t *bytes=garden_buffer();
-    static uint8_t valid[PHYSICAL_SNAPSHOT];
+    static uint8_t valid[HANDLING_SNAPSHOT];
     int length=snapshot();
     memcpy(valid,bytes,length);
     enum { PH=364, SINCE=368, CLAIMED=372 };
@@ -453,32 +453,45 @@ static void physics_packets(void) {
     accept(OPEN_DOOR,46);
     accept(MOVE_IN,138);
     uint8_t *bytes=garden_buffer();
-    static uint8_t valid[PHYSICAL_SNAPSHOT];
-    REQUIRE(garden_save()==PHYSICAL_SNAPSHOT && GET(BODY_SCENE)==DEN_OBJECTS);
-    memcpy(valid,bytes,PHYSICAL_SNAPSHOT);
-    REQUIRE(!garden_load(SNAPSHOT) && !garden_load(PHYSICAL_SNAPSHOT-1) &&
-            !garden_load(PHYSICAL_SNAPSHOT+1));
-    const int changes[][2]={{4,SCHEMA},{8,SNAPSHOT},{SNAPSHOT,0},{SNAPSHOT+4,2},
-                            {SNAPSHOT+8,0},{SNAPSHOT+12,2},{SNAPSHOT+16,0x7fffffff}};
+    static uint8_t valid[HANDLING_SNAPSHOT];
+    REQUIRE(garden_save()==HANDLING_SNAPSHOT && GET(BODY_SCENE)==DEN_OBJECTS);
+    memcpy(valid,bytes,HANDLING_SNAPSHOT);
+    REQUIRE(!garden_load(SNAPSHOT) && !garden_load(PHYSICAL_SNAPSHOT) &&
+            !garden_load(HANDLING_SNAPSHOT-1) && !garden_load(HANDLING_SNAPSHOT+1));
+    const int changes[][2]={{4,SCHEMA},{4,2},{8,SNAPSHOT},{8,PHYSICAL_SNAPSHOT},
+        {SNAPSHOT,0},{SNAPSHOT+4,2},{SNAPSHOT+8,0},{SNAPSHOT+12,2},{SNAPSHOT+16,0x7fffffff},
+        {PHYSICAL_SNAPSHOT,0},{PHYSICAL_SNAPSHOT+4,2},{PHYSICAL_SNAPSHOT+8,0},
+        {PHYSICAL_SNAPSHOT+12,0},{PHYSICAL_SNAPSHOT+12,2},
+        {PHYSICAL_SNAPSHOT+28,0x7fffffff},{HANDLING_SNAPSHOT-4,1}};
     for (unsigned i=0;i<sizeof(changes)/sizeof(*changes);i++) {
         put32(bytes+changes[i][0],changes[i][1]);
-        put32(bytes+12,digest(bytes+16,PHYSICAL_SNAPSHOT-16));
-        REQUIRE(!garden_load(PHYSICAL_SNAPSHOT));
-        REQUIRE(garden_save()==PHYSICAL_SNAPSHOT && !memcmp(bytes,valid,PHYSICAL_SNAPSHOT));
+        put32(bytes+12,digest(bytes+16,HANDLING_SNAPSHOT-16));
+        REQUIRE(!garden_load(HANDLING_SNAPSHOT));
+        REQUIRE(garden_save()==HANDLING_SNAPSHOT && !memcmp(bytes,valid,HANDLING_SNAPSHOT));
     }
-    bytes[PHYSICAL_SNAPSHOT-1]^=1;
-    REQUIRE(!garden_load(PHYSICAL_SNAPSHOT));
-    REQUIRE(garden_save()==PHYSICAL_SNAPSHOT && !memcmp(bytes,valid,PHYSICAL_SNAPSHOT));
-    REQUIRE(garden_load(PHYSICAL_SNAPSHOT));
-    put32(bytes+4,SCHEMA);
-    put32(bytes+8,SNAPSHOT);
-    put32(bytes+12,digest(bytes+16,SNAPSHOT-16));
-    REQUIRE(garden_load(SNAPSHOT));
-    REQUIRE(garden_save()==SNAPSHOT && !memcmp(bytes+16,valid+16,SNAPSHOT-16));
-    memcpy(bytes,valid,PHYSICAL_SNAPSHOT);
-    REQUIRE(garden_load(PHYSICAL_SNAPSHOT));
-    REQUIRE(garden_save()==PHYSICAL_SNAPSHOT && !memcmp(bytes,valid,PHYSICAL_SNAPSHOT));
-    puts("Physics PASS trailer integrity, malformed fields, staged rejection and v1 restore");
+    bytes[HANDLING_SNAPSHOT-1]^=1;
+    REQUIRE(!garden_load(HANDLING_SNAPSHOT));
+    REQUIRE(garden_save()==HANDLING_SNAPSHOT && !memcmp(bytes,valid,HANDLING_SNAPSHOT));
+
+    // Import a legacy den on top of a v3 den in the same instance. Only
+    // a motor step can add state. Import and export alone keep every byte.
+    const int sizes[]={PHYSICAL_SNAPSHOT,SNAPSHOT};
+    static uint8_t older[PHYSICAL_SNAPSHOT];
+    for (int i=0;i<2;i++) {
+        int size=sizes[i];
+        put32(bytes+4,snapshot_schema(size));
+        put32(bytes+8,size);
+        put32(bytes+12,digest(bytes+16,size-16));
+        memcpy(older,bytes,size);
+        REQUIRE(garden_load(size) && !g.handling.ready);
+        REQUIRE(garden_save()==size && !memcmp(bytes,older,size));
+        garden_step(NONE);
+        REQUIRE(garden_save()==HANDLING_SNAPSHOT && garden_load(HANDLING_SNAPSHOT));
+        memcpy(bytes,valid,HANDLING_SNAPSHOT);
+        REQUIRE(garden_load(HANDLING_SNAPSHOT));
+        REQUIRE(garden_save()==HANDLING_SNAPSHOT && !memcmp(bytes,valid,HANDLING_SNAPSHOT));
+    }
+    puts("Physics PASS PHYS and HAND trailer integrity, atomic rejection and v1/v2 restore");
 }
 
 // Checkpoints at ticks 100, 200, ... exercise every moving stage as well
@@ -595,7 +608,7 @@ static void walk_tours(int endurance) {
 static void walk_rejections(void) {
     garden_init(42,0);
     accept(START_WALK,140);
-    static uint8_t valid[PHYSICAL_SNAPSHOT];
+    static uint8_t valid[HANDLING_SNAPSHOT];
     uint8_t *bytes=garden_buffer();
     int length=snapshot();
     memcpy(valid,bytes,length);
@@ -642,7 +655,7 @@ static void reach_phase(int phase,int limit) {
 // Check that a replay has to follow the terrain, including after a reload.
 // Replace valid fields on a moving route and recompute the outer checksum.
 static void trail_rejections(void) {
-    static uint8_t valid[PHYSICAL_SNAPSHOT];
+    static uint8_t valid[HANDLING_SNAPSHOT];
     uint8_t *bytes=garden_buffer();
     int length=snapshot();
     memcpy(valid,bytes,length);

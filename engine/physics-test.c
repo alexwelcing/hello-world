@@ -6,7 +6,7 @@
 #include <string.h>
 
 typedef struct {
-    int steps,reloads,flicks,hits,longest,highest;
+    int steps,reloads,flicks,hits,longest,highest,grips,drops,shoves,jumps,landings;
 } Stats;
 static uint32_t rng;
 static uint32_t sample(void){
@@ -22,13 +22,16 @@ static void advance(Stats *s,int command){
     int events=garden_step(command);
     check(!command||(events&ACCEPT),"command rejected");
     check(physics_valid(&g),"invalid physics state");
+    if(g.handling.ready)check(handling_valid(&g),"invalid handling state");
     if(++s->steps%307==0){
         Physics expected=g.physics;
+        Handling saved=g.handling;
         int size=garden_save();
-        check(size==SNAPSHOT||size==PHYSICAL_SNAPSHOT,"save failed");
+        check(snapshot_schema(size),"save failed");
         garden_init(999,SCREENED);
         check(garden_load(size),"reload failed");
         check(!memcmp(&expected,&g.physics,sizeof expected),"physics changed across reload");
+        check(!memcmp(&saved,&g.handling,sizeof saved),"handling changed across reload");
         s->reloads++;
     }
 }
@@ -60,6 +63,7 @@ static void visit(Stats *s,int seed,int seconds,int flick){
             s->flicks++;
         }
         Physics before=g.physics;
+        Handling last=g.handling;
         advance(s,command);
         check(physics_get(BODY_SCENE)==DEN_OBJECTS,"lost den objects");
         const Playmate *pet=g.physics.pet;
@@ -67,6 +71,15 @@ static void visit(Stats *s,int seed,int seconds,int flick){
         check(x*x+z*z>=940*940,"residents overlap");
         gap++;
         for(int i=0;i<2;i++){
+            const Handler *h=g.handling.actor+i,*old=last.actor+i;
+            if(h->launches!=old->launches){
+                check(old->support&&h->vy>0,"takeoff without support");
+                gap=0;s->jumps++;
+            }
+            if(h->grips!=old->grips){check(!old->held,"two grips");s->grips++;gap=0;}
+            if(h->placed!=old->placed){s->drops++;gap=0;}
+            if(h->pushes!=old->pushes){s->shoves++;gap=0;}
+            if(h->landings!=old->landings){s->landings++;gap=0;}
             if(pet[i].hits==before.pet[i].hits)continue;
             check(reachable(&before,i,pet[i].focus),"unreachable strike");
             check(pet[i].hits==before.pet[i].hits+1&&pet[i].reach>0,"bad strike counter");
@@ -77,23 +90,57 @@ static void visit(Stats *s,int seed,int seconds,int flick){
         for(int i=0;i<ITEMS;i++)
             if(g.physics.den[i].y>s->highest)s->highest=g.physics.den[i].y;
     }
-    if(!flick)check(g.physics.pet[0].hits&&g.physics.pet[1].hits,"resident never played");
+    if(!flick)for(int i=0;i<2;i++){
+        Handler h=g.handling.actor[i];
+        check(g.physics.pet[i].hits||h.grips||h.pushes||h.landings,"resident never played");
+    }
 }
 static void run(int first,int count,int seconds,int flick){
     Stats s={0};
     for(int i=0;i<count;i++)visit(&s,i+first,seconds,flick);
-    // Detect a room eventually losing every toy behind furniture.
+    // Count all meaningful play contacts now, including furniture and grips.
     // This is a baseline assertion only. The motor has no idle rescue.
     if(!flick)check(s.longest<60*30,"autonomous play stalled");
     printf("PASS den %d seeds x %d s, %d flicks, %d motor steps including entry, "
            "%d reloads, %d strikes, longest quiet interval %d steps, peak %d mm\n",
            count,seconds,s.flicks,s.steps,s.reloads,s.hits,s.longest,s.highest);
+    printf("     %d grasps, %d releases, %d shoves, %d elevated landings, %d launches from furniture\n",
+           s.grips,s.drops,s.shoves,s.landings,s.jumps);
+}
+// Same descending pose, with and without the seat under the feet. The
+// landing is reconstructed from collision, independent of chosen target.
+static void landing(void){
+    Stats stats={0};
+    garden_init(42,0);
+    enter(&stats,FIND_HOUSE,AT_DOOR);
+    enter(&stats,OPEN_DOOR,DOOR_OPEN);
+    enter(&stats,MOVE_IN,IN_DEN);
+    Compound *stool=g.handling.piece;
+    Playmate *p=g.physics.pet;
+    Handler *h=g.handling.actor;
+    p->x=stool->x;p->z=stool->z;p->delay=2;
+    h->y=371;h->vy=-1000;
+    int size=garden_save();
+    advance(&stats,NONE);
+    check(h->support==1&&h->y==360&&!h->vy,"missed stool");
+    int x=p->x,z=p->z;
+    for(int k=0;k<32&&!h->launches;k++)advance(&stats,NONE);
+    check(h->launches==1&&!h->support&&h->vy>0,"stranded on furniture");
+    for(int k=0;k<22;k++)advance(&stats,NONE);
+    check(h->y>360&&(p->x-x)*(p->x-x)+(p->z-z)*(p->z-z)>400*400,
+          "lost running momentum in flight");
+    check(garden_load(size),"descending snapshot");
+    stool->x-=950;
+    advance(&stats,NONE);
+    check(!h->support&&h->y<360&&h->vy<0,"landed on absent stool");
+    puts("PASS support moved under identical descent, running dismount and flight");
 }
 int main(int argc,char **argv){
     if(argc==2&&!strcmp(argv[1],"--endurance")){
         run(10,128,180,0);
         run(42,16,3600,0);
     }else if(argc==1){
+        landing();
         run(10,4,45,0);
         run(10,4,45,1);
     }else return 2;

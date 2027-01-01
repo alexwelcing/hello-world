@@ -16,7 +16,6 @@ static const Surface catch_ball={175,246,706,845};
 static int min(int a,int b){return a<b?a:b;}
 static int max(int a,int b){return a>b?a:b;}
 static int clamp(int a,int lo,int hi){return max(lo,min(a,hi));}
-static int mag(int n){return n<0?-n:n;}
 static int square(int n){return n*n;}
 static int length(int x,int z){
     int v=square(x)+square(z),r=0;
@@ -195,114 +194,9 @@ static void volley(Body *b,int command){
     dynamics_step(b,&catch_ball,1,edges,5,actors,2);
 }
 
-// Choose a target from the live room. A preferred material, motion, distance,
-// the other resident's attention and current exertion compete. No timer
-// assigns a hit, a return or the position where either body will end up.
-static int free_floor(int x,int z,int walls){
-    if(mag(x)>3810||z< -5610||z> -640)return 0;
-    for(int i=SHELL;i<walls;i++){
-        const Solid *s=solid+i;
-        int a=x-clamp(x,s->x0,s->x1),b=z-clamp(z,s->z0,s->z1);
-        if(square(a)+square(b)<square(385))return 0;
-    }
-    return 1;
-}
-static int playable(int x,int z,const Playmate *peer,int walls){
-    return free_floor(x,z,walls)&&square(x-peer->x)+square(z-peer->z)>=square(940);
-}
-// A floor flood produces actual approach points within paw reach. Rebuild
-// only on a decision, with the peer as a moving obstacle. A narrow crevice
-// may hold a ball without admitting a resident. Skip unreachable targets.
-enum { W=39, H=25, CELLS=W*H };
-static int gx(int n){return n%W*200-3800;}
-static int gz(int n){return n/W*200-5540;}
-static int pursue(Playmate *p,const Playmate *peer,const Body *items,int i,int walls,int *dx,int *dz){
-    static uint8_t floor[CELLS];
-    static int ready;
-    if(!ready){
-        for(int n=0;n<CELLS;n++)floor[n]=free_floor(gx(n),gz(n),walls);
-        ready=1;
-    }
-    uint16_t queue[CELLS],parent[CELLS]={0};
-    int targets[ITEMS]={0},scores[ITEMS]={0},origin=0,dist=1000000;
-    for(int n=0;n<CELLS;n++){
-        int d=square(gx(n)-p->x)+square(gz(n)-p->z);
-        if(floor[n]&&d<dist){origin=n;dist=d;}
-    }
-    queue[0]=origin;parent[origin]=origin+1;
-    int found=0,end=1;
-    for(int k=0;k<end&&found<ITEMS;k++){
-        int a=queue[k],x=gx(a),z=gz(a);
-        for(int j=0;j<ITEMS;j++){
-            const Body *b=items+j;
-            if(scores[j]||b->y>920)continue;
-            int d=square(b->x-x)+square(b->z-z);
-            if(d>square(558+material[j].radius))continue;
-            targets[j]=a;
-            scores[j]=1;found++;
-        }
-        const int offsets[]={-W,W,-1,1};
-        for(int j=0;j<4;j++){
-            int b=a+offsets[j];
-            if(b<0||b>=CELLS||parent[b]||!floor[b]||mag(gx(b)-x)>200)continue;
-            if(square(gx(b)-peer->x)+square(gz(b)-peer->z)<square(995))continue;
-            parent[b]=a+1;queue[end++]=b;
-        }
-    }
-    int best=-100000,choice=-1;
-    for(int k=0;k<ITEMS;k++)if(scores[k]){
-        const Body *b=items+k;
-        int speed=mag(b->vx)+mag(b->vz);
-        int score=min(speed,3210)-length(b->x-p->x,b->z-p->z)
-            +(k==(i?2:0)?810:0)+(p->focus==k+1?(p->effort<3?-1920:412):0)
-            -(peer->focus==k+1&&!peer->delay?1440:0);
-        score+=(int)(mix((unsigned)g.seed+(unsigned)g.tick/63u+127u*i+431u*k)%1260);
-        if(score>best){best=score;choice=k;}
-    }
-    int a=origin;
-    if(choice<0){
-        // A peer can seal a narrow aisle. When there is no reachable
-        // toy, look for unoccupied floor instead of waiting in its mouth.
-        // Choose among the nodes actually visited by the flood.
-        unsigned epoch=(unsigned)g.tick/81u;
-        int room=-1;
-        for(int n=1;n<end;n++){
-            int cell=queue[n],x=gx(cell),z=gz(cell);
-            int space=min(1800,length(x-peer->x,z-peer->z));
-            int score=space+min(1320,length(x-p->x,z-p->z))
-                +(int)(mix((unsigned)g.seed+epoch*973u+31u*i+cell)%1300);
-            if(score>room){room=score;a=cell;}
-        }
-    }else a=targets[choice];
-    while(a!=origin&&parent[a]!=origin+1&&parent[parent[a]-1]!=origin+1)a=parent[a]-1;
-    if(choice<0||(a!=origin&&parent[a]!=origin+1)){
-        *dx=gx(a)-p->x;*dz=gz(a)-p->z;
-    }else{
-        *dx=items[choice].x-p->x;*dz=items[choice].z-p->z;
-    }
-    return choice+1;
-}
-
-// Try a fan of locally clear steps. Near a table, prefer the side with
-// room for the full stride. Avoid jitter from steering straight at a peer.
-static void steer(Playmate *r,const Playmate *peer,int dx,int dz,int speed,int walls,int i){
-    int d=max(1,length(dx,dz));
-    int best=-1,x=0,z=0;
-    static const int dir[][2]={{100,0},{87,50},{87,-50},{50,87},{50,-87},{0,100},{0,-100}};
-    for(unsigned k=0;k<sizeof dir/sizeof *dir;k++){
-        int a=dir[k][0],b=dir[k][1]*(i?1:-1);
-        int u=(a*dx-b*dz)/d,v=(b*dx+a*dz)/d;
-        if(!playable(r->x+u/2,r->z+v/2,peer,walls))continue;
-        int score=a+(!k?8:0);
-        if(playable(r->x+u*3,r->z+v*3,peer,walls))score+=62;
-        if(score>best){best=score;x=clamp(u*speed/100,-1800,1800);z=clamp(v*speed/100,-1800,1800);}
-    }
-    r->vx+=clamp(x-r->vx,-268,268);
-    r->vz+=clamp(z-r->vz,-268,268);
-}
 // Sweep candidate paths before a strike. Glance sideways when a direct
 // pass would immediately hit our own chest or trap the toy against a peer.
-static void strike(Playmate *p,const Playmate *peer,Body *b,int tempo,uint32_t u){
+void physics_bat(Playmate *p,const Playmate *peer,Body *b,int tempo,uint32_t u){
     static const int arc[][2]={
         {100,0},{92,38},{71,71},{38,92},{0,100},{-38,92},{-71,71},{-92,38},
         {-100,0},{-92,-38},{-71,-71},{-38,-92},{0,-100},{38,-92},{71,-71},{92,-38}
@@ -321,73 +215,14 @@ static void strike(Playmate *p,const Playmate *peer,Body *b,int tempo,uint32_t u
             score+=128;
         }
         int a=b->x+14*x,c=b->z+14*z;
-        score-=length(a,c+3280)*2;
+        int yard=b->x< -4460;
+        score-=length(a+(yard?8070:0),c+(yard?1910:3280))*2;
         score-=length(a-peer->x,c-peer->z)/2;
         if(score>best){dx=x;dz=z;best=score;}
     }
     int force=1490+tempo/2+(int)((u>>10)%800);
     int power=force*329/(211+material[p->focus-1].mass/3);
     throw_body(b,dx*power/100-b->vx/2,1150+(int)(u%1720),dz*power/100-b->vz/2);
-}
-static Pusher engage(int i,int walls){
-    Physics *s=&g.physics;
-    Playmate *p=s->pet+i,*peer=s->pet+1-i;
-    const Resident *resident=g.residents+i;
-    int willing=resident->action!=GREET&&p->delay==0;
-    // Even a last strike before a long rest finishes its follow-through.
-    if(p->reach && !--p->reach && !p->effort)p->focus=0;
-    if(p->delay){
-        --p->delay;
-        if(p->delay&&p->focus&&!p->reach){
-            const Body *b=s->den+p->focus-1;
-            if(mag(b->vx)+mag(b->vz)>1840&&length(p->x-b->x,p->z-b->z)<1120&&
-               (b->x-p->x)*b->vx+(b->z-p->z)*b->vz<0)p->delay=min(p->delay,11);
-        }
-    }
-    if(!willing){
-        p->effort=max(0,p->effort-2);
-        p->vx=p->vx*4/5;p->vz=p->vz*4/5;
-    }else{
-        int dx=0,dz=0;
-        if(!p->effort||!g.substep)
-            p->focus=pursue(p,peer,s->den,i,walls,&dx,&dz);
-        if(p->focus){
-            Body *b=s->den+p->focus-1;
-            int x=b->x-p->x,z=b->z-p->z,d=length(x,z);
-            int reach=material[p->focus-1].radius+640;
-            int tempo=resident->temperament;
-            // A short prediction, not foreknowledge of the next rebound.
-            int speed=clamp((d-440)*3,200,min(1800,824+tempo));
-            if(dx||dz)steer(p,peer,dx+b->vx/7,dz+b->vz/7,speed,walls,i);
-
-            p->effort++;
-            if(d<=reach&&b->y<=842){
-                // A paw can scoop towards the peer or glance across the rug.
-                // Aim slightly inside the room, especially at its edges.
-                uint32_t u=mix((unsigned)g.seed+17u*g.tick+251u*i+(unsigned)p->hits);
-                strike(p,peer,b,tempo,u);
-                p->hits=p->hits==MAX_TICK?1:p->hits+1;
-                p->reach=21;
-                p->delay=75+(int)((u>>7)%109)+(1000-tempo)/7;
-                p->effort+=60;
-            }
-        }
-        if(!p->focus){
-            if(dx||dz)steer(p,peer,dx,dz,746,walls,i);
-            p->effort++;
-        }
-        if((!p->focus&&p->effort>91)||p->effort>336){
-            p->delay=179+(int)(mix((unsigned)g.tick+17u*i)%193);
-            p->effort=0;
-            if(!p->reach)p->focus=0;
-        }
-    }
-    int x=p->x,z=p->z;
-    int nx=x+(p->vx+(p->vx<0?-30:30))/60;
-    int nz=z+(p->vz+(p->vz<0?-30:30))/60;
-    if(playable(nx,z,peer,walls))p->x=nx;else p->vx=0;
-    if(playable(p->x,nz,peer,walls))p->z=nz;else p->vz=0;
-    return (Pusher){x,z,(p->x-x)*60,(p->z-z)*60,360,778};
 }
 static void enter(Playmate *p,int i){
     int hits=p->hits;
@@ -406,7 +241,9 @@ void physics_step(int intent){
         if(g.progress.den_phase!=IN_DEN)return;
         if(g.tick==g.progress.den_since&&!g.substep)
             for(int i=0;i<2;i++)enter(g.physics.pet+i,i);
-        for(int i=0;i<2;i++)p[i]=engage(i,walls);
+        input(b,kind,intent);
+        handling_step(intent,solid+SHELL,walls-SHELL,material);
+        return;
     }
     input(b,kind,intent);
     dynamics_step(b,material,ITEMS,solid,walls,p,2);
@@ -421,6 +258,7 @@ int physics_record(void){
     const Physics *p=&g.physics;
     const Body *items=kind==DEN_OBJECTS?p->den:kind==FARM_OBJECTS?p->farm[0].item:&p->ball;
     uint32_t h=kind;
+    if(kind==DEN_OBJECTS&&g.handling.ready)h^=(unsigned)handling_record();
     for(int i=0;i<(kind==CREEK_OBJECTS?1:ITEMS);i++){
 #define HASH(x) h=(h^(uint32_t)(x))*16777619u;
         BODY_WORDS(HASH,items[i])
@@ -434,6 +272,7 @@ int physics_get(int field){
     if((kind==DEN_OBJECTS&&!p->furnished)||(kind==FARM_OBJECTS&&!p->farm[0].valid)||
         (kind==CREEK_OBJECTS&&!p->ball.y))return 0;
     if(field==BODY_SCENE)return kind;
+    if(field>=HAND_STATE)return kind==DEN_OBJECTS?handling_get(field):0;
     if(!kind||field<BODY_FIRST)return 0;
     int count=kind==CREEK_OBJECTS?1:ITEMS;
     if(field<BODY_FIRST+count*10){
@@ -455,15 +294,16 @@ int physics_get(int field){
 }
 
 static int within(int v,int limit){return v>=-limit&&v<=limit;}
-static int valid_body(const Body *p,int r,int creek){
-    return within(p->x,(creek?1550:4240)-r+2)&&p->z>=(creek?-680:-6080)+r-2&&
-        p->z<=(creek?1120:-85)-r+2&&p->y>=r-2&&p->y<=(creek?2800:3010)-r+2&&
+static int valid_body(const Body *p,int r,int creek,int connected){
+    return p->x>=(creek?-1550:connected?-11600:-4240)+r-2&&p->x<=(creek?1550:4240)-r+2&&
+        p->z>=(creek?-680:-6080)+r-2&&
+        p->z<=(creek?1120:connected?1820:-85)-r+2&&p->y>=r-2&&p->y<=(creek?2800:connected?8500:3010)-r+2&&
         within(p->vx,6000)&&within(p->vy,6000)&&within(p->vz,6000)&&
         (unsigned)p->rx<6283&&(unsigned)p->ry<6283&&(unsigned)p->rz<6283&&
         (unsigned)p->sleep<=60&&(!p->sleep||!(p->vx||p->vy||p->vz));
 }
-static int valid_items(const Body *b){
-    for(int i=0;i<ITEMS;i++)if(!valid_body(b+i,material[i].radius,0))return 0;
+static int valid_items(const Body *b,int connected){
+    for(int i=0;i<ITEMS;i++)if(!valid_body(b+i,material[i].radius,0,connected))return 0;
     return 1;
 }
 int physics_valid(const Garden *s){
@@ -471,11 +311,12 @@ int physics_valid(const Garden *s){
     static const Physics empty;
     int kind=scene(s);
     if(p->furnished){
-        if(p->furnished!=1||!valid_items(p->den))return 0;
+        if(p->furnished!=1||!valid_items(p->den,s->handling.ready))return 0;
         for(int i=0;i<2;i++){
             const Playmate *r=p->pet+i;
-            if(!within(r->x,3810)||r->z< -5610||r->z> -640||
-               !within(r->vx,1800)||!within(r->vz,1800)||(unsigned)r->delay>375||
+            if((s->handling.ready?(r->x< -11300||r->x>3910||r->z< -5750||r->z>1500):
+               (!within(r->x,3810)||r->z< -5610||r->z> -640))||
+               !within(r->vx,3650)||!within(r->vz,3650)||(unsigned)r->delay>375||
                (unsigned)r->effort>336||(unsigned)r->reach>21||(unsigned)r->hits>MAX_TICK||
                (unsigned)r->focus>ITEMS)return 0;
         }
@@ -486,7 +327,7 @@ int physics_valid(const Garden *s){
         if(!a->valid){
             if(memcmp(a,empty.farm,sizeof *a))return 0;
         }else if(a->valid!=1||!within(a->i,CELL_LIMIT)||!within(a->j,CELL_LIMIT)||
-            !valid_items(a->item)||(k&&(!p->farm[0].valid||
+            !valid_items(a->item,0)||(k&&(!p->farm[0].valid||
             (a->i==p->farm[0].i&&a->j==p->farm[0].j))))return 0;
     }
     if(kind==FARM_OBJECTS){
@@ -494,6 +335,6 @@ int physics_valid(const Garden *s){
         address(&s->walk,&i,&j);
         if(!p->farm[0].valid||p->farm[0].i!=i||p->farm[0].j!=j)return 0;
     }
-    return kind==CREEK_OBJECTS?valid_body(&p->ball,catch_ball.radius,1):
+    return kind==CREEK_OBJECTS?valid_body(&p->ball,catch_ball.radius,1,0):
         !memcmp(&p->ball,&empty.ball,sizeof p->ball);
 }
