@@ -499,7 +499,7 @@ static void act(const Island *area,int i){
 static int clear_step(const Island *area,int x,int z,Playmate *peer){
     return free_at(area,x,z,363)&&sq(x-peer->x)+sq(z-peer->z)>=sq(940);
 }
-static Pusher move(const Island *area,int i){
+static Pusher move(const Island *area,const MoveSpace *space,int i){
     Handler *h=g.handling.actor+i;
     Playmate *p=g.physics.pet+i,*peer=g.physics.pet+1-i;
     int x=p->x,z=p->z;
@@ -512,6 +512,7 @@ static Pusher move(const Island *area,int i){
     if(clear_step(area,p->x,z+dz,peer))p->z+=dz;else p->vz=0;
     if(x!=p->x||z!=p->z)count(&h->steps);
     land(h,p,g.handling.piece);
+    move_finish(space,p,i);
     if(!constrain_load(h,p,g.physics.den,g.handling.piece,area->surface))release(i);
     return (Pusher){x,z,(p->x-x)*60,(p->z-z)*60,360,778};
 }
@@ -543,9 +544,11 @@ void handling_step(int intent,const Solid *fixed,int count_fixed,const Surface *
     if(s->outside&&s->door<60)s->door++;
     else if(close&&s->door)s->door--;
     if(s->door<40)area.walls[area.n++]=(Solid){-755,-100,-85,755,2120,45};
+    MoveSpace space={g.physics.den,s->piece,surface,s->actor,area.walls,area.n,(1<<THINGS)-1};
     Pusher pushes[2],low[2];int feet[2],n=0;
     for(int i=0;i<2;i++){
-        act(&area,i);pushes[i]=move(&area,i);feet[i]=s->actor[i].y;
+        if(!move_begin(&space,g.physics.pet+i,i,intent))act(&area,i);
+        pushes[i]=move(&area,&space,i);feet[i]=s->actor[i].y;
         if(feet[i]<210)low[n++]=pushes[i];
     }
     dynamics_step(g.physics.den,surface,ITEMS,area.walls,area.n,low,n);

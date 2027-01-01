@@ -8,6 +8,17 @@ Pip and Brin live on opposite banks of Reed Bend. Raise them together, travel al
 
 For local play, the packaged build only needs Node 24. From its extracted folder run `node tools/serve.mjs` and open [the garden](http://127.0.0.1:4173/). Keep the same browser profile, hostname and port for both visits. IndexedDB and the service worker are origin-specific. A current WebGL 2 browser with site storage enabled is required.
 
+### Practice with Pip and Brin
+
+Tap **Moves** at Reed Bend to head straight to a farm. You can also open **Moves** in the den or during a walk. Choose Pip or Brin and tap the XP book to see their own record. Leave practice open to watch them try moves on their own. Close it with the × to go back to regular play.
+
+* **Jump** pushes off the ground or a piece of furniture. **Tail sweep** can spin or topple nearby loose objects. Try it beside the stool.
+* At **2 XP**, tap **Jump** twice for a second push in the air. Tap early to queue it, or wait until the top of the arc to gain more height.
+* At **6 XP**, press **Dive** during a jump. Try a double jump into a dive beside a cluster of loose objects. The landing sends the objects outward. Low ceilings cut a jump short.
+* A completed jump or sweep earns 1 XP, a double earns 2 and a dive earns 3. The last move in a chain counts. Hitting objects and landing on furniture can add up to 3 more. Care, crafts and challenges also count through agility, craft and stamina. Levels 4–10 increase power and shorten recovery.
+
+Experience stays with each resident across visits in the same browser profile. Export a garden before clearing site data or changing devices. The save includes their current move and any queued jump.
+
 ### Working farms
 
 At a quiet Reed Bend, tap **Explore → Working farms → Wheelwright shop → Walk here**. Look for the hand-painted sign, the iron hoop and the sawhorse in the yard. Follow Pip or Brin inside. To try a different site in the same trade, tap **Another farm** before setting out. You can also enter the numbers below in the county atlas.

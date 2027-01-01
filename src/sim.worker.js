@@ -41,7 +41,7 @@ function restore(core, bytes, flags) {
 
 function publish(events = 0, recipe = false) {
   const { core, flags, rehearsal, revision } = current
-  const s = new Int32Array(core.garden_get(HANDLING) > 0 ? 336 : core.garden_get(OBJECTS) > 0 ? 208 : 144)
+  const s = new Int32Array(core.garden_get(448) ? 448 : core.garden_get(HANDLING) > 0 ? 336 : core.garden_get(OBJECTS) > 0 ? 208 : 144)
   for (let i = 0; i < s.length; i++) s[i] = core.garden_get(i)
   s[EVENTS] = events // never reissue a prior award on restore or resume
   const state = { type: 'state', s, events, flags, rehearsal, revision, paused: hidden }
@@ -186,7 +186,7 @@ async function command(msg) {
   if (msg.type === 'visit') return visit()
   if (msg.type === 'input' && Number.isInteger(msg.intent) && inputs.length < 16) {
     const i = msg.intent
-    if ((i >= 1 && i <= 5) || (i >= 10 && i <= 57) ||
+    if ((i >= 1 && i <= 5) || (i >= 10 && i <= 67 && i !== 63) ||
         (i >= 0x20000000 && i <= 0x2fffffff) || // physical impulse
         i === 0x30000001 || i === 0x30000002 || // yard and den
         (i >= 0x34000000 && i <= 0x36ffffff) || // deck compound impulse

@@ -3,6 +3,7 @@
 #include "physics.h"
 #include "handling.h"
 #include "atlas.h"
+#include "moves.h"
 
 // One list is shared by the codec and checkpoint mismatch reporter. Wire fields
 // have fixed widths. Their order must stay frozen for save version 1.
@@ -16,7 +17,9 @@
 #define RESIDENT_FIELDS(F) \
     F(x) F(z) F(target_x) F(target_z) F(look_x) F(look_z) F(action) F(since) \
     F(until) F(hunger) F(fatigue) F(affinity) F(history) F(reason) \
-    F(temperament) F(rolling_head) F(greetings) F(last_touch)
+    F(temperament) F(rolling_head) F(greetings) F(last_touch) \
+    F(leaps) F(doubles) F(sweeps) F(dives) F(contact_xp) \
+    F(latest_xp) F(latest_skill) F(award_tick) F(award_substep)
 // Optional v1 extension in the original zero-filled envelope. Never touch
 // these words on the two-visit baseline or the canonical checkpoints change.
 #define GROWTH_FIELDS(F,i) \
@@ -76,6 +79,8 @@ typedef struct {
     FarmWalk walk;
     Physics physics;
     Handling handling;
+    int32_t practice;
+    Move move[2];
     Atlas atlas;
 } Garden;
 #undef DECLARE
@@ -126,3 +131,18 @@ int walk_record(void);
 int physics_valid(const Garden *s);
 int handling_valid(const Garden *s);
 int atlas_valid(const Garden *s);
+int moves_valid(const Garden *s);
+void moves_idle(void);
+int move_get(int i,int k);
+int practice_enabled(void);
+int practice_live(void);
+int practice_level(int i);
+int practice_level_of(const Garden *s,int i);
+void practice_reward(int i,int skill,int bonus);
+int practice_intent(int intent);
+void practice_finish(void);
+int practice_get(int field);
+int practice_valid(const Garden *s);
+int training_valid(const Resident *r);
+int practice_record(void);
+void practice_invalidate(void);

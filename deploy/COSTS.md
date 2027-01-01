@@ -1,5 +1,19 @@
 # Delivery costs
 
+## Resident moves, January 1, 2027
+
+A read-only [Cloud Billing Catalog](https://cloud.google.com/billing/docs/reference/rest/v1/services.skus/list) query using managed OIDC returned the following USD prices effective January 1, 2027, 08:00 UTC. This release changes static files on the existing global Firebase Hosting site in `witching-606c6`. Assume one extra retained build and continuous availability for 30 days. The local build and upload add no expected setup charge. Simulation, animation, player history and inference stay on the device. There is no added database, server runtime, paid builder or GPU.
+
+| Increment before shared allowances | Assumption | USD |
+|---|---|---:|
+| Hosting retention, 6B36-F770-533F | 0.002 GiB × $0.026/GiB-month | 0.000052 |
+| Bandwidth, 5DF2-5F92-77F0 | 0.05 GiB extra across 200 visits × $0.15/GiB | 0.007500 |
+| Possible log storage, 143F-A1B0-E0BE | 0.01 GiB × $0.50/GiB | 0.005000 |
+
+The modeled additional **$0.012552 per month** brings the garden estimate to about **$0.129/month**. Storage continues while the version is retained. Transfer and logging depend on cache misses, bots, downloads, location and actual logging. Taxes, support, unrelated resources and future training are excluded.
+
+On January 1 the available billing export ended on November 30, 2026 at 21:00 UTC. It showed $594.08 net account usage and $458.78 project usage for the November rows. Existing resources include 39 Cloud Run services with zero minimum instances, two stopped Cloud SQL instances with 10 GB disks, one reserved address and 17 storage buckets. January month-to-date spend and a reliable current recurring forecast were unavailable. The projected account-wide cost is the unknown existing forecast plus the increment above. The $1,000 monthly target cannot be verified from this export. No hard cap was verified.
+
 ## Working farms increment, January 1, 2027
 
 The [Google Cloud Billing Catalog API](https://cloud.google.com/billing/docs/reference/rest/v1/services.skus/list) was queried through managed OIDC on January 1. Hosting and Firestore rates below were effective January 1, logging and network rates December 31. USD estimates below use the full marginal rates before shared allowances. This is one additional static release on the existing global development site and one create-only edition in the existing Standard Firestore database in nam5. Clients run locally. No paid build service, GPU or always-on compute is added.

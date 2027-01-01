@@ -84,7 +84,9 @@ Schema 4 retains both blocks above and appends ATLS. The length is 133,120 bytes
 | 132,624–132,627 | Active site index, 1-based or zero if inactive |
 | 132,628–132,795 | Two 21-word resident control states for travel and farm visits |
 | 132,796–132,939 | Six den and deck orientations in HAND order, six words each |
-| 132,940–133,119 | Reserved zero bytes |
+| 132,940–132,943 | Practice mode, 0 off, 1 active, 2 draining |
+| 132,944–133,047 | Pip and Brin, 13 words each in MOVE_FIELDS order |
+| 133,048–133,119 | Reserved zero bytes |
 | 133,120 onward | One record per site, in allocation order |
 
 Each record begins with a road flag, two pairs of survey coordinates and a live slot mask. Nine object IDs follow. Next come three ten-word spheres and six 15-word compounds. Each compound appends the six orientation words to its original nine HAND words. A trail uses ordered endpoints so both directions reference the same record. [wire.c](wire.c) writes every field as an explicit little-endian word, independently of native struct layout.
@@ -184,7 +186,7 @@ Field 208 is 1 for the den, 2 for farm and road handling. In field mode the 3 ba
 
 When handling is active, `0x30000001` and `0x30000002` ask both residents to travel out to the deck or back into the den. The door value runs from 0 to 60, with the sill open at 40. The room and deck share one floor coordinate system and one catalogue. Handles 1–3 identify the original spheres, 4–6 the indoor stool, bench and forked stick, and 7–9 their deck counterparts. Handle 0 means no held object or target. Support uses compound indices 1–6. Impulses address the spheres by scene 1, indoor compounds by scene 0 and deck compounds by scene 5, each with a slot from 0 to 2. An object's address stays fixed when it moves across the doorway.
 
-The worker sends 144 integers when no objects are active, 208 for the original object layer and 336 for a scene with active handling. Slots 0–143 retain their original meanings. A state can retain an inactive room on disk without sending its bodies to the renderer.
+Before a resident earns XP or enters practice, the worker sends 144 integers when no objects are active, 208 for the original object layer and 336 for a scene with active handling. With training enabled or earned XP the worker sends 448 integers. Slots 0–143 retain their original meanings. A state can retain an inactive room on disk without sending its bodies to the renderer.
 
 | World field | Meaning |
 | --- | --- |
@@ -200,6 +202,40 @@ The worker sends 144 integers when no objects are active, 208 for the original o
 | 290–325 | Six orientations in ATLS order |
 | 326 | Active object mask, one bit per slot |
 | 327–335 | Stable object IDs in sphere then compound order |
+
+### Power moves
+
+The player and the autonomous controller share [moves.c](moves.c). Practice is opt-in. Intent 67 starts a farm walk and enables practice in one step. Use 58 in an existing walk or occupied den and 59 to end practice. Pip uses 60 for jump, 61 for sweep and 62 for dive. Brin uses 64, 65 and 66. Each intent is consumed once. The first jump starts a planted windup. A second tap may be buffered during windup, then fired after 14 airborne motor steps. A dive can be buffered from either arc. No airborne input adds a third jump. A supported landing, the lintel solver and a moving object can all change the outcome. Leaving practice lets the action finish. Leaving the site discards the local action and retains any earned recovery time.
+
+A sweep samples a chain of short cylinders around the initial heading. A dive tests a shallow landing disc. The engine checks wall visibility, slot presence, grip, object geometry and whether that slot has already been hit. Actual impulses depend on mass, height, level and the resident. Gravity and the common contact solver resolve support, rebound and rotation. The controllers favour different moves near loose objects. Their choices remain deterministic. There is no learned policy update.
+
+[practice.c](practice.c) derives XP from completed leaps, doubles, sweeps and dives worth 1, 2, 1 and 3 respectively. Only the final action in a chain pays. Contacts and support add up to 3 bonus points. Agility, craft and stamina contribute their existing totals once. Level floors are 0, 2, 6, 14, 26, 44, 70, 106, 154 and 220. Level 2 opens the second impulse, level 3 opens the dive. Later levels improve lift, force and cooldown. A point is never awarded merely for pressing a key. Both resident records persist independently. Bytes 208–243 of each 65,536-byte resident hold the four counts, bonus XP, latest credit, latest move, tick and substep. Old zero-filled records import directly. Earlier clients can reject saves containing the new fields. Keep a backup when testing an older build.
+
+Use `garden_get(448)` to detect the extended frame. The following offsets are relative to 336 for Pip or 392 for Brin.
+
+| Offsets | Fields |
+|---|---|
+| 0–3 | Kind, stage, stage fraction in thousandths, currently available bit mask |
+| 4–7 | Cooldown in 60 Hz steps, contacts, autonomous flag, queued kind |
+| 8–13 | Live practice, level, total XP, level floor, next floor or 0, unlocked mask |
+| 14–19 | Four counts, base move XP, bonus plus life XP |
+| 20–25 | Latest credit, age in steps, latest kind, draining flag, contact bonus, life XP |
+| 30–31 | Strike heading X and Z in thousandths |
+| 32–55 | Derived articulation sample in [pose.h](pose.h) order, milliradians and thousandths |
+
+Kinds 1–4 correspond to bits 1, 2, 4 and 8. Stages are rest, windup, active and recovery. [pose.c](pose.c) evaluates each resident once per sampled state. The renderer maps the 24 controls to the 26-joint rig including the jaw, crest, segmented tail and toes. Skinning, the lens, grit and optional impact sounds are presentation only. Pose state is regenerated on load. The dormant learned adapter retains its old shape.
+
+For an isolated check run the following from the repository root.
+
+```sh
+make -C engine build/garden.wasm build/move-test build/practice-parity
+engine/build/move-test --stress
+(cd engine && node moves-parity.mjs)
+node tests/pose.mjs
+node tests/motion-study.mjs
+```
+
+The paired study holds seed, starting site and duration fixed. It compares ordinary walking, autonomous practice and assisted practice across four seeds. It reports host Wasm batch times including readback. Measure GPU time and frame delivery on target hardware separately. `tests/power-touch.mjs` exercises the installed game on a local server with Chromium touch events.
 
 ### Costs and rewards
 

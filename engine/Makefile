@@ -3,8 +3,8 @@ comma := ,
 TOOLS ?= $(abspath ../../scratch/toolchain/ftlc/build)
 FTLC ?= $(TOOLS)/stage1
 CROSS ?= $(TOOLS)/cross-wasm32-wasi
-CORE := county.c atlas.c handling.c compound.c physics.c dynamics.c garden.c wire.c progress.c den.c walk.c survey.c trail.c
-HEADERS := catalog.h atlas.h handling.h compound.h physics.h dynamics.h api.h internal.h plots.h survey.h trail.h
+CORE := moves.c practice.c pose.c county.c atlas.c handling.c compound.c physics.c dynamics.c garden.c wire.c progress.c den.c walk.c survey.c trail.c
+HEADERS := moves.h pose.h catalog.h atlas.h handling.h compound.h physics.h dynamics.h api.h internal.h plots.h survey.h trail.h
 FLAGS := -std=c23 -Wall -Wextra
 EXPORTS := garden_stead garden_address garden_card garden_farm garden_init garden_step garden_get garden_morph garden_visit garden_buffer garden_save garden_load garden_record garden_replay
 
@@ -39,7 +39,13 @@ build/atlas-test: $(CORE) $(HEADERS) atlas-test.c | build
 	$(FTLC) $(FLAGS) -O3 $(CORE) atlas-test.c -lm -o $@
 build/census: county.c survey.c census.c api.h survey.h | build
 	$(FTLC) $(FLAGS) -O3 county.c survey.c census.c -lm -o $@
-test: all build/crafts-test build/census build/atlas-test build/journey build/check-survey build/trek-test build/dynamics-test build/physics-test build/compound-test
+build/move-test: $(CORE) $(HEADERS) move-test.c | build
+	$(FTLC) $(FLAGS) -O3 $(CORE) move-test.c -lm -o $@
+build/practice-parity: $(CORE) $(HEADERS) practice-parity.c | build
+	$(FTLC) $(FLAGS) -O3 $(CORE) practice-parity.c -lm -o $@
+test: all build/move-test build/practice-parity build/crafts-test build/census build/atlas-test build/journey build/check-survey build/trek-test build/dynamics-test build/physics-test build/compound-test
+	build/move-test
+	node moves-parity.mjs
 	build/census
 	build/crafts-test
 	build/atlas-test
@@ -53,6 +59,8 @@ test: all build/crafts-test build/census build/atlas-test build/journey build/ch
 	node crafts-parity.mjs
 GCC_FLAGS := $(FLAGS) -Werror -pedantic-errors -O2 -fsanitize=undefined -fno-sanitize-recover
 gcc: | build
+	gcc $(GCC_FLAGS) $(CORE) move-test.c -lm -o build/gcc-moves
+	build/gcc-moves
 	gcc $(GCC_FLAGS) $(CORE) crafts-test.c -lm -o build/gcc-crafts
 	build/gcc-crafts
 	gcc $(GCC_FLAGS) dynamics.c compound.c compound-test.c -lm -o build/gcc-compound

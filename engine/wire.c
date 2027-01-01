@@ -15,7 +15,8 @@ static_assert(72*200+200*160+160*98+98*20+200+160+98+20 < 65536);
 #define ROTATION(F,b) F(b.qx) F(b.qy) F(b.qz) F(b.qw) F(b.wx) F(b.wz)
 #define ATLAS_FIELDS(F) F(atlas.active) HAND_WORDS(F,atlas.actor[0]) HAND_WORDS(F,atlas.actor[1]) \
     ROTATION(F,handling.piece[0]) ROTATION(F,handling.piece[1]) ROTATION(F,handling.piece[2]) \
-    ROTATION(F,handling.piece[3]) ROTATION(F,handling.piece[4]) ROTATION(F,handling.piece[5])
+    ROTATION(F,handling.piece[3]) ROTATION(F,handling.piece[4]) ROTATION(F,handling.piece[5]) \
+    F(practice) MOVE_FIELDS(F,0) MOVE_FIELDS(F,1)
 #define PART(F,b) COMPOUND_WORDS(F,b) ROTATION(F,b)
 #define PATCH_FIELDS(F,p) F(p.road) F(p.i) F(p.j) F(p.u) F(p.v) F(p.mask) \
     F(p.id[0]) F(p.id[1]) F(p.id[2]) F(p.id[3]) F(p.id[4]) F(p.id[5]) F(p.id[6]) F(p.id[7]) F(p.id[8]) \
@@ -127,7 +128,7 @@ int resident_decode(Resident *r, const uint8_t *p, int length, int id) {
     RESIDENT_FIELDS(READ)
 #undef READ
     int left=id ? 1050 : -1840, right=id ? 1840 : -1050;
-    if (!zeroes(p+k,RELATIONS-k) || !between(r->x,left,right) || !between(r->target_x,left,right) ||
+    if (!training_valid(r) || !zeroes(p+k,RELATIONS-k) || !between(r->x,left,right) || !between(r->target_x,left,right) ||
         !between(r->z,-1000,1100) || !between(r->target_z,-1000,1100) ||
         !between(r->look_x,-3000,3000) || !between(r->look_z,-4000,4000) ||
         !between(r->action,IDLE,GAZE) || !between(r->reason,RESTING,NOVELTY) ||
@@ -287,6 +288,8 @@ int garden_load(int length) {
     if (!zeroes(bytes+k,ENVELOPE-k)) return 0;
     // Older snapshots can be read after an extended save or a failed
     // import. Never retain a body from the previous staging attempt.
+    staging.practice=0;
+    memset(staging.move,0,sizeof staging.move);
     staging.physics=(Physics){0};
     staging.handling=(Handling){0};
     memset(&staging.atlas,0,offsetof(Atlas,records));
@@ -325,11 +328,12 @@ int garden_load(int length) {
     for (int i=0;i<2;++i)
         if (!resident_decode(&staging.residents[i],bytes+ENVELOPE+i*WIRE,WIRE,i)) return 0;
     static const Handling empty;
-    if (!consistent(&staging) || !progress_valid(&staging) ||
+    if (!consistent(&staging) || !progress_valid(&staging) || !practice_valid(&staging) ||
         (length>=PHYSICAL_SNAPSHOT && !physics_valid(&staging)) ||
         (staging.handling.ready ? !handling_valid(&staging) : memcmp(&staging.handling,&empty,sizeof empty)) ||
         (schema==4 && !atlas_valid(&staging))) return 0;
     // Copy only initialized state. Records above count are never read.
+    practice_invalidate();
     memcpy(&g,&staging,offsetof(Garden,atlas.records)+staging.atlas.count*sizeof(Patch));
     return 1;
 }

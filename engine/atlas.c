@@ -278,7 +278,7 @@ static void reach(Patch *p,Playmate *r,int i,int speed,const Solid *walls,int n)
         h->time=h->strain=0;bump(&h->grips);
     }
 }
-static void motor(Patch *p,int i,Pusher *actor,int *feet,const Surface *mat,const Solid *walls,int n){
+static void motor(Patch *p,int i,Pusher *actor,int *feet,const MoveSpace *space,int intent){
     const Walker *w=g.walk.agent+i;
     Handler *h=g.atlas.actor+i;
     int f=3-g.substep;
@@ -289,13 +289,15 @@ static void motor(Patch *p,int i,Pusher *actor,int *feet,const Surface *mat,cons
         h->aim_x=r.vx*1000/speed;h->aim_z=r.vz*1000/speed;
         h->tx=r.x+h->aim_x;h->tz=r.z+h->aim_z;
     }
-    reach(p,&r,i,speed,walls,n);
+    int moving=move_begin(space,&r,i,intent);
+    if(!moving)reach(p,&r,i,speed,space->walls,space->n);
     if(h->held){
         bump(&h->time);
         if((!p->road&&!gathering(g.walk.path.phase)&&h->time>38&&speed<150)||
-           !constrain_load(h,&r,p->ball,p->piece,mat))drop(h);
-    }else approach(p,&r,h,speed,i);
+           !constrain_load(h,&r,p->ball,p->piece,space->material))drop(h);
+    }else if(!moving)approach(p,&r,h,speed,i);
     land(h,&r,p->piece);
+    move_finish(space,&r,i);
     *feet=h->y;
     *actor=(Pusher){x,z,r.vx,r.vz,365,780};
 }
@@ -323,8 +325,9 @@ void atlas_step(int intent,const Solid *fixed,int count,const Surface *mat){
     int n=boundaries(walls,p,fixed,count);
     Pusher actor[2],low[2];int feet[2],nr=0;
     impulse(p,intent);
+    MoveSpace space={p->ball,p->piece,mat,g.atlas.actor,walls,n,p->mask};
     for(int i=0;i<2;i++){
-        motor(p,i,actor+i,feet+i,mat,walls,n);
+        motor(p,i,actor+i,feet+i,&space,intent);
         if(feet[i]<245)low[nr++]=actor[i];
     }
     Body balls[ITEMS];Surface m[ITEMS];Compound wood[PIECES];
