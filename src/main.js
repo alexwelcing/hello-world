@@ -185,7 +185,7 @@ action.onclick=()=>{
   if(mode==='cue'){send('input',{intent:5});message('You pointed to the seed.')}
   if(mode==='resume'){paused=false;syncPause();update()}
 }
-bindIntent({canvas,reedButton:action,enabled:()=>!s?.[64]&&!s?.[78]&&!s?.[115],hit(x,y){
+bindIntent({canvas,reedButton:action,enabled:()=>!s?.[64]&&!s?.[78]&&!s?.[115]&&!s?.[120],hit(x,y){
   if(!view||lost||paused)return []
   return Object.keys(view.points).filter(key=>{
     const p=view.points[key]
@@ -270,7 +270,7 @@ function frame(now){
   den.draw(canvas.clientWidth,canvas.clientHeight)
   for(const k of keys){
     const label=$('#'+k)
-    if(s[64]||s[115]){label.hidden=true;continue}
+    if(s[64]||s[115]||s[120]){label.hidden=true;continue}
     const p=view.points[k]
     label.hidden=!showNames||!!s[64]
     const y=Math.max(32,p.y-p.r*1.47-21)
@@ -329,7 +329,7 @@ if(location.hostname==='127.0.0.1'||location.hostname==='localhost')
 // the native actors, dispatch an input, or write anything into a save.
 if(location.hostname==='127.0.0.1'||location.hostname==='localhost'){
   window.gardenView=({x,z,yaw=0,height=0,...options}={})=>{
-    if(!view||s[64]||s[115])return
+    if(!view||s[64]||s[115]||s[120])return
     view.plains.tune(options)
     if([x,z,yaw,height].every(Number.isFinite)&&Math.max(Math.abs(x),Math.abs(z))<1e10){
       watch(true)

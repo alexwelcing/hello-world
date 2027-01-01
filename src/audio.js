@@ -50,12 +50,42 @@ function wood(hz,volume,seconds,slide=1){
   src.connect(filter).connect(out).connect(output)
   src.start(now,now%3);src.stop(now+seconds)
 }
+// The first two support counters are forepaw landings, not time cues.
+// Discard missed sounds across an interruption or a change of site.
+const contacts=[0,0]
+let visit=-1,leaf=0
+export function footfalls(story,residents){
+  if(!story.site)return
+  const clock=ctx?.state==='running'
+  const next=story.ground
+  const fresh=next!==visit
+  visit=next
+  for(const [i,r] of residents.entries()){
+    const {pads,speed}=r.support.pose
+    const count=pads[0].contacts+pads[1].contacts,changed=count>contacts[i]
+    contacts[i]=count
+    if(!clock||fresh||!changed||speed<.17)continue
+    const [x,,z]=story.cast[i].pos
+    const level=(i===story.focus?1:.29)*(i?.84:1)
+    if(z>3.1)wood(i?935:727,.18*level,.122,.57)
+    else{
+      const soft=z<-.7&&z> -4.3&&Math.abs(x)<1.15
+      wood(i?173:129,(soft?.17:.48)*level,.21,.84)
+      if(!soft)wood(i?1420:1040,.095*level,.08,.76)
+    }
+  }
+  if(clock&&!fresh){
+    if(leaf===0&&story.open>0)wood(370,.72,1.12,.67)
+    if(leaf>0&&story.open===0)wood(103,.97,.37)
+  }
+  leaf=story.open
+}
 let lastPhase=-1,lastAge=0,level
 export function acoustics(s){
   const phase=s[115],age=s[116],prev=phase===lastPhase?lastAge:-1
   lastAge=age;lastPhase=phase
   if(ctx?.state!=='running')return
-  const target=[.19,.15,.12,.13,.12,.06,.019,.11][phase]
+  const target=s[120]?.007:[.19,.15,.12,.13,.12,.06,.019,.11][phase]
   if(level!==target){
     water.gain.setTargetAtTime(target,ctx.currentTime,.32)
     level=target

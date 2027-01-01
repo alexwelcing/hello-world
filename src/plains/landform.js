@@ -1,6 +1,7 @@
 // Metres, Y up. Coordinates used for sampling are doubles. Only differences
 // from a nearby cell origin are ever sent to the GPU. A district is a band
 // of watershed, not a tile. Nothing about the seed depends on the camera.
+import {drainage} from './drainage.js'
 export const SIZE=32
 // One local frame for the occupied farmhouse, its graded yard and the
 // timber crossing. Distances along the approach start at the front sill.
@@ -76,8 +77,38 @@ export function landform(seed=42){
     return b*(wash+rough*(.41+.68*home)+.027*Math.sin(x*4+1.2*z))-(1-b)*.074
   }
   const lot=clamp(natural(site.x,site.z),1.09,1.72)
-  function surface(x,z,r=row(x,z)){
+  const basin=drainage(channel,natural)
+  // The first survey reserved graded ground for buildings. Its fifth
+  // draw is the settlement roll. Keep the same exclusion before and after
+  // streaming, without recursively building a parcel to sample its soil.
+  let lastI,lastJ,reserved
+  function cutting(x,z){
+    const i=Math.floor(x/SIZE+.5),j=Math.floor(z/SIZE+.5)
+    if(i!==lastI||j!==lastJ){
+      lastI=i;lastJ=j
+      const key=hash(i,j,seed+92)
+      reserved=hash(4,key,167)<.19*4294967296?
+        [i*SIZE+14*hash(0,key,167)/4294967296-7,j*SIZE+14*hash(1,key,167)/4294967296-7]:null
+    }
+    if(!reserved)return 1
+    const distance=Math.hypot(x-reserved[0],z-reserved[1])
+    return Math.max(ramp(8.56,12,distance),ramp(15,16,Math.max(Math.abs(x-i*SIZE),Math.abs(z-j*SIZE))))
+  }
+  function drainageAt(x,z,r=row(x,z)){
+    const d=Math.abs(x-r[0])-r[1]
+    const bank=1-ramp(.17,5.7,d)
+    const outside=ramp(36,65,Math.max(Math.abs(x),Math.abs(z)))
+    if(!outside||d<0)return {bank,flow:0,change:0}
+    const sample=basin.sample(x,z)
+    const weight=outside*ramp(.18,2.6,d)
+    return {bank,flow:weight*sample.flow,change:weight*cutting(x,z)*sample.change}
+  }
+  function surface(x,z,r=row(x,z),survey){
     const h=natural(x,z,r)
+    if(Math.abs(x)>36||Math.abs(z)>36){
+      const change=(survey||drainageAt(x,z,r)).change
+      return h+Math.max(change,-Math.max(0,h-.153))
+    }
     if(x< -6||x>14||z< -34||z> -6)return h
     const dx=(x-site.x)/site.scale,dz=(z-site.z)/site.scale
     const u=Math.abs(cos*dx-sin*dz),v=sin*dx+cos*dz-site.front
@@ -93,5 +124,5 @@ export function landform(seed=42){
   }
   // Cells have independent random streams per layer, including scenery.
   function random(i,j,layer){return stream(hash(i,j,seed+layer))}
-  return {seed,channel,row,surface,exposure,random}
+  return {seed,channel,row,surface,exposure,random,drainageAt,get catchments(){return basin.size}}
 }

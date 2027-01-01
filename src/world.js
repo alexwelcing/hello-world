@@ -27,6 +27,7 @@ export function createWorld({canvas,modal,close,send,message,view,watch,resume})
   const hud=$('#hud'),bar=document.createElement('div'),panel=document.createElement('div')
   bar.id='worldbar'
   bar.innerHTML=`<button id="explore">${art('chart')} Explore</button>
+    <button id="farmWalk" hidden aria-label="Follow Pip and Brin on a farm walk"><svg><use href="#paw"/></svg>Farm walk</button>
     <button id="pack" aria-label="Bag and market">${art('pack')}<span></span>${art('shell')}</button>`
   panel.id='journey';panel.hidden=true
   panel.innerHTML=`<div id="race"></div><div id="commands"></div>`

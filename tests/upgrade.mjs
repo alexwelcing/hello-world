@@ -113,7 +113,7 @@ try{
   const latest=JSON.parse(after.get('/release.json'))
   assert.deepEqual(await release(updated),latest)
   const loaded=await updated.evaluate(()=>gardenProbe())
-  assert.ok(loaded.s.length===128&&loaded.s[40]>500&&loaded.session.revision>=previous.revision)
+  assert.ok(loaded.s.length===136&&loaded.s[40]>500&&loaded.session.revision>=previous.revision)
   assert.ok(await old.evaluate(()=>window.originalGarden===document.querySelector('#garden')&&document.querySelector('#sheet').open))
   console.log('PASS explicit launch upgraded on first navigation, restored trust, kept old tab open')
 

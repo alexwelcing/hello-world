@@ -44,7 +44,7 @@ async function checkSize(page){
     return [e.id,r.width,r.height,r.x,r.y,r.right,r.bottom]
   }).filter(([,width,height])=>width||height))
   const {width,height}=page.viewportSize()
-  const expected=9+Number(!!(await probe(page)).s[118])
+  const expected=9+2*Number(!!(await probe(page)).s[118])
   ok(sizes.length===expected && sizes.every(([,w,h,x,y,r,b])=>w>=48&&h>=48&&x>=0&&y>=0&&r<=width&&b<=height),
     'WEB-06 '+width+'×'+height+' controls visible and at least 48 × 48')
 }

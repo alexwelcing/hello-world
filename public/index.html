@@ -10,6 +10,12 @@
 </head>
 <body>
 <svg style="display:none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<symbol id="paw" viewBox="0 0 24 24">
+  <g stroke-width="1.4"><ellipse cx="4.1" cy="10" rx="1.75" ry="2.6" transform="rotate(-18 4 10)"/>
+  <ellipse cx="9.2" cy="5.8" rx="1.9" ry="2.9"/><ellipse cx="15.4" cy="5.8" rx="1.9" ry="2.9"/>
+  <ellipse cx="20.3" cy="10" rx="1.75" ry="2.6" transform="rotate(18 20 10)"/>
+  <path d="M6 16q6-11 12 0c2.2 4-1 6-4 4q-2-1-4 0c-3 2-6.2 0-4-4Z"/></g>
+</symbol>
 <symbol id="house" viewBox="0 0 24 24"><path d="m1 11 11-9 11 9M4 9v12h16V9m-5-4V2h3v5M9 21v-8h6v8"/></symbol>
 <symbol id="door" viewBox="0 0 24 24"><path d="M5 21V3h13v18M5 3l9 3v16l-9-1M2 21h19m-10-8h.6"/></symbol>
 <symbol id="volume" viewBox="0 0 24 24"><path d="M4 9h3l5-4v14l-5-4H4zM16 8q4 4 0 8M19 5q7 7 0 14"/></symbol>
@@ -45,6 +51,14 @@
 <button id="shelter" hidden aria-label="Discover the small house"><span><svg><use href="#house"/></svg><b>Small house</b></span></button>
 <div id="denControls" hidden>
   <button class="round" id="denBack" aria-label="Return to Reed Bend"><svg><use href="#return"/></svg></button>
+  <div id="walkPanel" hidden>
+    <div id="walkCaption"></div>
+    <div id="walkLens" role="group" aria-label="Follow a resident">
+      <button data-follow="0" aria-pressed="true">Pip</button>
+      <button data-follow="1" aria-pressed="false">Brin</button>
+      <button id="walkHide" aria-label="Watch without controls"><svg><use href="#eye"/></svg></button>
+    </div>
+  </div>
   <div id="denDock">
     <button id="denAction" class="brass" hidden><svg><use href="#door"/></svg><span></span></button>
     <button id="denLook" class="round" hidden aria-label="Look around the den"><svg><use href="#eye"/></svg></button>

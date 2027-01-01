@@ -240,7 +240,7 @@ export function createHabitat(renderer,recipe,mode,low=false) {
       joy:task===23?.69+.29*cos(age*TAU*1.2+i*PI):!task&&code===9?.86:act===26?.47:0
     }
     for(const k in r.motion)r.motion[k]+=(targetMotion[k]-r.motion[k])*ease(9,dt)
-    r.body.animate({t,dt,look:r.look,reduced,...r.motion})
+    r.body.animate({t,dt,look:r.look,reduced,ground:field.ground,...r.motion})
     r.shadow.userData.fit(r.body)
   }
   function render(s,dt,reduced){

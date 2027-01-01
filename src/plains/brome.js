@@ -3,6 +3,7 @@ import {SIZE,noise} from './landform.js'
 import {batch,blend} from './mesh.js'
 import {road} from './lines.js'
 import {clearings} from './settlement.js'
+import {retention,encode,responseGLSL} from './ecology.js'
 
 // Thin seed heads and the first row of cordgrass move independently of the
 // cached field. The fourth byte stores the height of a point above its root.
@@ -11,7 +12,9 @@ export function seedHeads(world,i,j){
   const cleared=clearings(world,i,j)
   function clump(x,z,h,count,plume){
     if(cleared(x,z))return
-    const y=world.surface(x,z)-.048
+    const r=world.row(x,z),survey=world.drainageAt(x,z,r)
+    const y=world.surface(x,z,r,survey)-.048
+    const storage=retention(survey,world.exposure(x,z))
     const shade=blend(0x4d3b21,0x957039,rnd()),gold=blend(0xab7e3e,0xe8c58a,rnd())
     for(let k=0;k<count;k++){
       const w=(.005+rnd()*.012)*(plume?.67:1)
@@ -22,7 +25,7 @@ export function seedHeads(world,i,j){
       function point(t,r,lit){
         const run=radius+spread*t*t
         return m.point([x+dx*run+dz*r+l*.15*t,y+l*(t-.078*t*t),z+dz*run-dx*r],
-          blend(shade,gold,lit),Math.min(255,Math.round(t*l*210)))
+          encode(blend(shade,gold,lit),storage),Math.min(255,Math.round(t*l*210)))
       }
       const a0=point(0,-w,0),b0=point(0,w,0),a1=point(.54,-w*.69,.57),b1=point(.54,w*.69,.49)
       m.indices.push(a0,b0,b1,a0,b1,a1,a1,b1,point(1,0,1))
@@ -43,7 +46,7 @@ export function seedHeads(world,i,j){
     const [c,w]=world.row(x,z)
     if(Math.abs(x)<2.46&&Math.abs(z)<4.6)continue
     if(Math.abs(x-c)<w+.25||Math.abs(road(world,x,z))<1.87)continue
-    const cover=noise(x*.16,z*.21,world.seed+134)
+    const cover=noise(x*.16,z*.21,world.seed+134)+.26*world.drainageAt(x,z,[c,w]).flow
     if(cover<-.4)continue
     clump(x,z,(.23+.18*cover)*(.67+rnd()),7,rnd()<.21)
   }
@@ -63,18 +66,24 @@ export function breezeMaterial(uniforms){
       uniform float breezeTime;
       uniform vec2 base,climate;
       varying vec3 paint;
+      ${responseGLSL}
       void main(){
         vec3 p=(modelMatrix*vec4(position,1.)).xyz;
         float d=distance(cameraPosition,p);
         vec2 r=p.xz+base;
         float h=pigment.w/210.;
+        float bits=mod(pigment.b,8.);
+        vec2 growth=response(bits/7.);
         float gust=sin(dot(r,vec2(.785398,.392699))-1.47*breezeTime);
         gust+=.41*sin(dot(r,vec2(1.570796,2.356194))-3.1*breezeTime);
-        float bend=gust*h*h;
+        float bend=gust*h*h*(.86+.46*ecology.w+.27*ecology.x);
         p.x+=.27*bend;
         p.z+=.056*bend;
+        p.y+=h*(.48*growth.y-.21*ecology.w-.09*ecology.x);
         p.y-=.046*abs(bend)+smoothstep(9.,15.,d);
-        paint=pigment.rgb/255.*(vec3(.93,.88,.82)+.28*h+.054*gust)*climate.y;
+        vec3 straw=(pigment.rgb+vec3(0.,0.,3.5-bits))/255.;
+        vec3 green=vec3(.25,.317,.151)+h*vec3(.38,.41,.174);
+        paint=mix(straw,green,growth.y)*(.93-.22*growth.x-.11*ecology.x+.28*h+.054*gust)*climate.y;
         gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
       }`,
     fragmentShader:`varying vec3 paint;void main(){gl_FragColor=vec4(paint,1.);}`})

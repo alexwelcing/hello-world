@@ -19,6 +19,12 @@
 #define GROWTH_FIELDS(F,i) \
     F(progress.stats[i][0]) F(progress.stats[i][1]) F(progress.stats[i][2]) F(progress.stats[i][3]) \
     F(progress.stats[i][4]) F(progress.stats[i][5]) F(progress.stats[i][6]) F(progress.stats[i][7])
+#define WALKER_FIELDS(F,i) \
+    F(walk.agent[i].x) F(walk.agent[i].z) F(walk.agent[i].vx) F(walk.agent[i].vz) \
+    F(walk.agent[i].goal) F(walk.agent[i].tx) F(walk.agent[i].tz) F(walk.agent[i].pause) \
+    F(walk.agent[i].seen) F(walk.agent[i].stuck)
+#define WALK_FIELDS(F) \
+    F(walk.site) F(walk.age) F(walk.open) WALKER_FIELDS(F,0) WALKER_FIELDS(F,1)
 #define PROGRESS_FIELDS(F) \
     F(progress.version) F(progress.mode) F(progress.tier) F(progress.entered) \
     F(progress.result) F(progress.selected) F(progress.bag[0]) F(progress.bag[1]) \
@@ -28,7 +34,15 @@
     F(progress.x) F(progress.lane) F(progress.pickups) F(progress.gates) F(progress.signal) \
     F(progress.noticed) F(progress.best) F(progress.tries) F(progress.bed) F(progress.blocked) \
     F(progress.refused) F(progress.rush_ticks) F(progress.departure) F(progress.away_ticks) F(progress.armed) F(progress.stamps) \
-    F(progress.den_phase) F(progress.den_since) F(progress.den_claimed)
+    F(progress.den_phase) F(progress.den_since) F(progress.den_claimed) \
+    F(walk.starts) F(walk.memory[0]) F(walk.memory[1]) WALK_FIELDS(F)
+typedef struct {
+    int32_t x,z,vx,vz,goal,tx,tz,pause,seen,stuck;
+} Walker;
+typedef struct {
+    int32_t starts,memory[2],site,age,open;
+    Walker agent[2];
+} FarmWalk;
 typedef struct {
     int32_t version, mode, tier, entered, result, selected, bag[5], wins[2], decor;
     int32_t activity, started, stats[2][8];
@@ -52,6 +66,7 @@ typedef struct {
     WORLD_FIELDS(DECLARE)
     Resident residents[2];
     Progress progress;
+    FarmWalk walk;
 } Garden;
 #undef DECLARE
 
@@ -81,3 +96,8 @@ int den_duration(int phase);
 int den_valid(const Garden *s);
 void den_intent(int intent);
 void den_tick(void);
+void walk_intent(int intent);
+void walk_tick(void);
+int walk_get(int field);
+int walk_valid(const Garden *s);
+int walk_record(void);

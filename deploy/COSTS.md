@@ -2,18 +2,18 @@
 
 ## Live Firebase Hosting development site
 
-The dedicated public site uses global Firebase Hosting in the existing project. It serves static files continuously with no provisioned compute or container build. Google Cloud's [Billing Catalog API](https://cloud.google.com/billing/docs/reference/rest/v1/services.skus/list) returned the following USD rates on 2026-12-31 using managed OIDC. Estimates use marginal rates before any shared free allowances.
+The dedicated public site uses global Firebase Hosting in the existing project. It serves static files continuously with no provisioned compute or container build. Google Cloud's [Billing Catalog API](https://cloud.google.com/billing/docs/reference/rest/v1/services.skus/list) returned these USD rates effective 2026-12-31 in an authenticated query on 2027-01-01 using managed OIDC. Estimates use marginal rates before any shared free allowances.
 
 | Component | 30-day assumption | Estimated USD |
 |---|---|---:|
 | Site setup and one local build | No separate setup SKU or paid cloud build | 0 |
-| Global Hosting storage, SKU 6B36-F770-533F | 0.010 GiB at $0.026/GiB-month, five retained versions | 0.000260 |
+| Global Hosting storage, SKU 6B36-F770-533F | 0.012 GiB at $0.026/GiB-month, six retained versions | 0.000312 |
 | Global Hosting outgoing bandwidth, SKU 5DF2-5F92-77F0 | 200 visits, 0.20 GiB total at $0.15/GiB | 0.030000 |
 | Logging allowance, SKU 143F-A1B0-E0BE | 0.01 GiB at $0.50/GiB with default retention | 0.005000 |
 
-The buildings update adds an estimated $0.000052 per month for one extra retained release. No separate one-time update fee is assumed. Monthly variable usage is about $0.035 plus $0.000260 in total site storage each month, or **about $0.04 for month one and each similar month**. The bandwidth estimate allows about 1 MiB per visit for downloads, cache installation and overhead. No custom logging pipeline was enabled. Public traffic can exceed this assumption. Each additional billed GiB of outgoing data adds $0.15. Actual costs depend on shared allowances, cache hits, repeat traffic, bots, retained releases and log volume. Taxes, support, custom domains, cloud backup, training and unrelated services are excluded. No IAM, billing or GPU changes were made.
+The farm walk update adds an estimated $0.000052 per month for one extra retained release. No separate one-time update fee is assumed. Monthly variable usage is about $0.035 plus $0.000312 in total site storage each month, or **about $0.04 for month one and each similar month**. The bandwidth estimate allows about 1 MiB per visit for downloads, cache installation and overhead. No custom logging pipeline was enabled. Public traffic can exceed this assumption. Each additional billed GiB of outgoing data adds $0.15. Actual costs depend on shared allowances, cache hits, repeat traffic, bots, retained releases and log volume. Taxes, support, custom domains, cloud backup, training and unrelated services are excluded. No IAM, billing or GPU changes were made.
 
-The billing export checked on December 31 ended at November 6, 21:00 UTC. It contained no December usage. The project had zero minimum Cloud Run instances, two stopped SQL instances with persistent storage, a reserved IP and existing storage buckets. Their current recurring total and the account's month-to-date charges are unknown. The projected account-wide monthly cost would equal the existing forecast plus about $0.04 at this usage. Compliance with the $1,000 monthly target could not be established. No hard cap was verified.
+The billing export checked on January 1, 2027 ended at November 7, 2026, 22:00 UTC. It contained no January usage. The project had zero minimum Cloud Run instances, two stopped SQL instances with persistent storage, a reserved IP and existing storage buckets. Their current recurring total and the account's month-to-date charges are unknown. The projected account-wide monthly cost would equal the existing forecast plus about $0.04 at this usage. Compliance with the $1,000 monthly target could not be established. No hard cap was verified.
 
 ## Unused private Cloud Run estimate
 

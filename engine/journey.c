@@ -229,7 +229,7 @@ static void migration(void) {
     enum { START=32+4*(0 WORLD_FIELDS(WORD)), END=START+4*(0 PROGRESS_FIELDS(WORD)) };
 #undef WORD
     uint8_t *bytes=garden_buffer();
-    REQUIRE(garden_save()==SNAPSHOT && START==172 && END==376);
+    REQUIRE(garden_save()==SNAPSHOT && START==172 && END==480);
     for (int i=START;i<ENVELOPE;++i) REQUIRE(!bytes[i]);
     reload();
     REQUIRE(GET(FRUIT)==5 && GET(REEDS)==3 && GET(SHELLS)==4);
@@ -238,7 +238,7 @@ static void migration(void) {
     static uint8_t valid[SNAPSHOT];
     REQUIRE(garden_save()==SNAPSHOT);
     memcpy(valid,bytes,SNAPSHOT);
-    const int offsets[]={START,START+4,START+7*4,START+14*4,START+21*4,END-20,END-16,END-12,END-8,END-4};
+    const int offsets[]={START,START+4,START+7*4,START+14*4,START+21*4,356,360,364,368,372,END-20,END-16,END-12,END-8,END-4};
     for (unsigned n=0;n<sizeof(offsets)/sizeof(*offsets);++n) {
         put32(bytes+offsets[n],0xffffffffu);
         put32(bytes+12,digest(bytes+16,SNAPSHOT-16));
@@ -453,6 +453,138 @@ static void den_reference(void) {
     REQUIRE(fclose(trace)==0 && fclose(expected)==0);
 }
 
+// Real walk commands, not camera navigation. Reload while a door is moving
+// and in each room. An interrupted fourth tour must remember the first.
+static void walk_checks(void) {
+    garden_init(42,0);
+    ignore(END_WALK,1);
+    accept(ORCHARD,1);
+    ignore(START_WALK,1);
+    accept(HOME,1);
+    accept(FIND_HOUSE,1);
+    ignore(START_WALK,1);
+    accept(BACK_TO_BEND,1);
+    accept(OFFER,1);
+    ignore(START_WALK,1);
+    accept(RECALL,1);
+    int keys[]={AGE,VISIT_AGE,REEDS,FRUIT,SHELLS,RUSH_TICKS,PIP+HUNGER,BRIN+FATIGUE,PIP+X,BRIN+Z};
+    int saved[sizeof(keys)/sizeof(int)];
+    for (unsigned i=0;i<sizeof(keys)/sizeof(int);i++) saved[i]=GET(keys[i]);
+    accept(START_WALK,1);
+    REQUIRE(!GET(DEN_AVAILABLE) && !GET(OFFER_OK) && !GET(ACTIONS_ALLOWED) && !garden_visit());
+    for (int i=1;i<=START_WALK;i++) ignore(i==VISIT_INPUT ? NONE : i,1);
+    for (unsigned i=0;i<sizeof(keys)/sizeof(int);i++) REQUIRE(GET(keys[i])==saved[i]);
+    REQUIRE(GET(WALK_AGE)==55 && GET(WALK_STARTS)==1 && !GET(DEN_PHASE));
+    accept(END_WALK,1);
+    REQUIRE(!GET(WALK_SITE) && GET(DEN_AVAILABLE) && GET(OFFER_OK));
+    // Legacy story states remain independent of the walk.
+    accept(FIND_HOUSE,180);
+    accept(OPEN_DOOR,46);
+    accept(MOVE_IN,138);
+    accept(LEAVE_DEN,90);
+    REQUIRE(GET(DEN_CLAIMED));
+    accept(START_WALK,123);
+    REQUIRE(GET(WALK_SITE)==2 && GET(DEN_CLAIMED));
+    accept(END_WALK,1);
+    REQUIRE(GET(DEN_CLAIMED));
+}
+
+static void walk_tours(int endurance) {
+    int minimum=6000,exits=0;
+    for (int run=0;run<(endurance ? 72 : 10);run++) {
+        // Seeds 58 and 113 exercise simultaneous arrivals at the aisle
+        // after multiple trips. Retain the five-minute timing for them.
+        int long_run=endurance || run>=8;
+        int seed=!endurance && run>=8 ? (run==8 ? 58 : 113) : 42+run;
+        garden_init(seed,0);
+        for (int site=1;site<=3;site++) {
+            int complete=site==1 ? 7 : site==2 ? 5 : 3;
+            int trips[2]={0},inside[2]={0},returned[2]={0},nap=0;
+            REQUIRE(GET(DEN_AVAILABLE));
+            for (int t=0;t<(long_run ? 6000 : 1800);t++) {
+                int before[4]={GET(PIP_WX),GET(PIP_WZ),GET(BRIN_WX),GET(BRIN_WZ)};
+                garden_step(t ? NONE : START_WALK);
+                garden_step(NONE);
+                garden_step(NONE);
+                REQUIRE(GET(WALK_SITE)==site && GET(WALK_AGE)==t+1 && walk_valid(&g));
+                if (t%271==108) reload();
+                int dx=GET(PIP_WX)-GET(BRIN_WX),dz=GET(PIP_WZ)-GET(BRIN_WZ);
+                REQUIRE(dx*dx+dz*dz>=930*930);
+                for (int i=0;i<2;i++) {
+                    int j=i*2,x=GET(PIP_WX+j),z=GET(PIP_WZ+j);
+                    if (t) REQUIRE(x-before[j]==GET(PIP_VX+j) && z-before[j+1]==GET(PIP_VZ+j));
+                    if (z>=0 && z<=4200) REQUIRE(abs(x)<=590);
+                    if (abs(x)<1410 && z> -2100 && z<=540) REQUIRE(abs(x)<=320 && GET(WALK_OPEN)==1000);
+                    if (GET(PIP_GOAL+i)==LOOK_AROUND || GET(PIP_GOAL+i)==DOZE) nap|=1<<i;
+                    if (z< -500) {
+                        inside[i]=1;
+                        if (trips[i]) returned[i]=1;
+                    }
+                    if (GET(PIP_ROOMS+i)==complete && z>4200 && inside[i]) {
+                        inside[i]=0;
+                        trips[i]++;
+                    }
+                }
+            }
+            REQUIRE(nap==3 && returned[0] && returned[1]);
+            for (int i=0;i<2;++i) {
+                if (trips[i]<minimum) minimum=trips[i];
+                exits+=trips[i];
+                if (long_run && trips[i]<5) {
+                    fprintf(stderr,"Walk seed %d site %d resident %d reached yard %d times\n",seed,site,i,trips[i]);
+                    REQUIRE(trips[i]>=5);
+                }
+            }
+            accept(END_WALK,1);
+        }
+        accept(START_WALK,1);
+        REQUIRE(GET(WALK_SITE)==1 && GET(WALK_STARTS)==4);
+        REQUIRE(GET(PIP_ROOMS)==7 && GET(BRIN_ROOMS)==7 && GET(WALK_OPEN)==0);
+    }
+    if (endurance)
+        printf("Walk endurance PASS seeds 42-113, 216 five-minute tours, %d yard exits, minimum %d per resident per tour\n",exits,minimum);
+    else puts("Walk PASS both residents visit all rooms, leave and re-enter on 30 tours, six endurance trials, old den intact");
+}
+
+static void walk_rejections(void) {
+    garden_init(42,0);
+    accept(START_WALK,140);
+    static uint8_t valid[SNAPSHOT];
+    uint8_t *bytes=garden_buffer();
+    REQUIRE(garden_save()==SNAPSHOT);
+    memcpy(valid,bytes,SNAPSHOT);
+    const int changes[][2]={{376,2},{380,2},{384,8},{388,0},{388,4},{392,200},{396,640},
+                            {396,999},{400,850},{404,0x7fffffff},{408,400},{416,12},{428,222}};
+    for (unsigned i=0;i<sizeof(changes)/sizeof(*changes);i++) {
+        put32(bytes+changes[i][0],changes[i][1]);
+        put32(bytes+12,digest(bytes+16,SNAPSHOT-16));
+        REQUIRE(!garden_load(SNAPSHOT));
+        REQUIRE(garden_save()==SNAPSHOT && !memcmp(valid,bytes,SNAPSHOT));
+    }
+    garden_init(42,0);
+    garden_step(START_WALK);
+    uint32_t record=garden_record();
+    garden_init(42,0);
+    REQUIRE(garden_replay(START_WALK,record^1u)<0);
+    puts("Walk PASS malformed state rejected atomically and divergent recorded goal detected");
+}
+
+static void walk_reference(void) {
+    trace=fopen("build/walk.fixture","wb");
+    expected=fopen("build/walk.bin","wb");
+    REQUIRE(trace && expected);
+    motors=0;
+    garden_init(42,0);
+    for (int site=1;site<=3;site++) {
+        accept(START_WALK,977);
+        REQUIRE(GET(WALK_SITE)==site);
+        accept(END_WALK,23);
+    }
+    accept(START_WALK,100);
+    REQUIRE(GET(PIP_ROOMS)==7 && GET(BRIN_ROOMS)==7 && motors==9300);
+    REQUIRE(fclose(trace)==0 && fclose(expected)==0);
+}
+
 static void reference(void) {
     trace=fopen("build/journey.fixture","wb");
     expected=fopen("build/journey.bin","wb");
@@ -479,7 +611,7 @@ static void reference(void) {
 }
 
 int main(int argc,char **argv) {
-    (void)argv;
+    if (argc==2 && !strcmp(argv[1],"--endurance")) { walk_tours(1); return 0; }
     migration();
     activities();
     courses();
@@ -487,6 +619,9 @@ int main(int argc,char **argv) {
     stamps();
     den_checks();
     den_rejections();
-    if (argc==1) { reference(); den_reference(); }
+    walk_checks();
+    walk_tours(0);
+    walk_rejections();
+    if (argc==1) { reference(); den_reference(); walk_reference(); }
     return 0;
 }

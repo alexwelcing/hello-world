@@ -54,7 +54,7 @@ try {
     }
     const main = client()
     const start = await main.send({ type: 'init' })
-    check(start.s.length === 128 && start.morph.every(m => m.length === 30), 'T49 • pose and recipe')
+    check(start.s.length === 136 && start.morph.every(m => m.length === 30), 'T49 • pose and recipe')
     const db = await new Promise((resolve, reject) => {
       const req = indexedDB.open('ftlc-garden')
       req.onsuccess = () => resolve(req.result)

@@ -14,6 +14,16 @@ export function room(seed=42,empty=false,extra=null){
   if(extra){g.append(extra);extra.dispose()}
   const geometry=g.geometry()
   const {uniforms,wall}=finishRoom(geometry,casters,seed,empty)
+  // Construction order runs from bare plaster to boards, then trim,
+  // furnishings and ornaments. Submit in the opposite order so the GPU
+  // can discard hidden fragments before the lighting pass. Keep every
+  // triangle's winding and the original caster order for the field bake.
+  const triangles=geometry.index.array
+  for(let i=0,j=triangles.length-3;i<j;i+=3,j-=3){
+    for(let k=0;k<3;k++){
+      const a=triangles[i+k];triangles[i+k]=triangles[j+k];triangles[j+k]=a
+    }
+  }
   const opaque=new T.Mesh(geometry,wall)
   root.add(opaque,motes(seed,uniforms))
   if(!empty)root.add(scattering(uniforms))

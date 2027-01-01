@@ -37,7 +37,7 @@ static int crew(const Progress *p) {
     return xp;
 }
 static int permitted(void) {
-    return (g.phase==FREE || g.phase==SETTLED) && !g.progress.activity && !g.progress.den_phase;
+    return (g.phase==FREE || g.phase==SETTLED) && !g.progress.activity && !g.progress.den_phase && !g.walk.site;
 }
 
 // Old saves and untouched replay fixtures have only zeroes in the extension.
@@ -50,6 +50,7 @@ static Progress starter(void) {
 }
 
 int progress_get(int field) {
+    if (field>=WALK_SITE) return walk_get(field);
     const Progress *p=&g.progress;
     Progress initial;
     if (!p->version) { initial=starter(); p=&initial; }
@@ -163,6 +164,14 @@ static void begin(Progress *p,int task) {
 }
 
 void progress_intent(int intent) {
+    if (intent==START_WALK || g.walk.site) {
+        if (intent==START_WALK) {
+            if (g.progress.mode || !permitted()) return;
+            if (!g.progress.version) g.progress=starter();
+        }
+        walk_intent(intent);
+        return;
+    }
     if (intent>=FIND_HOUSE && intent<=BACK_TO_BEND) {
         if (intent==FIND_HOUSE) {
             if (g.progress.mode || !permitted()) return;
@@ -375,7 +384,7 @@ int progress_valid(const Garden *s) {
 #undef CLEAR
         return 1;
     }
-    if (p->version!=1 || !den_valid(s) || !bounded(p->stamps,511) || !bounded(p->mode,CROSSING) || !bounded(p->tier,2) ||
+    if (p->version!=1 || !den_valid(s) || !walk_valid(s) || !bounded(p->stamps,511) || !bounded(p->mode,CROSSING) || !bounded(p->tier,2) ||
         !bounded(p->result,2) || !bounded(p->entered,s->tick) || !bounded(p->selected,1) ||
         !bounded(p->started,s->tick) || !bounded(p->refused,max(1,s->tick)) ||
         !bounded(p->rush_ticks,REGROW-1) || !bounded(p->departure,p->entered) ||

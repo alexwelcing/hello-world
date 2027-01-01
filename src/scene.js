@@ -140,7 +140,7 @@ export function makeScene(canvas,recipe,notify){
   }
   function render(s,dt,reduced){
     if(lost)return
-    if(!s[115]&&den.active){den.release(residents);first=true}
+    if(!s[115]&&!s[120]&&den.active){den.release(residents);first=true}
     travel(s)
     if(away){
       away.render(s,dt,reduced)
@@ -150,8 +150,9 @@ export function makeScene(canvas,recipe,notify){
     }
     if(visit!==s[2]){visit=s[2];first=true}
     active+=dt*(reduced?.16:1)
+    if(s[120]&&plains.world.seed!==42)plains.tune({seed:42})
     const sill=doorstep(plains.world)
-    if(s[115]){
+    if(s[115]||s[120]){
       time.value=active
       const story=den.stageActors(s,residents,active,dt,reduced)
       span=plains.draw(s,residents,dt,reduced,story)
@@ -243,7 +244,7 @@ export function makeScene(canvas,recipe,notify){
       for(const key in m)m[key]=damp(m[key],target[key],key==='pet'?14:7,first?1:dt)
       r.look.set(gazeX,a===4&&phase===7?1.07:face?.53:a===2?.15:1.95,gazeZ)
       if(ritual)r.look.set(.7*sin(beat*.42),s[78]===48?3:.9+.42*sin(beat),1.6)
-      r.animate({t:active,dt,look:r.look,...m,reduced})
+      r.animate({t:active,dt,look:r.look,...m,reduced,ground:busy||ritual?null:ground})
       r.shadow.userData.fit(r)
       const rp=r.root.position
       place(points[i?'brin':'pip'],rp.x,rp.y+.8,rp.z,.64)

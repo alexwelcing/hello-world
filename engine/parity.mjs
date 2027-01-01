@@ -208,6 +208,14 @@ evidence.den=verify('den',2700,'2b3947bbaf71e27fcfaeb2e1583deb6c436246ea3539cf87
   if(index===6)assert.equal(core.garden_get(50),5);
   if(index===8)assert.equal(core.garden_get(18),61);
 });
+evidence.walk=verify('walk',9300,'236bfd206b8868a6c4f7af2015b3895cab77f7dc5a51d5b9cde6991dc6312afa',index=>{
+  const site=1+Math.floor(index/10)%3;
+  assert.equal(core.garden_get(120),index%10===9 ? 0 : site);
+  assert.equal(core.garden_get(134),1+Math.floor(index/10));
+  if(index%10===8 || index===30) {
+    for(const field of [132,133])assert.equal(core.garden_get(field),[7,5,3][site-1]);
+  }
+});
 const result=JSON.stringify(evidence,null,2)+'\n';
 writeFileSync('build/evidence.json',result);
 if (process.argv.includes('--record')) writeFileSync('evidence.json',result);

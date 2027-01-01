@@ -41,6 +41,23 @@ export function threshold(world,plot){
 
 export function doorstep(world){return threshold(world,home)}
 
+// Remote stringers land where the last riser meets the grade. Return
+// the landing relative to the foundation datum (the sill is site.floor
+// above it). Keep this probe in the same order as the porch builder.
+export function stairs(world,frame){
+  const {x,y,z,rotation,scale}=frame
+  const dx=Math.sin(rotation)*scale,dz=Math.cos(rotation)*scale
+  if(Math.hypot(x-dx*site.front-site.x,z-dz*site.front-site.z)<1e-8){
+    return {steps:site.steps,lower:0}
+  }
+  let lower
+  for(let steps=2;steps<=12;steps++){
+    const run=site.porch+steps*site.tread
+    lower=Math.min(.12,(world.surface(x+dx*run,z+dz*run)-y)/scale+site.floor)
+    if(site.floor-lower<=.17*(steps+1)||steps===12)return {steps,lower}
+  }
+}
+
 // Reject an escarpment before committing a plot. This sparse check
 // includes the end of the stair run. Only built plots need the fine pad.
 function buildable(world,x,z,angle,scale){

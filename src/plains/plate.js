@@ -59,22 +59,58 @@ export function plate(renderer,stage,{grain,base,breezeTime}){
   }
   // Motion has its own quality budget. Recover the high resolution,
   // multisampled plate on release even after expensive travelling frames.
-  let pressured=false,over=0
-  let source
-  function bake(background,view,dt,indoors=false){
-    if(background!==source){
-      source=background
-      interior.value=indoors
+  let pressure=0,over=0,headroom=0,source,lastOpen
+  // The two opaque passes share depth. Clearing the second pass would
+  // put the stove in front of the facade or erase the view outside.
+  function draw(background,camera,gate){
+    renderer.setRenderTarget(target)
+    if(!gate){
+      renderer.render(background,camera)
+      renderer.setRenderTarget(null)
+      return
+    }
+    const auto=renderer.autoClear
+    renderer.autoClear=false
+    renderer.clear()
+    const through=gate.inside?background:gate.backdrop
+    const full=gate.inside?gate.backdrop:background
+    renderer.render(full,camera)
+    if(gate.visible){
+      const {x,y,z,w}=gate.rect
+      const W=target.width,H=target.height
+      const a=Math.max(0,Math.floor(x*W)-2),b=Math.max(0,Math.floor(y*H)-2)
+      target.scissor.set(a,b,Math.min(W,Math.ceil(z*W)+2)-a,Math.min(H,Math.ceil(w*H)+2)-b)
+      target.scissorTest=true
+      renderer.setRenderTarget(target)
+      renderer.render(through,camera)
+      target.scissorTest=false
+      target.scissor.set(0,0,W,H)
+      renderer.setRenderTarget(target)
+    }
+    renderer.autoClear=auto
+    renderer.setRenderTarget(null)
+  }
+  function bake(background,view,dt,gate){
+    const next=gate?.backdrop||background
+    const indoors=!!gate?.inside
+    if(next!==source||interior.value!==indoors||gate?.open!==lastOpen){
+      if(next!==source)moving=null
+      source=next;interior.value=indoors;lastOpen=gate?.open
       dirty=true
     }
-    if(view.moving&&!pressured){
-      over=dt>.043?over+1:Math.max(0,over-1)
-      if(over>=4){pressured=true;moving=null}
+    // A slow frame can be shader compilation. Only sustained pressure
+    // changes the travelling target. Restoration is deliberately slower.
+    if(view.moving){
+      over=dt>(pressure?.067:.043)?Math.min(over+1,4):Math.max(0,over-1)
+      headroom=dt<.039?headroom+1:0
+      if(over>=4&&pressure<2){pressure++;over=0;moving=null}
+      if(headroom>=48&&pressure){pressure--;headroom=0;moving=null}
     }
     const camera=view.wide
     if(view.moving!==moving){
       moving=view.moving
-      const k=moving?Math.min(1,Math.sqrt((low||pressured?152000:310000)/(width*height))):Math.min(1.35,Math.sqrt((low?630000:1840000)/(width*height)))
+      const cap=pressure===2?90000:low||pressure?152000:gate?650000:310000
+      const k=moving?Math.min(1,Math.sqrt(cap/(width*height))):Math.min(1.35,Math.sqrt((low?630000:1840000)/(width*height)))
       const w=Math.max(2,Math.round(k*width)),h=Math.max(2,Math.round(k*height))
       const samples=moving||low?0:2
       if(target.samples!==samples)target.dispose()
@@ -84,14 +120,12 @@ export function plate(renderer,stage,{grain,base,breezeTime}){
       dirty=true
     }
     if(dirty||!last.equals(camera.matrixWorld)||!lens.equals(camera.projectionMatrix)){
-      renderer.setRenderTarget(target)
-      renderer.render(background,camera)
-      renderer.setRenderTarget(null)
+      draw(background,camera,gate)
       last.copy(camera.matrixWorld)
       lens.copy(camera.projectionMatrix)
       bakes++;dirty=false
     }
     view.crop(crop)
   }
-  return {bake,resize,invalidate:()=>{dirty=true},stats:()=>({bakes,pressured,plate:[target.width,target.height]})}
+  return {bake,resize,invalidate:()=>{dirty=true},stats:()=>({bakes,pressured:pressure>0,pressure,plate:[target.width,target.height]})}
 }

@@ -1,3 +1,5 @@
+import {weather} from './plains/ecology.js'
+import {precipitate} from './plains/rain.js'
 import {buildings} from './buildings/runtime.js'
 import * as T from 'three'
 import {seedHeads,breezeMaterial} from './plains/brome.js'
@@ -18,7 +20,8 @@ export function landscape(renderer,parent,view,time){
   const houses=buildings(parent)
   let world=landform(),wind=1,dirtyLight=true
   const staticScene=new T.Scene()
-  const uniforms={front:{value:new T.Vector2()},breezeTime:{value:0},grain:{value:pigment(world.seed)},base:{value:new T.Vector2()},time,
+  let ecology,weatherStep
+  const uniforms={ecology:{value:new T.Vector4()},front:{value:new T.Vector2()},breezeTime:{value:0},grain:{value:pigment(world.seed)},base:{value:new T.Vector2()},time,
     sun:{value:new T.Vector3(.74,.59,-.29).normalize()},climate:{value:new T.Vector2(1,1)},
     solar:{value:new T.Matrix4()},occluder:{value:null}}
   const cache=plate(renderer,parent,uniforms)
@@ -28,13 +31,40 @@ export function landscape(renderer,parent,view,time){
   const depth=shadowField(renderer,staticScene,uniforms)
   const water=creek(uniforms)
   const air=windLayer(stage,view,uniforms)
+  const rain=precipitate(stage,uniforms)
   stage.add(water.surface)
   const turbines=new Set()
   let residentBytes=0
+  const cut=new T.Matrix4(),frustum=new T.Frustum(),box=new T.Box3(),hidden=[]
+  let culled=0
+  function cull(gate){
+    const camera=view.wide
+    cut.identity()
+    if(gate?.inside&&gate.visible){
+      // The same gate used for the scissor also limits vertex work on
+      // the far side. Pad by more than two travelling plate texels.
+      const {x,y,z,w}=gate.rect,s=1/(z-x+.06),t=1/(w-y+.06)
+      cut.set(s,0,0,(1-x-z)*s, 0,t,0,(1-y-w)*t, 0,0,1,0, 0,0,0,1)
+    }
+    frustum.setFromProjectionMatrix(cut.multiply(camera.projectionMatrix).multiply(camera.matrixWorldInverse))
+    for(const {value:{node}} of grid.live.values()){
+      for(const mesh of node.isGroup?node.children:[node]){
+        const g=mesh.geometry
+        if(!g.boundingBox)g.computeBoundingBox()
+        box.copy(g.boundingBox).translate(node.position)
+        if(!frustum.intersectsBox(box)||houses.obscures(box)){
+          mesh.visible=false
+          hidden.push(mesh)
+        }
+      }
+    }
+    culled=hidden.length
+  }
   function build(i,j,lod){
     const x=i*SIZE,z=j*SIZE
     const m=batch(x,z)
     land(m,world,i,j,lod)
+    const ground=m.indices.length
     flora(m,world,i,j,lod)
     lines(m,world,i,j,lod)
     const rotors=farm(m,world,i,j,lod).map(({hub,g,scale,rotation})=>{
@@ -49,7 +79,17 @@ export function landscape(renderer,parent,view,time){
     })
     const grass=lod<2?new T.Mesh(seedHeads(world,i,j),living):null
     if(grass)stage.add(grass)
-    const node=partitions(m.finish(),mat,!lod)
+    const tile=m.finish()
+    // Near a farmhouse, etching the clay under every plank and bush
+    // wastes the most expensive fragment work. Submit the structures
+    // before the ground so hidden soil fails the early depth test.
+    if(lod<2&&ground<tile.index.count){
+      const idx=tile.index.array
+      const props=idx.slice(ground)
+      idx.copyWithin(props.length,0,ground)
+      idx.set(props)
+    }
+    const node=partitions(tile,mat,!lod)
     staticScene.add(node)
     const bytes=vertexBytes([node,...rotors,grass].filter(Boolean))
     residentBytes+=bytes
@@ -87,10 +127,10 @@ export function landscape(renderer,parent,view,time){
     if(!shot)view.move(dt)
     // Broad, continuous weather fronts. Zero the field at the original
     // camera so that changing the terrain seed preserves home framing.
-    const {x,z}=view,far=ramp(12,83,Math.hypot(x,z))
+    const {x,z}=story?.site||view,far=ramp(12,83,Math.hypot(x,z))
     uniforms.front.value.set(far*noise(x/226,z/318,world.seed+998),
       far*noise(x/290,z/243,world.seed+503))
-    if(grid.focus(view.x,view.z)){
+    if(grid.focus(x,z)){
       uniforms.base.value.set(grid.x%1024,grid.z%1024)
       water.center(world,grid.x,grid.z)
       dirtyLight=true
@@ -102,10 +142,23 @@ export function landscape(renderer,parent,view,time){
     }
     const span=view.orient(world,grid.x,grid.z,s,actors,dt,reduced,shot)
     const room=houses.draw(view,grid.x,grid.z,time.value,reduced,story,shot?.enclosed)
-    stage.visible=!room
-    cache.bake(room||staticScene,view,dt,!!room)
-    if(room)return span
-    const breeze=wind*(reduced?.12:1)
+    const indoors=room?.inside&&!room.visible
+    const seconds=(s[0]>>>0)/20,step=Math.floor(seconds/4)
+    ecology=weather(world.seed,x,z,seconds)
+    uniforms.ecology.value.set(ecology.rain,ecology.moisture,ecology.cover,ecology.dust)
+    if(!indoors&&step!==weatherStep){
+      weatherStep=step
+      cache.invalidate()
+    }
+    stage.visible=!indoors
+    if(!indoors&&view.moving)cull(room)
+    cache.bake(staticScene,view,dt,room)
+    // The sun has a different frustum. Restore all casters immediately.
+    for(const mesh of hidden)mesh.visible=true
+    hidden.length=0
+    if(indoors)return span
+    rain(seconds,reduced||room?.inside)
+    const breeze=wind*(.6+ecology.wind)*(reduced?.12:1)
     air(dt,breeze)
     uniforms.breezeTime.value+=dt*breeze
     for(const {value:{grass}} of grid.live.values())if(grass){
@@ -121,10 +174,10 @@ export function landscape(renderer,parent,view,time){
     cache.resize(w,h,low)
     dirtyLight=true
   }
-  return {draw,resize,tune,water,houses,get world(){return world},
+  return {draw,resize,tune,water,houses,get world(){return world},get ox(){return grid.x},get oz(){return grid.z},
     ground:(x,z)=>world.surface(x,z),edge:z=>world.channel(z),
     position(obj){obj.position.set(-grid.x,0,-grid.z);obj.visible=Math.hypot(view.x,view.z)<48},
     ripple(x,z){water.pod.value.set(x-grid.x,z-grid.z)},
-    stats:()=>({...grid.stats(),...cache.stats(),moving:view.moving,roaming:view.roaming,altitude:view.altitude,yaw:view.yaw,residentBytes,seed:world.seed,x:view.x,z:view.z,breeze:wind,
+    stats:()=>({...grid.stats(),...cache.stats(),culled,ecology,moving:view.moving,roaming:view.roaming,altitude:view.altitude,yaw:view.yaw,residentBytes,seed:world.seed,x:view.x,z:view.z,breeze:wind,
       dust:uniforms.climate.value.x,exposure:uniforms.climate.value.y})}
 }

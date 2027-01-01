@@ -3,6 +3,7 @@
 import {
   Group, Mesh, Object3D, ShaderMaterial, Euler, Quaternion, Vector2, Vector3, Vector4
 } from 'three'
+import {gait} from './locomotion.js'
 import {acquireRig} from './rig-pool.js'
 import {measurements, J, SCALE} from './resident-geometry.js'
 import {lenses} from './character-light.js'
@@ -45,6 +46,8 @@ export function createResident(index,recipe,room=0,low=false){
   const aim=vec(),pos=vec(),body=vec(),head=vec(),neck=vec(),tmp=vec(),target=vec()
   const q=new Quaternion(),headQ=new Quaternion(),neckQ=new Quaternion(),euler=new Euler(0,0,0,'YXZ')
   const lead=pip?0:1
+  const support=gait(m),torso=new Quaternion(),translation=vec(),pivot=vec().set(0,.59*size,0)
+  const onSpine=v=>v.applyQuaternion(torso).add(translation)
   function joint(j,p,r=q){
     qr[j].set(r.x,r.y,r.z,r.w)
     setDual(qd[j],p,r)
@@ -80,16 +83,21 @@ export function createResident(index,recipe,room=0,low=false){
     trail=goal+(d+v*dt)*h
     velocity=(velocity-k*v*dt)*h
   }
+  let compression=0
   function animate({
     t=0,dt=1/60,walk=0,look,grip=0,joy=0,shy=0,blink=0,
-    rest=0,curious=0,pet=0,reduced=false,grasp=null
+    rest=0,curious=0,pet=0,reduced=false,grasp=null,ground=null
   }={}){
     const f=reduced?.10:1,phase=pip?0:2.19
+    const stance=ground?support.solve(root.position,root.rotation.y,ground,dt,walk,reduced):null
+    if(!stance)support.reset()
+    const effort=stance?.effort||0
     const sniff=curious*(.5+.5*sin(t*8.3+phase))*f
-    const breath=(sin(t*(pip?2.48:2.2)+phase)+.19*sin(t*4.61+phase))*f
+    const breath=(sin(t*(pip?2.48:2.2)+phase)+.19*sin(t*4.61+phase))*f*(1+.68*effort)
     const twitch=f*max(0,sin(t*1.57+phase))**8
     const pace=clamp(walk,0,1)*f
-    stride+=dt*(pip?11.1:12.4)*pace
+    if(stance)stride=stance.phase*2*PI
+    else stride+=dt*(pip?11.1:12.4)*pace
     const hop=joy*.034*abs(sin(8.8*t))*f
     const rise=hop+.009*breath+(.022*abs(sin(stride))-.051)*pace
     const ease=first?1:1-exp(-dt*(pip?8.4:6.3))
@@ -102,9 +110,31 @@ export function createResident(index,recipe,room=0,low=false){
     forage+=(low*(1-grip)*(1-rest)*(1-pace)-forage)*ease
     const tuck=min(.315,.265*rest+.043*shy+.085*grip+.034*pet+.156*forage)
     body.set(.016*sin(stride)*pace+.006*breath,rise-tuck,.045*grip+.017*curious-.052*rest).multiplyScalar(size)
-    joint(J.body,body,rotate())
-    chest.set(0,.582,.112).multiplyScalar(size).add(body)
-    neck.set(0,.615,.295).multiplyScalar(size).add(body)
+    if(stance){
+      body.x+=stance.load
+      body.y+=stance.heave+.036*pace*size
+    }
+    torso.copy(rotate(stance?.slope||0,0,stance?.bank||0))
+    translation.copy(body).add(pivot).sub(tmp.copy(pivot).applyQuaternion(torso))
+    // Make room for the lowest support before the analytic two-bone
+    // solve. Never stretch a limb to compensate for a porch step. Take
+    // weight immediately, release it more slowly as the hind legs land.
+    if(stance){
+      let drop=0
+      for(const [i,f] of stance.pads.entries()){
+        if(!f.planted)continue
+        const rear=i>=2
+        onSpine(jointBase.set((i&1?1:-1)*m.shoulder,m.trunk,(rear?-.337:.267)*size))
+        const reach=(rear?.668*size:m.reach)-.0002
+        const dx=f.x-jointBase.x,dz=f.z-jointBase.z
+        drop=max(drop,jointBase.y-f.y-sqrt(max(0,reach*reach-dx*dx-dz*dz)))
+      }
+      compression=min(.27*size,max(drop,compression*exp(-dt*14)))
+      translation.y-=compression
+    }else compression=0
+    joint(J.body,translation,torso)
+    onSpine(chest.set(0,.582,.112).multiplyScalar(size))
+    onSpine(neck.set(0,.615,.295).multiplyScalar(size))
     const bearing=atan2(aim.x,max(.29,aim.z-neck.z))*(1-.72*rest)
     const elevation=atan2(aim.y-neck.y-.335*size,max(1.-forage*.8,distance-.29))
     const dart=first?1:1-exp(-dt*24)
@@ -117,7 +147,7 @@ export function createResident(index,recipe,room=0,low=false){
     gaze.y+=(clamp(elevation*.24,-.18,.17)-gaze.y)*dart
     const nod=.078*sniff+.074*shy+.19*rest+.19*grip-.17*pet+.018*breath-.043*joy+.27*forage
     const bend=.48-.44*pitch+nod+.27*rest+.113*pace+.198*forage
-    neckQ.copy(rotate(bend,yaw*.74,-.063*sin(stride)*pace))
+    neckQ.copy(rotate(bend-(stance?.slope||0)*.36,yaw*.74,-.063*sin(stride)*pace))
     joint(J.neck,neck,neckQ)
     head.set(0,.351*size,.03*size).applyQuaternion(neckQ).add(neck)
     headQ.copy(rotate(.052-.62*pitch+nod,yaw+.019*breath,
@@ -142,10 +172,14 @@ export function createResident(index,recipe,room=0,low=false){
         const lift=pace*sin(PI*swing)
         const step=(swing<1?2*swing*swing*(3-2*swing)-1:1-2*(cycle-.44)/.56)*pace
         const hip=rear?-.337:.267
-        jointBase.set(s*m.shoulder,m.trunk,hip*size).add(body)
+        onSpine(jointBase.set(s*m.shoulder,m.trunk,hip*size))
         foot.set(s*m.shoulder+(rear?s*.013:s*.006)*size,m.pad,0)
         foot.y+=(hop+.113*lift)*size
         foot.z=((rear?-.392:.317)+.214*step+.139*rest+(i===lead?.021:-.032)*(1-pace))*size
+        if(stance){
+          const pad=stance.pads[i+(rear?2:0)]
+          foot.set(pad.x,pad.y+hop*size,pad.z+.139*rest*size)
+        }
         if(!rear&&i===lead){
           if(grasp)root.worldToLocal(target.copy(grasp)).multiplyScalar(1/SCALE)
           else gripTarget(m,target)
@@ -158,7 +192,7 @@ export function createResident(index,recipe,room=0,low=false){
     const a=(pip?1:-1)*(.43+wag+1.02*rest)+trail
     pos.set(0,.662*size,-.437*size)
     const tail=rotate(.19*joy-.024+.046*pace+.086*breath+1.50*tuck,a,0)
-    tmp.copy(pos).sub(target.copy(pos).applyQuaternion(tail)).add(body)
+    onSpine(tmp.copy(pos)).sub(target.copy(pos).applyQuaternion(tail))
     joint(J.tail,tmp,tail)
   }
   function setLowDetail(low){
@@ -171,5 +205,5 @@ export function createResident(index,recipe,room=0,low=false){
   function dispose(){lease.release();material.dispose()}
   animate()
   first=true
-  return {root,hand,mesh,occluders,animate,setLowDetail,dispose,measurements:m}
+  return {root,hand,mesh,support,occluders,animate,setLowDetail,dispose,measurements:m}
 }

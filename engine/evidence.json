@@ -11,12 +11,12 @@
   "basis": 1,
   "material": 1,
   "assets": {
-    "garden.wasm": "225a29238f0513a04f06759e54d3f496302409787c22d6dc8833aba5ee52c7df",
+    "garden.wasm": "23395f8657384b70e31fa43b4e98645e7ea93ca222df8ab2da372db3ec336d92",
     "fixture.bin": "71c6b524dfb558770a4ffaf3c481f3cd4b912abaded5f320130348890bfb2bd0",
     "native.bin": "97d96dda73cca5256fd8050522738097d440cd93a92d31faeab649fe4d192c97",
     "trials.csv": "26743065311ccbe18a59b70c711dfdc7b13ff98947c33d6068837d23dd1e0eda"
   },
-  "wasmBytes": 77026,
+  "wasmBytes": 91151,
   "imports": [
     "wasi_snapshot_preview1.fd_prestat_get",
     "wasi_snapshot_preview1.fd_prestat_dir_name",
@@ -69,8 +69,8 @@
     "random_get"
   ],
   "hostCallsDuringReplay": [],
-  "initialPages": 160,
-  "finalPages": 160,
+  "initialPages": 162,
+  "finalPages": 162,
   "schedulesHz": [
     30,
     60,
@@ -291,5 +291,12 @@
     "motors": 2700,
     "checkpoints": 9,
     "restoresPerRun": 25
+  },
+  "walk": {
+    "fixture": "72d3798c853fb64cf435e5b8405e7d9c894fb5bb304b4333f07973a1bb5acd18",
+    "snapshots": "236bfd206b8868a6c4f7af2015b3895cab77f7dc5a51d5b9cde6991dc6312afa",
+    "motors": 9300,
+    "checkpoints": 31,
+    "restoresPerRun": 74
   }
 }

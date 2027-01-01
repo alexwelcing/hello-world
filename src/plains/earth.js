@@ -2,8 +2,9 @@ import {noise,clamp,ramp,SIZE} from './landform.js'
 import {blend} from './mesh.js'
 import {road} from './lines.js'
 import {clearings} from './settlement.js'
+import {retention,encode} from './ecology.js'
 
-export function soil(world,x,z,row,h){
+export function soil(world,x,z,row,h,survey=world.drainageAt(x,z,row)){
   const bank=Math.abs(x-row[0])-row[1],s=world.seed
   const broad=noise(x*.097,z*.08,s+21),dust=noise(x*.82,z*.48,s+4)
   const clay=blend(0x4e3729,0xb08a5b,clamp(.51+.31*dust+.31*broad))
@@ -17,7 +18,13 @@ export function soil(world,x,z,row,h){
   const sand=blend(0x523c2e,0xc59f72,clamp(1.18*h+.36+.23*dust))
   const strand=ramp(-.1,.49,bank+.11*dust)
   const bankColor=blend(0x39281e,sand,strand)
-  return blend(bankColor,flat,ramp(.18,1.87,bank+dust*.47))
+  const plain=blend(bankColor,flat,ramp(.18,1.87,bank+dust*.47))
+  // Freshly cut draws expose red clay. Dark silt and silver-green
+  // switchgrass settle on the shallower alluvial fans.
+  const eroded=blend(plain,0x955232,ramp(.09,.76,-survey.change)*.68)
+  const silt=blend(0x584329,0x797348,clamp(.4+.39*dust+.23*broad))
+  const col=blend(eroded,silt,ramp(.27,.93,survey.flow)*.68)
+  return encode(col,retention(survey,scoured))
 }
 
 // Fold the sign around the centre of a watershed. Left and right lanes
@@ -38,8 +45,8 @@ export function land(mesh,world,i,j,lod){
   const grid=new Uint32Array((n+1)**2),stride=n+1
   function sample(u,v,row){
     const x=ox+u*step,z=oz+v*step,r=row||world.row(x,z)
-    const h=world.surface(x,z,r)
-    return mesh.point([x,h,z],soil(world,x,z,r,h),roadCode(world,x,z))
+    const survey=world.drainageAt(x,z,r),h=world.surface(x,z,r,survey)
+    return mesh.point([x,h,z],soil(world,x,z,r,h,survey),roadCode(world,x,z))
   }
   for(let v=0;v<=n;v++){
     const row=world.row(ox,oz+v*step)
@@ -74,6 +81,7 @@ export function land(mesh,world,i,j,lod){
 
 const {sin,cos,abs}=Math
 function stone(m,x,y,z,r,c,rnd){
+  m.kind=2
   const top=[x,y+r*(.19+.54*rnd()),z-r*.16]
   let prev
   for(let i=0;i<=5;i++){
@@ -128,8 +136,9 @@ export function flora(m,world,i,j,lod){
     const row=world.row(x,z)
     const d=abs(x-row[0])-row[1]
     if(d<0||abs(road(world,x,z))<1.9||abs(x)<2.22&&abs(z)<1.74)continue
-    const h=world.surface(x,z,row)
-    const cover=noise(x*.32,z*.32,world.seed+44)+.34-.61*world.exposure(x,z)
+    const survey=world.drainageAt(x,z,row),h=world.surface(x,z,row,survey)
+    const exposure=world.exposure(x,z)
+    const cover=noise(x*.32,z*.32,world.seed+44)+.34-.61*exposure+.33*survey.flow
     if(cover<-.5||rnd()<.072){
       if(lod<2&&rnd()<.6)stone(m,x,h,z,.06+rnd()*.22,0x80644e,rnd)
       continue
@@ -137,6 +146,7 @@ export function flora(m,world,i,j,lod){
     const dry=rnd()>.5*cover
     const c=dry?blend(0x715130,0xc4944e,rnd()):blend(0x4f4c31,0x9b8947,rnd())
     const size=(.087+.31*rnd())*(.77+cover*.63)
+    m.kind=3+retention(survey,exposure)
     tuft(m,x,h,z,size,c,rnd,!lod)
   }
   if(lod<2){
@@ -147,7 +157,8 @@ export function flora(m,world,i,j,lod){
       const z=Z+SIZE*(rnd()-.5),row=world.row(X,z),s=rnd()>.5?1:-1
       const d=rnd()**2*3.6-.09,x=row[0]+s*(row[1]+d)
       if(abs(x-X)>15.95||cleared(x,z))continue
-      const y=world.surface(x,z,row)
+      const survey=world.drainageAt(x,z,row),y=world.surface(x,z,row,survey)
+      m.kind=3+retention(survey,world.exposure(x,z))
       const open=abs(x)<2.12&&abs(z)<1.48
       if(d<.24||rnd()<.26){
         const size=.019+rnd()**3*(open?.085:.164)

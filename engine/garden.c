@@ -22,9 +22,9 @@ static int actor(void) { return g.visit - 1; }
 static int age(void) { return g.tick - g.since; }
 static int visit_age(void) { return g.tick - g.arrival; }
 static int screen(void) { return g.visit == 1 && (g.flags & SCREENED); }
-static int offer_ok(void) { return !g.progress.mode && !g.progress.den_phase && !g.progress.activity && g.phase == FREE && !(g.flags & NO_DEMO); }
+static int offer_ok(void) { return !g.walk.site && !g.progress.mode && !g.progress.den_phase && !g.progress.activity && g.phase == FREE && !(g.flags & NO_DEMO); }
 static int can_visit(void) {
-    return !g.progress.mode && !g.progress.den_phase && !g.progress.activity && g.visit == 1 && (g.outcome_tick || ((g.flags & NO_DEMO) && visit_age()-g.progress.away_ticks >= 180));
+    return !g.walk.site && !g.progress.mode && !g.progress.den_phase && !g.progress.activity && g.visit == 1 && (g.outcome_tick || ((g.flags & NO_DEMO) && visit_age()-g.progress.away_ticks >= 180));
 }
 
 static void phase(int value) {
@@ -120,7 +120,7 @@ static void interact(int intent) {
         progress_intent(intent);
         return;
     }
-    if (g.progress.mode >= BASKET || g.progress.activity) return;
+    if (g.walk.site || g.progress.mode >= BASKET || g.progress.activity) return;
     if (g.progress.den_phase &&
         (g.progress.den_phase != IN_DEN || (intent != PET_PIP && intent != PET_BRIN))) return;
     if (intent == OFFER && offer_ok()) {
@@ -439,13 +439,15 @@ static int advance(int intent) {
     g.record = 0;
     if (g.tick >= MAX_TICK) return 0;
     interact(intent);
-    if (!g.progress.den_phase) motor();
+    if (!g.walk.site && !g.progress.den_phase) motor();
     if (++g.substep == 3) {
         g.substep = 0;
         ++g.tick;
         g.events |= COMMIT;
         if (g.tick % 5 == 0) g.events |= DECISION;
-        if (g.progress.den_phase) {
+        if (g.walk.site) {
+            walk_tick();
+        } else if (g.progress.den_phase) {
             den_tick();
         } else {
             if (!g.progress.mode) project();
@@ -460,7 +462,9 @@ static int advance(int intent) {
     }
     // The tool chooser is dormant in the house. Its score bits instead
     // encode the den phase, with the two deterministic poses in bits 0–9.
-    if (g.progress.den_phase) {
+    if (g.walk.site) {
+        g.record |= walk_record();
+    } else if (g.progress.den_phase) {
         g.record |= (g.progress.den_phase<<10) | (g.residents[0].action+1)
                     | ((g.residents[1].action+1)<<5);
     }

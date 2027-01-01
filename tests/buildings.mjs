@@ -226,7 +226,8 @@ test('Entering and retiring an outlying house preserves the local camera and rel
   }
   assert.ok(plot)
   const f=threshold(world,plot)
-  const view={roaming:true,x:f.x,z:f.z}
+  const wide=new T.PerspectiveCamera(82,390/844,.065,240)
+  const view={roaming:true,x:f.x,z:f.z,wide}
   const inputs={speed:0,bearing:0,sidestep:0,lift:0}
   assert.equal(runtime.register(world,i,j,3).length,0)
   assert.equal(runtime.inspect(false),false)
@@ -249,19 +250,48 @@ test('Entering and retiring an outlying house preserves the local camera and rel
     const pose=[stats.interiorSeed,stats.rooms,...camera.eye,...camera.aim]
     if(previous)assert.deepEqual(pose,previous)
     previous=pose
-    runtime.draw(view,(i+1)*SIZE,j*SIZE,1,true)
+    const origin=new T.Vector3((i+1)*SIZE,0,j*SIZE)
+    wide.position.fromArray(camera.eye).sub(origin)
+    wide.lookAt(new T.Vector3(...camera.aim).sub(origin))
+    wide.updateMatrixWorld()
+    const portal=runtime.draw(view,origin.x,origin.z,1,true)
+    assert.equal(portal.inside,true)
+    assert.equal(portal.visible,false)
+    // A native walk can look back through the same door. Reversing the
+    // lens must restore the exterior, clipped to the projected aperture.
+    const lookOut={site:{seed:stats.interiorSeed},open:1,shot:{name:'walk'}}
+    wide.lookAt(new T.Vector3(...localToWorld(f,0,1,0)).sub(origin))
+    wide.updateMatrixWorld()
+    const gate=runtime.draw(view,origin.x,origin.z,1,true,lookOut,true)
+    assert.equal(gate.inside,true)
+    assert.equal(gate.visible,true)
+    const rect=gate.rect.toArray()
+    assert.ok(rect.every(v=>v>=0&&v<=1))
+    assert.ok(rect[0]<rect[2]&&rect[1]<rect[3])
+    assert.equal(handles[0].leaf.root.parent,gate.backdrop)
+    const at=(x,y,z)=>new T.Vector3(...localToWorld(f,x,y,z)).sub(origin)
+    const bound=(x,z)=>new T.Box3().setFromCenterAndSize(at(x,1,z),new T.Vector3(.8,.8,.8))
+    assert.equal(runtime.obscures(bound(0,-16)),false)
+    wide.position.copy(at(0,1,5))
+    wide.lookAt(at(0,1,0))
+    wide.updateMatrixWorld()
+    runtime.draw(view,origin.x,origin.z,1,true,lookOut,false)
+    assert.equal(runtime.obscures(bound(0,-16)),true)
+    assert.equal(runtime.obscures(bound(0,2)),false)
+    assert.equal(runtime.obscures(bound(88,-16)),false)
     const group=stage.children[0]
     near(group.position.x,f.x-(i+1)*SIZE,1e-7)
     near(group.position.z,f.z-j*SIZE,1e-7)
     if(lod===1){
       runtime.stop()
+      assert.equal(handles[0].leaf.root.parent,group)
       assert.equal(runtime.stats().loaded,0)
       assert.equal(runtime.stats().room,'outside')
       runtime.draw(view,(i+1)*SIZE,j*SIZE,1,true)
       assert.ok(runtime.inspect(false))
     }
     const released=new Map()
-    stage.traverse(o=>{
+    const track=o=>{
       if(!o.isMesh&&!o.isPoints)return
       for(const resource of [o.geometry,o.material]){
         if(released.has(resource))continue
@@ -269,7 +299,10 @@ test('Entering and retiring an outlying house preserves the local camera and rel
         resource.addEventListener('dispose',()=>released.set(resource,released.get(resource)+1))
       }
       for(const a of Object.values(o.geometry.attributes))assert.ok(a.array.every(Number.isFinite))
-    })
+    }
+    stage.traverse(track)
+    // While crossing, the opaque pass borrows the hinged leaf.
+    handles[0].leaf.root.traverse(track)
     assert.ok(released.size>=4)
     runtime.retire(handles)
     for(const n of released.values())assert.equal(n,1)

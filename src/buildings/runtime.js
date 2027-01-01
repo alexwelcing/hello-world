@@ -3,7 +3,7 @@ import {site,hash,clamp,ramp} from '../plains/landform.js'
 import {parcels,threshold} from '../plains/settlement.js'
 import {door} from '../den/door.js'
 import {room} from '../den/room.js'
-import {floorPlan,roomAt,walk,localToWorld} from './plan.js'
+import {floorPlan,roomAt,walk,localToWorld,shell} from './plan.js'
 import {fittings} from './fittings.js'
 import {compose} from '../camera/director.js'
 
@@ -17,10 +17,56 @@ function release(group){
   })
 }
 
+// Project the physical door onto the plate. Looking in from the yard,
+// only this rectangle can show the room. Looking back from inside, only
+// this rectangle can show the landscape. At a near-plane intersection
+// we keep the full gate, never divide by a negative clip-space W.
+const projection=new T.Matrix4(),q=new T.Vector4()
+function portal(entry,camera,eye,open,enclosed){
+  const {group,backdrop,gate}=entry
+  backdrop.matrix.copy(group.matrix)
+  backdrop.matrixWorldNeedsUpdate=true
+  gate.inside=enclosed||eye.z<-.055
+  gate.open=open
+  gate.visible=false
+  if(gate.inside&&!open)return gate
+  projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).multiply(group.matrix)
+  let l=1,r=-1,t=-1,b=1,behind=0
+  for(const x of [-1,1])for(const y of [0,1]){
+    q.set(x*(shell.entry*.5+.028),y*(shell.lintel+.045)-.024,-.049,1).applyMatrix4(projection)
+    if(q.w<=0){behind++;continue}
+    l=Math.min(l,q.x/q.w);r=Math.max(r,q.x/q.w)
+    b=Math.min(b,q.y/q.w);t=Math.max(t,q.y/q.w)
+  }
+  if(behind===4)return gate
+  if(behind||Math.abs(eye.z)<.26){l=b=-1;r=t=1}
+  l=Math.max(l,-1);r=Math.min(r,1);b=Math.max(b,-1);t=Math.min(t,1)
+  if(r<=l||t<=b)return gate
+  gate.visible=true
+  gate.rect.set(l*.5+.5,b*.5+.5,r*.5+.5,t*.5+.5)
+  return gate
+}
+
 // A streamed plot owns a single leaf. Interior geometry is needed for
 // only one threshold at a time, even in a field of adjoining farmsteads.
 export function buildings(stage){
   const entries=new Set()
+  const inverse=new T.Matrix4(),lens=new T.Vector3(),box=new T.Box3()
+  let facade=false
+  // Only reject whole batches behind the rear wall. In local space,
+  // project their box onto the facade. A box is fully hidden only if
+  // both its near and far faces project strictly inside the house.
+  function obscures(bounds){
+    if(!facade)return false
+    const {min,max}=box.copy(bounds).applyMatrix4(inverse)
+    if(max.z>=-shell.depth)return false
+    for(const z of [max.z,min.z]){
+      const t=lens.z/(lens.z-z)
+      if(lens.x+(min.x-lens.x)*t<=.11-shell.half||lens.x+(max.x-lens.x)*t>=shell.half-.11||
+        lens.y+(min.y-lens.y)*t<=.09||lens.y+(max.y-lens.y)*t>=shell.height-.13)return false
+    }
+    return true
+  }
   let occupied=null,nearest=null,walker=null,home=null
   function register(world,i,j,lod){
     const registered=[]
@@ -45,8 +91,9 @@ export function buildings(stage){
     const {interior}=occupied
     if(interior.dispose){interior.root.removeFromParent();interior.dispose()}
     else release(interior.root)
+    occupied.group.add(occupied.leaf.root)
     occupied.backdrop.clear()
-    occupied.interior=occupied.plan=occupied.backdrop=null
+    occupied.interior=occupied.plan=occupied.backdrop=occupied.gate=null
     occupied=null
   }
   function retire(handles){
@@ -72,6 +119,7 @@ export function buildings(stage){
     // the opaque shell participates. Both passes borrow the same buffers.
     const {opaque}=interior
     const backdrop=entry.backdrop=new T.Scene()
+    entry.gate={backdrop,rect:new T.Vector4()}
     backdrop.matrixAutoUpdate=false
     backdrop.add(new T.Mesh(opaque.geometry,opaque.material))
     entry.group.add(interior.root)
@@ -111,8 +159,13 @@ export function buildings(stage){
   function draw(view,ox,oz,time,reduced,story,enclosed=false){
     nearest=null
     let distance=15
-    const active=walker?.entry||(story?home:null)
+    let active=walker?.entry||(story?home:null),gate=null
+    if(story?.site){
+      active=null
+      for(const entry of entries)if(entry.seed===story.site.seed){active=entry;break}
+    }
     furnish(active)
+    facade=false
     for(const entry of entries){
       const {frame,group}=entry
       group.position.set(frame.x-ox,frame.y,frame.z-oz)
@@ -122,21 +175,27 @@ export function buildings(stage){
       }
       let open=0
       if(active===entry){
+        group.updateMatrix()
+        inverse.copy(group.matrix).invert()
+        lens.copy(view.wide.position).applyMatrix4(inverse)
+        facade=lens.z>.33
         open=story?story.open:reduced?0:ramp(.14,.92,walker.elapsed)*(1-ramp(2.66,3.45,walker.elapsed))
         // Skip even the stove and motes when a closed door hides them.
         const room=entry.interior.root
         room.visible=!!(enclosed||walker||open||story?.shot.name==='through'||story?.shot.name==='return')
-        entry.interior.opaque.visible=!enclosed
-        if(enclosed){
-          group.updateMatrix()
-          entry.backdrop.matrix.copy(group.matrix)
-          entry.backdrop.matrixWorldNeedsUpdate=true
-        }
+        // Keep dust and glow live. Solid surfaces are rendered only once
+        // into the same colour/depth pair as the exterior.
+        entry.interior.opaque.visible=false
+        if(room.visible)gate=portal(entry,view.wide,lens,open,enclosed)
+        // When the jamb enters frame the door and room share a depth
+        // buffer. The leaf stays in its original threshold coordinates.
+        const parent=gate?entry.backdrop:group
+        if(entry.leaf.root.parent!==parent)parent.add(entry.leaf.root)
         entry.interior.update(time,open,reduced)
       }
       entry.leaf.pose(open)
     }
-    return enclosed&&active?active.backdrop:null
+    return gate
   }
   function stats(){
     return {doors:entries.size,tour:!!walker,near:!!nearest,loaded:occupied?1:0,
@@ -152,6 +211,6 @@ export function buildings(stage){
     if(walker&&!walker.native)vacant()
     walker=null
   }
-  return {register,retire,draw,inspect,explore,stats,stop,
+  return {register,retire,draw,inspect,explore,stats,stop,obscures,
     get touring(){return !!walker},get near(){return !!nearest}}
 }

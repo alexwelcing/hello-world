@@ -235,3 +235,28 @@ dialog{background:linear-gradient(150deg,#f7edd1,#ecdec1 60%,#dfcfac);outline:1p
   #denDock,#doorTour{bottom:calc(10px + env(safe-area-inset-bottom))}
   .brass{min-height:48px;font-size:16px}
 }
+
+#worldbar #farmWalk{font:600 16px Garden,Georgia,serif;white-space:nowrap;padding:0 12px}
+#worldbar #farmWalk svg{color:#ffd69a}
+#walkPanel{position:absolute;bottom:calc(var(--gap) + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);text-align:center}
+#walkCaption{display:inline-block;background:#221d18cf;color:#fff3d7;font:600 15px Garden,Georgia,serif;text-shadow:0 1px 3px #211614;padding:6px 12px;margin-bottom:9px;white-space:nowrap}
+#walkLens{display:flex;align-items:center;background:#211c17ea;box-shadow:0 3px 10px #21160488;outline:1px solid #efcd9288;padding:3px}
+#walkLens button{font:600 18px Garden,Georgia,serif;display:flex;align-items:center;justify-content:center;gap:10px;height:53px}
+#walkLens [data-follow]{width:101px}
+#walkLens [data-follow]:before{content:"";width:8px;height:8px;transform:rotate(45deg);background:#d37943;outline:1px solid #68331b}
+#walkLens [data-follow="1"]:before{background:#83b0bd;outline-color:#33474f}
+#walkLens [aria-pressed="true"]{background:linear-gradient(145deg,#fae4bc,#d6af77);color:#362715;box-shadow:inset 0 0 0 2px #e4c790,inset 0 0 0 3px #75593191}
+#walkHide{width:56px}
+@media(max-width:392px){
+  #worldbar #farmWalk,#worldbar #explore,#worldbar #pack{padding:0 9px;gap:5px}
+  #worldbar #pack svg:last-child{display:none}
+}
+@media(max-width:346px){
+  #worldbar #farmWalk,#worldbar #explore{padding:0 7px;font-size:15px}
+  #worldbar #farmWalk svg,#worldbar #explore svg{width:19px}
+}
+@media(max-height:520px){
+  #walkPanel{bottom:calc(10px + env(safe-area-inset-bottom))}
+  #walkCaption{position:fixed;bottom:0;left:calc(100% + 14px);font-size:13px}
+}
+@media(max-height:520px) and (max-width:720px){#walkCaption{display:none}}

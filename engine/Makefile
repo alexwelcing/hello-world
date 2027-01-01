@@ -3,8 +3,8 @@ comma := ,
 TOOLS ?= $(abspath ../../scratch/toolchain/ftlc/build)
 FTLC ?= $(TOOLS)/stage1
 CROSS ?= $(TOOLS)/cross-wasm32-wasi
-CORE := garden.c wire.c progress.c den.c
-HEADERS := api.h internal.h
+CORE := garden.c wire.c progress.c den.c walk.c
+HEADERS := api.h internal.h plots.h
 FLAGS := -std=c23 -Wall -Wextra
 EXPORTS := garden_init garden_step garden_get garden_morph garden_visit garden_buffer garden_save garden_load garden_record garden_replay
 
@@ -33,7 +33,10 @@ gcc: | build
 	gcc $(FLAGS) -Werror -pedantic-errors -O2 -fsanitize=undefined -fno-sanitize-recover $(CORE) journey.c -o build/gcc-journey
 	build/gcc-journey test-gcc
 
-.PHONY: stress
+.PHONY: stress endurance
+endurance: build/journey
+	build/journey --endurance
+
 stress: build/garden.wasm
 	node stress.mjs
 
