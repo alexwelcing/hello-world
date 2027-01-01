@@ -9,7 +9,7 @@ The [Google Cloud Billing Catalog API](https://cloud.google.com/billing/docs/ref
 | Global delivery | 5DF2-5F92-77F0, extra 0.10 GiB over 200 visits at $0.15/GiB | 0.015000 |
 | Hosting retention | 6B36-F770-533F, 13th build, 0.002 GiB at $0.026/GiB-month | 0.000052 |
 | Firestore storage | D36D-B95D-8F80, 0.004 GiB including index allowance at $0.18/GiB-month | 0.000720 |
-| One document create | 0FD8-FD9E-2D84, 329,758 bytes | 0.0000018 |
+| One document create | 0FD8-FD9E-2D84, 329,271 bytes | 0.0000018 |
 | 100 team edition reads | 369B-DC02-4DAB, $0.0000006 each | 0.000060 |
 | Americas network | F274-1692-F213, 0.05 GiB at $0.12/GiB | 0.006000 |
 | Possible logging | 143F-A1B0-E0BE, 0.01 GiB at $0.50/GiB | 0.005000 |

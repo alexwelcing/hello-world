@@ -11,7 +11,7 @@
   "basis": 1,
   "material": 1,
   "assets": {
-    "garden.wasm": "f09ef82bccc5cd75862e1eb3864b50aea23870b70e731c7197323c1f1015201f",
+    "garden.wasm": "1c7884d0ab715af269030fa30cde2e1786ed4a9bef8bc54bf6d97c6c7e7a5533",
     "fixture.bin": "71c6b524dfb558770a4ffaf3c481f3cd4b912abaded5f320130348890bfb2bd0",
     "native.bin": "97d96dda73cca5256fd8050522738097d440cd93a92d31faeab649fe4d192c97",
     "trials.csv": "26743065311ccbe18a59b70c711dfdc7b13ff98947c33d6068837d23dd1e0eda"

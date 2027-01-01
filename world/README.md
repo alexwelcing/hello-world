@@ -78,7 +78,7 @@ The check compares [engine/catalog.h](../engine/catalog.h) byte for byte with a 
 
 Farm 1 in every county has one additional placement. The editor's **Find a farm in the county atlas** control resolves the same numbers as the game. **Locate** fills the cell coordinates and shows occupied slots. You can choose any of the 4,096 farms per county.
 
-Farm 2 has three placements in slots 7, 8 and 9. County 1, Farm 2 is a kitchen. Locate it and try a rolling pin in slot 6 at (2550, 9600). Replacing an indoor or yard object affects new visits only. The edition uses 3,000 independently movable objects in a single 329,758-byte document at `ftlcGardenEditionsV1/work-01`. Its generator checks the native survey, setting, slot, ID and spacing. Use `python3 -B tools/work-edition.py` to reproduce it.
+Farm 2 has three placements in slots 7, 8 and 9. County 1, Farm 2 is a kitchen. Locate it and try a rolling pin in slot 6 at (2550, 9600). Replacing an indoor or yard object affects new visits only. The edition uses 3,000 independently movable objects in a single 329,271-byte document at `ftlcGardenEditionsV1/work-01`. Its generator checks the native survey, setting, slot, ID and spacing. Use `python3 -B tools/work-edition.py` to reproduce it.
 
 The 1,000-object first edition lives in `ftlcGardenEditionsV1/county-01` in the same private database. A single read retrieves that complete collection. Individual contributions continue in `ftlcGardenCreationsV1`. The shipping build includes both sources and never needs a Firestore connection. Each object has an independent simulation ID. A finish comes from the ID, so moving a bench cannot change its paint.
 

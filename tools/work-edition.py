@@ -16,6 +16,15 @@ stations = (
 )
 
 
+# In alternate groups of twenty counties, put the work surface closer to
+# the path between field and porch. Avoid the two arrival footprints.
+# Leave the third slot enough clearance to lift a tool from either side.
+crossing = {
+    'bale': (-305, 7980, 210), 'desk': (205, 7950, 160),
+    'trunk': (85, 7970, -170)
+}
+
+
 def printing():
     exe = ROOT / 'engine/build/census'
     rows = subprocess.check_output([str(exe), '--work'], text=True).splitlines()
@@ -28,6 +37,10 @@ def printing():
         for k, ((x, z, angle), number) in enumerate(zip(stations[t], TRADES[t])):
             h = (h * 1664525 + 1013904223) & 0xffffffff
             kind = KINDS[number-1]
+            if (county-1)//20 % 2:
+                x, z, angle = crossing.get(kind, (x, z, angle))
+                if t == 3 and kind == 'broom':
+                    x, z = 1280, 6940
             entries.append(dict(schema=1, id=f'work-{county:04d}-{kind}', site=[i,j],
                                 slot=7+k, kind=kind, x=side*(x+h%221-110),
                                 z=z+((h>>8)%241)-120, yaw=(side*angle+(h>>16)%391-195)%6283))
