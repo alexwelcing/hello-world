@@ -41,7 +41,7 @@ function restore(core, bytes, flags) {
 
 function publish(events = 0, recipe = false) {
   const { core, flags, rehearsal, revision } = current
-  const s = new Int32Array(core.garden_get(592) ? 718 : core.garden_get(456) ? 592 : core.garden_get(448) ? 448 : core.garden_get(HANDLING) > 0 ? 336 : core.garden_get(OBJECTS) > 0 ? 208 : 144)
+  const s = new Int32Array(core.garden_get(718) ? 848 : core.garden_get(592) ? 718 : core.garden_get(456) ? 592 : core.garden_get(448) ? 448 : core.garden_get(HANDLING) > 0 ? 336 : core.garden_get(OBJECTS) > 0 ? 208 : 144)
   for (let i = 0; i < s.length; i++) s[i] = core.garden_get(i)
   s[EVENTS] = events // never reissue a prior award on restore or resume
   const state = { type: 'state', s, events, flags, rehearsal, revision, paused: hidden }
@@ -173,7 +173,10 @@ async function command(msg) {
   if (msg.type === 'market') {
     const {intent, serial} = msg
     const {core, trace} = current
-    const valid = Number.isInteger(intent) && ((intent>=90 && intent<=92) || (intent>=100 && intent<=129))
+    // A shelf price also belongs to its county. A delayed touch from a
+    // previous stop cannot buy from the same shelf in another county.
+    const valid = Number.isInteger(intent) && ((intent>=90 && intent<=95) || (intent>=100 && intent<=129) ||
+      (intent>=130 && intent<=137 && msg.site>0 && msg.site===core.garden_get(816)))
     let accepted = false
     if (!hidden && valid && !current.rehearsal && serial===core.garden_get(612)) {
       due += motorMs

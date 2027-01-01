@@ -184,7 +184,7 @@ try {
     const old = await reader.send({ type: 'import', bytes })
     check(old.s.length === 144 && await same(bytes) && (await read()).id === head.id,
       'Physics • returning to a v1 snapshot clears the rehearsal bodies')
-    const order=(c,intent,serial)=>c.send({type:'market',intent,serial},m=>m.type==='marketResult')
+    const order=(c,intent,serial,site)=>c.send({type:'market',intent,serial,site},m=>m.type==='marketResult')
     check(!(await order(reader,90,0)).accepted,'Mercy • rehearsal cannot start the county clock')
     reader.stop()
     const clerk=client()
@@ -199,7 +199,35 @@ try {
     const later=await clerk.send(null,m=>m.s?.[0]>receipt.tick+3)
     check(sale.accepted&&receipt.kind==='market'&&!duplicate.accepted&&later.s[612]===2&&later.s[73]===1&&later.s[74]===6,
       'Mercy • one live sale commits, a stale double-tap cannot spend twice, and the clock advances')
+    const page=await clerk.send({type:'survey',ticket:1,county:11,number:2},m=>m.type==='survey'&&m.ticket===1)
+    const farmFrame=await clerk.send({type:'input',intent:page.addresses[1]},m=>m.s?.[816]===11)
+    const state=farmFrame.s
+    check(state.length===848&&state[718]===1,'Road • compact active-county frame on a real farm')
+    const good=state.slice(821,825).findIndex(q=>(q>>8)===0)
+    check(good>=0,'Road • a reachable local shelf has stock')
+    const price=state[821+good]&255
+    check(!(await order(clerk,130+good,state[612],12)).accepted&&
+          !(await order(clerk,130+good,state[612])).accepted,
+      'Road • wrong-county and missing-county releases are ignored')
+    const purchase=await order(clerk,130+good,state[612],11)
+    const shelf=clerk.messages.findLast(m=>m.type==='state').s
+    check(purchase.accepted&&shelf[70+good]===state[70+good]+1&&shelf[817+good]===state[817+good]-1&&
+      shelf[74]===state[74]-price&&shelf[829]===state[829]+price,
+      'Road • one purchase moves one lot and the quoted cash exactly once')
+    const finalShelf=(await clerk.paused(true)).s
     clerk.stop()
+    const reopened=client()
+    const stock=(await reopened.send({type:'init',hidden:true})).s
+    check(stock.length===848&&stock.slice(592).every((n,i)=>n===finalShelf[i+592]),
+      'Road • market, travelers and local stores survive a worker restart')
+    await reopened.paused(false)
+    const bid=stock[825+good]&255
+    const resale=await order(reopened,134+good,stock[612],11)
+    const settled=reopened.messages.findLast(m=>m.type==='state').s
+    check(resale.accepted&&settled[70+good]===state[70+good]&&settled[817+good]===state[817+good]&&
+      settled[74]===stock[74]+bid&&settled[829]===stock[829]-bid,
+      'Road • selling back the same lot transfers exactly the bid from the county')
+    reopened.stop()
     db.close()
     return passed
   }, den)

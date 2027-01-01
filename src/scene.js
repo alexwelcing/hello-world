@@ -154,6 +154,11 @@ export function makeScene(canvas,recipe,notify){
     obj.rotation.set(.13*sin(active*3.7),.37*sin(active*2.51)+.42*z,.18*sin(active*2.24)+(slow?.25:0))
     obj.scale.setScalar(smooth((z+2.26)*3.2)*smooth((4.92-z)*1.4))
   }
+  function submit(){
+    renderer.render(stage,camera)
+    fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)
+    gl.flush()
+  }
   function render(s,dt,reduced){
     if(lost)return
     if(!s[115]&&!s[120]&&den.active){den.release(residents);first=true}
@@ -167,7 +172,7 @@ export function makeScene(canvas,recipe,notify){
     }
     if(visit!==s[2]){visit=s[2];first=true}
     active+=dt*(reduced?.16:1)
-    if(s[120]&&plains.world.seed!==42)plains.tune({seed:42})
+    if((s[120]||street.active)&&plains.world.seed!==42)plains.tune({seed:42})
     const sill=doorstep(plains.world)
     if(s[115]||s[120]){
       time.value=active
@@ -176,13 +181,21 @@ export function makeScene(canvas,recipe,notify){
       den.project(place,points,residents)
       den.play.project(camera,width,height)
       place(doorPoint,sill.x,sill.y+1.03,sill.z,.79)
-      renderer.render(stage,camera)
-      fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)
-      gl.flush()
+      submit()
       return
     }
     flow+=dt*(reduced?.18:1)*s[9]/1000
     time.value=active;water.flow.value=flow
+    if(street.active){
+      // FTLC keeps both residents running off camera. Skip their rig
+      // work and CPU silhouette masks, and seek on the return to shore.
+      scene.visible=shore.root.visible=false
+      span=plains.draw(s,residents,dt,reduced)
+      street.project(place,plains.ox,plains.oz)
+      submit()
+      first=true
+      return
+    }
     decorate(s,active)
     if(together!==(s[449]===1)){
       together=!together
@@ -206,7 +219,7 @@ export function makeScene(canvas,recipe,notify){
     }
     plains.position(scene)
     street.project(place,plains.ox,plains.oz)
-    shore.draw(s,place,active,!framing.roaming&&!street.active&&!s[449])
+    shore.draw(s,place,active,!framing.roaming&&!s[449])
     place(doorPoint,sill.x,sill.y+4.66,sill.z,.7)
     const density=canvas.width/span
     const simplify=density<(far?114:94)
@@ -313,9 +326,7 @@ export function makeScene(canvas,recipe,notify){
       reed.quaternion.setFromUnitVectors(up,dir.normalize())
       place(points.reed,(base.x+end.x)/2,(base.y+end.y)/2,(base.z+end.z)/2,.34)
     }else points.reed.y=-300
-    renderer.render(stage,camera)
-    fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)
-    gl.flush()
+    submit()
     first=false
   }
   if(window.location.hostname==='127.0.0.1'||window.location.hostname==='localhost')window.gardenStreet=street

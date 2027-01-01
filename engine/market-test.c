@@ -11,7 +11,7 @@
 } } while (0)
 
 #define WORD(field) +1
-enum { FIELDS=0 LEDGER(WORD), PAYLOAD=ATLAS_SNAPSHOT+12, CAP=MARKET_SNAPSHOT+4*PATCH_BYTES,
+enum { FIELDS=0 LEDGER(WORD), PAYLOAD=ATLAS_SNAPSHOT+12, CAP=CARAVAN_SNAPSHOT+4*PATCH_BYTES,
        ADA=100, ORRIS=110, MOTH=120, BRIN_ORDER=5, BUY=0, SELL_LOT=1,
        HELP=2, HAUL=3, SPECIAL=4 };
 #undef WORD
@@ -37,14 +37,14 @@ static void restore(const uint8_t *copy,int n) {
 }
 static void checkpoint(void) {
     int n=save(packet);
-    CHECK(snapshot_schema(n)==5);
+    CHECK(snapshot_schema(n)==6);
     restore(packet,n);
 }
 static int step(int input) {
     int events=garden_step(input);
     if(trace) {
         word((uint32_t)input);word((uint32_t)events);word(garden_record());
-        for(int k=MARKET_DAY;k<MARKET_END;k++)word(garden_get(k));
+        for(int k=MARKET_DAY;k<CARAVAN_END;k++)word(garden_get(k));
         int n=(input || ++steps%180==0 || (events&AWARD))?garden_save():0;
         word(n);
         if(n)CHECK(fwrite(garden_buffer(),1,n,stdout)==(size_t)n);
@@ -75,7 +75,7 @@ static void codec(void) {
     CHECK(prior==SNAPSHOT);
     // The untouched release has the same v1 bytes before or after an
     // unrelated ledger. Verify a real v2 creek save and the old v3 room
-    // format as well, including a return to v5 after each import.
+    // format as well, including a return to v6 after each import.
     CHECK(digest(before+16,prior-16)==0x5f26f963u);
     accept(PLAY);
     CHECK(save(packet)==PHYSICAL_SNAPSHOT);
@@ -98,8 +98,8 @@ static void codec(void) {
     int previous=save(packet);
     CHECK(snapshot_schema(previous)==4 && previous>ATLAS_SNAPSHOT);
     accept(MERCY_OPEN);
-    CHECK(garden_save()==previous+512);
-    CHECK(!memcmp(garden_buffer()+MARKET_SNAPSHOT,packet+ATLAS_SNAPSHOT,previous-ATLAS_SNAPSHOT));
+    CHECK(garden_save()==previous+CARAVAN_SNAPSHOT-ATLAS_SNAPSHOT);
+    CHECK(!memcmp(garden_buffer()+CARAVAN_SNAPSHOT,packet+ATLAS_SNAPSHOT,previous-ATLAS_SNAPSHOT));
     restore(packet,previous);
     CHECK(!garden_get(MARKET_DAY));
     accept(MERCY_OPEN);
@@ -107,7 +107,12 @@ static void codec(void) {
     accept(ORRIS+BRIN_ORDER+HAUL);
     int county=garden_get(JOB_COUNTY),number=garden_get(JOB_NUMBER);
     int n=save(packet);
-    CHECK(snapshot_schema(n)==5 && !memcmp(packet+ATLAS_SNAPSHOT,"MCRY",4));
+    CHECK(snapshot_schema(n)==6 && !memcmp(packet+ATLAS_SNAPSHOT,"MCRY",4));
+    CHECK(!memcmp(packet+MARKET_SNAPSHOT,"ROAD",4));
+    CHECK(snapshot_schema(MARKET_SNAPSHOT+PATCH_LIMIT*PATCH_BYTES)==5);
+    CHECK(!snapshot_schema(MARKET_SNAPSHOT+(PATCH_LIMIT+1)*PATCH_BYTES));
+    CHECK(!snapshot_schema(ATLAS_SNAPSHOT+(PATCH_LIMIT+1)*PATCH_BYTES));
+    CHECK(snapshot_schema(MAX_SNAPSHOT)==6 && !snapshot_schema(MAX_SNAPSHOT+PATCH_BYTES));
     restore(before,prior);
     CHECK(!garden_get(MARKET_DAY) && !garden_get(DEBT) && !garden_get(CONSIGNOR));
     rejected(n,4,4,prior);
@@ -115,6 +120,8 @@ static void codec(void) {
     rejected(n,ATLAS_SNAPSHOT+4,2,prior);
     rejected(n,ATLAS_SNAPSHOT+8,FIELDS-1,prior);
     rejected(n,MARKET_SNAPSHOT-4,1,prior);
+    for(int word=0;word<7;word++)rejected(n,MARKET_SNAPSHOT+4*word,0,prior);
+    rejected(n,CARAVAN_SNAPSHOT-4,1,prior);
     rejected(n,PAYLOAD+4,6000,prior);
     rejected(n,PAYLOAD+8,7,prior);
     rejected(n,PAYLOAD+4*8,4,prior);
@@ -241,17 +248,27 @@ static void quotes(void) {
             random=random*1664525u+1013904223u;
             int order=FIRST_ORDER+(int)((random>>8)%30),q=quote(order);
             int action=(order-FIRST_ORDER)%5,serial=garden_get(MARKET_SERIAL);
-            int money=garden_get(SHELLS),debt=garden_get(DEBT);
+            int money=garden_get(SHELLS),debt=garden_get(DEBT),deals=garden_get(DEALS);
+            // A simultaneous trader transition can independently invalidate
+            // a quote. Only the keeper order can add a sales receipt here.
+            int changes=0;
+            for(int i=0;i<3;i++){
+                const Trader *t=g.caravan.trader+i;
+                if(g.substep==2&&t->age+1==t->span&&(t->phase==UNLOAD||t->phase==BARGAIN||
+                    t->phase==AT_STALL))++changes;
+            }
             if(q>>8) {
                 refuse(order);++denied;
-                CHECK(garden_get(MARKET_SERIAL)==serial && garden_get(SHELLS)==money);
+                CHECK(garden_get(DEALS)==deals && garden_get(SHELLS)==money);
             }else {
                 accept(order);++accepted;
-                CHECK(garden_get(MARKET_SERIAL)==serial+1 && garden_get(LEDGER_BASE+1)==order);
+                CHECK(garden_get(DEALS)==deals+1 && garden_get(LEDGER_BASE+1)==order);
                 int delta=action==BUY?-q:action==SELL_LOT?q:
                     action==SPECIAL && order>=MOTH?(debt?-q:q):0;
                 CHECK(garden_get(SHELLS)==money+delta && garden_get(LEDGER_BASE+2)==delta);
             }
+            int after=garden_get(MARKET_SERIAL)-serial-!(q>>8);
+            CHECK(after>=0 && after<=changes);
         }
         if(day%25==0)checkpoint();
         accept(NEXT_DAWN);
@@ -269,7 +286,8 @@ static void horizon(void) {
         CHECK(garden_get(MEALS_SERVED)+garden_get(MISSED_MEALS)==meals);
         // A shipment feeding a worker can become supplies again, and must
         // appear exactly once in the producer and consumer columns.
-        CHECK(initial+g.market.incoming==stores()+g.market.consumed+g.market.served);
+        CHECK(initial+g.market.incoming+g.caravan.received-g.caravan.sent==
+              stores()+g.market.consumed+g.market.served);
         if(!(day%25000))checkpoint();
     }
     refuse(NEXT_DAWN);
@@ -285,7 +303,7 @@ int main(int argc,char **argv) {
         return 0;
     }
     codec();provisions();freight();quotes();horizon();
-    printf("PASS Mercy Switch v5, %d atomic rejections, schemas 1-4, 20,000 quotes, actual freight, "
+    printf("PASS Mercy Switch v6, %d atomic rejections, schemas 1-4, 20,000 quotes, actual freight, "
            "default and repair, 1,000,000 days of meal and stock conservation\n",rejections);
     return 0;
 }

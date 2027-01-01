@@ -50,3 +50,20 @@ assert.equal(save().length,full.length)
 assert.equal(core.memory.buffer.byteLength,initial)
 console.log('PASS full atlas, refused overflow, revisited first farm, unchanged Wasm memory',
   {sites:limit,scanned,bytes:full.length,memory:initial,loadMs:restored-start,saveMs:saved-restored})
+
+// Grow the real maximum-size atlas in place. The insertion point is
+// between the header and the first patch, never in the resident packets.
+leave()
+const baseline=Buffer.from(save())
+assert.ok(core.garden_step(90)&4)
+const world=Buffer.from(save())
+assert.equal(world.readUInt32LE(4),6)
+assert.equal(world.length,header+512+9216+stride*limit)
+assert.ok(world.subarray(header+512+9216).equals(baseline.subarray(header)),
+  'opening the economy changed physical farm records')
+core.garden_init(42,0)
+assert.equal(core.garden_load(world.length),1)
+assert.ok(save().equals(world))
+assert.equal(core.garden_get(718),1)
+assert.equal(core.memory.buffer.byteLength,initial)
+console.log('PASS the full 4,096-site atlas with merchants and 1,000 counties retained in',world.length,'bytes')

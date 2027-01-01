@@ -18,12 +18,23 @@ Tap the speaker to toggle sound, or hold it for captions. Tap pause to freeze th
 
 The bank closed the elevator. Its badger clerk still buys cord and feeds whoever puts a paw through the hatch. The well is losing its seal. A night train still slows here if it sees an owl’s lamp through the dust.
 
-* Touch **Mercy Switch** over the grain elevator. Tap the goods to buy, the brass scale to sell, the left work station to help or a trader to hear the latest news. Each trader has three pieces of local history. Repair or contribute to unlock the second. Complete a haul to unlock the third.
+* Touch **Mercy Switch** over the grain elevator. Tap the goods to buy, the brass scale to sell, the left work station to help or the three dots to hear the latest news. Each trader has three pieces of local history. Repair or contribute to unlock the second. Complete a haul to unlock the third.
 * Swipe across open ground or follow the arrows between Ada Pike, Orris Vane and Moth Bell. Tap the paw to trade as the other monster. Each has their own standing at each counter. At three trust, Ada will part with a ration and Orris can spin cord. At four, prices improve. Both monsters share their supplies and the debt on Moth’s books.
 * Try selling fiber to Ada and giving her two fruit. Go right to fix the well with two reeds and the remaining fiber. Go right again to Moth. Her lamp takes oil, the glow you collect at Lantern Shoals. Hold the note to borrow four shells. Pay back five within three days or everyone raises their prices.
 * Touch a freight crate to sign a waybill. Touch it again to follow the road to that farm. Let the named courier step inside. Use the return arrow, then touch **Deliver** over the elevator and the crate to get paid. A long hold on a signed crate cancels the job and costs one trust. Late loads also have consequences.
 * Each day lasts five active minutes, including time spent trading. Tap the sun for tomorrow’s forecast or hold it to advance to dawn. Watch the weather, the pantry, the pump and the rail signal. Tap your supplies to review county totals and recent receipts. These townsfolk trade what they have on hand. They can run out of goods and money.
-* Your county is saved on this device. The clock stops when the game is hidden. The [optional county bulletin service](deploy/SERVER.md) is a separate prototype. There is no shared economy or server requirement.
+* The entire trading network is saved on this device. The clock stops when the game is hidden. The [optional county bulletin service](deploy/SERVER.md) is a separate prototype. There is no shared economy or server requirement.
+
+### Out on the road
+
+Touch **Mercy Switch**, then tap a face or **Follow Ada**. Watch her pack up, cross the loading platform and turn down the telephone road. The camera catches up at the farm she chose. Tap **Counter** to return to her stall, or **Visit farm** to take Pip and Brin to the same address. Swipe between counters to follow Orris or Moth. When someone is taking a meal or out on the road, use the payment tin.
+
+* If a trader is hungry at the counter, **Share fruit** spends one of your fruit and earns the named resident trust. A trader who has eaten may set out with different priorities.
+* At a farm, the two price tags show what the county offers and what it wants. A tap trades one unit. Farms in the same county draw on the same supplies. The county keeps two lots in reserve. Your last settled county enters the traders' next round of offers.
+* Try buying the goods a trader plans to bring home. They check stock again when they arrive. They may buy something else, give away food or return with an unsold load. The person at the next counter can get there first.
+* Hold the sun to sleep through a trading day. The traders keep travelling until dawn. A short harvest raises prices, a broken pump hurts the home harvest and a run of good sales can bring a familiar face back. Tap your supplies to see the number of cross-county sales and the latest count of counties short of food.
+
+All 1,000 counties trade with their neighbours. Three individual traders travel from Mercy Switch. Other households trade as county totals. The camera shows selected stretches of a journey, while the native simulation keeps time, cash, cargo and memories across the whole trip. Each device has its own world.
 
 ### Together at Reed Bend
 

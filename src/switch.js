@@ -52,6 +52,29 @@ function voice(s,id,who,k){
   if(!s[616])return '“No lamp, no train. Nobody brakes for a dark siding in that wind.”'
   return '“I can put four shells in your paw. I’ll need five back.”'
 }
+// Only describe decisions the simulation has already made. Following a
+// traveller moves the camera, it never issues a motor or reserves a sale.
+export function roadNote(s,id){
+  const k=720+32*id,name=traders[id].split(' ')[0],county=s[k+3]
+  const bundle=s[k+7]?lot(s[k+7],s[k+6]):'empty pack'
+  const market='County '+county,weather=sky[s[k+11]]
+  const purpose=['Seeking '+goods[s[k+16]],'Selling surplus','Bringing relief','Looking for food',
+    'Waiting out the wind','Resting','Short of supplies','No deal','Returning to a familiar stop'][s[k+10]]
+  const heading=name+' · '+market
+  const receipt=[s[k+29]?'Gave '+s[k+29]+' fruit':'',s[k+26]?'Sold '+s[k+26]+' lots':'',
+    s[k+17]?'Paid '+s[k+17]+' shells':''].filter(Boolean).join(' · ')
+  switch(s[k]){
+    case 1:return heading+' · '+weather+'\n'+purpose+' · '+bundle
+    case 2:return heading+' · Farm '+s[k+4]+'\nChecking the price of '+goods[s[k+16]]
+    case 3:return name+' · Homeward with '+bundle+'\n'+(receipt||'No trade this time')
+    case 4:return name+' · '+(s[k+10]===4?'Waiting for safer roads':'Asleep after the long haul')
+    case 5:return name+' · Taking a meal at the switch'
+    case 6:return name+' · Unloading at Mercy Switch\n'+bundle+' · '+s[k+15]+' shells'
+    case 7:return heading+' · '+weather+'\n'+(s[k+11]===2?'Sheltering from the storm':'Resting up before trade')
+    default:return traders[id]+' · '+titles[id]+'\n'+(s[k+23]?
+      'Back from '+market+' · '+(s[k+24]?lot(s[k+24],s[k+6]):'empty pack'):'Watching the road for news')
+  }
+}
 function receipt(s,j=0){
   const k=686+j*4,code=s[k+1],paid=s[k+2]
   if(code===91)return 'Freight brought '+paid+' oil · '+(s[k+3]?s[k+3]+' went hungry':'Everyone ate')
@@ -79,8 +102,13 @@ export function exchange({canvas,view,send,message}){
   door.id='switch';street.id='street'
   door.hidden=street.hidden=true
   hud.append(door)
+  const yard=document.createElement('div')
+  yard.id='farmTrade';yard.hidden=true
+  yard.innerHTML='<button id="buyHere"></button><button id="sellHere"></button>'
+  get('denControls').append(yard)
   document.querySelector('main').append(street)
   street.innerHTML='<button id="goBend" aria-label="Back to Reed Bend">'+use('return')+' Bend</button>'+
+    '<button id="pursue"></button><button id="meetFarm" hidden>Visit farm</button><button id="provision" hidden></button>'+
     '<button id="courier" aria-label="Change courier"></button>'+
     keys.map(k=>'<button id="ms-'+k+'" class="priceTag"></button>').join('')+
     '<div id="supply"><button id="priorStall" aria-label="Walk left">'+art('arrow')+'</button>'+
@@ -94,11 +122,20 @@ export function exchange({canvas,view,send,message}){
   const say=(line,duration=6200)=>{get('voice').textContent=line;until=performance.now()+duration}
   const standing=()=>s[625+12*id+who]
   function talk(){
+    camera().talk()
     const copy=clippings[id].filter((_,i)=>!i||s[626+12*id+i])
     const [head,body]=copy[news++%copy.length]
     say(head+'  ·  '+body,14000)
   }
+  function follow(on){
+    if(!active()||!s[718]||pending||camera().moving)return
+    if(on)camera().follow(id)
+    else camera().unfollow()
+    until=0
+    paint()
+  }
   function step(delta){
+    if(camera().following)return
     if(!active()||pending||camera().moving)return
     camera().step(delta)
     id=camera().index
@@ -111,10 +148,46 @@ export function exchange({canvas,view,send,message}){
     hud.classList.remove('atMarket')
     document.querySelector('main').classList.remove('inStreet')
   }
+  let paid=0,quote,display=''
   function transact(intent){
-    if(!active()||pending||document.hidden)return
+    if(pending||document.hidden||(!active()&&intent!==90&&intent<130))return
     pending=intent
-    send('market',{intent,serial:s[612]||0})
+    if(intent>=130)paid=s[821+intent-130]&255
+    send('market',{intent,serial:s[612]||0,site:s[816]||0})
+  }
+  // One visible bid and ask per farm. Honour the county's first choice
+  // when possible, then fall back to a good we have and they can afford.
+  function farm(enabled){
+    yard.hidden=!enabled||!s[816]||s[136]!==4||!!s[344]
+    if(yard.hidden)return
+    const key=[s[816],s[612],...s.slice(70,75)].join()
+    if(display===key)return
+    display=key
+    const outlook=s[831]>=4?'Food short':s[830]>=4?'Drought':sky[s[832]]
+    yard.dataset.outlook='County '+s[816]+' · '+outlook+' · '+s[74]+' shells'
+    for(const [side,btn] of Array.from(yard.children).entries()){
+      const start=821+4*side,preferred=s[835-side]
+      let n=preferred
+      for(let j=0;j<4;j++)if(!(s[start+j]>>8)&&((s[start+n]>>8)||
+        (n!==preferred&&(s[start+j]&255)>(s[start+n]&255))))n=j
+      const amount=s[start+n]&255,reason=s[start+n]>>8
+      btn.dataset.intent=130+4*side+n
+      btn.classList.toggle('dry',!!reason)
+      btn.innerHTML=art(icons[n])+'<span>'+(side?'Sell ':'Buy ')+lot(1,n)+
+        '<small>'+(reason>1?unavailable[reason]:(side?'+':'')+amount+' shell'+(amount===1?'':'s'))+'</small></span>'
+    }
+  }
+  for(const btn of yard.children){
+    const key=()=>[s[816],s[592],btn.dataset.intent,s[821+Number(btn.dataset.intent)-130]].join()
+    btn.onpointerdown=()=>{quote=key()}
+    btn.onkeydown=()=>{quote=null}
+    btn.onclick=()=>{
+      if(yard.hidden||pending)return
+      if(quote&&quote!==key())return message('The offer changed. Check the new price.')
+      const intent=Number(btn.dataset.intent),reason=s[821+intent-130]>>8
+      if(reason)return message(unavailable[reason]+' · County '+s[816])
+      transact(intent)
+    }
   }
   function open(){
     if(door.hidden||pending||!camera())return
@@ -128,10 +201,13 @@ export function exchange({canvas,view,send,message}){
     if(!s[592])transact(90)
     paint()
   }
+  // Compare the offer itself at release. A trader leaving a different
+  // booth can change the world's serial without changing these terms.
+  const terms=()=>[who,id,s[592],s[601],s[604],s[608],s[611],...s.slice(656+id*10+who*5,661+id*10+who*5)].join()
   let heldQuote
   function matchingQuote(){
     if(!heldQuote)return true
-    const matches=heldQuote.serial===s[612]&&heldQuote.who===who&&heldQuote.id===id
+    const matches=heldQuote===terms()
     if(!matches)say('The terms changed. Check the tag and try again.')
     return matches
   }
@@ -161,9 +237,19 @@ export function exchange({canvas,view,send,message}){
     if(!s[592])return
     const k=620+id*12,q=s[k+11],b=656+id*10+who*5
     const on=s[604],ours=on===id+1&&s[605]===who
-    const signature=[id,who,s[612],s[617],...s.slice(70,75)].join()
+    const t=720+32*id,tracking=camera().following
+    const feed=tracking&&s[t]===0&&s[t+8]>=200&&s[70]>0
+    const signature=[id,who,tracking,feed,s[t],s[718],s[612],s[617],...s.slice(70,75)].join()
     if(last===signature)return
     last=signature
+    street.classList.toggle('following',tracking)
+    const pursue=get('pursue'),meal=get('provision')
+    pursue.hidden=!s[718]
+    pursue.innerHTML=tracking?use('return')+' Counter':use('path')+' Follow '+traders[id].split(' ')[0]
+    get('meetFarm').hidden=!tracking||![1,2,7].includes(s[t])
+    meal.hidden=!feed
+    if(feed)meal.innerHTML=art('fruit')+' '+names[s[69]]+' · Share fruit'
+    if(tracking)return
     get('priorStall').disabled=id===0
     get('nextStall').disabled=id===2
     get('courier').innerHTML=use('paw')+names[who]+' · '+standing()
@@ -192,7 +278,7 @@ export function exchange({canvas,view,send,message}){
   // Pin a displayed quote at contact. A dawn or a second hand changing
   // the courier between pointerdown and release invalidates the gesture.
   street.addEventListener('pointerdown',e=>{
-    if(e.isPrimary)heldQuote={serial:s[612],who,id}
+    if(e.isPrimary)heldQuote=terms()
   },true)
   street.addEventListener('keydown',()=>{heldQuote=null},true)
   tags.forEach((tag,n)=>{
@@ -206,6 +292,15 @@ export function exchange({canvas,view,send,message}){
     else handle(tag,{tap:()=>order(n)})
   })
   door.onclick=open
+  get('pursue').onclick=()=>follow(!camera().following)
+  get('meetFarm').onclick=()=>{
+    const k=720+32*id
+    if(pending||!camera().following||![1,2,7].includes(s[k])||!s[k+5])return
+    leave()
+    send('input',{intent:s[k+5]})
+    message('County '+s[k+3]+' · Farm '+s[k+4]+'\n'+traders[id]+(s[k]===1?' is on the way.':' is here.'),4000)
+  }
+  get('provision').onclick=()=>{if(camera().following&&matchingQuote())transact(93+id)}
   get('goBend').onclick=leave
   get('courier').onclick=()=>{
     who=1-who;paint()
@@ -214,14 +309,14 @@ export function exchange({canvas,view,send,message}){
   get('stock').onclick=()=>{
     const j=ledger++%(Math.min(8,s[611])+1)
     if(j)say('Day '+s[682+j*4]+' · '+receipt(s,j-1))
-    else say('Well '+s[595]+'/6 · '+s[596]+' meals · Signal '+s[597]+'/4\n'+s[598]+' fed · '+s[599]+' went hungry · '+s[614]+' local trades')
+    else say('Well '+s[595]+'/6 · '+s[596]+' meals · Signal '+s[597]+'/4\n'+s[598]+' fed · '+s[599]+' went hungry · '+s[614]+' local trades\n'+s[719]+' cross-county sales · '+s[837]+' counties short of food')
   }
   get('priorStall').onclick=()=>step(-1)
   get('nextStall').onclick=()=>step(1)
   let start
   canvas.addEventListener('pointerdown',e=>{
     if(!active()||!e.isPrimary||e.button!==0)return
-    heldQuote={serial:s[612],who,id}
+    heldQuote=terms()
     start={id:e.pointerId,x:e.clientX,y:e.clientY}
     canvas.setPointerCapture(e.pointerId)
   })
@@ -230,6 +325,9 @@ export function exchange({canvas,view,send,message}){
     if(!active()||e.pointerId!==start?.id)return
     const x=e.clientX-start.x,y=e.clientY-start.y
     start=null
+    if(camera().following)return
+    const body=camera().points.trader
+    if(body&&Math.hypot(x,y)<10&&Math.hypot(e.clientX-body.x,e.clientY-body.y)<Math.max(33,body.r*1.6))return follow(true)
     if(Math.abs(x)>Math.max(30,Math.abs(y)))step(x<0?1:-1)
     else if(Math.hypot(x,y)<10&&!camera().moving){
       const marks=camera().points
@@ -246,24 +344,32 @@ export function exchange({canvas,view,send,message}){
   })
   document.addEventListener('keydown',e=>{
     if(!active()||e.repeat)return
-    if(e.key==='Escape')leave()
+    if(e.key==='Escape')camera().following?follow(false):leave()
     if(e.key==='ArrowLeft')step(-1)
     if(e.key==='ArrowRight')step(1)
   })
   return {get active(){return active()},done(accepted){
     const command=pending
     pending=0
+    if(command>=130){
+      if(!accepted)return message('The offer changed. Check the new price.')
+      const sign=command>=134?1:-1
+      return message((sign>0?'Sold ':'Bought ')+lot(1,(command-130)%4)+' · '+(sign>0?'+':'−')+paid+' shells · '+s[74]+' left')
+    }
     if(!active())return
     if(!s[592]){leave();message('Come back when the bend is quiet.');return}
     if(!accepted)return say('The price changed. Check the tag and try again.')
     ledger=0;news=0
     if(command===90)return
+    if(command>=93&&command<=95)return say(names[s[69]]+' shared fruit with '+traders[command-93]+'.',3300)
     if(command>=100&&command%5===3&&s[604]){
       say(cargo[id]+' · '+names[who]+' to County '+s[606]+', Farm '+s[607]+'. Tap the crate to go. Hold to abandon and lose 1 trust.',9000)
     }else say(receipt(s)+(command>=100&&command%5===2?' · Tap '+traders[id]+' for news.':''))
   },update(next,enabled){
     const prev=s
     s=next
+    farm(enabled)
+    if(enabled&&!s[592]&&!pending&&((s[120]&&s[136]===4)||(s[118]&&s[0]>=500&&!s[64]&&!s[449])))transact(90)
     door.hidden=!enabled||!s[118]||!!s[449]
     const label=s[608]?'Deliver':s[604]?'Waybill':'Mercy Switch'
     if(door.dataset.label!==label){door.dataset.label=label;door.innerHTML='<span>'+mast+label+'</span>'}
@@ -292,6 +398,11 @@ export function exchange({canvas,view,send,message}){
     const live=!v.moving&&!!s[592]
     street.classList.toggle('crossing',!live)
     if(!live)return
+    if(v.following){
+      const a=get('voice'),line=roadNote(s,id)
+      if(performance.now()>until&&a.textContent!==line)a.textContent=line
+      return
+    }
     const compact=h<470
     tags.forEach((tag,n)=>{
       const p=v.points[keys[n]]
@@ -302,14 +413,15 @@ export function exchange({canvas,view,send,message}){
       if(n===0)x=Math.min(x,w*.5-2*r-5)
       if(n===3)x=Math.max(x,w*.5+2*r+5)
       if(n===5&&compact)y=Math.max(96,y)
-      if(n===6&&compact)x=w>505?Math.max(132,(w*.5-h*.28)*.75):w*.5
-      if(n===6)y=compact?32:Math.max(42,Math.min(h*.2,y))
+      if(n===6&&compact)x=w*.29
+      if(n===6)y=compact?32:Math.max(91,Math.min(h*.2,y))
       if(n<5)y=Math.min(y,h-(compact?75:156))
       place(tag,Math.min(w-r-4,Math.max(r+4,x)),Math.max(30,y))
     })
     if(performance.now()>until){
       const a=get('voice'),k=620+12*id
-      const line=voice(s,id,who,k)+'\n'+titles[id]+' · '+[s[596]+' meals left','Well '+s[595]+'/6','Signal '+s[597]+'/4'][id]
+      const phase=s[720+32*id],away=phase&&phase!==6
+      const line=away?roadNote(s,id).split('\n')[0]+'\nLeave payment in the counter tin.':voice(s,id,who,k)+'\n'+titles[id]+' · '+[s[596]+' meals left','Well '+s[595]+'/6','Signal '+s[597]+'/4'][id]
       if(a.textContent!==line)a.textContent=line
     }
   },reset(){pending=0;if(active())leave()}}

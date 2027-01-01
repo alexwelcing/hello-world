@@ -4,10 +4,10 @@ import * as T from 'three'
 import {compose} from '../camera/director.js'
 import {stream,ramp,clamp} from './landform.js'
 import {batch,blend} from './mesh.js'
-import {traderPrint} from '../switch-art.js'
+import {createTrader} from '../traders/actors.js'
+import {contact} from '../traders/contact.js'
+import {X,Y,Z,position,journeys,followShot} from '../traders/road.js'
 
-const X=-1.08,Y=4.43,Z=-45.25,spacing=3.54
-const position=i=>X+(i-1)*spacing
 const timber=0x977251,iron=0x363231,brass=0xc98d41,paper=0xffdb98,ink=0x2d211e
 const paint=[0x47746b,0x973f2c,0x394252]
 const tau=2*Math.PI
@@ -58,10 +58,12 @@ function counter(m,i,rnd){
     const a=(rnd()-.5)*3,b=1+rnd()
     brace(a,b,a+.006,b+rnd()*.44,-1.15,.007,ink)
   }
-  box(0,.04,.32,3.25,.85,.59,ink)
-  // Recessed kickboard and a brass foot rail, burnished along the edge.
-  box(0,.087,.71,3.24,.039,.044,brass)
-  for(const x of [-1.51,-.51,.51,1.51]){
+  // Leave the centre bay open for a hinged counter.
+  for(const side of [-1,1]){
+    box(side*1.14,.04,.32,.97,.85,.59,ink)
+    box(side*1.14,.087,.71,.97,.039,.044,brass)
+  }
+  for(const x of [-1.51,-.69,.69,1.51]){
     box(x,.05,.65,.038,.777,.05,blend(tint,ink,.53))
     face(x,.714,.68,.023,.023,paper)
     face(x,.145,.68,.023,.023,paper)
@@ -77,7 +79,7 @@ function counter(m,i,rnd){
   // Boards put out at opening. A bag of seed and shipping boxes lean
   // against the jambs, leaving a walking strip under the awning.
   for(let k=0;k<2;k++){
-    const x=-1.35+.31*k,y=.55-.18*k
+    const x=-1.47+.34*k,y=.55-.18*k
     turn(x,0,1.109,rnd()<.5?0xab773f:0xdfae69,[[0,.184],[y*.28,.219],[y*.86,.148],[y,.061],[y+.09,.101],[y+.092,0]])
     face(x,.133,1.326,.186,.093,0x9a4027)
     brace(x-.09,.179,x+.09,.179,1.33,.021,0xffce88)
@@ -89,10 +91,13 @@ function counter(m,i,rnd){
   face(1.36,.065,1.62,.196,.108,paper)
   for(let j=0;j<3;j++)face(1.32,.085+j*.028,1.63,.083+.035*rnd(),.013,iron)
 
-  for(let k=0;k<6;k++)face(0,.05+k*.133,.62,3.24,.126,blend(tint,timber,rnd()*.29))
-  box(0,.84,.32,3.39,.1,.74,timber)
-  box(0,.817,.63,3.32,.017,.085,brass)
+  for(let k=0;k<6;k++){
+    const col=blend(tint,timber,rnd()*.29)
+    for(const side of [-1,1])face(1.14*side,.05+k*.133,.62,.97,.126,col)
+  }
   for(const side of [-1,1]){
+    box(1.175*side,.84,.32,1.04,.1,.74,timber)
+    box(1.155*side,.817,.63,1,.017,.085,brass)
     const x=1.67*side
     box(x,0,.17,.13,2.94,.13,timber)
     box(x,.14,.18,.153,.11,.151,iron)
@@ -115,10 +120,7 @@ function counter(m,i,rnd){
   }
   box(0,2.61,.89,2.17,.43,.064,ink)
   box(0,2.62,.9,2.14,.405,.058,brass)
-  // Weight scale at centre, shipping trunk at right, trading tray at left.
-  box(0,.94,.38,.493,.049,.37,iron)
-  turn(0,.989,.38,brass,[[0,.105],[.065,.052],[.1,.058],[.167,.247],[.19,.256],[.169,0]],16)
-  for(let j=0;j<4;j++)face((j-1.5)*.09,.95,.57,.047,.024,paper)
+  // Shipping trunk at right, trading tray at left.
   box(.99,.94,.39,.55,.281,.348,blend(tint,timber,.57))
   box(.99,1.22,.39,.58,.041,.353,timber)
   for(const dx of [-.17,.17])box(.99+dx,.94,.39,.045,.33,.36,iron)
@@ -174,7 +176,7 @@ export function streetMesh(m,lod){
     box(x,-3.45,2.99,.16,3.21,.16,0x593f2b)
     if(j<9)brace(x,-1.16,x+1.14,-.25,3.08,.118,timber)
   }
-  for(let j=0;j<5;j++)box(2.63,-.435-j*.215,3.42+j*.34,2.38,.209,.352,timber)
+  for(let j=0;j<6;j++)box(2.63,-.435-j*.215,3.42+j*.34,2.38,.209,.352,timber)
   for(let i=0;i<3;i++){
     if(!lod)counter(m,i,rnd)
     else{
@@ -187,8 +189,8 @@ export function streetMesh(m,lod){
   }
 }
 
-function produce(i,mat){
-  const m=batch(0,0),g=bench(m,-.99,1.105,.35),amount=[0]
+function produce(i,mat,at=[-.99,1.105,.35]){
+  const m=batch(0,0),g=bench(m,...at),amount=[0]
   const rnd=stream(3517+i)
   for(let j=0;j<9;j++){
     const a=(j%3-1)*.165,h=(Math.floor(j/3)-1)*.13
@@ -198,6 +200,9 @@ function produce(i,mat){
     }else if(i===1){
       g.box(a,0,h,.069,.34+rnd()*.17,.056,blend(0xb2843a,0xffdf87,rnd()))
       g.box(a,.16,h,.071,.043,.073,0x863f30)
+    }else if(i===3){
+      for(let n=0;n<3;n++)g.turn(a,n*.065,h,0xd2a56d,[[0,.064],[.027,.089],[.062,.068],[.063,0]],8)
+      g.box(a,0,h,.019,.197,.174,ink)
     }else{
       g.turn(a,0,h,0x546866,[[0,.071],[.18,.072],[.202,.033],[.254,.032],[.26,0]],7)
       g.face(a,.043,h+.073,.068,.076,paper)
@@ -247,6 +252,29 @@ function glowTexture(){
   texture.colorSpace=T.SRGBColorSpace
   return texture
 }
+function counterGate(i,mat){
+  // The scale moves with the gate. Hinge in line with its centre
+  // so the swing opens clear of the neighbouring sacks.
+  const m=batch(0,0),{box,face,turn}=bench(m,.64,0,-.61)
+  box(0,.04,.565,1.27,.85,.1,ink)
+  for(let k=0;k<6;k++)face(0,.05+k*.133,.62,1.27,.126,blend(paint[i],timber,(k%4)*.067))
+  box(0,.087,.71,1.27,.039,.044,brass)
+  box(0,.84,.607,1.28,.1,.29,timber)
+  box(0,.817,.63,1.27,.017,.085,brass)
+  box(0,.94,.614,.493,.049,.29,iron)
+  turn(0,.989,.614,brass,[[0,.105],[.065,.052],[.1,.058],[.167,.247],[.19,.256],[.169,0]],16)
+  for(let j=0;j<4;j++)face((j-1.5)*.09,.95,.761,.047,.024,paper)
+  // Slit in a tobacco tin for payments while the trader is away.
+  turn(.449,.94,.607,0x55675e,[[0,.114],[.183,.114],[.196,.119],[.206,.119],[.206,0]],12)
+  turn(.449,1.132,.607,brass,[[0,.122],[.022,.122],[.022,0]],12)
+  box(.449,1.154,.607,.119,.004,.017,ink)
+  face(.449,.98,.723,.119,.093,paper)
+  face(.449,1.023,.724,.091,.016,paint[i])
+  const gate=new T.Mesh(m.finish(),mat)
+  gate.position.set(-.64,0,.61)
+  return gate
+}
+
 function figures(stage,mat){
   const halo=glowTexture()
   return Array.from({length:3},(_,i)=>{
@@ -254,27 +282,77 @@ function figures(stage,mat){
     const stock=produce(i,mat)
     const letters=new T.Mesh(new T.PlaneGeometry(2.1,.374),new T.MeshBasicMaterial({map:signboard(i)}))
     letters.position.set(0,2.819,.938)
-    const drawing=new T.TextureLoader().load('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(traderPrint(i)))
-    drawing.colorSpace=T.SRGBColorSpace
-    const print=new T.Mesh(new T.PlaneGeometry(1.793,1.382),new T.MeshBasicMaterial({map:drawing,alphaTest:.42}))
-    print.position.set(0,1.49,-.074)
+    const gate=counterGate(i,mat)
     const glow=new T.MeshBasicMaterial({map:halo,transparent:true,depthWrite:false,blending:T.AdditiveBlending})
     const lamps=new T.InstancedMesh(new T.PlaneGeometry(1.18,1.18),glow,2)
     lamps.setMatrixAt(0,new T.Matrix4().makeTranslation(-1.27,2.13,.675))
     lamps.setMatrixAt(1,new T.Matrix4().makeTranslation(1.27,2.13,.675))
-    root.add(letters,print,stock,lamps)
+    root.add(letters,gate,stock,lamps)
     stage.add(root)
-    return {root,letters,print,stock,glow}
+    return {root,letters,gate,stock,glow}
   })
 }
 
-export function marketStreet(stage,material){
+// A farm's exchange box stays beside the stairs when the trader
+// approaches and leaves. Move actual units out of the pack as they
+// are laid out, including a failed bid or a relief delivery.
+function exchange(stage,mat,id){
+  const m=batch(0,0),{box,brace,face}=bench(m,0,0,0)
+  for(const a of [-.28,.28])for(const h of [-.17,.17]){
+    box(a,-.29,h,.067,.88,.087,blend(ink,timber,.44))
+  }
+  box(0,.08,0,.624,.48,.417,ink)
+  for(let j=0;j<5;j++)box(0,.09+j*.094,0,.618,.086,.45,blend(timber,ink,j*.091))
+  brace(-.284,.116,.271,.544,.227,.055,brass)
+  box(0,.562,0,.69,.057,.49,0xb88952)
+  box(0,.601,.235,.69,.083,.036,paint[id])
+  face(.127,.284,.234,.174,.112,paper)
+  for(let n=0;n<4;n++)face(.084,n*.021+.304,.236,.076+(n%3)*.033,.008,ink)
+  const root=new T.Mesh(m.finish(),mat)
+  stage.add(root)
+  const lots=[]
+  function present(p,ox,oz){
+    root.visible=!!p?.stand
+    if(!root.visible)return
+    root.position.set(p.stand.x-ox,p.stand.y,p.stand.z-oz)
+    root.rotation.y=p.rotation-p.side*.28
+    if(p.offered&&!lots[p.kind]){
+      const stock=lots[p.kind]=produce(p.kind,mat,[0,.619,.063])
+      stock.scale.set(1.16,1,1.16)
+      root.add(stock)
+    }
+    for(const [kind,stock] of lots.entries())if(stock){
+      stock.visible=p.offered>0&&kind===p.kind
+      if(stock.visible)stock.geometry.setDrawRange(0,stock.userData.amount[p.offered])
+    }
+  }
+  return present
+}
+
+export function marketStreet(stage,material,plate){
   let active=false,index=0,elapsed=0,from=0,cursor=0,opening=false,cast,started
-  const points={station:{}}
+  const points={station:{},trader:{}}
+  const locate=journeys(),poses=[],bodies=[]
+  let following=false,world,tick,speaker=-1,spoken
+  function talk(){
+    speaker=index
+    spoken=tick
+  }
+  function prepare(land,s,nearby){
+    world=land
+    tick=s[0]
+    const sub=(s[1]||0)/60
+    // The home camera never sees the road. Avoid all address surveys
+    // and rig work until a player approaches town or explores a farm.
+    if(land.seed!==42||(!active&&!nearby)){poses.length=0;return}
+    for(let i=0;i<3;i++)poses[i]=locate(land,s,i,sub)
+  }
+
   for(const key in targets)points[key]={}
   const duration=()=>opening?.78:.54
   const moving=()=>active&&elapsed<duration()
   function enter(i=0){
+    following=false
     const next=clamp(i|0,0,2)
     if(active&&index===next)return
     opening=!active
@@ -282,9 +360,18 @@ export function marketStreet(stage,material){
     from=cursor
     active=true;index=next;elapsed=0;started=undefined
   }
-  function exit(){active=false}
+  function exit(){active=following=false;speaker=-1}
+  function follow(i=index){
+    enter(i)
+    following=true
+    cursor=from=index
+    elapsed=duration()
+  }
+  function unfollow(){following=false}
+
   function track(dt,reduced,tick){
     if(!active)return null
+    if(following&&poses[index])return followShot(world,poses[index])
     // A slow device may drop the middle shots entirely. Do not stretch
     // the crossing to match the clamped time step of the pose solver.
     started??=tick
@@ -298,34 +385,66 @@ export function marketStreet(stage,material){
     const shot=compose('switch',eye,aim,3.61+.82*pull,4.47+.69*pull,{moving:moving()})
     return {shot,site:{x,z:Z}}
   }
-  function display(s,x,z,ox,oz,seed,light,t,reduced){
+  function display(s,x,z,ox,oz,seed,light,t,reduced,dt){
     const near=seed===42&&Math.hypot(x-X,z-Z)<12
-    if(!near&&!cast)return
-    cast??=figures(stage,material)
+    if(near)cast??=figures(stage,material)
     for(let i=0;i<3;i++){
-      const {root,print,letters,stock,glow}=cast[i]
-      root.visible=near
-      if(!near)continue
-      root.position.set(position(i)-ox,Y,Z-oz)
-      const goods=s[592]?s[620+12*i+i]:5
-      stock.geometry.setDrawRange(0,stock.userData.amount[clamp(goods,0,9)])
-      glow.opacity=.79+.16*light.evening+(reduced?0:.043*Math.sin(t*13+i))
-      const tint=.55+.28*light.direct
-      print.material.color.setRGB(tint*1.11,tint,.91*tint)
-      letters.material.color.copy(print.material.color)
-      if(!reduced){
-        print.rotation.z=.011*Math.sin(t*1.9+i)
-        print.position.y=1.49+.012*Math.sin(t*2.72+i)
-      }else{print.position.y=1.49;print.rotation.z=0}
+      const p=poses[i]
+      if(cast){
+        const {root,gate,letters,stock,glow}=cast[i]
+        root.visible=near
+        if(near){
+          root.position.set(position(i)-ox,Y,Z-oz)
+          const goods=s[592]?s[620+12*i+i]:5
+          stock.geometry.setDrawRange(0,stock.userData.amount[clamp(goods,0,9)])
+          glow.opacity=.79+.16*light.evening+(reduced?0:.043*Math.sin(t*13+i))
+          const tint=.55+.28*light.direct
+          letters.material.color.setRGB(tint*1.11,tint,.91*tint)
+          gate.rotation.y=-Math.PI*.5*(p?.gate||0)
+        }
+      }
+      // One living model per identity, shared across the counter, the
+      // shoulder of the road and normal resident visits to this farm.
+      const visible=p&&Math.hypot(x-p.x,z-p.z)<18
+      if(!visible&&!bodies[i])continue
+      if(!bodies[i]){
+        const actor=createTrader(i),shadow=contact(plate)
+        stage.add(actor.root,shadow)
+        bodies[i]={actor,shadow}
+      }
+      if(visible&&p.stand)bodies[i].present??=exchange(stage,material,i)
+      const {actor,shadow,present}=bodies[i]
+      present?.(visible?p:null,ox,oz)
+      actor.root.visible=shadow.visible=!!visible
+      if(!visible)continue
+      actor.root.position.set(p.x-ox,p.y,p.z-oz)
+      actor.root.rotation.y=p.yaw
+      const speaking=speaker===i&&((tick-spoken)>>>0)<64&&p.action==='idle'&&!p.walking
+      // Even at a quiet counter a neighbour walking past catches an eye.
+      let gaze=0
+      if(p.place==='switch'&&!p.walking&&!speaking&&p.action==='idle'){
+        for(const peer of poses)if(peer.walking&&peer.place==='switch'){
+          const dx=peer.x-p.x,dz=peer.z-p.z
+          gaze+=clamp(dx*.6,-1,1)*ramp(5.6,1.9,Math.hypot(dx,dz))
+        }
+      }
+      actor.pose({...p,action:speaking?'talk':p.action,time:t,dt,reduced,light,gaze:clamp(gaze,-1,1)})
+      shadow.position.copy(actor.root.position)
+      shadow.userData.fit(p,light)
     }
   }
   function project(place,ox,oz){
     place(points.station,-3.17-ox,14.99,-47.62-oz)
+    const p=poses[index]
+    // Centre the hit on the face, clear of the actual scale underneath.
+    if(active&&p&&(following||p.place==='switch'&&p.z<Z+3.45)){
+      place(points.trader,p.x-ox,p.y+(p.action==='rest'?1.45:1.62),p.z-oz,.34)
+    }else points.trader.y=-10000
     if(active)for(const name in targets){
       const [x,y,z]=targets[name]
       place(points[name],position(index)+x-ox,Y+y,Z+z-oz)
     }
   }
-  return {points,enter,exit,track,display,project,step:delta=>enter(index+delta),
+  return {points,enter,exit,prepare,follow,unfollow,talk,get following(){return following},track,display,project,step:delta=>enter(index+delta),
     get active(){return active},get index(){return index},get moving(){return moving()}}
 }

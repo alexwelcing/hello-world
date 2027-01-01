@@ -349,15 +349,28 @@ The parity test checks 2,000 travel commands and 1,800 active steps plus seven s
 
 ### Mercy Switch
 
-[market.c](market.c) clears daily shipments, cash trades between stalls, weather-dependent demand and supply, relief shortages, signal fuel, credit and collection in native FTLC. Time advances on the same committed ticks as the garden. A day is 6,000 ticks. The clock is dormant until the first arrival. The worker serializes orders with active motor steps, requires the current quote serial and acknowledges after IndexedDB commits. Hiding the document freezes the clock. No trader state lives in a DOM control.
+[market.c](market.c) clears daily shipments, cash trades between stalls, weather-dependent demand and supply, relief shortages, signal fuel, credit and collection in native FTLC. Time advances on the same committed ticks as the garden. A day is 6,000 ticks. The client starts the clock on the first counter or settled farm visit, or after 25 active seconds at a quiet bend. The worker serializes orders with active motor steps, requires the current quote serial and acknowledges after IndexedDB commits. Hiding the document freezes the clock. No trader state lives in a DOM control.
 
 | Motor word | Meaning |
 |---|---|
-| 90 | Initialize the market once at a quiet bend |
+| 90 | Initialize the market once at a quiet bend or farm |
 | 91, 92 | Sleep to dawn, abandon the current haul |
+| 93–95 | Offer a fruit to Ada, Orris or Moth at the counter |
+| 130–137 | Buy (130–133) or sell (134–137) one fruit, reed, oil or fiber at a settled farm |
 | 100–129 | 100 + 10 × stall + 5 × courier + action. Actions in order are buy, sell, service, haul and special |
 | Survey address | The same native farm address used for other travel. Pickup requires the courier's main-room memory at that site |
 
 Schema 5 adds a 512-byte MRCY record after ATLS and before the first 540-byte site. The base length is 133,632 bytes, with a maximum of 2,345,472. The resident envelopes stay intact. The explicit little-endian codec validates bounds, material and cash conservation, assignments and site references. Readers restore schemas 1–4 without activating the market. Fields 592–618 publish county state, 620–655 hold the three stalls, 656–685 give prices and refusal reasons, and 686–717 carry the eight most recent entries.
 
 Run `make -C engine test` to compare [native fixtures](market-test.c) with [the Wasm build](market-parity.mjs). Run `node tests/switch-touch.mjs` against the local server for the continuous 3D trip, including offline recovery at the destination. The [one-service clock](../deploy/SERVER.md) is independent and optional.
+
+
+### Trading on the survey
+
+[caravan.c](caravan.c) owns three agents and a 40 × 25 grid of 1,000 county stores. The 4,096 indexed farm addresses per county share a store. The 4,096-site physical patch limit applies independently. Each dawn, each county grows its specialty, consumes staples and updates drought, hunger and cash. One of four sets of disjoint edges clears against actual stock, space and purchasing power. Every horizontal or vertical edge opens once in four days, with no wraparound. A county can run out of money. Production, household consumption, relief and external rail shipments make this an open economy.
+
+At a counter each traveller compares eight distant offers, six nearby ones, the last settled county and up to three personal memories. Hunger, fatigue, weather, risk, inventories and distance affect choices. The agent takes a purse and stock away from the stall, checks prices and availability again on arrival and brings the proceeds and remaining cargo back. Failed offers lower confidence. Relief can consume cargo. Sleep advances to the earliest pending transition across all three agents in stable order. No clock runs while hidden. The body renderer derives the pose from the same phase, age and surveyed address whether followed or encountered at a farm. Camera cuts compress long journeys. There is no server or trained policy in this loop.
+
+Schema 6 adds a 9,216-byte ROAD section between MRCY and the site patches. The base length is 142,848 bytes and the maximum is 2,354,688 bytes. Schema 5 loads without changing bytes and activates the network on the first market tick. The three 32-field windows begin at 720, 752 and 784. Fields 816–843 describe the active county, its eight quotes and network totals. A price is the low byte and the refusal reason is the high byte. The worker rejects stale serials and wrong counties. Weather, timing, ages, purses, loads, three memory pairs per trader and all 1,000 stock records survive reload through the saved state or deterministic reconstruction.
+
+Run `make -C engine test stress` for [causal controls](caravan-test.c), parity and interrupted replay. With the built site on localhost run `node tests/caravan-touch.mjs` for a meal, a route chosen by the native agent, arrival at that exact farm, two trades, offline resumption and unloading. The compressed schema 5 migration fixture comes from commit `34463cd` with active debt, a loaded haul and two farm patches.

@@ -3,7 +3,9 @@
 import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
 import {readFileSync} from 'node:fs'
+import {gunzipSync} from 'node:zlib'
 import {instantiate} from './host.mjs'
+import {validSnapshotSize} from '../src/journal.js'
 
 const native=execFileSync('build/market-test',['--trace'],{maxBuffer:32*1024*1024})
 const calls=[]
@@ -11,7 +13,12 @@ const core=await instantiate(readFileSync('build/garden.wasm'),name=>calls.push(
 const memory=core.memory.buffer,get=core.garden_get
 const view=n=>Buffer.from(memory,core.garden_buffer(),n)
 const save=()=>view(core.garden_save())
-const first=592,last=718,market=512+2*65536+3*512,fields=market+12
+const first=592,last=848,market=512+2*65536+3*512,fields=market+12
+const road=market+512,sites=road+9216
+for(const base of [market,road,sites]){
+  assert.ok(validSnapshotSize(base)&&validSnapshotSize(base+4096*540))
+  for(const size of [base-1,base+1,base+4097*540])assert.equal(validSnapshotSize(size),false)
+}
 const job=604,loaded=608,defaulted=603,walk=120
 let frames=0,checks=0,reloads=0,pickup
 calls.length=0
@@ -37,7 +44,8 @@ for(const replay of [false,true]){
     if(!size)continue
     const expected=native.subarray(offset,offset+size)
     offset+=size
-    assert.equal(expected.readUInt32LE(4),5)
+    assert.equal(expected.readUInt32LE(4),6)
+    assert.ok(validSnapshotSize(size))
     assert.ok(save().equals(expected),'native snapshot at motor '+frames)
     checks++
     if(get(job)===3&&!get(loaded))accepted=true
@@ -67,12 +75,22 @@ for(const replay of [false,true]){
 // Corrupt a live, loaded freight visit, including the inserted ledger
 // header and atlas offset. Every failure must preserve the later home save.
 const prior=Buffer.from(save())
+// Pin the packet layout independently of C struct padding. Include the far
+// ends of the merchant and county arrays to catch short validation loops.
+const caravan=road+24,trader=caravan+4*10,stride=4*34,county=trader+3*stride
+assert.deepEqual([8,12,16,20].map(off=>pickup.readUInt32LE(road+off)),[10,34,8,1000])
 let rejected=0
-for(const [off,value] of [[4,4],[market,0],[market+4,69],[market+8,0],
+for(const [off,value,width=4] of [[4,4],[4,5],[market,0],[market+4,69],[market+8,0],
     [fields,0],[fields+4,6000],[fields+4*8,6],[fields+4*12,2],
-    [fields+4*14,4097],[fields+4*15,2],[fields+4*24,17],[market+508,1]]){
+    [fields+4*14,4097],[fields+4*15,2],[fields+4*24,17],[market+508,1],
+    [road,0],[road+4,2],[road+8,0],[road+12,0],[road+16,7],[road+20,999],
+    [caravan,0],[caravan+4,0xffffffff],[caravan+4*7,1001],
+    [trader,8],[trader+4*2,0],[trader+4*3,1001],[trader+4*4,4097],
+    [trader+4*6,7],[trader+stride+4*7,1001],[trader+stride+4*28,1001],
+    [trader+2*stride+4*33,25],[county,32,1],[county+4,221,1],
+    [county+5,8,1],[county+999*8+6,13,1],[sites-4,1],[sites,3]]){
   const damaged=Buffer.from(pickup)
-  damaged.writeUInt32LE(value,off)
+  damaged.writeUIntLE(value,off,width)
   let h=2166136261
   for(const x of damaged.subarray(16))h=Math.imul(h^x,16777619)
   damaged.writeUInt32LE(h>>>0,12)
@@ -83,6 +101,38 @@ for(const [off,value] of [[4,4],[market,0],[market+4,69],[market+8,0],
 }
 core.garden_init(42,0)
 assert.equal(core.garden_replay(90,native.readUInt32LE(8)^(1<<10)),-1)
+// Captured from 34463cd, before ROAD existed. The old reactor received
+// seed 42, flags 0, then [90,101,102,117,129,91,128,farm(11,2),55,
+// get(610)] and 557 empty motors, stopping at Brin's first loaded frame.
+// Keep both real farm patches, outstanding credit and cargo through export,
+// then add the mobile economy exactly once on the next live world step.
+const legacy=gunzipSync(readFileSync('fixtures/freight-v5.ftlc.gz'))
+assert.equal(legacy.readUInt32LE(4),5)
+assert.equal(legacy.length,road+2*540)
+for(let trial=0;trial<2;trial++){
+  legacy.copy(view(legacy.length))
+  assert.equal(core.garden_load(legacy.length),1)
+  assert.equal(get(718),0)
+  assert.ok(save().equals(legacy),'v5 immediately re-exports without new fields')
+  assert.equal(get(job),3)
+  assert.equal(get(loaded),1)
+  assert.equal(get(601),5)
+  for(let n=0;n<3;n++)core.garden_step(0)
+  assert.equal(get(718),1)
+  const upgraded=Buffer.from(save())
+  assert.equal(upgraded.length,sites+2*540)
+  assert.equal(upgraded.readUInt32LE(4),6)
+  assert.equal(upgraded.toString('ascii',road,road+4),'ROAD')
+  assert.ok(upgraded.subarray(sites,sites+540).equals(legacy.subarray(road,road+540)))
+  assert.equal(core.garden_load(upgraded.length),1)
+  assert.ok(save().equals(upgraded),'upgraded v5 reload is stable')
+  const coin=get(74)
+  assert.ok(core.garden_step(55)&4)
+  assert.ok(core.garden_step(128)&4)
+  assert.equal(get(74),coin+6)
+  assert.equal(core.garden_step(128)&4,0,'cannot redeem restored cargo twice')
+}
+console.log('PASS archived v5 freight, debt and two farm patches, immediate exact export, v6 migration and one redemption')
 assert.equal(core.memory.buffer,memory)
 assert.deepEqual(calls,[])
 console.log('PASS Mercy Switch parity',frames,'motors ×',last-first,'market fields, live and replayed Wasm,',

@@ -61,7 +61,7 @@ static void unload(Market *m,int id,int good,int qty){
 // for a needed input, provided the neighbour keeps two lots in reserve.
 static void wholesale(Market *m,int id,int good,int seller){
     int32_t *stock=m->stock[id],*source=m->stock[seller];
-    if(stock[good]>=3 || source[good]<=2 || m->till[id]<1 || m->till[seller]>=CASH_LIMIT)return;
+    if(stock[good]>=4 || source[good]<=2 || m->till[id]<1 || m->till[seller]>=CASH_LIMIT)return;
     --m->till[id]; ++m->till[seller];
     ++stock[good]; --source[good]; ++m->traded;
 }
@@ -114,10 +114,10 @@ static int freight_price(int trader){
 static int fare(int id,int who,int action){
     const Market *m=&g.market;
     int w=weather(m->day),friend=m->standing[id][who]>=4;
-    int trouble=(w==2)+(!m->pump && id==ADA)+(!m->signal && id==MOTH);
+    int trouble=caravan_price_pressure(gives[id])+(w==2)+(!m->pump && id==ADA)+(!m->signal && id==MOTH);
     if(action==BUY_LOT)
-        return 2+(m->stock[id][gives[id]]<5)+trouble+m->defaulted-
-               (friend && (id!=ADA || m->pantry>=6));
+        return low(6,2+(m->stock[id][gives[id]]<5)+trouble+m->defaulted-
+               (friend && (id!=ADA || m->pantry>=6)));
     if(action==SELL_LOT)
         return 1+(m->stock[id][wants[id]]<3)+friend+(w==2 && id==ORRIS);
     if(action==HAUL)return freight_price(id);
@@ -213,16 +213,22 @@ static void order(int code,int id,int who,int action,int price){
     account(code,price,amount);
 }
 int market_intent(int intent){
-    if((intent<MERCY_OPEN || intent>ABANDON_FREIGHT) && (intent<FIRST_ORDER || intent>LAST_ORDER))return 0;
+    if((intent<MERCY_OPEN || intent>LAST_AID) && (intent<FIRST_ORDER || intent>LAST_FARM_ORDER))return 0;
     Market *m=&g.market;
-    if(!available())return 1;
+    int farm=(intent==MERCY_OPEN||intent>=FIRST_FARM_ORDER)&&caravan_local()&&!g.flags;
+    if(!available()&&!farm)return 1;
     if(intent==MERCY_OPEN) {
         if(!m->day)open_market();
         else return 1;
+        caravan_start();
     }else if(!m->day)return 1;
+    else if((intent>=FIRST_AID&&intent<=LAST_AID)||intent>=FIRST_FARM_ORDER){
+        if(!caravan_action(intent))return 1;
+    }
     else if(intent==NEXT_DAWN){
         if(m->day>=FINAL_DAY)return 1;
-        dawn();
+        caravan_tick(DAY_TICKS-m->clock);
+        dawn();caravan_dawn();
     }else if(intent==ABANDON_FREIGHT){
         if(!m->consignor)return 1;
         account(intent,m->consignor,m->courier);
@@ -241,9 +247,11 @@ int market_intent(int intent){
     return 1;
 }
 void market_tick(void){
+    if(!g.caravan.ready)caravan_start();
     Market *m=&g.market;
+    if(m->day<FINAL_DAY)caravan_tick(1);
     if(m->day<FINAL_DAY && ++m->clock==DAY_TICKS){
-        dawn();m->serial=(m->serial+1)&0x3fffffff;g.events|=CHANGE|AWARD;
+        dawn();caravan_dawn();m->serial=(m->serial+1)&0x3fffffff;g.events|=CHANGE|AWARD;
     }
     if(!m->consignor || m->loaded || !g.walk.site)return;
     int a=garden_farm(m->county,m->number);

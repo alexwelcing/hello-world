@@ -39,7 +39,7 @@ async function fit(width,height){
   await p.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>done())))))
   await p.waitForTimeout(450)
   const result=await p.evaluate(()=>{
-    const buttons=[...document.querySelectorAll('#street button')].filter(e=>!e.disabled)
+    const buttons=[...document.querySelectorAll('#street button')].filter(e=>!e.disabled&&e.getClientRects().length)
     for(const [i,a] of buttons.entries())for(const b of buttons.slice(i+1)){
       const x=a.getBoundingClientRect(),y=b.getBoundingClientRect()
       if(Math.min(x.right,y.right)-Math.max(x.left,y.left)>1&&
@@ -57,7 +57,7 @@ async function fit(width,height){
 async function order(code,long=false){
   const serial=(await read())[612]
   await (long?hold:tap)('[data-command="'+code+'"]')
-  await p.waitForFunction(n=>gardenProbe().s[612]===n+1,serial)
+  await p.waitForFunction(([n,c])=>gardenProbe().s[612]>n&&gardenProbe().s[687]===c,[serial,code])
 }
 try{
   report.revision=(await (await p.request.get(origin+'/release.json')).json()).revision

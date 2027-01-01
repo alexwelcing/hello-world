@@ -90,7 +90,7 @@ export function landscape(renderer,parent,view,time){
     solar:{value:new T.Matrix4()},tapScale:{value:1},occluder:{value:null}}
   const cache=plate(renderer,parent,uniforms)
   const mat=earthPaint(uniforms),living=breezeMaterial(uniforms)
-  const street=marketStreet(stage,mat)
+  const street=marketStreet(stage,mat,cache.receiver)
   const sky=storm(uniforms)
   staticScene.add(sky)
   const depth=shadowField(renderer,staticScene,uniforms)
@@ -200,7 +200,9 @@ export function landscape(renderer,parent,view,time){
     if(Number.isFinite(breeze))wind=clamp(breeze,0,3)
     cache.invalidate()
   }
+  let travelling=false
   function draw(s,actors,dt,reduced,story=null){
+    street.prepare(world,s,!!s[120]||view.roaming)
     story??=street.track(dt,reduced,s[0])
     const shot=houses.explore(view.axes(),dt,reduced,story?.cast)||story?.shot
     if(!shot)view.move(dt)
@@ -214,11 +216,19 @@ export function landscape(renderer,parent,view,time){
       water.center(world,grid.x,grid.z)
       dirtyLight=true
     }
-    if(grid.pump(view.moving?5:Infinity))cache.invalidate()
+    // Keep the travel budget on a cut back to the counter. Only restore
+    // full still detail after the outer fields have streamed in.
+    const streaming=street.following||travelling&&street.active
+    if(grid.pump(view.moving||streaming?5:Infinity))cache.invalidate()
+    const filling=streaming&&grid.stats().pending>0
+    if(filling&&shot)shot.moving=true
+    travelling=street.following||filling
     const seconds=(s[0]>>>0)/20,step=Math.floor(seconds/4)
     ecology=weather(world.seed,x,z,seconds)
-    const county=s[592]?1+s[593]+4*s[595]:0
-    if(county)ecology=countyFront(ecology,s[593],s[595],Math.hypot(x,z))
+    const forecast=s[120]&&s[816]?s[832]:story?.site?.forecast
+    const county=forecast!=null?-1-forecast:s[592]?1+s[593]+4*s[595]:0
+    if(forecast!=null)ecology=countyFront(ecology,forecast,0,0)
+    else if(county)ecology=countyFront(ecology,s[593],s[595],Math.hypot(x,z))
     uniforms.ecology.value.set(ecology.rain,ecology.moisture,ecology.cover,ecology.dust)
     light=daylight(seconds,ecology.rain,ecology.dust)
     uniforms.sunlight.value.set(light.direct,light.warm,light.evening,(seconds%4096)*.25)
@@ -228,7 +238,7 @@ export function landscape(renderer,parent,view,time){
     const span=view.orient(world,grid.x,grid.z,s,actors,dt,reduced,shot)
     const room=houses.draw(view,grid.x,grid.z,time.value,reduced,story,shot?.enclosed,light)
     const indoors=room?.inside&&!room.visible
-    street.display(s,x,z,grid.x,grid.z,world.seed,light,time.value,reduced)
+    street.display(s,x,z,grid.x,grid.z,world.seed,light,time.value,reduced,dt)
     if(step!==weatherStep||county!==marketFront){
       marketFront=county
       weatherStep=step

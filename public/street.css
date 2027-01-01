@@ -45,3 +45,30 @@
  #stock{position:absolute;right:6px;top:calc(56vh - 56px);gap:4px;padding:0 7px}
  #stock span svg{width:15px;height:15px}
 }
+#pursue,#provision{position:absolute;top:calc(12px + env(safe-area-inset-top));display:flex;align-items:center;justify-content:center;gap:6px;color:#ffe3a9;font:600 clamp(14px,4vw,17px) Garden,Georgia,serif;text-shadow:0 1px 3px #100b06}
+#pursue{left:50%;transform:translateX(-50%);white-space:nowrap}
+#pursue svg,#provision svg{width:22px;height:22px}
+#street.following :is(#ms-sun,#courier,#supply,button.priceTag){display:none}
+#street.following #pursue{left:auto;right:max(14px,env(safe-area-inset-right));transform:none}
+#street.following #voice{bottom:calc(4vh + env(safe-area-inset-bottom));font-size:clamp(16px,4.8vw,21px);background:linear-gradient(90deg,transparent,#1a120a9c 23% 77%,transparent);padding:8px 0}
+#provision{top:auto;bottom:calc(4vh + 80px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#211a12cf;padding:0 12px;border-block:1px solid #ddb67899}
+#farmTrade{position:absolute;left:max(var(--gap),env(safe-area-inset-left));top:calc(var(--gap) + 119px + env(safe-area-inset-top));display:flex;gap:6px}
+#farmTrade button{display:flex;align-items:center;gap:6px;font:600 15px Garden,Georgia,serif;color:#ffedcb;background:#201910d6;padding:2px 10px;border-block:1px solid #d7b479a8}
+#farmTrade svg{width:22px;height:22px}
+#farmTrade small{display:block;color:#f5cd8e;font:700 12px Nunito,system-ui,sans-serif}
+#farmTrade .dry small{color:#f6bfa8}
+@media(max-width:355px),(max-height:610px){
+ #pursue{top:calc(4px + env(safe-area-inset-top));gap:3px;font-size:14px}
+ #pursue svg{width:16px}
+}
+@media(max-height:469px){
+ #pursue{left:61%}
+ #street.following #voice{max-width:87vw}
+}
+@media(max-height:520px) and (min-width:650px){
+ #farmTrade{top:calc(var(--gap) + 60px + env(safe-area-inset-top));left:auto;right:max(var(--gap),env(safe-area-inset-right))}
+}
+#meetFarm{position:absolute;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translateX(-50%);font:600 16px Garden,Georgia,serif;color:#ffe3a9;text-shadow:0 1px 3px #100b06}
+#meetFarm:after{content:' ↗'}
+#farmTrade:after{content:attr(data-outlook);position:absolute;left:0;top:100%;white-space:nowrap;background:#201910b8;font:600 14px Garden,Georgia,serif;color:#ffe6b0;padding:4px 9px;pointer-events:none}
+@media(max-height:420px){#farmTrade:after{display:none}}

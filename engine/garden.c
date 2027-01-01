@@ -457,6 +457,11 @@ static int advance(int intent) {
     g.events = 0;
     g.record = 0;
     if (g.tick >= MAX_TICK) return 0;
+    // The old idle and reed policy consumes the low bits of input. Mix
+    // the same pre-step route signature out before replay, and back in
+    // after the policy emits its decisions.
+    uint32_t road=caravan_record();
+    if(replay)input^=road;
     practice_invalidate();
     if (!market_intent(intent) && !bond_intent(intent) && (intent & 0x60000000)!=0x20000000 && !practice_intent(intent)) interact(intent);
     if (!bond_active() && !g.walk.site && !g.progress.den_phase) motor();
@@ -494,7 +499,7 @@ static int advance(int intent) {
         g.record |= (g.progress.den_phase<<10) | (g.residents[0].action+1)
                     | ((g.residents[1].action+1)<<5);
     }
-    g.record ^= bond_record() ^ physics_record() ^ practice_record();
+    g.record ^= bond_record() ^ physics_record() ^ practice_record() ^ road;
     g.record |= (g.phase<<20) | (g.owner<<24) | ((uint32_t)(g.events>>1)<<26);
     return g.events;
 }
@@ -515,6 +520,7 @@ int garden_replay(int intent, uint32_t record) {
 }
 
 int garden_get(int field) {
+    if (field>=CARAVAN_READY)return field<CARAVAN_END?caravan_get(field):0;
     if (field>=MARKET_DAY)return market_get(field);
     if (field>=TOGETHER_ACTIVE) return bond_get(field);
     if (field>=MOVE_PIP) return practice_get(field);
