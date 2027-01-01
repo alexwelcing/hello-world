@@ -22,15 +22,15 @@ function foundation(g,w,b,f,top){
 function face(g,x,z,nx,nz,opening=false){
   const edge=site.width/2,head=site.floor+site.height
   function at(u,v,d=0){return [x+u*nz+d*nx,v,z-u*nx+d*nz]}
-  function panel(l,b,r,t,d,c){
-    g.quad(at(l,b,d),at(r,b,d),at(r,t,d),at(l,t,d),c)
+  function panel(l,b,r,t,d,c,top=d){
+    g.quad(at(l,b,d),at(r,b,d),at(r,t,top),at(l,t,top),c)
   }
-  function sheet(l,b,r,t,d,c){
-    if(!opening||r<=-edge||l>=edge||b>=head)return panel(l,b,r,t,d,c)
+  function sheet(l,b,r,t,d,c,top=d){
+    if(!opening||r<=-edge||l>=edge||b>=head)return panel(l,b,r,t,d,c,top)
     // Split every skin, including the backing boards and porch shadow.
-    if(l< -edge)panel(l,b,-edge,t,d,c)
-    if(r>edge)panel(edge,b,r,t,d,c)
-    if(t>head)panel(max(l,-edge),head,min(r,edge),t,d,c)
+    if(l< -edge)panel(l,b,-edge,t,d,c,top)
+    if(r>edge)panel(edge,b,r,t,d,c,top)
+    if(t>head)panel(max(l,-edge),head,min(r,edge),t,d+(top-d)*(head-b)/(t-b),c,top)
   }
   function trim(u,y,d,w,h,thick,c){
     g.box(...at(u,y,d),nz?w:thick,h,nz?thick:w,c)
@@ -78,11 +78,14 @@ function siding(g,p,w,bottom,top,paint,vertical=false,shade=false){
           wear(.018,.077),wear(.31,1.19),fade(c,t===2?1.18:.71))
       }
     }else{
-      // Stagger open butt joints. A narrow edge catches the light.
+      // The exposed lower lip of each course projects over the one
+      // below. A weathered bevel and its dark underside catch raking
+      // sunlight even at the oblique camera angles near the door.
       const join=w*wear(-.81,.81)
       p.sheet(l,base+.009,join-.006,high,0,c)
       p.sheet(join+.006,base+.009,r,high,0,fade(c,wear(.86,1.12)))
-      p.sheet(l,base+.009,r,base+.031,.004,fade(c,1.17))
+      p.sheet(l,base+.002,r,base+.01,0,fade(c,.53),.018)
+      p.sheet(l,base+.01,r,base+.031,.018,fade(c,1.22),0)
       for(let t=0;t<4;t++) {
         const u=wear(-w+.31,w-.31)
         p.chip(u,base+wear(.054,.124),.006+t*.001,wear(.09,.61),wear(.011,.067),
@@ -218,6 +221,33 @@ function portal(g,p,trim){
   for(let i=0;i<6;i++)p.trim(-.713+i*.285,site.floor-.016,.17,.011,.019,.012,0x463829)
 }
 
+// Traffic polishes the middle of a plank. The two shoulders retain
+// their stain and the ends split along the grain. Index the abrasions
+// separately so extra cuts never re-roll the layout or repairs.
+function boardWear(g,y,z,width,run,hue,salt){
+  const {fade,tri,quad}=g
+  const light=fade(hue,1.35),dark=fade(hue,.59)
+  const w=width*.5
+  const at=(x,v,h=.0015)=>[x,y+h,z+v*run]
+  // Chipped nosing. Break it into sections to avoid a ruler-straight
+  // stripe running the entire length of every tread.
+  const shift=.19*Math.sin(g.key+salt*3)
+  quad(at(-w,.44),at(-w,.5),at(.46+shift,.5),at(.63+shift,.41),light)
+  quad(at(.59+shift,.45),at(.48+shift,.5),at(w,.5),at(w,.48),fade(hue,1.19))
+  for(const side of [-1,1]){
+    const a=side*(w-.012),b=a-side*(.22+.45*Math.abs(shift))
+    tri(at(a,-.29),at(a,-.14),at(b,.04+shift),dark)
+    tri(at(a,-.14),at(a,-.08),at(b,.04+shift),light)
+  }
+  for(let k=0;k<4;k++){
+    const s=salt*7+k,r=Math.sin(s*57.7+g.key)
+    const u=.61*r,v=-.37+k*.177+.078*Math.sin(s*3.06)
+    const len=.22+.16*Math.cos(s*3.2),h=.002+.0004*k
+    quad(at(u-len,v,h),at(u-len*.37,v+.06,h),at(u+len,v+.094,h),
+      at(u+len*.53,v+.029,h),k===1?dark:light)
+  }
+}
+
 function porch(g,front,door,wide,c){
   const {wear,fade,far,box,rod}=g
   const r=wide?3.93:2.73,l=wide?-3.93:-2.73,f=front+1.72
@@ -245,7 +275,9 @@ function porch(g,front,door,wide,c){
   if(far)return
   for(let k=0;k<11;k++){
     const z=front+.166*k
-    g.quad([l,.444,z],[l,.444,z+.159],[r,.444,z+.159],[r,.444,z],fade(0x816a53,wear(.71,1.06)))
+    const hue=fade(0x816a53,wear(.71,1.06))
+    g.quad([l,.444,z],[l,.444,z+.159],[r,.444,z+.159],[r,.444,z],hue)
+    boardWear(g,site.floor,z+.0795,r-l,.159,hue,k)
   }
   // Missing spindles and a collapsed section on the downwind side.
   for(const i of [0,2]){
@@ -275,9 +307,15 @@ function porch(g,front,door,wide,c){
     const h=site.floor-(j+1)*rise
     const z=edge+(j+.5)*site.tread
     box(door,h+rise*.42,z-site.tread*.5+.017,site.stairWidth-.083,rise*.89,.038,0x5d4836)
-    box(door,h-.041,z,site.stairWidth,.082,site.tread,fade(0x998068,wear(.79,1)))
+    const hue=fade(0x998068,wear(.79,1))
+    box(door,h-.041,z,site.stairWidth,.082,site.tread,hue)
+    boardWear(g,h,z,site.stairWidth,site.tread,hue,j+11)
     box(door,h-.019,z+site.tread*.48,site.stairWidth+.021,.038,.043,0x99816a)
-    for(const s of [-1,1])box(door+s*.837,h-.005,z,.022,.014,.021,0x463a30)
+    for(const s of [-1,1]){
+      const x=door+s*.837
+      g.quad([x-.013,h+.004,z-.013],[x+.013,h+.004,z-.013],
+        [x+.013,h+.004,z+.013],[x-.013,h+.004,z+.013],0x463a30)
+    }
   }
   for(const s of [-1,1])rod([door+s*.837,site.floor-rise-.101,edge],
     [door+s*.837,lower-.101,edge+steps*site.tread],.104,.104,0x523e2e)
@@ -304,8 +342,11 @@ function crossing(g){
     const hue=fade(0x92765a,wear(.68,1.12))
     box(0,y-.039,v,span+wear(.003,.085),.078,run-.003,hue)
     if(far)continue
+    boardWear(g,y,v,span,run-.003,hue,i+23)
     for(const s of [-1,1]){
-      box(s*1.34,y-.003,v,.026,.011,.026,0x3e3429)
+      const x=s*1.34
+      g.quad([x-.016,y+.004,v-.016],[x+.016,y+.004,v-.016],
+        [x+.016,y+.004,v+.016],[x-.016,y+.004,v+.016],0x3e3429)
       for(let k=0;k<4;k++){
         const h=y+.0005+k*.0004,u=wear(.22,1.333)*s,w=wear(-.059,.059)
         g.tri([u,h,v+w],[u-s*wear(.13,.85),h,v+w+.009],[u,h,v+w+.018],fade(hue,wear(.56,1.32)))

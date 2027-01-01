@@ -66,64 +66,7 @@ export function barrier(){
     }
   })
 }
-// Foot, body and head occlusion share one transparent draw. The anchors
-// are solved by the live skeleton. A paw in the air leaves a softer mark.
-export function shade(){
-  const anchors=Array.from({length:6},()=>new T.Vector3())
-  const shadowRay=new T.Vector2()
-  const mat=new T.ShaderMaterial({transparent:true,depthWrite:false,
-    uniforms:{anchors:{value:anchors},shadowRay:{value:shadowRay}},
-    vertexShader:`varying vec2 p;
-      void main(){p=vec2(position.x,-position.y);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader:`varying vec2 p;
-      uniform vec3 anchors[6];
-      uniform vec2 shadowRay;
-      float distance2(vec2 a,vec2 b){
-        vec2 v=b-a;
-        vec2 d=p-a-v*clamp(dot(v,p-a)/max(dot(v,v),.0001),0.,1.);
-        return dot(d,d);
-      }
-      float limb(vec3 foot,vec2 shoulder){
-        vec2 d=p-foot.xz;
-        float weight=1.-smoothstep(.064,.218,foot.y);
-        float pad=(1.-smoothstep(.0006,.021,dot(d,d)))*weight;
-        float leg=1.-smoothstep(.0007,.009,distance2(foot.xz+shadowRay*foot.y,shoulder));
-        return max(.75*pad,.27*leg);
-      }
-      void main(){
-        vec3 head=anchors[2],chest=anchors[3];
-        vec2 hind=(anchors[4].xz+anchors[5].xz)*.5;
-        vec2 skull=head.xz+shadowRay*head.y;
-        vec2 hip=hind+shadowRay*chest.y;
-        vec2 shoulder=chest.xz+shadowRay*chest.y;
-        float body=1.-smoothstep(.013,.114,distance2(hip,shoulder));
-        float neck=1.-smoothstep(.009,.092,distance2(shoulder,skull));
-        float ground=1.-smoothstep(.01,.17,distance2(hind,chest.xz));
-        float core=ground*(.61-.36*smoothstep(.18,.62,chest.y));
-        float front=max(limb(anchors[0],shoulder),limb(anchors[1],shoulder));
-        float back=max(limb(anchors[4],hip),limb(anchors[5],hip));
-        float total=1.-(1.-max(front,back))*(1.-core)*(1.-.44*max(body,neck));
-        gl_FragColor=vec4(.108,.085,.066,total);
-      }`})
-  const shadow=new T.Mesh(new T.PlaneGeometry(3.68,3.68),mat)
-  shadow.rotation.x=-PI/2
-  shadow.userData.fit=resident=>{
-    const {root,occluders,mesh}=resident
-    const sun=mesh.material.uniforms.sunDir.value
-    // A compressed ground projection follows the current room's key light.
-    shadowRay.set(-sun.x,-sun.z).multiplyScalar(.47/Math.max(.53,sun.y))
-    // The receiver plane is in the farmstead frame, not world axes.
-    if(root.parent?.rotation.y){
-      const a=root.parent.rotation.y,c=Math.cos(a),s=Math.sin(a)
-      shadowRay.set(c*shadowRay.x-s*shadowRay.y,s*shadowRay.x+c*shadowRay.y)
-    }
-    for(let i=0;i<anchors.length;i++){
-      const v=anchors[i].copy(occluders[i]).multiplyScalar(mesh.scale.x*root.scale.x)
-      v.applyQuaternion(root.quaternion).add(root.position).sub(shadow.position)
-    }
-  }
-  return shadow
-}
+export {shade} from './grounding.js'
 
 // Improvements stay on the banks when the player comes home from a course.
 // All flowers on a strand are one mesh, even on a high-detail phone.

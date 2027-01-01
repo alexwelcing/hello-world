@@ -26,7 +26,7 @@ export function beastForms(m,tools){
     vertex(k*x,k*y,k*z,color,bone,uv,kind)
   }
   // Each section gives x y z, two radii and the local pigment.
-  function sweep(j,rows,axis=Z,count=8,kind=HIDE,detail=null){
+  function sweep(j,rows,axis=Z,count=8,kind=HIDE,detail=null,surface=null){
     const frames=rows.map((r,i)=>{
       const p=rows[max(0,i-1)],q=rows[min(rows.length-1,i+1)]
       let u=q[0]-p[0],v=q[1]-p[1],w=q[2]-p[2]
@@ -41,12 +41,19 @@ export function beastForms(m,tools){
     return tube(n(count,max(4,round(count*.625))),last,(angle,t)=>{
       const i=round(t*last),r=rows[i],[a,b,c,d,e,f]=frames[i]
       const cosine=cos(angle),sine=sin(angle)
-      const x=r[3]*sine,y=r[4]*cosine
+      const relief=surface?.(angle,t),k=relief?.scale??1
+      const x=r[3]*sine*k,y=r[4]*cosine*k
       const col=detail?detail(r[5],sine,cosine,t,angle):r[5]
-      emit(j,r[0]+a*x+d*y,r[1]+b*x+e*y,r[2]+c*x+f*y,col,kind)
+      emit(j,r[0]+a*x+d*y,r[1]+b*x+e*y,r[2]+c*x+f*y,col,kind,relief?.uv)
     })
   }
-  function barb(j,a,b,c,r,k,color,tip,axis=Z,kind=HORN,count=7){
+  // Unbroken cylindrical coordinates on each curved horn and tine.
+  // xy tracks the flutes, z runs from the burr towards the worn tip.
+  function antler(a,t){
+    const u=a+t*.37
+    return {scale:1+.065*cos(4*u)+.026*sin(3*u),uv:[sin(u),cos(u),2+t]}
+  }
+  function barb(j,a,b,c,r,k,color,tip,axis=Z,kind=HORN,count=7,surface=null){
     const rows=[],steps=n(4,3)
     for(let i=0;i<=steps;i++){
       const t=i/steps,u=1-t
@@ -54,7 +61,7 @@ export function beastForms(m,tools){
       const radius=.018+(.74+.49*sin(t*PI))*u**.84
       rows.push([...p,r*radius,k*radius,paint(color,tip,t*t)])
     }
-    return sweep(j,rows,axis,count,kind)
+    return sweep(j,rows,axis,count,kind,null,surface)
   }
   // Rolled, windblown locks. Their longitudinal shaft and narrow
   // unpainted edges catch low sun even on the coarse geometry tier.
@@ -129,7 +136,13 @@ export function beastForms(m,tools){
       [0,-.041,.332,.048,.032,0x372f28],[0,-.042,.341,.033,.021,black]
     ],Y,14,HORN)
     for(const s of [-1,1]){
-      oval(J.head,[s*.047,-.034,.331],[.017,.010,.008],0x0e0c0c,black,HORN)
+      oval(J.head,[s*.044,-.033,.330],[.016,.010,.007],0x0e0c0c,0x302927,HORN)
+      // Rounded whisker pads, pinched under the bridge. Light tips
+      // on the cheek lead into the fangs without covering the lip.
+      sweep(J.head,[
+        [s*.067,-.041,.187,.018,.011,mid],[s*.085,-.038,.221,.027,.023,tawny],
+        [s*.079,-.044,.259,.024,.027,ivory],[s*.055,-.048,.300,.017,.017,dark]
+      ],Y,8,HIDE,(c,x,y)=>paint(c,mid,.36+.50*clamp(y)))
       sweep(J.head,[
         [s*.166,-.054,.080,.002,.003,dark],[s*.130,-.063,.134,.009,.013,black],
         [s*.097,-.071,.207,.008,.009,black],[s*.073,-.078,.267,.008,.011,black],
@@ -145,6 +158,15 @@ export function beastForms(m,tools){
         [s*.193,.086,.019,.025,.023,ridge],[s*.232,.082,-.058,.003,.004,dark]
       ],Y,10,HORN)
       barb(J.head,[s*.122,.011,.142],[s*.117,-.044,.172],[s*.097,-.058,.207],.017,.009,dark,mid,Z,HIDE)
+      // A dark waterline set into a pale stepped orbit. These ridges
+      // stay below the cornea as the lids narrow and pupils track.
+      sweep(J.head,[
+        [s*.088,.028,.182,.004,.003,mid],[s*.112,.006,.171,.011,.008,black],
+        [s*.137,.011,.148,.013,.012,ivory],[s*.162,.028,.112,.018,.014,ochre],
+        [s*.205,.050,.066,.002,.003,mid]
+      ],Y,8,HIDE,(c,x,y)=>paint(c,black,clamp(y)*.87))
+      barb(J.head,[s*.121,.093,.139],[s*.169,.129,.076],[s*.209,.130,.039],
+        .017,.013,mid,ivory,Y,HIDE,7)
       eye(s)
       // Three separate facets of a swept cheek. The dark socket trails
       // into the top feather, the last curves down below the jaw.
@@ -154,6 +176,13 @@ export function beastForms(m,tools){
         [s*(pip?.29:.313),-.014,-.131],.033,.061,mid,pip?ochre:cream,.009)
       vane(J.head,[s*.093,-.060,.141],[s*.176,-.081,.026],
         [s*(pip?.242:.237),-.151,-.129],.033,.045,ivory,pip?cream:ridge,-.014)
+      // Scallop the ruff with offset, narrower locks. The lower pair
+      // breaks the contour into separate clumps on both mesh tiers.
+      const ruff=vane(J.head,[s*.135,-.023,.119],[s*.211,-.060,.054],
+        [s*(pip?.271:.304),-.103,-.089],.026,.032,mid,pip?tawny:ridge,-.007)
+      guardHair(ruff,J.head,24,.063*face,()=>[s*.54,-.45,-.87,s,-.26,.32])
+      if(!low)vane(J.head,[s*.128,-.028,.139],[s*.203,-.012,.094],
+        [s*.273,.024,-.047],.012,.019,dark,ivory,.009)
       if(!low&&s===(pip?-1:1)){
         for(let i=0;i<3;i++){
           const x=.168+i*.015
@@ -167,7 +196,11 @@ export function beastForms(m,tools){
       for(let i=0;i<(low?2:4);i++){
         const y=-.036-.008*i
         const z=.26-.021*(i%2)
-        const start=[s*.074,y,z]
+        const start=[s*.088,y,z]
+        if(!low&&i<3){
+          const root=.102-.004*i
+          oval(J.head,[s*root,y,z],[.004,.004,.006],dark,mid,HIDE,5)
+        }
         barb(J.head,start,[s*.152,y+.014-.005*i,z+.026],
           [s*(.173+.022*(i%3)),y-.028-.012*i,.138-.022*i],
           .0013,.0015,mid,ivory,Y,HIDE,4)
@@ -190,9 +223,9 @@ export function beastForms(m,tools){
     tube(n(22,14),n(8,5),(a,t)=>{
       const phi=(t-.5)*PI*.963,r=cos(phi)
       const x=sin(a)*r,y=-cos(a)*r*(.71+.29*abs(cos(a))),z=sin(phi)
-      const across=x*.052,height=y*.031+across*s*.254
-      emit(J.head,s*.116+across*.72+s*.69*z*.023,.036+height,
-        .151-s*.69*across+.72*z*.023,black,EYE,[x,y,s])
+      const across=x*.058,height=y*.034+across*s*.258
+      emit(J.head,s*.116+across*.72+s*.69*z*.026,.036+height,
+        .151-s*.69*across+.72*z*.026,black,EYE,[x,y,s])
     })
   }
   function horns(s){
@@ -217,16 +250,22 @@ export function beastForms(m,tools){
       }
       sweep(J.head,rows,X,13,HORN,(col,x,y,t,a)=>
         paint(col,ochre,.28*clamp(.4+cos(PI*16*t))*clamp(1-t),
-          1-.25*max(0,sin(5*a+4*t))**2))
+          1-.25*max(0,sin(5*a+4*t))**2),antler)
     }else{
       const bone=0x867959
-      const branch=(a,b,c,r)=>barb(J.head,a,b,c,r,r*.8,bone,cream,X,HORN,9)
+      const branch=(a,b,c,r)=>barb(J.head,a,b,c,r,r*.8,bone,cream,X,HORN,9,antler)
       sweep(J.head,[
         [s*.107,.081,.051,.080,.072,dark],[s*.136,.164,.045,.067,.058,mid],
         [s*.155,.221,.017,.055,.045,bone],[s*.170,.289,-.057,.045,.043,ivory],
         [s*.211,.333,-.126,.039,.03,bone],[s*.278,.396,-.211,.024,.023,ivory],
         [s*.317,.47,-.254,.016,.014,cream],[s*.309,.505,-.243,.002,.002,cream]
-      ],X,11,HORN,(col,x,y,t,a)=>paint(col,dark,.4*max(0,sin(4*a+t*5))**2))
+      ],X,11,HORN,(col,x,y,t,a)=>paint(col,dark,.4*max(0,sin(4*a+t*5))**2),antler)
+      // The raised burr casts a dark collar at the base of each beam.
+      sweep(J.head,[
+        [s*.117,.121,.049,.066,.069,dark],[s*.126,.139,.047,.079,.073,bone],
+        [s*.133,.152,.044,.076,.072,ivory],[s*.137,.163,.043,.064,.052,mid]
+      ],X,16,HORN,(col,x,y,t,a)=>paint(col,dark,.52*max(0,cos(6*a))**2),
+        (a,t)=>({scale:1+.08*sin(a*5)+.05*cos(a*3+t)}))
       branch([s*.133,.205,.021],[s*.221,.242,.110],[s*.221,.366,.148],.037)
       branch([s*.174,.284,-.044],[s*.391,.302,-.062],[s*.423,.429,-.094],.037)
       branch([s*.234,.346,-.15],[s*.149,.431,-.142],[s*.163,.498,-.107],.03)
@@ -244,7 +283,13 @@ export function beastForms(m,tools){
     ],Z,15,FIN,(c,x,y,t)=>{
       const rim=paint(c,ivory,.52*clamp((.31-abs(y))*6))
       return y>.54&&t<.82?paint(dark,pip?0x944931:0x644333,t*.99):rim
-    })
+    },(a,t)=>({scale:1-.44*max(0,cos(a))**3*sin(t*PI),uv:[sin(a),t,2]}))
+    // Cartilage rolls inwards over a thin cupped ear. The root is
+    // set behind the cheek while the tip follows its own ear bone.
+    sweep(j,[
+      [s*.028,.058,.002,.022,.017,mid],[s*.079,.100,.002,.015,.013,ochre],
+      [s*.151,.137,-.035,.009,.010,ivory],[s*.251*len,.166,-.115,.002,.002,dark]
+    ],Z,7,HIDE)
     if(!pip)barb(j,[s*.012,-.013,-.031],[s*.148,-.038,-.074],[s*.245,.018,-.099],
       .071,.018,mid,ridge,Z,FIN)
   }
@@ -290,7 +335,7 @@ export function beastForms(m,tools){
         const d=[s*(.148+h*(.39+.27*sin(i*.81))),y-.005-.061*i,-.142-h]
         const fan=vane(J.neck,a,b,d,.045,.078,c,i===2?ivory:i%2?ridge:ochre,
           -.021+.008*i,pip?HIDE:FIN)
-        if(pip)guardHair(fan,J.neck,23,.069*size,()=>[s*.31,-.46,-.9,s,.02,.1])
+        guardHair(fan,J.neck,pip?23:15,.069*size,()=>[s*.31,-.46,-.9,s,.02,.1])
       }
       for(let i=0;i<4;i++){
         const y=.25-i*.058
@@ -340,9 +385,10 @@ export function beastForms(m,tools){
     for(const s of [-1,1]){
       for(let i=0;i<5;i++){
         const z=.232-.151*i,y=.761-.032*sin(i*.75)
-        vane(J.crest,[s*.079,y,z+.11],[s*.138,y+.04,z],
+        const fringe=vane(J.crest,[s*.079,y,z+.11],[s*.138,y+.04,z],
           [s*(.153+.022*sin(i*1.34)),y+.088-.026*i,z-.188],
           .042,.056,mid,i===2?ochre:ridge,.018,pip?HIDE:FIN)
+        if(pip)guardHair(fringe,J.crest,12,.083*size,()=>[s*.31,.13-.1*i,-.94,s,.61,.12])
       }
     }
   }
@@ -357,7 +403,11 @@ export function beastForms(m,tools){
       [0,.292,-1.431,.027,.026,ivory],[0,.351,-1.473,.002,.002,cream]
     ]
     for(const r of rows)r[2]=-.437+(r[2]+.437)*k
-    sweep(j,rows,X,14,HIDE)
+    const brush=sweep(j,rows,X,14,HIDE)
+    guardHair(brush,null,58,.067*size,(x,y,z)=>{
+      const slope=-z/size-.9
+      return [x*2.1,slope,-.95,x*9,.55,.24]
+    })
     for(let i=1;i<10;i++){
       const [,y,z,w]=rows[i]
       const length=.112-.006*i+.019*cos(i*1.42)
@@ -381,11 +431,16 @@ export function beastForms(m,tools){
     const j=(rear?J.leg:J.arm)[s<0?0:1]
     const upper=rear?.317:m.upper/size,lower=rear?.351:m.lower/size
     const w=rear?.111:.089
-    sweep(j,[
+    const haunch=sweep(j,[
       [0,.111,0,w*.28,w*.49,mid],[0,.037,.004,w,w*1.19,coat],
       [0,-.042,.006,w*1.12,w*1.45,coat],[0,-upper*.62,.006,w*.85,w*1.12,mid],
       [0,-upper*.88,0,w*.62,w*.84,tawny],[0,-upper-.041,0,w*.51,w*.53,mid]
     ],Z,14,HIDE,(col,x,y,t)=>paint(col,tawny,clamp(y*.67)*.67))
+    // Keep the underside of the folded elbow clear of the floor.
+    guardHair(haunch,j,24,.066*size,(x,y)=>{
+      if(y<-.76*upper*size)return
+      return [s*.16,-.88,-.51,s,-.23,-.18]
+    })
     // Small overlapping shields follow the deltoid and haunch.
     for(let i=0;i<3;i++){
       const h=.046-.063*i

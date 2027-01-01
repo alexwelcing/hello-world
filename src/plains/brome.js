@@ -16,31 +16,38 @@ export function seedHeads(world,i,j){
     const y=world.surface(x,z,r,survey)-.048
     const storage=retention(survey,world.exposure(x,z))
     const shade=blend(0x301f1d,0x66422a,rnd()),gold=blend(0xb97227,0xf9dd94,rnd())
+    const chaff=plume?blend(gold,0xffe5af,.42):gold
     for(let k=0;k<count;k++){
       const w=(.006+rnd()*.015)*(plume?.67:1)
       const a=rnd()*6.283,dx=Math.cos(a),dz=Math.sin(a)
       const radius=rnd()*.084,l=h*(.48+.6*rnd())
       const lean=plume?.16:.65
       const spread=l*lean*(.23+.77*rnd())
-      function point(t,r,lit){
+      function point(t,r,lit,tip=gold){
         // The long outer leaf bows. Short inner blades stay upright.
         const run=radius+spread*t*t
         const arc=plume?.026:l>h*.8?.18:.082
         return m.point([x+dx*run+dz*r+l*.225*t*t,y+l*(t-arc*t*t*t),z+dz*run-dx*r],
-          encode(blend(shade,gold,lit),storage),Math.min(255,Math.round(t*l*210)))
+          encode(blend(shade,tip,lit),storage),Math.min(255,Math.round(t*l*210)))
       }
       const a0=point(0,-w,0),b0=point(0,w,0),a1=point(.54,-w*.73,.82),b1=point(.54,w*.73,.32)
-      m.indices.push(a0,b0,b1,a0,b1,a1,a1,b1,point(1,0,1))
+      m.indices.push(a0,b0,b1,a0,b1,a1)
       if(plume&&k%2===0){
-        let left=point(.78,-w,.44),right=point(.78,w,.58)
+        // Alternate the hulls up the stem. Each tapers into its own awn.
+        // The root of each pair shares an edge with the previous pair so
+        // gusts cannot tear the seed head away from its stalk.
+        let left=point(.722,-w*.51,.44),right=point(.722,w*.51,.58)
+        m.indices.push(a1,b1,right,a1,right,left)
         for(let n=0;n<4;n++){
-          const t=.84+n*.056
-          const width=w*(n===3?.27:n===1?1.61:2.15)
-          const u=point(t,-width,.26+rnd()*.35),v=point(t,width,.77+rnd()*.22)
-          m.indices.push(left,right,v,left,v,u)
-          left=u;right=v
+          const t=.79+n*.062,s=n%2?1:-1
+          const width=w*(3.7-.49*n)
+          const barb=point(t+.089,s*width,.82+rnd()*.18,chaff)
+          const next=point(t+.041,s*w*.64,.49+rnd()*.29,chaff)
+          m.indices.push(left,right,next,s<0?left:right,next,barb)
+          if(s<0)left=next
+          else right=next
         }
-      }
+      }else m.indices.push(a1,b1,point(1,0,1))
     }
   }
   for(let k=0;k<223;k++){
@@ -55,8 +62,9 @@ export function seedHeads(world,i,j){
   // Keep the interaction corridor open, with a fringe of wild oats
   // where the near bank enters the lens.
   if(!i&&!j)for(const side of [-1,1])for(let k=0;k<32;k++){
-    const z=2.6+rnd()*1.47,x=side*(1.12+.57*rnd()+.12*Math.sin(z*4))
-    clump(x,z,.19+rnd()*.38,7,k%4===0)
+    const plume=k%4===0
+    const z=(plume?1.6:2.6)+rnd()*1.47,x=side*((plume?.91:1.12)+.57*rnd()+.12*Math.sin(z*4))
+    clump(x,z,(plume?.32:.19)+rnd()*.38,7,plume)
   }
   return m.finish()
 }
@@ -70,7 +78,7 @@ export function breezeMaterial(uniforms){
       uniform vec3 skyPaint,beamPaint,sun;
       uniform vec4 sunlight;
       uniform mat4 solar;
-      uniform sampler2D occluder;
+      uniform highp sampler2DShadow occluder;
       varying vec3 paint;
       ${responseGLSL}
       void main(){
@@ -93,7 +101,7 @@ export function breezeMaterial(uniforms){
         // A single depth tap per vertex lets the seed heads lean out
         // from a wall into light without shading every transparent gap.
         vec3 uvz=(solar*vec4(p,1.)).xyz*.5+.5;
-        float shadow=step(uvz.z-.0011,texture2D(occluder,uvz.xy).r);
+        float shadow=texture(occluder,uvz-vec3(0.,0.,.00095));
         float edge=max(abs(uvz.x-.5),abs(uvz.y-.5));
         float direct=sunlight.x*mix(shadow,1.,smoothstep(.43,.5,edge));
         float back=max(0.,dot(normalize(p-cameraPosition),sun));

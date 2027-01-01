@@ -5,7 +5,7 @@ import * as T from 'three'
 import {stream} from '../plains/landform.js'
 export {blend} from '../plains/mesh.js'
 export const WOOD=0, PAINT=1, LIME=2, IRON=3, GLAZE=4, CLOTH=5, GLASS=6,
-  COALS=7, FLAME=8, BRAID=9, QUILT=10, STONE=11
+  COALS=7, FLAME=8, BRAID=9, QUILT=10, STONE=11, ENDGRAIN=12
 export const TAU=2*Math.PI
 const {cos,sin,hypot}=Math
 function grow(a){
@@ -107,9 +107,12 @@ export function joinery(seed=42,capacity=4096){
     }
     // Cloth folds, worn seat surfaces and woven bands. u,v include
     // endpoints so adjoining panels meet without a hairline crack.
-    function cloth(m,n,point,color,kind=CLOTH,w=1,h=1){
+    // Optional nonuniform rows concentrate faces at a join or turned edge
+    // without stretching the material coordinates along the flat centre.
+    function cloth(m,rows,point,color,kind=CLOTH,w=1,h=1){
+      const n=Array.isArray(rows)?rows.length-1:rows
       for(let j=0;j<=n;j++)for(let i=0;i<=m;i++){
-        const u=i/m,v=j/n
+        const u=i/m,v=Array.isArray(rows)?rows[j]:j/n
         const a=vertex(point(u,v),typeof color==='function'?color(u,v):color,kind,u*w,v*h)
         if(i&&j)face(a-m-2,a-m-1,a,a-1)
       }

@@ -107,7 +107,7 @@ function contact(out,story,farm,reset){
     out.dz=clamp((ground(x,z+.2)-ground(x,z-.2))/.4,-.55,.55)
   }
 }
-export function roomPlay(company){
+export function roomPlay(company,plate){
   const poseFrame=new Float32Array(448)
   let layer,prior,last,clock=0,age=-1,room='',deck,fittings
   const bodies=Array.from({length:9},()=>({q:new T.Quaternion(),center:new T.Vector3()}))
@@ -132,7 +132,7 @@ export function roomPlay(company){
     }
     const farm=s[144]===2,handling=s[208]===1||s[208]===2
     if(handling&&!fittings){
-      fittings=[movableObjects(),movableObjects()]
+      fittings=[movableObjects(plate),movableObjects(plate)]
       company.add(fittings[0].root,fittings[1].root)
     }
     if(handling&&!farm&&!deck){
@@ -190,7 +190,7 @@ export function roomPlay(company){
     layer.update(mask&7?bodies:null,lights)
     if(fittings)for(let j=0;j<2;j++){
       const active=handling&&(mask&(7<<(3+3*j)))
-      fittings[j].update(active?props[j]:null,lights)
+      fittings[j].update(active?props[j]:null,lights,farm)
     }
     for(let i=last.count;i<hits.length;i++)hits[i].shown=false
     if(farm ? !handling : s[115]!==6){lens=null;return}
@@ -317,7 +317,10 @@ export function roomPlay(company){
     layer?.relight(day,yaw,room)
     if(fittings)for(const batch of fittings)batch.relight(day,yaw,room)
   }
-  return {pose,project,paw,hide,hits,dispose,relight}
+  function pads(residents){
+    if(fittings)for(const batch of fittings)batch.pads(residents)
+  }
+  return {pose,project,paw,hide,hits,dispose,relight,pads}
 }
 
 export function pickDistance(h,x,y){

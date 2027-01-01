@@ -102,6 +102,52 @@ function stone(m,x,y,z,r,c,rnd){
   m.indices.push(i,i+1,i+5,i+1,i+2,i+6,i+2,i+3,i+6,i+3,i+4,i+6,i+4,i,i+5,
     i+1,i+6,i+5,i+4,i+5,i+6)
 }
+
+// A broken seam of sedimentary rock, exposed where the creek has cut
+// into the bank. Each section follows the surveyed waterline. The dark
+// foot sinks below the water, a pale lip overhangs it, and the back of
+// the plate runs under the clay. Keep these in the static stone batch.
+function outcrops(m,world,i,j,cleared){
+  const X=i*SIZE,Z=j*SIZE,rnd=world.random(i,j,704)
+  m.kind=2
+  for(const side of [-1,1])for(let n=0;n<48;n++){
+    const z=Z+SIZE*((n+.16+.68*rnd())/48-.5)
+    const [c,w]=world.row(X,z),x=c+side*w
+    if(abs(x-X)>=SIZE/2||cleared(x,z))continue
+    const bed=noise(x*.68,z*.81,world.seed+746)
+    if(bed<-.23||rnd()<.17)continue
+    const size=.47+.5*rnd()+.25*bed
+    const length=(.24+.53*rnd())*size,lip=.041+.105*size
+    const offset=.045-.144*rnd(),rise=(rnd()-.5)*.065
+    const shale=blend(0x705954,0xc18455,.5+.38*bed),chalk=blend(shale,0xe9cb94,.53)
+    let previous
+    for(let k=0;k<4;k++){
+      const t=k/3-.5,v=z+length*t,[a,b]=world.row(x,v)
+      const bank=a+side*b
+      const d=offset+.064*rnd()+.36*t*t
+      const y=lip+rise*t-.18*t*t+.02*rnd()
+      const at=(u,h,col)=>m.point([bank+side*u,h,v],col)
+      const foot=at(d+.017,-.062,0x251d1e)
+      const seam=at(d+.032,y-.039,blend(shale,0x372324,.69))
+      const rim=at(d,y-.019,shale),cap=at(d+.026,y,k===1?chalk:shale)
+      const back=at(.37,y-.116,blend(shale,0x5d3a31,.31))
+      if(k===0||k===3)m.indices.push(foot,seam,back,seam,rim,cap,seam,cap,back)
+      if(k)for(let r=0;r<4;r++){
+        const p=previous+r,q=foot+r
+        m.indices.push(p,q,p+1,q,q+1,p+1)
+      }
+      previous=foot
+    }
+    // Thin chips shed from the shelf collect in a fan downstream.
+    for(let k=0;k<3;k++){
+      const v=z+length*.42+.17*rnd(),[a,b]=world.row(x,v)
+      const d=.1-.24*rnd(),u=a+side*(b+d)
+      const r=.045+.077*rnd()
+      stone(m,u,.002+.19*Math.max(0,d),v,r,blend(shale,chalk,rnd()),rnd)
+    }
+  }
+}
+
 function tuft(m,x,y,z,h,c,rnd,near){
   const w=h*(.21+.24*rnd()),bend=h*(.12+rnd()*.38)
   const count=near?7:3,root=blend(c,0x332524,.57)
@@ -125,20 +171,59 @@ function tuft(m,x,y,z,h,c,rnd,near){
     }else m.indices.push(left,right,tip)
   }
 }
-function reed(m,x,y,z,h,rnd){
-  const w=.008+h*.006,bend=h*(.027+rnd()*.125)
-  const a=[x-w,y-.03,z],b=[x+w,y-.03,z]
-  const left=[x+bend-w*.5,y+h,z],right=[x+bend+w*.5,y+h,z]
-  m.quad(a,b,right,left,0x89713e)
-  if(rnd()<.52){
-    for(let i=0;i<4;i++){
-      const o=i*.012,r=.016+rnd()*.011
-      m.quad([x+bend-r,y+h-o,z],[x+bend+r,y+h-o,z],[x+bend+r,y+h+.088-o,z],[x+bend-r,y+h+.094-o,z],i?0x583526:0x9e6f35)
+function reed(m,x,y,z,h,rnd,mature=false){
+  const w=.007+h*.006,bend=h*(.027+rnd()*.125)
+  const root=m.point([x-w,y-.04,z],0x352e23)
+  const base=m.point([x+w,y-.04,z+.005],0x635132)
+  const left=m.point([x+bend-w*.5,y+h,z],0x99783a)
+  const right=m.point([x+bend+w*.5,y+h,z],0xeac973)
+  m.indices.push(root,base,right,root,right,left)
+  if(mature||rnd()<.52){
+    // The spent spike is a three-sided cylinder with a bare rachis
+    // sticking out of the broken top, visible from the side as well.
+    const radius=.016+rnd()*.01,length=.083+rnd()*.069
+    const axis=x+bend,tilt=.005+rnd()*.021,tip=.041+.065*rnd()
+    const low=m.point([axis-.005,y+h-.047,z],0x4e321e)
+    const high=m.point([axis+tilt,y+h+length,z],0xe2ae60)
+    for(let k=0;k<3;k++){
+      const a=k*Math.PI*2/3,u=radius*sin(a),v=radius*cos(a)
+      m.point([axis+u,y+h-.024,z+v],k===1?0x986226:0x381e18)
+      m.point([axis+tilt+u*.92,y+h+length-.019,z+v*.94],k===1?0xc68839:0x683521)
+      const l=high+1+k*2,r=high+1+((k+1)%3)*2
+      m.indices.push(low,r,l,l,r,r+1,l,r+1,l+1,l+1,r+1,high)
     }
+    m.tri([axis+tilt-.007,y+h+length-.014,z],[axis+tilt+.008,y+h+length-.014,z],
+      [axis+tilt*1.64,y+h+length+tip,z+.01],0xd4ad64)
   }
   for(let s=-1;s<=1;s+=2){
-    const d=s*(.05+.1*rnd())
-    m.tri(a,[x+w*2,y,z],[x+d+bend,y+h*(.45+rnd()*.49),z+d*.4],s<0?0x715f36:0x867839)
+    const d=s*(.05+.16*rnd()),l=h*(.45+rnd()*.49)
+    // Folded leaves are dark at the root and bleached along the spine.
+    const a=x+.29*d+.34*bend,b=y+.69*l
+    const edge=m.point([a-w*1.61,b,z+d*.11],0x766234)
+    const ridge=m.point([a+w*1.34,b,z+d*.18],0xc2a250)
+    const tip=m.point([x+d+bend,y+l,z+d*.61],0xe0b765)
+    m.indices.push(root,base,ridge,root,ridge,edge,edge,ridge,tip)
+  }
+}
+
+// Sparse stands share a root crown just above the gravel. Keep the
+// shallows free for the residents and the reach of the player's reed.
+function rushes(m,world,i,j,cleared){
+  const X=i*SIZE,Z=j*SIZE,rnd=world.random(i,j,705)
+  for(const side of [-1,1])for(let n=0;n<20;n++){
+    const z=Z+SIZE*((n+rnd())/20-.5)
+    const [c,w]=world.row(X,z),x=c+side*(w+.221)
+    if(abs(x-X)>=SIZE/2||cleared(x,z)||abs(z)<1.96&&abs(x)<2.46)continue
+    if(noise(x,z*.85,world.seed+96)<-.08)continue
+    const size=.37+.41*rnd()
+    for(let k=0;k<5;k++){
+      const v=z+.235*(rnd()-.5),row=world.row(x,v)
+      const u=row[0]+side*(row[1]+.15+.162*rnd())
+      if(cleared(u,v))continue
+      const survey=world.drainageAt(u,v,row),y=world.surface(u,v,row,survey)
+      m.kind=3+retention(survey,world.exposure(u,v))
+      reed(m,u,y,v,size*(k?.39+.42*rnd():1),rnd,!k)
+    }
   }
 }
 
@@ -190,5 +275,9 @@ export function flora(m,world,i,j,lod){
         reed(m,x,y,z,.23+rnd()**1.3*.78,rnd)
       }else if(d>.38&&!open&&!(z>1.5&&z<4.5&&abs(x)<1.18))tuft(m,x,y,z,.094+rnd()**2*.38,blend(0x654b2b,0xd6a552,rnd()),rnd,true)
     }
+  }
+  if(!lod){
+    outcrops(m,world,i,j,cleared)
+    rushes(m,world,i,j,cleared)
   }
 }

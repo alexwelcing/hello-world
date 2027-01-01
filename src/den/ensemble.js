@@ -39,7 +39,7 @@ function incident(pos,frame,fixtures,open,main,day,local){
 export function ensemble(stage,scene,plains){
   const company=new T.Group(),p=new T.Vector3()
   stage.add(company)
-  const follow=tracker(),play=roomPlay(company),dust=scuffs(company)
+  const follow=tracker(),play=roomPlay(company,plains.backplate),dust=scuffs(company)
   const level=()=>0
   const ground=(x,z)=>footing(plains.world,x,z)
   let lastPlan,fixtures,deckLens
@@ -144,8 +144,10 @@ export function ensemble(stage,scene,plains){
       r.animate({t:clock,dt,walk,carrying,pose,flight:airborne?s[h+1]*.001:0,
         ground:elevated?story.cast[i].surface||null:live?level:story.ground||ground,look:company.localToWorld(r.look.fromArray(look)),
         rest:r.motion.rest,pet:r.motion.pet,grip:story.cast[i].reach,grasp:play.paw(story.cast[i].grasp),joy:pet?.69:.04,curious:interest,reduced})
+      r.motion.onTop=elevated&&!airborne
+      r.motion.platform=live&&pos[0]<-4.3
       r.shadow.position.copy(r.root.position)
-      if(airborne)r.shadow.position.y-=height
+      if(elevated)r.shadow.position.y-=height
       r.shadow.position.y+=inside>.3?.051:.013
     }
     dust.update(s,story,reduced)
@@ -162,6 +164,7 @@ export function ensemble(stage,scene,plains){
     for(const [i,r] of residents.entries()){
       const u=r.mesh.material.uniforms,inside=r.motion.inside
       dayCoat(u,day)
+      u.exteriorKey.value=(1-inside)*day.direct
       borrow(u,day,frame.rotation,room,inside)
       if(inside){
         u.roomFromWorld.value.copy(company.matrix).invert()
@@ -169,11 +172,12 @@ export function ensemble(stage,scene,plains){
         for(const k of keys)u[k].value.lerp(light[k],inside)
         u.sunDir.value.normalize()
       }
-      r.shadow.userData.fit(r)
+      r.shadow.userData.fit(r,day.direct,inside,r.motion.platform)
       p.copy(r.root.position);p.y+=.68
       company.localToWorld(p)
       place(points[i?'brin':'pip'],p.x,p.y,p.z,.59)
     }
+    play.pads(residents)
   }
   function stats(){
     const h=plains.houses.stats()

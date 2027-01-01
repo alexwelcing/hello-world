@@ -42,7 +42,8 @@ export function makeScene(canvas,recipe,notify){
   scene.add(light,new T.HemisphereLight(0xd1c8b3,0xddaf8a,1.74))
   function homeResident(i,raw){
     const r=createResident(i,raw,0,low||far)
-    r.shadow=shade()
+    plains.receiver(r.mesh.material)
+    r.shadow=shade(plains.backplate)
     r.food=berries()
     scene.add(r.food)
     scene.add(r.root,r.shadow)
@@ -177,7 +178,11 @@ export function makeScene(canvas,recipe,notify){
       r.root.position.lerp(p.set(x,y,z),first?1:1-exp(-dt*20))
     }
     span=plains.draw(s,residents,dt,reduced)
-    for(const r of residents)dayCoat(r.mesh.material.uniforms,plains.light)
+    for(const r of residents){
+      const u=r.mesh.material.uniforms
+      dayCoat(u,plains.light)
+      u.exteriorKey.value=plains.light.direct
+    }
     plains.position(scene)
     place(doorPoint,sill.x,sill.y+4.66,sill.z,.7)
     const density=canvas.width/span
@@ -246,12 +251,12 @@ export function makeScene(canvas,recipe,notify){
       }
       if(a===5)target.pet=clamp((s[off+8]/1000+.37)*(1-clamp(at/1.8)))
       if(a===5 && phase!==7)target.joy=target.pet*.68
-      for(const key in m)m[key]=damp(m[key],target[key],key==='pet'?14:7,first?1:dt)
+      for(const key in target)m[key]=damp(m[key],target[key],key==='pet'?14:7,first?1:dt)
       r.look.set(gazeX,a===4&&phase===7?1.07:face?.53:a===2?.15:1.95,gazeZ)
       if(toy.visible)r.look.copy(toy.position)
       if(ritual)r.look.set(.7*sin(beat*.42),s[78]===48?3:.9+.42*sin(beat),1.6)
       r.animate({t:active,dt,look:r.look,...m,reduced,ground:busy||ritual?null:ground})
-      r.shadow.userData.fit(r)
+      r.shadow.userData.fit(r,plains.light.direct)
       const rp=r.root.position
       place(points[i?'brin':'pip'],rp.x,rp.y+.8,rp.z,.64)
     }

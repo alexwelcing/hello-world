@@ -47,7 +47,14 @@ export function landscape(renderer,parent,view,time){
   const sky=storm(uniforms)
   staticScene.add(sky)
   const depth=shadowField(renderer,staticScene,uniforms)
-  const water=creek(uniforms)
+  function receiver(material){
+    material.defines.HOME_LIGHT=1
+    const u=material.uniforms
+    u.solar=uniforms.solar
+    u.occluder=uniforms.occluder
+    u.exteriorKey={value:0}
+  }
+  const water=creek(uniforms,cache.receiver)
   const air=windLayer(stage,view,uniforms)
   const rain=precipitate(stage,uniforms)
   stage.add(water.surface)
@@ -175,7 +182,11 @@ export function landscape(renderer,parent,view,time){
     // On constrained devices, prepare the map a little ahead of the
     // weather repaint so both expensive passes needn't land on one frame.
     const compact=cache.limited()
+    water.compact.value=compact||view.moving
     const solarStep=compact?Math.floor((seconds+.3)/4):step
+    // A save can start behind a closed door. Initialise comparison state
+    // for the coat sampler without rendering or advancing the outdoor clock.
+    if(indoors&&shadowStep===undefined)depth.prepare()
     if(!indoors&&(dirtyLight||shadowStep!==solarStep)){
       uniforms.sun.value.fromArray(daylight(4*solarStep+2).sun)
       sky.visible=false;depth(compact);sky.visible=true
@@ -209,9 +220,10 @@ export function landscape(renderer,parent,view,time){
   function resize(w,h,low){
     view.resize(w,h)
     cache.resize(w,h,low)
+    shadowStep=undefined
     dirtyLight=true
   }
-  return {draw,resize,tune,water,houses,get light(){return light},get world(){return world},get ox(){return grid.x},get oz(){return grid.z},
+  return {backplate:cache.receiver,draw,resize,tune,receiver,water,houses,get light(){return light},get world(){return world},get ox(){return grid.x},get oz(){return grid.z},
     ground:(x,z)=>world.surface(x,z),edge:z=>world.channel(z),
     position(obj){obj.position.set(-grid.x,0,-grid.z);obj.visible=Math.hypot(view.x,view.z)<48},
     ripple(x,z){water.pod.value.set(x-grid.x,z-grid.z)},

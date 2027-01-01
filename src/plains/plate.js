@@ -160,5 +160,5 @@ export function plate(renderer,stage,{grain,base,breezeTime,sunlight,beamPaint})
     }
     view.crop(crop)
   }
-  return {bake,resize,limited,invalidate:()=>{dirty=true},stats:()=>({bakes,compact,pressured:pressure>0,pressure,plate:[target.width,target.height]})}
+  return {receiver:{depth:target.depthTexture,colour:target.texture,crop},bake,resize,limited,invalidate:()=>{dirty=true},stats:()=>({bakes,compact,pressured:pressure>0,pressure,plate:[target.width,target.height]})}
 }

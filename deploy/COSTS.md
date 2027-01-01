@@ -1,5 +1,19 @@
 # Delivery costs
 
+## Light and surface update, January 1, 2027
+
+The existing global Firebase Hosting site in `witching-606c6` serves the signed-out static build. On January 1, 2027 a managed OIDC read of the [Google Cloud Billing Catalog](https://cloud.google.com/billing/docs/reference/rest/v1/services.skus/list) returned the USD rates below, effective 08:00 UTC. Assume 30 days of availability, one retained build, 200 visits and no shared free allowance. Building locally and uploading have an estimated one-time charge of $0. No service, compute instance, database, GPU, paid build or increased logging configuration is needed.
+
+| Additional cost over 30 days | Assumption | USD |
+|---|---|---:|
+| Retained hosting files, 6B36-F770-533F | 0.002 GiB × $0.026/GiB-month | 0.000052 |
+| Outgoing data, 5DF2-5F92-77F0 | 0.05 GiB extra × $0.15/GiB | 0.007500 |
+| Possible logging, 143F-A1B0-E0BE | 0.01 GiB × $0.50/GiB | 0.005000 |
+
+The estimate adds **$0.012552 per 30 days**, or about **$0.142 per month for the garden** including the previous estimate. Storage recurs while retained. The usage amounts are allowances for uncertainty in transfer and log volume. Cache hits, crawlers, unusual download volumes, retention and shared pricing tiers can change them. Taxes, support, unrelated resources and future training are excluded.
+
+The available billing export stops at December 4, 2026, 13:00 UTC. Partial December net costs were $10.83 account-wide and $4.59 in the project. November net totals were $599.64 and $461.20 respectively. Inventory included a running instance, 50 GB of standard persistent disk, one reserved address, 39 Cloud Run services with zero minimum instances, two stopped Cloud SQL instances with 10 GB disks and 17 buckets. January month-to-date charges and a current recurring forecast were unavailable. The account projection is the unknown existing forecast plus the increment above. The $1,000 monthly target cannot be verified from this data. No hard cap was verified.
+
 ## Resident moves, January 1, 2027
 
 A read-only [Cloud Billing Catalog](https://cloud.google.com/billing/docs/reference/rest/v1/services.skus/list) query using managed OIDC returned the following USD prices effective January 1, 2027, 08:00 UTC. This release changes static files on the existing global Firebase Hosting site in `witching-606c6`. Assume one extra retained build and continuous availability for 30 days. The local build and upload add no expected setup charge. Simulation, animation, player history and inference stay on the device. There is no added database, server runtime, paid builder or GPU.

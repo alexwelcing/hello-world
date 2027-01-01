@@ -141,6 +141,7 @@ function traffic(x,z){
 function floorboards(g){
   const {box,rnd,cloth,quad,tri}=g
   const step=(span-.046)/41
+  const eased=[0,.046,.954,1]
   // Sawn fir, staggered butt joints and set nail heads. Fine scores
   // are actual tapered slivers and keep their own silhouette at grazing.
   box(0,-.028,-depth/2,span-.044,.046,depth,gap)
@@ -153,7 +154,9 @@ function floorboards(g){
       const c=blend(0x764936,0xbc8d56,rnd())
       const w=step-.004,length=b-a-.004
       const scale=rnd(.87,1.16),stretch=rnd(.79,1.29)
-      cloth(4,2,(s,t)=>[x+(t-.5)*w,.004,a+.002+s*length],(s,t)=>{
+      // Edges worn round by shoes. The opposing slopes take a different
+      // light when the sun moves through the two sides of the room.
+      cloth(3,eased,(s,t)=>[x+(t-.5)*w,t===0||t===1?.0017:.004,a+.002+s*length],(s,t)=>{
         const z=a+s*length
         const seam=min(s,1-s,t,1-t)
         const shade=.35*(1-ramp(.025,.69,min(half-abs(x),z+depth)))

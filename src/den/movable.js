@@ -6,6 +6,7 @@ import {borrow,receivers,receiverGLSL,shadowGLSL} from './window-light.js'
 import {joinery,blend,TAU,WOOD,PAINT,IRON} from './room-mesh.js'
 import {heirlooms} from './heirlooms.js'
 import {compounds} from './profiles.js'
+import {bindReceiver,projectReceiver} from '../plains/receiver.js'
 import {stream} from '../plains/landform.js'
 
 const {sin,cos}=Math
@@ -200,6 +201,8 @@ const vertexShader=`
   }`
 const fragmentShader=`
   ${receiverGLSL}
+  uniform vec3 feet[8];
+  uniform int footCount;
   uniform sampler2D fibre;
   uniform vec3 stove,lamp;
   uniform vec2 bounds;
@@ -293,6 +296,15 @@ const fragmentShader=`
       rgb+=vec3(.31,.33,.35)*smoothstep(.76,.999,gloss)*(.57+.65*wash.r);
     }
     rgb+=spec*smoothstep(.931,.999,gloss)*vec3(.978,.868,.681);
+    // A resident standing on a movable object darkens its actual surface.
+    // Test in three dimensions so the marks stop at edges and tilted legs.
+    float nearPad=1.;
+    for(int i=0;i<8;i++){
+      if(i>=footCount)break;
+      vec3 d=point-feet[i];
+      nearPad=min(nearPad,dot(d,d));
+    }
+    rgb*=.34+.66*smoothstep(.002,.029,nearPad);
     gl_FragColor=vec4(rgb,1.);
   }`
 
@@ -324,10 +336,11 @@ export function foothold(){
 // Project each physical part onto its local ground plane. The three
 // projected box axes bound a convex hexagon. Its silhouette stays valid
 // as a board tips over, even when a pair of legs lies flat on the dirt.
-function shadowGeometry(kinds){
+function shadowGeometry(kinds,plate){
   const geo=new T.InstancedBufferGeometry()
-  geo.setAttribute('position',new T.Float32BufferAttribute([-1,0,1,1,0,1,1,0,-1,-1,0,-1],3))
-  geo.setIndex([0,1,2,0,2,3])
+  const corners=plate?new T.BoxGeometry(2,2,2):new T.PlaneGeometry(2,2).rotateX(-Math.PI/2)
+  geo.setAttribute('position',corners.attributes.position)
+  geo.setIndex(corners.index)
   const centers=[],axes=[[],[],[]]
   for(const [i,kind] of kinds.entries()){
     for(const {center,basis} of compounds[kind]){
@@ -340,9 +353,10 @@ function shadowGeometry(kinds){
   geo.instanceCount=centers.length/4
   return geo
 }
-function shadows(uniforms,kinds){
-  const geo=shadowGeometry(kinds)
+function shadows(uniforms,kinds,plate){
+  const geo=shadowGeometry(kinds,plate)
   const material=new T.ShaderMaterial({uniforms,transparent:true,depthWrite:false,
+    side:plate?T.BackSide:T.FrontSide,defines:plate?{PLATE:1}:{},
     vertexShader:`
       attribute vec4 centerId;
       attribute vec3 localX,localY,localZ;
@@ -351,6 +365,12 @@ function shadows(uniforms,kinds){
       uniform vec4 ground[3];
       varying vec3 distances,extents;
       varying vec2 fade;
+      #ifdef PLATE
+        uniform bool terrain;
+        varying vec4 wall;
+        varying vec2 dir;
+        varying vec3 axisX,axisZ;
+      #endif
       vec2 side(vec2 v){
         return vec2(-v.y,v.x)*inversesqrt(max(1.e-8,dot(v,v)));
       }
@@ -362,6 +382,11 @@ function shadows(uniforms,kinds){
         mat4 m=pose[i];
         vec4 g=ground[i];
         vec2 ray=castRay(m[3].xyz,g.y);
+        bool volume=false;
+        #ifdef PLATE
+          volume=terrain&&g.y>.5;
+          if(volume)g.zw=vec2(0.);
+        #endif
         ray/=max(.55,1.+dot(ray,g.zw));
         vec3 U=mat3(m)*localX;
         vec3 V=mat3(m)*localY;
@@ -371,7 +396,7 @@ function shadows(uniforms,kinds){
         float h=max(0.,mid.y-g.x-dot(mid.xz-m[3].xz,g.zw));
         float lift=max(0.,h-abs(U.y)-abs(V.y)-abs(W.y));
         float blur=.035+.14*h+.07*lift;
-        fade=vec2(blur,(.49*mix(1.,.38+.62*solarWash.x,g.y)+.18*(1.-smoothstep(.02,.17,h)))/(1.+3.4*lift));
+        fade=vec2(blur,(.51*mix(1.,.38+.62*solarWash.x,g.y)+.18*(1.-smoothstep(.02,.17,h)))/(1.+mix(3.4,1.44,g.y)*lift));
         vec2 q=position.xz*(abs(u)+abs(v)+abs(w)+blur);
         vec2 a=side(u),b=side(v),d=side(w);
         distances=vec3(dot(a,q),dot(b,q),dot(d,q));
@@ -380,21 +405,56 @@ function shadows(uniforms,kinds){
         extents+=1.-step(vec3(1.e-8),vec3(dot(u,u),dot(v,v),dot(w,w)));
         vec2 p=mid.xz+q+ray*h;
         float y=g.x+dot(p-m[3].xz,g.zw)+.005;
+        #ifdef PLATE
+          // The plane remains exact on floorboards and on the deck. On
+          // a hill, evaluate the three slab distances on the curved land.
+          dir=ray;
+          axisX=vec3(a.x,b.x,d.x);axisZ=vec3(a.y,b.y,d.y);
+          wall=vec4(p.x,g.x,p.y,volume?1.:0.);
+          // Extrude along the light ray. Even a pencil-thin leg needs
+          // only its own footprint at each height, not a block as wide
+          // as the whole projection from the top of the bank to its foot.
+          if(volume){
+            float dy=position.y*.55;
+            y=g.x+dy;
+            p-=ray*dy;
+          }
+        #endif
         gl_Position=m[3].w==0.?vec4(0.,0.,2.,1.):projectionMatrix*modelViewMatrix*vec4(p.x,y,p.y,1.);
       }`,
     fragmentShader:`
       varying vec3 distances,extents;
       varying vec2 fade;
+      #ifdef PLATE
+        uniform bool terrain;
+        varying vec4 wall;
+        varying vec2 dir;
+        varying vec3 axisX,axisZ;
+      #endif
+      #ifdef PLATE
+        ${projectReceiver}
+      #endif
       void main(){
-        vec3 e=abs(distances)-extents;
+        vec3 d=distances;
+        #ifdef PLATE
+          if(wall.w>.5){
+            vec3 r=surface()-wall.xyz;
+            if(abs(r.y)>.55)discard;
+            vec2 offset=r.xz+dir*r.y;
+            d+=axisX*offset.x+axisZ*offset.y;
+          }else gl_FragDepth=gl_FragCoord.z;
+        #endif
+        vec3 e=abs(d)-extents;
         float edge=max(max(e.x,e.y),e.z);
         float opacity=fade.y*(1.-smoothstep(-fade.x,fade.x,edge));
         gl_FragColor=vec4(.107,.069,.045,opacity);
       }`})
-  return new T.Mesh(geo,material)
+  const mesh=new T.Mesh(geo,material)
+  if(plate)bindReceiver(mesh,plate)
+  return mesh
 }
 
-export function movableObjects(){
+export function movableObjects(plate){
   const root=new T.Group(),pose=[],ground=[]
   for(let i=0;i<3;i++){
     pose.push(new T.Matrix4())
@@ -408,15 +468,17 @@ export function movableObjects(){
   dye.needsUpdate=true
   const stove=new T.Vector3(),lamp=new T.Vector3(),bounds=new T.Vector2()
   const marks=Array.from({length:3},()=>new T.Vector4())
-  const uniforms={...receivers(),kinds:{value:new T.Vector3(1,2,3)},marks:{value:marks},pose:{value:pose},ground:{value:ground},fibre:{value:dye},
+  const feet=Array.from({length:8},()=>new T.Vector3())
+  const uniforms={...receivers(),feet:{value:feet},footCount:{value:0},terrain:{value:false},kinds:{value:new T.Vector3(1,2,3)},marks:{value:marks},pose:{value:pose},ground:{value:ground},fibre:{value:dye},
     stove:{value:stove},lamp:{value:lamp},bounds:{value:bounds}}
   const material=new T.ShaderMaterial({uniforms,vertexShader,fragmentShader,side:T.DoubleSide})
   const kinds=[1,2,3]
-  const mesh=new T.Mesh(geometry(kinds),material),shade=shadows(uniforms,kinds)
+  const mesh=new T.Mesh(geometry(kinds),material),shade=shadows(uniforms,kinds,plate)
   mesh.frustumCulled=shade.frustumCulled=false
   root.add(mesh,shade)
   root.visible=false
-  function update(poses,lights){
+  function update(poses,lights,terrain=false){
+    uniforms.terrain.value=terrain
     root.visible=!!poses
     if(!poses)return
     // Rebuild both buffers together only when a visible profile changes.
@@ -433,7 +495,7 @@ export function movableObjects(){
       mesh.geometry.dispose()
       shade.geometry.dispose()
       mesh.geometry=geometry(kinds)
-      shade.geometry=shadowGeometry(kinds)
+      shade.geometry=shadowGeometry(kinds,plate)
     }
     if(lights){
       stove.fromArray(lights.stove)
@@ -468,5 +530,13 @@ export function movableObjects(){
       child.geometry.dispose()
     }
   }
-  return {root,update,dispose,relight:(day,yaw,room)=>borrow(uniforms,day,yaw,room)}
+  function pads(residents){
+    let count=0
+    for(const {motion,shadow} of residents)if(motion.onTop){
+      const anchors=shadow.material.uniforms.anchors.value
+      for(const k of [0,1,4,5])feet[count++].copy(anchors[k]).add(shadow.position)
+    }
+    uniforms.footCount.value=count
+  }
+  return {root,update,dispose,pads,relight:(day,yaw,room)=>borrow(uniforms,day,yaw,room)}
 }

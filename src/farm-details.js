@@ -49,13 +49,22 @@ function lantern(g,x,y,z){
   rod([x,y+.542,z-.229],[x,y+.555,z+.044],.023,.023,iron)
   rod([x,y+.381,z-.218],[x,y+.548,z-.032],.021,.016,iron)
   disc(0,.078,.126,.089,glaze,true)
-  disc(.077,.157,.065,.097,0xc39351)
-  disc(.156,.31,.098,.062,0xe4cd91)
+  // The glass shares the day/night response of the window panes.
+  // Keep the rolled brass lip, wire guard and enamel on opaque paint.
+  disc(.061,.081,.099,.096,0xbb8c52)
+  g.kind(0)
+  disc(.081,.157,.065,.097,0xad7336)
+  disc(.157,.31,.097,.062,0x987c56)
+  g.kind(1)
   disc(.306,.374,.118,.063,glaze)
+  disc(.303,.312,.122,.122,0xbf8f52)
   disc(.371,.402,.068,.081,iron,true)
   g.tri([x-.047,y+.125,z+.088],[x-.017,y+.159,z+.104],[x-.044,y+.283,z+.061],0xfff0ce)
   for(const s of signs){
     const a=[x+s*.135,y+.121,z],b=[x+s*.124,y+.314,z]
+    const joint=[x+s*.061,y+.17,z+.085]
+    rod([x+s*.035,y+.08,z+.06],joint,.006,.006,iron,3)
+    rod(joint,[x+s*.048,y+.304,z+.059],.006,.006,iron,3)
     rod([x+s*.084,y+.035,z],a,.019,.017,glaze)
     rod(a,b,.017,.017,glaze)
     rod(b,[x+s*.047,y+.372,z],.019,.015,glaze)

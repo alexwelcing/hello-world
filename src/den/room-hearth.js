@@ -1,4 +1,4 @@
-import {TAU,blend,WOOD,IRON,GLAZE,COALS,FLAME,STONE} from './room-mesh.js'
+import {TAU,blend,WOOD,IRON,GLAZE,COALS,FLAME,STONE,ENDGRAIN} from './room-mesh.js'
 
 const {sin,cos,PI}=Math
 const iron=0x312f2a, rim=0x585248, soot=0x161714, brass=0xab7939, copper=0xa8542a
@@ -50,8 +50,15 @@ function splitLogs(g){
     const x=-.287+(j%2)*.094+.192*i,y=.192+.172*j,z=rnd(.24,.367)
     const r=rnd(.088,.113)
     rod([x+rnd(-.044,.044),y,-.319],[x,y,z],r,0x533623,WOOD,r*.88,7)
-    rod([x,y,z],[x,y,z+.008],r*.788,blend(0xaa7640,0xc79a66,rnd()),WOOD,r*.79,7)
-    rod([x,y,z+.01],[x+.053,y-.045,z+.01],.005,0x694429,WOOD,.002,3)
+    // The ring coordinate follows the irregular bark line back to the
+    // pith. One broad split and a shorter check stop at different rings.
+    const hue=blend(0xaa7640,0xc79a66,rnd()),angle=i*2.1+j*1.27
+    const point=(a,t,h)=>[x+r*(.074*sin(angle)+t*cos(a)),y+r*t*sin(a),z+h]
+    g.cloth(14,2,(s,t)=>point(s*TAU,t*(.749+.046*cos(7*TAU*s)),.007),
+      (s,t)=>t===1?blend(hue,0x573522,.39):hue,ENDGRAIN,1,r)
+    for(const a of [angle,angle+2.4]){
+      g.tri(point(a,a===angle?.11:.42,.009),point(a-.069,.74,.009),point(a+.065,.74,.009),soot)
+    }
   }
 }
 
@@ -106,6 +113,16 @@ export function hearth(mesh){
   }
   box(.391,.748,.501,.137,.037,.033,brass,IRON,.12)
   arc(0,.884,.483,.291,.079,0,PI,.018,iron)
+  // A fluted fan cast into the fire door. Leave the mica clear between
+  // the bars, with polished fasteners picking up the light at the ends.
+  for(let j=1;j<10;j++){
+    const a=PI*j/10
+    rod([.088*cos(a),.914,.483],[.262*cos(a),.892+.067*sin(a),.483],.005,rim,IRON,.009,5)
+  }
+  for(const s of [-1,1])for(const t of [-1,1]){
+    const x=s*.288,y=.727+t*.165
+    rod([x,y,.498],[x,y,.509],.014,brass,IRON,.009,7)
+  }
   rod([0,1.034,.364],[0,1.034,.441],.07,brass,IRON,.059,18)
   box(0,1.036,.446,.072,.023,.01,soot,IRON)
   // Counterweighted draft shutter under the hob, worn nickel strip,
