@@ -56,7 +56,12 @@ export function denInterface({view,send,watch,message,pet,resume}){
   // Select the object at pointer-down. A moving ball can leave the
   // fingertip before release. A cancellation must never become a shove.
   const canvas=get('garden')
-  let held,suppress=false,hinted=false
+  let held,greeting,suppress=false,hinted=false
+  function residentAt(x,y){
+    const pts=view().points
+    const d=[pts.pip,pts.brin].map(p=>Math.hypot(x-p.x,y-p.y)/p.r)
+    return Math.min(...d)<=1.15?Number(d[1]<d[0]):-1
+  }
   // A frame can stream out while a finger is still down. Never send
   // its impulse to a newly arrived load or another parcel's same slot.
   function address(id){
@@ -70,7 +75,7 @@ export function denInterface({view,send,watch,message,pet,resume}){
   }
   canvas.addEventListener('pointerdown',e=>{
     if(!e.isPrimary||e.button!==0)return
-    held=null;suppress=false
+    held=greeting=null;suppress=false
     if(!canThrow())return
     const {hits}=view().den.play
     let best=1
@@ -87,6 +92,11 @@ export function denInterface({view,send,watch,message,pet,resume}){
       best=score
     }
     if(held)canvas.setPointerCapture(e.pointerId)
+    else if(s[115]===6){
+      // Keep the visible subject through the tap. The pair can move
+      // or the camera can cut while the browser synthesizes a click.
+      greeting={pointer:e.pointerId,x:e.clientX,y:e.clientY,who:residentAt(e.clientX,e.clientY)}
+    }
   })
   canvas.addEventListener('pointerup',e=>{
     if(!held||e.pointerId!==held.pointer)return
@@ -99,7 +109,10 @@ export function denInterface({view,send,watch,message,pet,resume}){
       command(word)
     }
   })
-  function drop(e){if(held?.pointer===e.pointerId)held=null}
+  function drop(e){
+    if(held?.pointer===e.pointerId)held=null
+    if(e.type==='pointercancel'&&greeting?.pointer===e.pointerId)greeting=null
+  }
   canvas.addEventListener('pointercancel',drop)
   canvas.addEventListener('lostpointercapture',drop)
   canvas.addEventListener('click',e=>{
@@ -109,9 +122,11 @@ export function denInterface({view,send,watch,message,pet,resume}){
       const p=view().doorPoint
       if(Math.abs(e.clientX-p.x)<=p.r&&Math.abs(e.clientY-p.y)<=1.38*p.r)go.click()
     }else if(s[115]===6){
-      const pts=view().points
-      const hits=[pts.pip,pts.brin].map(p=>Math.hypot(e.clientX-p.x,e.clientY-p.y)/p.r)
-      if(Math.min(...hits)<=1.15)pet(hits[0]<hits[1]?0:1)
+      const down=greeting
+      greeting=null
+      if(down&&Math.hypot(down.x-e.clientX,down.y-e.clientY)>10)return
+      const who=down?.who??residentAt(e.clientX,e.clientY)
+      if(who>=0)pet(who)
     }
   })
   function update(state,locked){

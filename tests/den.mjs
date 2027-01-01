@@ -171,7 +171,11 @@ try{
   const pick=await page.waitForFunction(()=>{
     const {points,den}=gardenProbe(),p=points.pip
     if(p.x<12||p.x>innerWidth-12||p.y<96||p.y>innerHeight-120)return
-    if(den.objects.some(h=>h.shown&&!h.local.outdoors&&Math.hypot(h.x-p.x,h.y-p.y)<h.r+20))return
+    // Long objects are picked along their full projected axis. A clear
+    // centre can still be covered by the end of a branch or a bench.
+    if(den.objects.some(h=>h.shown&&!h.local.outdoors&&Math.hypot(h.x-p.x,h.y-p.y)<
+      (h.segment?Math.hypot(h.segment.x,h.segment.y)+h.segment.r:h.r)+20))return
+    if(Math.hypot(points.brin.x-p.x,points.brin.y-p.y)<.6*points.brin.r)return
     return [p.x,p.y]
   })
   await page.touchscreen.tap(...await pick.jsonValue())

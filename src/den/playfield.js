@@ -116,13 +116,18 @@ export function roomPlay(company){
     if(deck)deck.visible=handling&&!farm
     const site=story.site
     const key=site?[site.i,site.j,site.ni,site.nj,handling].join(','):handling?'house':'den'
-    const reset=!last||room!==key||s[0]<age||s[0]>age+(farm?1:3)
+    // Dropped ticks break interpolation, but the lens still describes
+    // this room. Discarding it would force a new plate after every slow
+    // frame, even when both actors remain comfortably inside the gate.
+    const changed=!last||room!==key||s[0]<age
+    const reset=changed||s[0]>age+(farm?1:3)
     if(reset||s[0]!==age){
       prior=last
       last={s,count:handling?9:3,mask:activeMask(s)}
       last.poses=Array.from({length:last.count},(_,i)=>sample(s,i,last.mask))
       clock=0
-      if(reset){prior=last;lens=null;cut=-60}
+      if(reset)prior=last
+      if(changed){lens=null;cut=-60}
       age=s[0];room=key
     }else clock+=dt
     const f=reduced?1:Math.min(1,clock*20)
@@ -216,7 +221,7 @@ export function roomPlay(company){
     // Hold the plate while the two silhouettes read. Reframe only when
     // someone approaches an edge or passes in front of the other.
     const [a,b]=story.cast.map(c=>c.pos)
-    if(s[116]<42)lens=null
+    if(s[116]<42){lens=null;cut=-60}
     const view=lens||hearth
     const [left,near]=projected(view,a),[right,far]=projected(view,b)
     const edge=Math.max(Math.abs(left),Math.abs(right))

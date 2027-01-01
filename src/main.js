@@ -317,8 +317,12 @@ worker.onmessage=({data})=>{
 worker.onerror=e=>error(e.message||'The local engine did not load.')
 start()
 if('serviceWorker' in navigator){
-  navigator.serviceWorker.register('/sw.js').then(()=>navigator.serviceWorker.ready)
-    .then(()=>{session.offline=true}).catch(()=>message('Offline cache unavailable. Keep this tab open.'))
+  // A controlled page can boot straight from its installed cache even
+  // when the browser cannot reach the network to check for an update.
+  navigator.serviceWorker.ready.then(()=>{session.offline=true})
+  navigator.serviceWorker.register('/sw.js').catch(()=>{
+    if(!navigator.serviceWorker.controller)message('Offline cache unavailable. Keep this tab open.')
+  })
 }
 // A device probe is distinct from the production WebGL 2 path.
 if(navigator.gpu)navigator.gpu.requestAdapter().then(a=>a?.requestDevice()).then(d=>{

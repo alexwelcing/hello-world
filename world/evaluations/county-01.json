@@ -1,0 +1,161 @@
+{
+  "schema": 1,
+  "revision": "5ae0b1401c42512281ebd57479c27e29b4bf39b9",
+  "edition": "county-01",
+  "seed": 42,
+  "secondsPerStart": 60,
+  "inputs": "one address then idle",
+  "pairs": 1000,
+  "restores": 4000,
+  "motorSteps": 7200000,
+  "control": {
+    "wasm": "e8fb17c9d9786a908fb84315b958cc12d5e8a99bd2bc4c28f24a8e7daab2f3df",
+    "trace": "beb612e",
+    "sitesWithExistingSlot": 660,
+    "memory": 16187392,
+    "actors": [
+      {
+        "name": "Pip",
+        "grips": 3529,
+        "releases": 3472,
+        "pushes": 2571,
+        "launches": 537
+      },
+      {
+        "name": "Brin",
+        "grips": 2853,
+        "releases": 2848,
+        "pushes": 7763,
+        "launches": 12
+      }
+    ]
+  },
+  "editionRun": {
+    "wasm": "45de00c01c07e6f114daa8b9ad9c146c2958e939fee1c7b4370e1a5b528d519b",
+    "trace": "a793812e",
+    "sitesWithExistingSlot": 1000,
+    "memory": 16252928,
+    "actors": [
+      {
+        "name": "Pip",
+        "grips": 3743,
+        "releases": 3669,
+        "pushes": 2295,
+        "launches": 426
+      },
+      {
+        "name": "Brin",
+        "grips": 3053,
+        "releases": 2982,
+        "pushes": 6491,
+        "launches": 14
+      }
+    ]
+  },
+  "featured": {
+    "sites": 1000,
+    "lifted": 308,
+    "stoodOn": 42,
+    "launchedFrom": 40,
+    "pushed": 190,
+    "movedOver25cm": 643,
+    "anyLeap": 284
+  },
+  "regions": {
+    "Red Clay Draw": {
+      "sites": 120,
+      "lifted": 34,
+      "stoodOn": 5,
+      "launchedFrom": 5,
+      "pushed": 23,
+      "movedOver25cm": 64,
+      "anyLeap": 35
+    },
+    "Cottonwood Bend": {
+      "sites": 160,
+      "lifted": 42,
+      "stoodOn": 6,
+      "launchedFrom": 6,
+      "pushed": 33,
+      "movedOver25cm": 98,
+      "anyLeap": 46
+    },
+    "Tin Roof Flats": {
+      "sites": 127,
+      "lifted": 46,
+      "stoodOn": 5,
+      "launchedFrom": 5,
+      "pushed": 25,
+      "movedOver25cm": 91,
+      "anyLeap": 21
+    },
+    "Wheatland": {
+      "sites": 116,
+      "lifted": 37,
+      "stoodOn": 4,
+      "launchedFrom": 4,
+      "pushed": 19,
+      "movedOver25cm": 75,
+      "anyLeap": 29
+    },
+    "Dry Creek": {
+      "sites": 104,
+      "lifted": 30,
+      "stoodOn": 2,
+      "launchedFrom": 2,
+      "pushed": 19,
+      "movedOver25cm": 67,
+      "anyLeap": 31
+    },
+    "Blue Stem Ridge": {
+      "sites": 128,
+      "lifted": 45,
+      "stoodOn": 8,
+      "launchedFrom": 8,
+      "pushed": 27,
+      "movedOver25cm": 93,
+      "anyLeap": 45
+    },
+    "Windmill Row": {
+      "sites": 120,
+      "lifted": 30,
+      "stoodOn": 9,
+      "launchedFrom": 8,
+      "pushed": 22,
+      "movedOver25cm": 74,
+      "anyLeap": 35
+    },
+    "Black Mesa": {
+      "sites": 125,
+      "lifted": 44,
+      "stoodOn": 3,
+      "launchedFrom": 2,
+      "pushed": 22,
+      "movedOver25cm": 81,
+      "anyLeap": 42
+    }
+  },
+  "comparison": {
+    "grips": [
+      2,
+      687,
+      311
+    ],
+    "releases": [
+      1,
+      752,
+      247
+    ],
+    "pushes": [
+      478,
+      473,
+      49
+    ],
+    "launches": [
+      120,
+      846,
+      34
+    ]
+  },
+  "method": "First farm per county. Same seed, same executable source, different catalogue. Lift, support, launch from, push and displacement refer to the new item, counted once per site. Displacement sampled at 10 Hz. Any leap and actor totals cover all objects. Comparisons give counts of sites with fewer, equal and more events for the pair of residents combined."
+}

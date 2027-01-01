@@ -13,6 +13,7 @@ if(!benchmark&&!explore){
   node('--test','tests/survey-match.mjs','tests/locomotion.mjs','tests/ecology.mjs','tests/intent.mjs','tests/plains.mjs','tests/lines.mjs','tests/porch.mjs','tests/buildings.mjs','tests/director.mjs','tests/tumble-render.mjs','tests/district.mjs','tests/skylight.mjs')
   execFileSync('python3',['-B','tools/catalog.py','check'],{stdio:'inherit'})
   execFileSync('python3',['-B','tests/catalog_test.py'],{stdio:'inherit'})
+  execFileSync('python3',['-B','tests/study_test.py'],{stdio:'inherit'})
   node('tests/census.mjs')
   node('tests/atlas-capacity.mjs')
   node('tests/physics.mjs')

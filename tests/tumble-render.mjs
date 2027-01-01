@@ -141,3 +141,29 @@ test('a legacy den without quaternions or mask preserves yaw and keeps all piece
   close(m.elements[0],Math.cos(1.338))
   close(m.elements[2],-Math.sin(1.338))
 })
+
+test('dropped den frames snap body poses without discarding the cached camera',t=>{
+  const play=roomPlay(new T.Group())
+  t.after(()=>play.dispose())
+  const frame={x:0,y:0,z:0,rotation:0,scale:1}
+  const sample=age=>{
+    const s=snapshot()
+    s[0]=s[116]=age
+    s[115]=6;s[120]=0;s[208]=s[144]=1
+    s[175]=1850+age;s[176]=-1490
+    s[184]=2200;s[185]=-2310
+    const cast=[0,1].map(()=>({pos:[0,0,0],look:[0,1,0],walk:0,yaw:0}))
+    const story={cast}
+    play.pose(s,story,.1,false,null,frame)
+    close(cast[0].pos[0],s[175]*.001)
+    return story.shot
+  }
+  const first=sample(60)
+  assert.equal(first.name,'hearth')
+  for(const age of [64,68,72]){
+    const shot=sample(age)
+    assert.deepEqual(shot.eye,first.eye)
+    assert.deepEqual(shot.aim,first.aim)
+  }
+  assert.notDeepEqual(sample(52).aim,first.aim,'rewinding must clear stale framing')
+})
