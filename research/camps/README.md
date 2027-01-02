@@ -10,7 +10,7 @@ A chalk stripe runs across two handles of a fruit crate. The same stripe is on t
 
 [Open the offline field study](field-study.html) · [Engine contracts](engine.md) · [Acceptance scenarios](camps.feature) · [Road survey](legs/README.md) · [Crowd measurements](sizing/README.md)
 
-This is a design and sizing study. The playable build, saves, correspondence and economy are unchanged. Download the HTML and open it in a browser. Its controls are for comparing proposals. In the game, every choice below happens in the landscape.
+This is the original design and sizing study. [The first playable encounter](../../GARDEN.md#clatter-yard) implements one yard and 24 rattlebacks. The comparisons below describe the separate planning model. Download the HTML and open it in a browser. Its controls are for comparing proposals. In the game, every choice below happens in the landscape.
 
 ## Try the same sixteen seconds four ways
 
@@ -104,6 +104,6 @@ node research/camps/check.mjs
 node research/camps/sizing/run.mjs
 ```
 
-The first check compares the embedded terrain with a fresh native survey, checks the proposed save lengths against the current browser reader, and exercises the offline plate at five viewport sizes and all 16 combinations. The second checks the isolated neighbour search in native and Node Wasm. The [road audit](legs/README.md) includes its own build command. The Gherkin scenarios describe future gameplay and have no step bindings yet.
+The first check compares the embedded terrain with a fresh native survey, checks the proposed save lengths against the current browser reader, and exercises the offline plate at five viewport sizes and all 16 combinations. The second checks the isolated neighbour search in native and Node Wasm. The [road audit](legs/README.md) includes its own build command. The Gherkin scenarios include future gameplay. The first encounter has its own native and browser tests, without Gherkin step bindings.
 
 To combine the plate, design, scenarios and evidence in a single offline file, run `node research/camps/book.mjs > Clatter-Yard.html` with Pandoc installed.

@@ -14,7 +14,7 @@ if(!benchmark&&!explore){
   node('tests/letters-run.mjs','--conditional')
   node('tests/letters-run.mjs','--reverse')
   node('tools/footprints.mjs','--check')
-  node('--test','tests/survey-match.mjs','tests/locomotion.mjs','tests/ecology.mjs','tests/intent.mjs','tests/plains.mjs','tests/lines.mjs','tests/porch.mjs','tests/buildings.mjs','tests/director.mjs','tests/tumble-render.mjs','tests/district.mjs','tests/skylight.mjs','tests/field-art.mjs','tests/grounding.mjs','tests/room-contact.mjs','tests/coat.mjs','tests/pair-motion.mjs','tests/switch-art.mjs','tests/switch-landmark.mjs','tests/caravan-scene.mjs','tests/trader-art.mjs','tests/household-art.mjs','tests/household-scene.mjs','tests/fields.mjs','tests/crop.mjs')
+  node('--test','tests/survey-match.mjs','tests/locomotion.mjs','tests/ecology.mjs','tests/intent.mjs','tests/plains.mjs','tests/lines.mjs','tests/porch.mjs','tests/buildings.mjs','tests/director.mjs','tests/tumble-render.mjs','tests/district.mjs','tests/skylight.mjs','tests/field-art.mjs','tests/grounding.mjs','tests/room-contact.mjs','tests/coat.mjs','tests/pair-motion.mjs','tests/switch-art.mjs','tests/switch-landmark.mjs','tests/caravan-scene.mjs','tests/trader-art.mjs','tests/yard-art.mjs','tests/household-art.mjs','tests/household-scene.mjs','tests/fields.mjs','tests/crop.mjs')
   execFileSync('python3',['-B','tools/catalog.py','check'],{stdio:'inherit'})
   execFileSync('python3',['-B','tests/catalog_test.py'],{stdio:'inherit'})
   execFileSync('python3',['-B','tests/study_test.py'],{stdio:'inherit'})
@@ -54,6 +54,7 @@ try{
     node('tests/discoveries.mjs')
   } else {
     node('tests/worker.mjs')
+    node('tests/yard-touch.mjs')
     node('tests/switch-touch.mjs')
     node('tests/caravan-touch.mjs')
     node('tests/household-touch.mjs')

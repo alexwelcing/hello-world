@@ -195,7 +195,7 @@ export function roomPlay(company,plate){
       fittings[j].update(active?props[j]:null,lights,farm)
     }
     for(let i=last.count;i<hits.length;i++)hits[i].shown=false
-    if(farm ? !handling : s[115]!==6){lens=null;return}
+    if(story.yardPose||(farm ? !handling : s[115]!==6)){lens=null;return}
     for(let i=0;i<2;i++){
       const p=story.cast[i],k=175+i*9,h=266+i*11,gesture=farm?0:s[(i?48:32)+2]
       const held=handling?s[h+3]:0,task=handling?s[h+4]:0

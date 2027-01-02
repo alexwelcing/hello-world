@@ -2,6 +2,8 @@ import {steads,stead} from '../plains/stead.js'
 import {district,districts} from '../plains/district.js'
 import {impulse,pickDistance,activeMask} from './playfield.js'
 import {practicePanel} from './practice.js'
+import {yardControls} from '../roam/yard-controls.js'
+import {atYard} from '../roam/yard-shot.js'
 const get=id=>document.getElementById(id)
 const actions={2:['Open door',50],4:['Move in',51],6:['Step outside',52]}
 
@@ -31,6 +33,7 @@ export function denInterface({view,send,watch,message,pet,resume}){
     if(!paused&&s&&!s[64])send('input',{intent})
   }
   const moves=practicePanel({command,follow,message})
+  const camp=yardControls({view,send,watch,message})
   function practice(i){
     if(!s?.[118])return
     first=i
@@ -78,7 +81,7 @@ export function denInterface({view,send,watch,message,pet,resume}){
     return [s[120],road,s[137],s[138],road&&s[139],road&&s[140],s[327+id]].join(',')
   }
   function canThrow(){
-    return s?.[144]&&!paused&&!hud.hidden&&!s[64]&&
+    return s?.[144]&&!atYard(s)&&!paused&&!hud.hidden&&!s[64]&&
       (s[115]===6||s[120]||s[78]===23)
   }
   canvas.addEventListener('pointerdown',e=>{
@@ -184,7 +187,7 @@ export function denInterface({view,send,watch,message,pet,resume}){
       go.querySelector('use').setAttribute('href',paused?'#resume':'#door')
     }
     if(walking){
-      const title=s[136]===3||s[136]===5?'Open country':s[141]?'Farm '+(s[141]+1):
+      const title=atYard(s)?'Clatter Yard':s[136]===3||s[136]===5?'Open country':s[141]?'Farm '+(s[141]+1):
         s[136]===4?(s[144]===2?steads[stead(s[137],s[138])]:districts[district(s[137],s[138])]):'Farm walk'
       if(house.textContent!==title)house.textContent=title
     }
@@ -207,10 +210,12 @@ export function denInterface({view,send,watch,message,pet,resume}){
       message('Flick a toy or push a seat. Tap Deck to head outdoors.',3200)
     }
     cancel.disabled=look.disabled=paused
-    moves.update(s,subject,paused)
+    moves.update(s,subject,paused||atYard(s))
+    camp.update(s,paused)
   }
   function draw(width,height){
     const v=view(),p=v.doorPoint
+    camp.draw(width,height)
     tour.hidden=get('wake').hidden||!!s?.[64]||!!s?.[115]||!!s?.[120]||!v.plains.houses.near
     local.hidden=tour.hidden||!s?.[118]||!v.plains.houses.address||v.plains.world.seed!==42
     if(marker.hidden||hud.hidden)return

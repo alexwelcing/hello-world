@@ -41,7 +41,7 @@ function restore(core, bytes, flags) {
 
 function publish(events = 0, recipe = false) {
   const { core, flags, rehearsal, revision } = current
-  const s = new Int32Array(core.garden_get(960) ? 978 : core.garden_get(718) ? 960 : core.garden_get(592) ? 718 : core.garden_get(456) ? 592 : core.garden_get(448) ? 448 : core.garden_get(HANDLING) > 0 ? 336 : core.garden_get(OBJECTS) > 0 ? 208 : 144)
+  const s = new Int32Array(core.garden_get(978) ? 1348 : core.garden_get(960) ? 978 : core.garden_get(718) ? 960 : core.garden_get(592) ? 718 : core.garden_get(456) ? 592 : core.garden_get(448) ? 448 : core.garden_get(HANDLING) > 0 ? 336 : core.garden_get(OBJECTS) > 0 ? 208 : 144)
   for (let i = 0; i < s.length; i++) s[i] = core.garden_get(i)
   s[EVENTS] = events // never reissue a prior award on restore or resume
   const state = { type: 'state', s, events, flags, rehearsal, revision, paused: hidden }
@@ -94,13 +94,24 @@ async function init(msg) {
   inputs.length = 0
   if (!blocked && current?.trace.length) await persist(current, 'switch', 0, false, false)
   hidden = Boolean(msg.hidden)
-  const key = (rehearsal ? 'practice:' : 'home:') + flags
+  const yard=!!msg.yard && flags===0
+  const key = (yard?'yard:':'')+(rehearsal ? 'practice:' : 'home:') + flags
   blocked = { resume: () => init(msg) }
   const [core, prior] = await Promise.all([engine(), readHead(key)])
   const session = { core, key, flags, rehearsal, parent: prior?.id ?? null,
     revision: prior?.revision ?? 0, trace: [], returning: false }
   if (!prior || rehearsal) {
     core.garden_init(seed, flags)
+    // Enter by the ordinary road. Never edit a home save or fabricate a
+    // snapshot. Use an explicit break at the ruts in this opt-in arrival.
+    if(yard){
+      core.garden_step(90)
+      core.garden_step(core.garden_farm(921,4))
+      core.garden_step(56)
+      for(let k=0;k<12000&&!core.garden_get(978);k++)core.garden_step(0)
+      if(core.garden_get(978)!==1)throw Error('The approach to Clatter Yard is unavailable.')
+      core.garden_step(170)
+    }
     await persist(session, rehearsal ? 'rehearsal' : 'start', 0, true)
   } else {
     restore(core, prior.bytes, flags)
@@ -127,7 +138,8 @@ async function frame() {
   const { core, trace } = current
   while (due <= now && !hidden) {
     due += motorMs
-    const input = inputs.shift() ?? 0
+    const next = inputs.shift() ?? 0
+    const input = typeof next==='number' ? next : next.serial===core.garden_get(981) ? next.intent : 0
     const events = core.garden_step(input)
     trace.push(input, core.garden_record())
     if (events & (ACCEPT | CHANGE | AWARD | RESOLVED)) {
@@ -233,6 +245,11 @@ async function command(msg) {
   if (msg.type === 'visit') return visit()
   if (msg.type === 'input' && Number.isInteger(msg.intent) && inputs.length < 16) {
     const i = msg.intent
+    if ((i>=160 && i<=169) || (i>=0x38000000 && i<=0x38ffffff)) {
+      if(current.core.garden_get(978) && msg.yardSerial===current.core.garden_get(981))
+        inputs.push({intent:i,serial:msg.yardSerial})
+      return
+    }
     if ((i >= 1 && i <= 5) || (i >= 10 && i <= 89 && i !== 63 && i !== 79) ||
         (i >= 0x20000000 && i <= 0x2fffffff) || // physical impulse
         i === 0x30000001 || i === 0x30000002 || // yard and den

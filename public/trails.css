@@ -67,3 +67,26 @@
 @media(max-height:690px){
   #hud:has(#milepost:not([hidden])) #shelter{visibility:hidden}
 }
+
+/* Places to touch in Clatter Yard. The stem stays tied to the object
+   while the camera crosses the gap. The open canvas receives gestures. */
+#denControls.atYard :is(#trailControls,#walkPanel,#denBack){display:none}
+#clatterYard{position:absolute;inset:0;pointer-events:none;color:#fff2cd;--edge:calc(var(--gap) + env(safe-area-inset-bottom));--shadow:0 1px 2px #190d04,0 2px 7px #1e0e02,0 0 10px #1e0e02}
+#clatterYard button{pointer-events:auto;position:absolute;touch-action:none;display:flex;align-items:center;justify-content:center;gap:3px;filter:drop-shadow(0 1px 2px #2a130a9c);font:600 15px Garden,Georgia,serif}
+#yardRoad,#yardEye,#yardFruit{text-shadow:var(--shadow)}
+#yardRoad,#yardEye{left:max(8px,env(safe-area-inset-left))}
+#yardRoad{top:calc(var(--gap) + env(safe-area-inset-top));flex-direction:column;line-height:1}
+#yardEye,#yardFruit{bottom:var(--edge)}
+#yardFruit{right:max(8px,env(safe-area-inset-right));flex-direction:column}
+#yardFruit svg{width:36px;height:36px}
+#yardHint{position:absolute;bottom:var(--edge);left:63px;right:79px;min-height:46px;display:grid;place-content:center;text-align:center;text-shadow:var(--shadow);text-wrap:balance;font:600 clamp(14px,4vw,18px)/1.22 Garden,Georgia,serif}
+#clatterYard .yardMark,#yardDanger{transform:translate(-50%,-50%);left:0;top:0}
+#clatterYard .yardMark{min-width:95px;white-space:nowrap}
+#clatterYard .yardMark span{position:relative;color:#ffebba;background:#311e0dda;border-block:1px solid #dbbb83c7;box-shadow:0 1px 2px #20110655;padding:4px 8px 5px}
+#clatterYard .yardMark:before{content:'';position:absolute;left:calc(50% - .5px);top:50%;height:var(--pin);width:1px;background:#ffdfa6;transform-origin:top;rotate:var(--turn);pointer-events:none}
+#clatterYard .yardMark:after{content:'';position:absolute;left:calc(50% - 3px);top:calc(50% - 3px);width:6px;height:6px;background:#ffe8ac;transform:rotate(var(--turn)) translateY(var(--pin)) rotate(45deg);outline:1px solid #502f16;pointer-events:none}
+#clatterYard .yardMark.beyond:after{width:14px;height:11px;left:calc(50% - 7px);clip-path:polygon(0 0,100% 0,50% 100%);transform:rotate(var(--turn)) translateY(var(--pin))}
+#yardHint.braced{color:#ffe295;letter-spacing:.5px}
+#yardDanger{position:absolute;color:#ffe4a0;background:#81290f;width:22px;text-align:center;line-height:25px;font:600 22px Garden,Georgia,serif;clip-path:polygon(50% 0,100% 15%,87% 90%,50% 100%,13% 90%,0 15%)}
+@media(max-height:510px){#clatterYard{--edge:calc(4px + env(safe-area-inset-bottom))}#yardHint{font-size:14px}#yardFruit svg{width:26px;height:26px}}
+@media(max-height:520px){#hud.den:has(~ #notice:not([hidden])) #denTitle{visibility:hidden}}

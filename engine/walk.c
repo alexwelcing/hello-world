@@ -359,6 +359,7 @@ void walk_tick(void) {
     ++g.progress.entered;
     ++w->age;
     if(travelling(w->path.phase)){
+        if(g.yard.state==2 || g.yard.state==3 || g.yard.preview)return;
         if(trail_motor(w))g.events|=CHANGE;
         return;
     }

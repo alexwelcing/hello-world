@@ -59,7 +59,9 @@ static_assert(sizeof(g.caravan.trader)/sizeof(g.caravan.trader[0])==ROAD_TRADERS
 static_assert(PATCH_WORDS==0 PATCH_FIELDS(WORD,p));
 static_assert(HOME_HEADER+4*HOME_WORDS<=512 && HOME_BYTES==4*FARM_WORDS);
 static_assert(sizeof(g.homes.records)/sizeof(g.homes.records[0])==PATCH_LIMIT);
+enum { YARD_MAGIC=0x44524159, YARD_WORDS=0 YARD_FIELDS(WORD), BODY_WORDS_Y=0 YARD_BODY_FIELDS(WORD) };
 #undef WORD
+static_assert((YARD_WORDS+29*BODY_WORDS_Y+3)*4<=YARD_BYTES);
 static uint8_t bytes[MAX_SNAPSHOT];
 static const uint8_t shape[9] = {4,68,72,200,160,98,20,18,16};
 
@@ -227,6 +229,7 @@ static int has_physics(const Garden *s) {
 }
 
 static int patch_start(void) {
+    if(g.yard.visits)return YARD_SNAPSHOT;
     if(g.homes.ready)return HOME_SNAPSHOT;
     return g.caravan.ready?CARAVAN_SNAPSHOT:g.market.day?MARKET_SNAPSHOT:ATLAS_SNAPSHOT;
 }
@@ -317,6 +320,16 @@ int garden_save(void) {
             HOME_FIELDS(SAVE_HOME)
 #undef SAVE_HOME
             while(k<HOME_SNAPSHOT)bytes[k++]=0;
+            if(g.yard.visits){
+                put32(bytes+k,YARD_MAGIC);put32(bytes+k+4,1);put32(bytes+k+8,29);k+=12;
+#define WRITE_Y(field) WRITE(yard.field)
+#define WRITE_B(field) WRITE(yard.b[i].field)
+                YARD_FIELDS(WRITE_Y)
+                for(int i=0;i<29;i++){YARD_BODY_FIELDS(WRITE_B)}
+#undef WRITE_B
+#undef WRITE_Y
+                while(k<YARD_SNAPSHOT)bytes[k++]=0;
+            }
         }
         for (int i=0;i<g.atlas.count;i++) {
             PATCH_FIELDS(WRITE,atlas.records[i])
@@ -406,6 +419,7 @@ int garden_load(int length) {
     memset(&staging.homes,0,sizeof staging.homes);
     memset(&staging.caravan,0,sizeof staging.caravan);
     staging.market=(Market){0};
+    memset(&staging.yard,0,sizeof staging.yard);
     memset(&staging.post,0,sizeof staging.post);
     staging.practice=0;
     memset(staging.move,0,sizeof staging.move);
@@ -428,9 +442,9 @@ int garden_load(int length) {
         if ((schema==3 && staging.handling.ready!=1) || !zeroes(bytes+k,HANDLING_SNAPSHOT-k)) return 0;
     }
     if (schema>=4) {
-        int start=schema==7?HOME_SNAPSHOT:schema==6?CARAVAN_SNAPSHOT:
+        int start=schema==8?YARD_SNAPSHOT:schema==7?HOME_SNAPSHOT:schema==6?CARAVAN_SNAPSHOT:
             schema==5?MARKET_SNAPSHOT:ATLAS_SNAPSHOT;
-        int count=(length-start)/(schema==7?HOME_STRIDE:PATCH_BYTES);
+        int count=(length-start)/(schema>=7?HOME_STRIDE:PATCH_BYTES);
         if (get32(bytes+HANDLING_SNAPSHOT)!=ATLAS_MAGIC ||
             get32(bytes+HANDLING_SNAPSHOT+4)!=ATLAS_VERSION ||
             get32(bytes+HANDLING_SNAPSHOT+8)!=PATCH_WORDS ||
@@ -479,7 +493,7 @@ int garden_load(int length) {
             if(staging.caravan.ready!=1 || !zeroes(bytes+k,CARAVAN_SNAPSHOT-k))return 0;
             k=CARAVAN_SNAPSHOT;
         }
-        if(schema==7){
+        if(schema>=7){
             if(get32(bytes+k)!=HOME_MAGIC || get32(bytes+k+4)!=HOME_VERSION ||
                get32(bytes+k+8)!=HOME_WORDS || get32(bytes+k+12)!=FARM_WORDS ||
                get32(bytes+k+16)!=(uint32_t)count)return 0;
@@ -489,11 +503,23 @@ int garden_load(int length) {
 #undef READ_HOME
             if(staging.homes.ready!=1 || !zeroes(bytes+k,HOME_SNAPSHOT-k))return 0;
             k=HOME_SNAPSHOT;
+            if(schema==8){
+                if(get32(bytes+k)!=YARD_MAGIC || get32(bytes+k+4)!=1 || get32(bytes+k+8)!=29)return 0;
+                k+=12;
+#define READ_Y(field) READ(yard.field)
+#define READ_B(field) READ(yard.b[i].field)
+                YARD_FIELDS(READ_Y)
+                for(int i=0;i<29;i++){YARD_BODY_FIELDS(READ_B)}
+#undef READ_B
+#undef READ_Y
+                if(!zeroes(bytes+k,YARD_SNAPSHOT-k))return 0;
+                k=YARD_SNAPSHOT;
+            }
         }
         for (int i=0;i<count;i++) {
             PATCH_FIELDS(READ,atlas.records[i])
         }
-        if(schema==7){
+        if(schema>=7){
 #define READ_FARM(field) READ(homes.records[i].field)
             for(int i=0;i<count;i++){HOME_RECORD_FIELDS(READ_FARM)}
 #undef READ_FARM
@@ -510,7 +536,7 @@ int garden_load(int length) {
         (staging.handling.ready ? !handling_valid(&staging) : memcmp(&staging.handling,&empty,sizeof empty)) ||
         (schema>=4 && !atlas_valid(&staging)) || (schema>=5 && !market_valid(&staging)) ||
         (schema>=6 && !caravan_valid(&staging)) ||
-        (schema==7 && !household_valid(&staging))) return 0;
+        (schema>=7 && !household_valid(&staging)) || (schema==8 && !yard_valid(&staging))) return 0;
     // Copy only initialized state. Records above count are never read.
     practice_invalidate();
     memcpy(&g,&staging,offsetof(Garden,atlas.records)+staging.atlas.count*sizeof(Patch));
@@ -546,6 +572,7 @@ const char *wire_field(int offset) {
             int records=start+PATCH_BYTES*g.atlas.count;
             if(offset>=records)return farm[(offset-records)%HOME_BYTES/4];
             if(offset>=start)return patch[(offset-start)%PATCH_BYTES/4];
+            if(offset>=HOME_SNAPSHOT)return "Clatter Yard";
             if(offset>=HOME_DATA){
                 int i=(offset-HOME_DATA)/4;
                 return i<HOME_WORDS ? home[i] : "household padding";

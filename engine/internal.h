@@ -1,5 +1,6 @@
 #pragma once
 #include "api.h"
+#include "yard.h"
 #include "physics.h"
 #include "handling.h"
 #include "atlas.h"
@@ -91,6 +92,7 @@ typedef struct {
     Caravan caravan;
     Households homes;
     Post post;
+    Yard yard;
     Atlas atlas;
 } Garden;
 #undef DECLARE
@@ -101,7 +103,9 @@ enum {
     ATLAS_SNAPSHOT=HANDLING_SNAPSHOT+512, PATCH_BYTES=4*PATCH_WORDS,
     MARKET_SNAPSHOT=ATLAS_SNAPSHOT+512, CARAVAN_SNAPSHOT=MARKET_SNAPSHOT+9216,
     HOME_SNAPSHOT=CARAVAN_SNAPSHOT+512, HOME_BYTES=108, HOME_STRIDE=PATCH_BYTES+HOME_BYTES,
-    MAX_SNAPSHOT=HOME_SNAPSHOT+PATCH_LIMIT*HOME_STRIDE,
+    HOME_MAX=HOME_SNAPSHOT+PATCH_LIMIT*HOME_STRIDE,
+    YARD_BYTES=4092, YARD_SNAPSHOT=HOME_SNAPSHOT+YARD_BYTES,
+    MAX_SNAPSHOT=YARD_SNAPSHOT+PATCH_LIMIT*HOME_STRIDE,
     STATE=16, RELATIONS=528, MOTOR=1552, MIND=5648, SKILLS=54800, TRACE=58896,
     SCHEMA=1, MODEL=1, POLICY=1, BASIS=1, MATERIAL=1, BEND=1,
     MAX_TICK=0x3fffffff
@@ -110,6 +114,7 @@ enum {
 // Old patch-only schemas have distinct residues modulo PATCH_BYTES.
 // The new household and patch stride has a common divisor of 12 with the
 // old stride. Its unique starting residue keeps all lengths unambiguous.
+static_assert(YARD_BYTES%12==0 && YARD_BYTES%HOME_STRIDE!=0);
 static_assert(PATCH_BYTES%12==0 && HOME_STRIDE%12==0);
 static_assert((HOME_SNAPSHOT-ATLAS_SNAPSHOT)%12!=0);
 static_assert((HOME_SNAPSHOT-MARKET_SNAPSHOT)%12!=0);
@@ -124,7 +129,8 @@ static inline int fits_atlas(int length,int start) {
 static inline int snapshot_schema(int length) {
     return length==SNAPSHOT ? SCHEMA : length==PHYSICAL_SNAPSHOT ? 2 :
         length==HANDLING_SNAPSHOT ? 3 :
-        length>=HOME_SNAPSHOT && length<=MAX_SNAPSHOT && (length-HOME_SNAPSHOT)%HOME_STRIDE==0 ? 7 :
+        length>=YARD_SNAPSHOT && length<=MAX_SNAPSHOT && (length-YARD_SNAPSHOT)%HOME_STRIDE==0 ? 8 :
+        length>=HOME_SNAPSHOT && length<=HOME_MAX && (length-HOME_SNAPSHOT)%HOME_STRIDE==0 ? 7 :
         fits_atlas(length,CARAVAN_SNAPSHOT) ? 6 :
         fits_atlas(length,MARKET_SNAPSHOT) ? 5 :
         fits_atlas(length,ATLAS_SNAPSHOT) ? 4 : 0;
@@ -155,6 +161,7 @@ void walk_intent(int intent);
 void walk_tick(void);
 int walk_get(int field);
 int walk_valid(const Garden *s);
+int yard_valid(const Garden *s);
 int walk_record(void);
 int physics_valid(const Garden *s);
 int handling_valid(const Garden *s);

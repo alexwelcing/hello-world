@@ -5,6 +5,7 @@ import {clamp,ramp,site} from '../plains/landform.js'
 import {stairs} from '../plains/settlement.js'
 import {farmstead} from './sites.js'
 import {range} from './range.js'
+import {yardShot,atYard,inYard} from './yard-shot.js'
 
 // Construct the height query once per visit. Pads sample the actual land,
 // individual stair treads, porch and the raised face of the woven runner.
@@ -88,9 +89,10 @@ export function composition(farm,pos,ground,open){
 }
 
 export function tracker(){
+  const yard=yardShot()
   let siteData,ground,field,lastWorld,prior,sub=0,age=-1,lens,focus=0
   let previous=[0,0],heights=[0,0]
-  function clear(){age=-1;focus=0;prior=lens=null}
+  function clear(){age=-1;focus=0;prior=lens=null;yard.reset()}
   function track(world,s,dt,reduced){
     const road=s[136]===3||s[136]===5
     const fresh=lastWorld!==world||siteData?.id!==s[120]||!!field!==road||
@@ -120,10 +122,14 @@ export function tracker(){
     sub=seek||reduced?1:s[135]===age?min(1,sub+dt*20):0
     age=s[135]
     const cast=[0,1].map(i=>actor(s,i,prior?.[i],ground,dt,reset,sub,lerp(previous[i],heights[i],sub)))
+    if(road&&inYard(s)&&!reset&&prior)for(let i=0;i<2;i++)cast[i].yaw=prior[i].yaw
     prior=cast
     const open=s[125]/1000
     const pos=cast[focus].pos,room=road?'outside':roomAt(siteData.plan,pos[0],pos[2])
-    const target=road?field.track(cast,focus,dt,reduced):composition(siteData,pos,ground,open)
+    const camp=road&&atYard(s)
+    if(!camp)yard.reset()
+    const target=camp?yard.track(s,cast,ground,siteData,dt,reduced):
+      road?field.track(cast,focus,dt,reduced):composition(siteData,pos,ground,open)
     // A broadside in the practice yard keeps the jaws, hocks and full tail
     // arc in view. Return through the normal gate well before the steps.
     if(!road&&s[344+56*focus]&&!reduced){
@@ -140,7 +146,7 @@ export function tracker(){
     }
     // Let a vault lift the aim, without dragging the boom through the
     // same arc as the feet. A supported stance keeps its full elevation.
-    if(!s[268+11*focus])target.aim[1]-=.58*cast[focus].altitude
+    if(!camp&&!s[268+11*focus])target.aim[1]-=.58*cast[focus].altitude
     let moving=reset
     if(reset||!lens)lens=target
     else{
@@ -157,8 +163,8 @@ export function tracker(){
       }
       for(const key of ['width','height'])lens[key]=go(lens[key],target[key])
     }
-    const shot=compose(road?'trail':'follow',lens.eye,lens.aim,lens.width,lens.height,{moving,enclosed:!road&&lens.eye[2]<-.055})
-    return {cast,open,ground,site:siteData,focus,room:rooms.includes(room)?room:'outside',
+    const shot=compose(camp?'yard':road?'trail':'follow',lens.eye,lens.aim,lens.width,lens.height,{moving,enclosed:!road&&lens.eye[2]<-.055})
+    return {cast,open,ground,site:siteData,focus,yardPose:camp&&inYard(s)?yard.pose:null,room:rooms.includes(room)?room:'outside',
       shot:inWorld(siteData.frame,shot)}
   }
   return {clear,track,follow(i){if(i!==focus)lens=null;focus=i===1?1:0}}

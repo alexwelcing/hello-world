@@ -27,7 +27,9 @@ let sampleScene=-1,measured=0,slow=0
 const samples={frames:[],stalls:[],renderer:'WebGL 2',webgpu:'unavailable'}
 function send(type,values={}){worker.postMessage({type,...values})}
 function start(flags=0,rehearsal=false){
-  send('init',{flags,rehearsal,seed:42,hidden:document.hidden||paused||lost})
+  const route=new URLSearchParams(location.search).get('yard')
+  const yard=route==='1'||route==='practice'
+  send('init',{flags,rehearsal:rehearsal||route==='practice',seed:42,yard,hidden:document.hidden||paused||lost})
 }
 function message(text,ms=2200){
   $('#notice').textContent=text;$('#notice').hidden=false;showUntil=performance.now()+ms

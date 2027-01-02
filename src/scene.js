@@ -181,6 +181,7 @@ export function makeScene(canvas,recipe,notify){
       span=plains.draw(s,residents,dt,reduced,story)
       den.project(place,points,residents,active,dt,reduced)
       den.play.project(camera,width,height)
+      den.yard.project(camera,width,height)
       place(doorPoint,sill.x,sill.y+1.03,sill.z,.79)
       submit()
       return

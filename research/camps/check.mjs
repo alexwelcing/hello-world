@@ -29,12 +29,13 @@ try {
   rmSync(dir, {recursive:true, force:true})
 }
 
-// Check the proposed v8 sizes against the v1–7 reader until a new codec exists.
+// The first playable yard uses a smaller 4,092-byte extension than the study.
 for(let n=0;n<=4096;n++) {
   assert.ok(validSnapshotSize(143360+n*648))
+  assert.ok(validSnapshotSize(147452+n*648))
   assert.equal(validSnapshotSize(208892+n*648),false)
 }
-console.log('4,097 proposed lengths disjoint from v1–7')
+console.log('4,097 v7 and v8 lengths accepted, superseded proposal rejected')
 
 const browser = await chromium.launch({executablePath:process.env.CHROMIUM || '/usr/bin/chromium'})
 try {

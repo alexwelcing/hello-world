@@ -20,5 +20,6 @@ async function arrive() {
     changed()
   })
 }
-const enter=()=>location.replace('/')
+const yard=new URLSearchParams(location.search).get('yard')
+const enter=()=>location.replace(yard==='1'||yard==='practice'?'/?yard='+yard:'/')
 arrive().then(enter,enter)

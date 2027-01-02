@@ -194,7 +194,7 @@ export function postbag({send,message,market}){
   },update(next,enabled){
     const prev=s
     s=next
-    bag.hidden=!enabled||market.active||(!s[960]&&!s[118])||!!s[449]||!!s[344]||s[64]>=4&&!s[68]
+    bag.hidden=!enabled||(s[978]>0&&s[978]<4)||market.active||(!s[960]&&!s[118])||!!s[449]||!!s[344]||s[64]>=4&&!s[68]
     bag.classList.toggle('inYard',!!s[120])
     if(!s[960]&&previous){fold(false);receipt='';pending=false}
     if(s[960]&&s[965]!==stamp){

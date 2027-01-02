@@ -101,9 +101,40 @@ function impact(s){
     if(s[b+5])wood(1520,.23,.133,.74)
   }
 }
+// The old iron has a short noisy strike followed by independently
+// decaying inharmonic modes. A missed frame cannot retrigger the alarm.
+function clang(){
+  wood(1770,.86,.11,.53)
+  const now=ctx.currentTime
+  for(const [hz,gain,tail] of [[391,.36,1.24],[912,.24,.94],[1771,.14,.67],[3159,.1,.32]]){
+    const mode=ctx.createOscillator(),volume=ctx.createGain()
+    mode.frequency.value=hz
+    volume.gain.setValueAtTime(gain,now)
+    volume.gain.exponentialRampToValueAtTime(.0001,now+tail)
+    mode.connect(volume).connect(output)
+    mode.start(now);mode.stop(now+tail)
+  }
+}
+let yardTick=-1
+function yardContacts(s){
+  const before=yardTick
+  yardTick=s[978]>=1&&s[978]<=3?s[982]:-1
+  if(before<0||yardTick<=before||yardTick-before>5||ctx?.state!=='running')return
+  const elapsed=yardTick-before
+  if(s[984]&&s[984]<=elapsed)clang()
+  if(s[1004]===1&&s[1005]<elapsed)wood(882,.46,.29,.28)
+  if(s[992]<=before)return
+  switch(s[991]){
+    case 2:wood(2840,.84,.14,.58);wood(565,.63,.25);break
+    case 5:case 16:wood(217,.61,.23,1.29);break
+    case 6:case 7:wood(110,1.3,.34,.51);wood(1210,.45,.12);break
+    case 9:case 17:wood(137,1.12,.21,.5);wood(605,.98,.16,.74);break
+  }
+}
 let lastPhase=-1,lastAge=0,level
 export function acoustics(s){
   impact(s)
+  yardContacts(s)
   const phase=s[115],age=s[116],prev=phase===lastPhase?lastAge:-1
   lastAge=age;lastPhase=phase
   if(ctx?.state!=='running')return

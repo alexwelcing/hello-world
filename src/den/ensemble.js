@@ -8,6 +8,7 @@ import {dayCoat,lenses} from '../character-light.js'
 import {compose,attention} from '../camera/director.js'
 import {stageDen,inWorld} from './storyboard.js'
 import {tracker} from '../roam/tracking.js'
+import {yardStage} from '../roam/yard-stage.js'
 import {doorstep,footing} from '../plains/settlement.js'
 import {ramp,site} from '../plains/landform.js'
 import {practicalLights} from '../buildings/fittings.js'
@@ -41,7 +42,7 @@ export function ensemble(stage,scene,plains){
   const company=new T.Group(),p=new T.Vector3()
   stage.add(company)
   const follow=tracker(),play=roomPlay(company,plains.backplate),dust=scuffs(company)
-  const family=household(company,plains)
+  const family=household(company,plains),yard=yardStage(company,plains)
   const level=()=>0
   const ground=(x,z)=>footing(plains.world,x,z)
   let lastPlan,fixtures,deckLens
@@ -58,6 +59,7 @@ export function ensemble(stage,scene,plains){
     deckLens=null
     play.relight(null,0,null)
     family.hide()
+    yard.hide()
     dust.hide()
     play.hide()
     scene.visible=true
@@ -81,8 +83,9 @@ export function ensemble(stage,scene,plains){
     company.scale.setScalar(frame.scale)
     play.pose(s,story,dt,reduced,fixtures,frame)
     family.prepare(s,story,dt,reduced)
+    yard.pose(s,story,clock,dt,reduced)
     const live=s[115]===6&&s[208]===1
-    const active=live||s[208]===2,pose=active?(story.pose||s):null
+    const active=live||s[208]===2||!!story.yardPose,pose=story.yardPose||(active?(story.pose||s):null)
     if(!live)deckLens=null
     if(live){
       story.open=ramp(0,40,s[210])
@@ -144,7 +147,7 @@ export function ensemble(stage,scene,plains){
       r.motion.rest+=((story.site?Number(story.cast[i].rest):behavior===3?1:0)-r.motion.rest)*(1-Math.exp(-dt*3.7))
       r.motion.pet+=((pet?.75:0)-r.motion.pet)*(1-Math.exp(-dt*7))
       const h=266+11*i,height=story.cast[i].altitude||0,elevated=active&&height>.006
-      const airborne=elevated&&!s[h+2],carrying=active&&!!s[h+3]
+      const airborne=elevated&&!s[h+2],carrying=story.yardPose?story.cast[i].hauling:active&&!!s[h+3]
       r.animate({t:clock,dt,walk,carrying,pose,flight:airborne?s[h+1]*.001:0,
         ground:elevated?story.cast[i].surface||null:live?level:story.ground||ground,look:company.localToWorld(r.look.fromArray(look)),
         rest:r.motion.rest,pet:r.motion.pet,grip:story.cast[i].reach,grasp:play.paw(story.cast[i].grasp),joy:pet?.69:.04,curious:interest,reduced})
@@ -194,9 +197,9 @@ export function ensemble(stage,scene,plains){
     return {...h,site:journey?.id,cell:journey?[journey.i,journey.j]:null,focus:story?.focus,room:story?.room||h.room,shot:h.tour?'walk':story?.shot.name||'bend',
       open:story?.open||0,phase:lastPhase,age:lastAge,
       eye:story?.shot.eye,aim:story?.shot.aim,objects:play.hits,cast:story?.cast.map(a=>a.pos),
-      hostFocus:family.focus,hosts:family.positions(),hostPoints:family.points}
+      yard:yard.points,hostFocus:family.focus,hosts:family.positions(),hostPoints:family.points}
   }
-  return {play,stageActors,project,stats,release,
+  return {play,yard,stageActors,project,stats,release,
     follow(i){family.watch(-1);follow.follow(i)},get active(){return !!story},
     watchHost:family.watch,hosts:family.points,get hostFocus(){return family.focus}}
 }
