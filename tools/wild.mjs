@@ -53,7 +53,7 @@ function packs(){
   })
 }
 
-function collect(){
+export function collect(){
   const input=packs(),moves=new Map(),ids=new Map(),names=new Set(),used=new Set(),cards=[]
   for(const {file,moves:list} of input)for(const [index,m] of list.entries()){
     const at=file+' moves['+index+'] '

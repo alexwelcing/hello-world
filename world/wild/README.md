@@ -16,6 +16,12 @@ Give each author the shared `task` and **one** assignment from the JSON output. 
 
 Each author writes one complete UTF-8 JSON file in this directory. Use the assigned species ID, filename and move prefix. Pick a silhouette readable at phone distance, choose a coat from materials at that farm and give the move a weakness. A powerful hit might take a long time to prepare or leave its owner slow to recover. Use `node tools/wild.mjs --validate` for a read-only check. Leave generated code to the integrator.
 
+## See the attack before integration
+
+From the root with npm dependencies installed, run `node tools/study.mjs 16 15 24 10 225 13`. Substitute your own species ID or compare up to six at once. The command prints the path of a JPEG under `engine/build`. It reads the current JSON directly and leaves both generated tables alone. Set `CHROMIUM` to your local Chromium executable if it differs from `/usr/bin/chromium`.
+
+The four portraits use the game's own skin, lighting and joint solver at rest, in motion, late in the warning and during the strike. The camera pulls back for high leaps. This is a pose reference. For reach, timing, projectile flight and actual hit outcomes use the running game.
+
 ## Anatomy of a pack
 
 This example reuses the existing `pit-volley` from [orchard.json](orchard.json). Replace ID 29 with your assignment. To introduce a move, add its definition to the array and use its slug in the species record. Files can contain multiple moves or species. References resolve across the entire catalogue.
