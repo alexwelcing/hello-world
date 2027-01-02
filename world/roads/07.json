@@ -51,7 +51,7 @@
       "steps": [
         ["visit.112.4", "Abel Soot takes the end of a spare line from his porch nail. He can see the ditch lip from just one upstairs pane."],
         ["together", "At the bend, Pip and Brin brace shoulder to shoulder. Abel tries the stance and feels how much the sill has loosened."],
-        ["wincrossing|crossing", "A tug from down low might be May or the wind whipping the end. The pair try a hard run together before Abel risks his weight.", "Pip holds a straight course while Brin sets both baffles. Abel signals for that same steady pull.", "The pair finish the course. Abel follows the line of their approach and shifts his rope to the post."],
+        ["wincrossing|trail", "A tug from down low might be May or the wind whipping the end. Abel needs a good line of approach before he risks his weight.", "Pip holds a straight course while Brin sets both baffles. Abel signals for that same steady pull.", "Pip finds a beaten track behind the bank. Abel takes the rope around the pasture post."],
         ["drop.112.4.fiber.2", "The spare line has worn to a single twist against the porch nail. Abel needs a sleeve over the fray."],
         ["brin.112.4", "Abel knows what a gust feels like in his elbow. Now something on the far end is tugging twice and waiting."]
       ],

@@ -53,6 +53,7 @@ make -C engine all build/letters-test
 engine/build/letters-test
 node tools/roads.mjs --check
 node tests/letters-run.mjs
+node tests/letters-run.mjs --conditional
 node tests/letters-run.mjs --reverse
 node tests/letters-run.mjs --rounds
 node tests/letters-run.mjs --long
@@ -61,4 +62,4 @@ node tests/letters-run.mjs --long --calendar
 node tools/build.mjs
 ```
 
-The long route completes all optional content. The calendar flag lets ordinary motor ticks reach each new dawn and reports waiting time separately. Each run chooses the first or last reliable fork arm, loads each completed letter and compares every byte. It then replays the entire WebAssembly action and decision trace through the native FTLC executable, checking every decision and comparing the final save. The two policies do not traverse every conditional outcome. The native unit test exercises both branches of the opening decision and failure cases. Serve the built game with `node tools/serve.mjs`, then run `node tests/worker.mjs` and `node tests/letters-touch.mjs` in another terminal for the browser and offline checks.
+The long route completes all optional content. The calendar flag lets ordinary motor ticks reach each new dawn and reports waiting time separately. The conditional run takes all 152 first arms including trade, freight and course wins. The reverse run takes all 152 second arms. Each run reloads every completed letter and compares every byte. It then replays the entire WebAssembly action and decision trace through the native FTLC executable, checking every decision and comparing the final save. These checks cover the two outcomes of each fork independently. They do not enumerate all combinations. The native unit test exercises both branches of the opening decision and failure cases. Serve the built game with `node tools/serve.mjs`, then run `node tests/worker.mjs` and `node tests/letters-touch.mjs` in another terminal for the browser and offline checks.

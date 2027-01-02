@@ -91,6 +91,9 @@ export function compile(chapters){
           assert.notEqual(i?ep.steps[i-1][0]:null,code,ep.title)
           assert.ok(arms.length<=2 && new Set(arms).size===arms.length,code)
           if(code.includes('.'))visits++
+          // Strong crews eventually win even the hardest crossing on
+          // every attempt. A loss must never be the sole alternative.
+          assert.ok(!arms.includes('wincrossing')||!arms.includes('crossing'),code)
           if(arms.length===2){
             assert.ok(i>0,ep.title)
             assert.equal(branches.length,2,ep.title)

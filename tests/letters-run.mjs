@@ -16,6 +16,8 @@ const local=all.flatMap(c=>c.rounds.map(([title,farm,...jobs])=>({
   })
 })))
 const long=process.argv.includes('--long'),calendar=process.argv.includes('--calendar')
+const conditional=process.argv.includes('--conditional')
+let forks=0,right=0
 const rounds=long||calendar||process.argv.includes('--rounds')
 const shifts=all.flatMap(c=>c.shifts)
 const reverse=process.argv.includes('--reverse')
@@ -204,13 +206,24 @@ function episode(row,i){
     if(rounds&&!row&&!k&&step[0]==='dawn'&&g(963)===1){stages++;continue}
     const arms=step[0].split('|')
     const idx=arms.map((a,i)=>i).filter(j=>!['buy','meal','pump','lamp','haul','winbasket','wincrossing'].includes(arms[j].split('.')[0]))
-    const arm=reverse?idx.at(-1):idx[0]
+    const arm=conditional?0:reverse?idx.at(-1):idx[0]
     try{
       assert.equal(g(963+row),k)
-      perform(arms[arm],arm)
+      const code=arms[arm], [cmd,county,f]=code.split('.')
+      const hard={meal:'kitchen',pump:'well',lamp:'lamp',haul:'freight',winbasket:'race',wincrossing:'gates'}
+      if(hard[cmd])job(hard[cmd],i)
+      else if(cmd==='buy'){
+        while(g(74)<6)gather(12)
+        home()
+        act(farm(+county,+f))
+        let attempts=0
+        while(!ask(142)&&!ask(148)){
+          home();dawn();act(farm(+county,+f));assert.ok(++attempts<=20,'unsold')
+        }
+      }else perform(code,arm)
       assert.equal(g(963+row),k+1)
-      const won=g(68)===1&&arms[0]==='win'+arms[arm]
-      assert.equal(g(966)>>k&1,won?0:arm)
+      assert.equal(g(966)>>k&1,arm)
+      if(arms.length===2){forks++;right+=arm}
       stages++
     }catch(e){console.error('Episode',row,i,k,step[0],ep.title);throw e}
   }
@@ -256,9 +269,11 @@ if(rounds){
   assert.ok(g(974)>0)
 }
 assert.ok(!ask(154)&&!ask(153)&&!ask(152))
+assert.equal(forks,152)
+if(conditional||reverse)assert.equal(right,conditional?0:152)
 trace[trace.length-1]=chunk.subarray(0,offset)
 const input=Buffer.concat(trace)
 const expected=execFileSync('engine/build/letters-test',['--replay'],{input,maxBuffer:16*1024*1024})
 const actual=Buffer.from(core.memory.buffer,core.garden_buffer(),core.garden_save())
 assert.ok(actual.equals(expected),'native replay differs from Wasm')
-console.log(JSON.stringify({reverse,rounds,long,calendar,hours:g(0)/72000,quietHours:quiet/72000,nativeReplay:motors,bytes:expected.length,days:g(592),aid:g(974),actions,stages,restores,counties:[...counties],types:[...types],storyTicks,totalTicks:g(0),delivered:g(969),used:g(970),memory:core.memory.buffer.byteLength}))
+console.log(JSON.stringify({reverse,conditional,rounds,long,calendar,forks,right,hours:g(0)/72000,quietHours:quiet/72000,nativeReplay:motors,bytes:expected.length,days:g(592),aid:g(974),actions,stages,restores,counties:[...counties],types:[...types],storyTicks,totalTicks:g(0),delivered:g(969),used:g(970),memory:core.memory.buffer.byteLength}))

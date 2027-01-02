@@ -11,6 +11,7 @@ if(!benchmark&&!explore){
   execFileSync('make',['-C','engine','versions','test','gcc','stress'],{stdio:'inherit'})
   node('tools/roads.mjs','--check')
   node('tests/letters-run.mjs','--long')
+  node('tests/letters-run.mjs','--conditional')
   node('tests/letters-run.mjs','--reverse')
   node('tools/footprints.mjs','--check')
   node('--test','tests/survey-match.mjs','tests/locomotion.mjs','tests/ecology.mjs','tests/intent.mjs','tests/plains.mjs','tests/lines.mjs','tests/porch.mjs','tests/buildings.mjs','tests/director.mjs','tests/tumble-render.mjs','tests/district.mjs','tests/skylight.mjs','tests/field-art.mjs','tests/grounding.mjs','tests/room-contact.mjs','tests/coat.mjs','tests/pair-motion.mjs','tests/switch-art.mjs','tests/switch-landmark.mjs','tests/caravan-scene.mjs','tests/trader-art.mjs','tests/household-art.mjs','tests/household-scene.mjs','tests/fields.mjs','tests/crop.mjs')

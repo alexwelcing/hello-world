@@ -84,7 +84,7 @@
       "steps": [
         ["visit.379.3966", "With two wagons across, the driver can nose up to the new planks. Water slaps the underside of the near end."],
         ["drop.379.3966.reeds.2", "Ida asks for something light to mark where the planks disappear. The cow's handler is staying to help."],
-        ["wincrossing|crossing", "The third wagon has a rope out to each bank. Ida gives up her apron to mark where each pull should stop.", "The wheel follows the mark over the plank. The team pauses on the gravel, with only the spokes wet.", "The wheel drops to its hub at the end of the plank. The pullers stay in place while the driver blocks it."],
+        ["wincrossing|sweep", "The third wagon has a rope out to each bank. Ida gives up her apron to mark where each pull should stop.", "The wheel follows the mark over the plank. The team pauses on the gravel, with only the spokes wet.", "A low sweep clears the grit. Ida spots a split in the plank and steers the last wheel clear of it."],
         ["rest", "The driver blocks each wheel before she lets the ropes go slack. Ida keeps a paw on hers until the last puller is out."],
         ["visit.379.3965", "The driver backs the third wagon to the kitchen. The blanket over the seed has a narrow wet stripe at one edge."]
       ],
