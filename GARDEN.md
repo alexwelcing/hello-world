@@ -25,6 +25,12 @@ The bank closed the elevator. Its badger clerk still buys cord and feeds whoever
 * Each day lasts five active minutes, including time spent trading. Tap the sun for tomorrow’s forecast or hold it to advance to dawn. Watch the weather, the pantry, the pump and the rail signal. Tap your supplies to review county totals and recent receipts. These townsfolk trade what they have on hand. They can run out of goods and money.
 * The entire trading network is saved on this device. The clock stops when the game is hidden. The [optional county bulletin service](deploy/SERVER.md) is a separate prototype. There is no shared economy or server requirement.
 
+### Wheat at the water tower
+
+Take **Farm walk** and tap the resident working on the left. Look behind the bench toward the water tower. The two strips are planted a day apart. The younger one comes up while the older one heads out, turns gold and leaves stubble at dawn. A whole cycle takes ten active minutes. Return to Mercy Switch and hold the sun to cross a dawn quickly.
+
+Dry spells shorten the stalks. Rain can settle dirt while the plants still look spent. Once a farm is remembered, the family can put up to two lots of straw into its fiber stock at each dawn, including while you are away. The little strips along the road and the creek show the season without adding extra inventory.
+
 ### The people at the farmhouse
 
 Take **Farm walk** and give the yard a minute. Two creatures live here. Look for a worker carrying a harvest away from a bench, a housemate walking across to help, or someone slipping through the front door to rest. The names at the edge of the yard will take you to whoever is out of sight.

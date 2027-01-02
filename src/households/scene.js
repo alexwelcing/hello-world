@@ -93,7 +93,7 @@ export function workerLens(story,workers,i){
   const working=p.action===2
   const x0=x+(u-x)*shift*.5+(working?.27*side:0),z0=z+(w-z)*shift*.5
   const cross=distance>.1?(Math.sign(u-x)||side)*(w-z)/distance:0
-  const angle=lerp(working?.41*side:-side*.32,-cross*1.06,shift)
+  const angle=lerp(working?-.77*side:-side*.32,-cross*1.06,shift)
   const a=x0+sin(angle)*3.96,b=z0+cos(angle)*3.96
   const lift=max(ground(a,b)+1.22,y+1.64,y+(v-y)*shift+.97)
   view.eye=mix(view.eye,[a,lift,b],yard)
@@ -124,7 +124,7 @@ function arrival(story,age){
   if(z<=3.95)return
   const k=ramp(3.95,6.16,z)*ramp(125,96,age)
   const wide=inWorld(site.frame,compose('follow',[.16,ground(0,13.8)+3.12,14.29],
-    [0,ground(0,7.07)+.86,6.99],7.27,5.94))
+    [0,ground(0,7.07)+.86,6.99],8.96,6.39))
   for(const key of ['eye','aim'])shot[key]=mix(shot[key],wide[key],k)
   for(const key of ['span','height'])shot[key]=lerp(shot[key],wide[key],k)
   shot.moving=k<1

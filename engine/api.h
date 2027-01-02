@@ -29,7 +29,7 @@ enum MarketField { MARKET_DAY=592, WEATHER, FORECAST, PUMP, PANTRY, SIGNAL_LAMP,
     STALL_BASE=620, QUOTE_BASE=656, LEDGER_BASE=686, MARKET_END=718 };
 // Three 32-field trader windows followed by the active county. No full
 // world scan or copying the other counties into the renderer each frame.
-enum CaravanField { CARAVAN_READY=718, TRADER_BASE=720, COUNTY_BASE=816, CARAVAN_END=848 };
+enum CaravanField { CARAVAN_READY=718, TRADER_BASE=720, COUNTY_BASE=816, FIELD_CLOCK=844, FIELD_WATER, FIELD_STRESS, FIELD_LIFT, CARAVAN_END=848 };
 enum Phase {
     FREE=0,         // before offer, reed in inventory
     OFFERED=1,      // reed on Pip bank, still recallable, ~1s

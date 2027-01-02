@@ -1,6 +1,7 @@
 // Public action tests and paired economic interventions. The latter only
 // change the variable under test before resuming ordinary motor decisions.
 #include "internal.h"
+#include "field.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -169,9 +170,42 @@ static void watch(void){
     CHECK((acts&1023)==1023);
     printf("Four-way navigation: 172800 worker/visitor clearance checks, minimum squared distance %d mm^2\n",distance);
 }
+static void fields(void){
+    open_farm(garden_farm(379,3965));
+    int counts[3]={0},recovering=0,loose=0;
+    for(int n=0;n<1000;n++)for(int d=1;d<=32;d++){
+        Soil s=field_soil(n,d);
+        CHECK((unsigned)s.water<=1000&&(unsigned)s.stress<=1000&&(unsigned)s.lift<=1000);
+        if(county_sky(n,d)==3){
+            CHECK(!s.lift);
+            if(s.stress>=500&&s.water>field_soil(n,d-1).water)recovering++;
+        }else if(s.lift>600)loose++;
+        int yield=straw_lots(n,d,1,2);
+        CHECK((unsigned)yield<=2);
+        counts[yield]++;
+    }
+    CHECK(counts[0]&&counts[1]&&counts[2]&&recovering&&loose);
+    CHECK(garden_get(COUNTY_BASE)==379);
+    Patch *p=g.atlas.records+g.homes.active-1;
+    for(int d=1;d<=40;d++){
+        Soil s=field_soil(378,d);
+        CHECK(garden_get(FIELD_WATER)==s.water&&garden_get(FIELD_STRESS)==s.stress);
+        CHECK(garden_get(FIELD_LIFT)==s.lift&&garden_get(FIELD_CLOCK)/6000==(d-1)%2);
+        int initial=d%4?0:17;
+        farm()->stock[3]=initial;
+        int expected=initial+straw_lots(378,d,p->i,p->j);
+        if(expected>18)expected=18;
+        g.market.day++;
+        household_dawn();
+        CHECK(farm()->stock[3]==expected);
+        household_dawn();
+        CHECK(farm()->stock[3]==expected);
+    }
+    printf("PASS 32000 soil histories, %d wet but stressed, %d high lift, bounded once-only straw\n",recovering,loose);
+}
 int main(int argc,char **argv){
     if(argc==2&&!strcmp(argv[1],"--trace")){trace();return 0;}
-    controls();guests();individuals();recovery();watch();
+    fields();controls();guests();individuals();recovery();watch();
     puts("PASS household agency, reciprocal relationships, inventory, reunions and time away");
     return 0;
 }

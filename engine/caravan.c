@@ -1,6 +1,7 @@
 // A clearing house per county, shared by every yard in the survey.
 // No camera, wall clock, JS randomness, or off-screen per-frame agents.
 #include "trail.h"
+#include "field.h"
 
 enum { FOOD, STALKS, FUEL, FIBER_LOT, MONEY };
 enum { CLERK, FITTER, RUNNER };
@@ -16,11 +17,12 @@ static int specialty(int n){return (n/40+n%40*3)%4;}
 
 // Neighbouring counties have a common front and different exposure.
 // The dry counter carries a failed harvest into the next day.
-static int sky(int n){
+int county_sky(int n,int day){
     int band=(n%40)/4+10*(n/40/3);
-    unsigned w=garden_draw(1010+band,g.market.day)%12;
+    unsigned w=garden_draw(1010+band,(unsigned)day)%12;
     return w<5?0:w<8?1:w<10?2:3;
 }
+static int sky(int n){return county_sky(n,g.market.day);}
 int county_price(const County *c,int good){
     int q=c->stock[good];
     return 1+(q<11)+(q<6)+(q<3)+(good==FOOD && (c->dry>=5 || c->hardship>=4));
@@ -466,6 +468,10 @@ int caravan_get(int field){
     case 25:return v->home_aid;
     case 26:return v->received;
     case 27:return v->sent;
+    case 28:return ((g.market.day-1)%2)*6000+g.market.clock;
+    case 29:return field_soil(n,g.market.day).water;
+    case 30:return field_soil(n,g.market.day).stress;
+    case 31:return field_soil(n,g.market.day).lift;
     default:return 0;
     }
 }

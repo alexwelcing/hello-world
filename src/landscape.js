@@ -1,3 +1,4 @@
+import {strips,growing,farmAir} from './plains/cropland.js'
 import {daylight} from './plains/sky-light.js'
 import {marketStreet,streetMesh} from './plains/market-street.js'
 import {weather,countyFront} from './plains/ecology.js'
@@ -107,7 +108,7 @@ export function landscape(renderer,parent,view,time){
   const air=windLayer(stage,view,uniforms)
   const rain=precipitate(stage,uniforms)
   stage.add(water.surface)
-  const turbines=new Set()
+  const turbines=new Set(),beds=new Set()
   let residentBytes=0
   const cut=new T.Matrix4(),frustum=new T.Frustum(),box=new T.Box3(),hidden=[]
   let culled=0
@@ -169,12 +170,15 @@ export function landscape(renderer,parent,view,time){
     }
     const node=partitions(tile,mat,!lod)
     staticScene.add(node)
-    const bytes=vertexBytes([node,...rotors,grass].filter(Boolean))
+    const crops=lod<2?strips(world,i,j,uniforms):[]
+    for(const bed of crops){stage.add(bed.mesh);beds.add(bed)}
+    const bytes=vertexBytes([node,...rotors,grass,...crops.map(b=>b.mesh)].filter(Boolean))
     residentBytes+=bytes
     if(lod<=1)dirtyLight=true
-    return {node,rotors,bytes,grass,handles:houses.register(world,i,j,lod)}
+    return {node,rotors,bytes,grass,crops,handles:houses.register(world,i,j,lod)}
   }
-  const grid=streamGrid({build,retire({node,rotors,bytes,grass,handles}){
+  const grid=streamGrid({build,retire({node,rotors,bytes,grass,crops,handles}){
+    for(const bed of crops){beds.delete(bed);bed.dispose()}
     houses.retire(handles)
     for(const m of [node,...rotors,grass].filter(Boolean)){
       m.removeFromParent()
@@ -182,7 +186,8 @@ export function landscape(renderer,parent,view,time){
       turbines.delete(m)
     }
     residentBytes-=bytes
-  },relocate({node,rotors,grass},dx,dz){
+  },relocate({node,rotors,grass,crops},dx,dz){
+    for(const bed of crops)bed.mesh.position.set(dx+bed.offsetX,0,dz+bed.offsetZ)
     node.position.set(dx,0,dz)
     grass?.position.copy(node.position)
     for(const r of rotors)r.position.copy(r.userData.offset).add(node.position)
@@ -229,6 +234,7 @@ export function landscape(renderer,parent,view,time){
     const county=forecast!=null?-1-forecast:s[592]?1+s[593]+4*s[595]:0
     if(forecast!=null)ecology=countyFront(ecology,forecast,0,0)
     else if(county)ecology=countyFront(ecology,s[593],s[595],Math.hypot(x,z))
+    ecology=farmAir(ecology,s)
     uniforms.ecology.value.set(ecology.rain,ecology.moisture,ecology.cover,ecology.dust)
     light=daylight(seconds,ecology.rain,ecology.dust)
     uniforms.sunlight.value.set(light.direct,light.warm,light.evening,(seconds%4096)*.25)
@@ -285,6 +291,11 @@ export function landscape(renderer,parent,view,time){
       grass.visible=Math.abs(grass.position.x-p.x)<32&&Math.abs(grass.position.z-p.z)<32&&p.y<36&&
         (grass.userData.window??=grassWindow(grass))(frustum,box)
     }
+    for(const bed of beds){
+      const p=bed.mesh.position
+      if(lens.position.y>36||Math.hypot(p.x-lens.position.x,p.z-lens.position.z)>41)bed.mesh.visible=false
+      else bed.update(growing(s,ecology,bed))
+    }
     for(const r of turbines)r.rotation.z+=wind*dt*(reduced?.06:.81+.22*Math.sin(.8*time.value))
     return span
   }
@@ -298,6 +309,6 @@ export function landscape(renderer,parent,view,time){
     ground:(x,z)=>world.surface(x,z),edge:z=>world.channel(z),
     position(obj){obj.position.set(-grid.x,0,-grid.z);obj.visible=Math.hypot(view.x,view.z)<48},
     ripple(x,z){water.pod.value.set(x-grid.x,z-grid.z)},
-    stats:()=>({...grid.stats(),...cache.stats(),culled,ecology,shadowBakes,light,moving:view.moving,roaming:view.roaming,altitude:view.altitude,yaw:view.yaw,residentBytes,seed:world.seed,x:view.x,z:view.z,breeze:wind,
+    stats:()=>({...grid.stats(),...cache.stats(),culled,ecology,fields:beds.size,shadowBakes,light,moving:view.moving,roaming:view.roaming,altitude:view.altitude,yaw:view.yaw,residentBytes,seed:world.seed,x:view.x,z:view.z,breeze:wind,
       dust:uniforms.climate.value.x,exposure:uniforms.climate.value.y})}
 }

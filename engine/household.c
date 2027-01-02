@@ -2,6 +2,7 @@
 // a motor simulation. Its durable record stays in the same slot as its
 // furniture. Returning to a place never creates a second pantry.
 #include "trail.h"
+#include "field.h"
 #include <string.h>
 
 enum { FRUIT_IDX=0, COIN_IDX=4, ROOM=18, COINS=200, MAX_REL=60 };
@@ -181,8 +182,16 @@ void household_dawn(void){
         Homestead *f=h->records+n;
         if(!f->visits||f->day>=g.market.day)continue;
         f->day=g.market.day;
-        if(n+1==h->active)continue;
         Patch *patch=g.atlas.records+n;
+        // The previous day's standing crop settles exactly once, before
+        // the next shift. No turn of the camera can repeat the harvest.
+        int straw=min(ROOM-f->stock[3],straw_lots(county(patch)-1,f->day-1,patch->i,patch->j));
+        f->stock[3]+=straw;
+        f->yielded=min(MAX_TICK,f->yielded+straw);
+        if(n+1==h->active){
+            if(straw){revise();g.events|=CHANGE;}
+            continue;
+        }
         County *c=store(county(patch));
         for(int k=0;k<2;k++){
             int i=(g.market.day+k)%2,j=job(patch->i,patch->j,i);
