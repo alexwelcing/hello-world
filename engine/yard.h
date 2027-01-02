@@ -20,6 +20,8 @@ void yard_steer(int x,int z,int gx,int gz,int radius,int speed,int *dx,int *dz);
 void swarm_init(Yard *y);
 void swarm_step(Yard *y);
 void swarm_watch(Yard *y);
+void swarm_aim(Yard *y,int who);
+int swarm_strike(Yard *y,int who,int dive);
 int swarm_valid(const Yard *y);
 void yard_hit(Yard *y,int victim,int attacker);
 int yard_intent(int intent);

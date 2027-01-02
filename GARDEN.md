@@ -8,6 +8,12 @@ Pip and Brin live on opposite banks of Reed Bend. Raise them together, travel al
 
 For local play, the packaged build only needs Node 24. From its extracted folder run `node tools/serve.mjs` and open [the garden](http://127.0.0.1:4173/). Keep the same browser profile, hostname and port for both visits. IndexedDB and the service worker are origin-specific. A current WebGL 2 browser with site storage enabled is required.
 
+### Close quarters
+
+[Watch Brin meet Flood Gate at the Survey Office](https://ftlc-garden-dev.web.app/contact.html) or visit the [same farm locally](http://127.0.0.1:4173/contact.html). On a fresh visit, give them a few seconds without touching the screen. Watch Brin set both paws and look for the check in Flood Gate’s stride. The camera follows the pair. This is an ordinary farm with a persistent save. Actions, fatigue and returning visits can change the result.
+
+Hold and release on a charging animal to meet it with the selected monster’s paws. Swipe sideways to try to interrupt a wind-up. A high strike can catch the head, a passing shoulder can simply brush by and a blocked attacker has to recover its footing. In **Tracks** on other farms, tap the eye to watch without the controls. Tap anywhere to bring them back. Reduced motion keeps the wider view.
+
 ### In good company
 
 [Meet Spillway at the hay barn](https://ftlc-garden-dev.web.app/company.html) or [open the local build](http://127.0.0.1:4173/company.html). Tap a creature to toss a fruit. **Swipe down on whoever eats it** once the yard quiets down. A visitor can turn down your invitation. Try again when it has rested. Only one wild friend travels with Pip and Brin at a time.

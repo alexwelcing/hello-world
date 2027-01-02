@@ -1,3 +1,4 @@
+import {contactUniforms,deform} from './wild/reaction.js'
 // Decode FTLC's pose channels into the same rig as the idle and walking
 // layers. Physical root position, move timing and force stay in the motor.
 // Angles below are radians, lengths are garden units.
@@ -47,7 +48,7 @@ export function createResident(index,recipe,room=0,low=false){
   setHabits(recipe?.[30])
   const material=new ShaderMaterial({
     vertexShader,fragmentShader,
-    uniforms:{...receivers(),roomFromWorld:{value:new Matrix4()},...lenses[room],qr:{value:qr},qd:{value:qd},gaze:{value:gaze},
+    uniforms:{...contactUniforms(),...receivers(),roomFromWorld:{value:new Matrix4()},...lenses[room],qr:{value:qr},qd:{value:qd},gaze:{value:gaze},
       expression:{value:expression},species:{value:index},cuffs:{value:cuffs},skull:{value:skull},chest:{value:chest}}
   })
   let lease=acquireRig(m,low)
@@ -118,8 +119,10 @@ export function createResident(index,recipe,room=0,low=false){
   let compression=0,brace=0
   function animate({
     t=0,dt=1/60,walk=0,look,grip=0,joy=0,shy=0,blink=0,
-    rest=0,curious=0,pet=0,reduced=false,grasp=null,ground=null,carrying=false,flight=0,pose=null,pair=null
+    rest=0,curious=0,pet=0,reduced=false,grasp=null,ground=null,carrying=false,flight=0,pose=null,pair=null,response=null
   }={}){
+    const hit=response?.kind?response:null
+    deform(material.uniforms,hit)
     const f=reduced?.10:1,phase=pip?0:2.19
     // PoseChannel order in engine/pose.h. On a legacy frame or scene change
     // all channels clear immediately. Never advance a move on the render clock.
@@ -162,8 +165,15 @@ export function createResident(index,recipe,room=0,low=false){
       body.x+=stance.load
       body.y+=stance.heave+.036*pace*size
     }
+    if(hit){
+      body.x+=hit.sway*size
+      body.y+=hit.heave*size
+      body.z+=hit.surge*size
+    }
+    const handWeight=!carrying&&response?.hand||0
     const pitchAir=clamp(-flight*.056,-.2,.21)*f
-    torso.copy(rotate((stance?.slope||0)+pitchAir*idle-.18*brace+tip,0,(stance?.bank||0)+bank))
+    torso.copy(rotate((stance?.slope||0)+pitchAir*idle-.18*brace+tip+(hit?hit.pitch:0),
+      (handWeight?response.chest:0)+(hit?hit.yawKick:0),(stance?.bank||0)+bank+(hit?hit.bank:0)))
     translation.copy(body).add(pivot).sub(tmp.copy(pivot).applyQuaternion(torso))
     // Make room for the lowest support before the analytic two-bone
     // solve. Never stretch a limb to compensate for a porch step. Take
@@ -171,7 +181,7 @@ export function createResident(index,recipe,room=0,low=false){
     if(stance){
       let drop=0
       for(const [i,f] of stance.pads.entries()){
-        if(!f.planted||carrying&&i<2)continue
+        if(!f.planted||carrying&&i<2||i<2&&handWeight===1&&(response.both||i===lead))continue
         const rear=i>=2
         onSpine(jointBase.set((i&1?1:-1)*m.shoulder,m.trunk,(rear?-.337:.267)*size))
         const reach=(rear?.668*size:m.reach)-.0002
@@ -196,10 +206,10 @@ export function createResident(index,recipe,room=0,low=false){
     gaze.x+=(clamp((bearing-yaw*.71)*.34,-.39,.39)-gaze.x)*dart
     gaze.y+=(clamp(elevation*.24,-.18,.17)-gaze.y)*dart
     const nod=.078*sniff+.074*shy+.19*rest+.19*grip-.17*pet+.018*breath-.043*joy+.27*forage-.435*brace
-    const neckBend=.48+(-.44*pitch+nod+.27*rest+.198*forage)*idle+.113*pace+flex
-    neckQ.copy(rotate(neckBend-(stance?.slope||0)*.36,yaw*.74*idle+scan*.54,-.063*sin(stride)*pace+bank*.68))
-    headQ.copy(rotate(.052+(-.62*pitch+nod)*idle+nose,(yaw+.019*breath)*idle+scan,
-      ((pip?-.106:.14)*curious+.032*breath+pet*.184)*idle+bank*.37))
+    const neckBend=.48+(-.44*pitch+nod+.27*rest+.198*forage)*idle+.113*pace+flex+(hit?hit.neck:0)
+    neckQ.copy(rotate(neckBend-(stance?.slope||0)*.36,yaw*.74*idle+scan*.54+(hit?.37*hit.scan:0),-.063*sin(stride)*pace+bank*.68))
+    headQ.copy(rotate(.052+(-.62*pitch+nod)*idle+nose+(hit?hit.nose:0),(yaw+.019*breath)*idle+scan+(hit?hit.scan:0),
+      ((pip?-.106:.14)*curious+.032*breath+pet*.184)*idle+bank*.37+(hit?hit.tilt:0)))
     head.set(0,.351*size,.03*size).applyQuaternion(neckQ).add(neck)
     if(pair){
       // Two rigid links from withers to nose. Guide the end effector to
@@ -229,18 +239,18 @@ export function createResident(index,recipe,room=0,low=false){
     }
     joint(J.neck,neck,neckQ)
     joint(J.head,head,headQ)
-    hinge(J.jaw,headQ,head,0,-.055*face,.034*face,gape)
+    hinge(J.jaw,headQ,head,0,-.055*face,.034*face,gape+(hit?hit.jaw:0))
     skull.copy(head)
     // The different blink cadence, ear asymmetry and head cant survive
     // mesh tier changes. Lower eyelids rise on the side of a nuzzle.
     const cycle=(t+phase)%(pip?5.07:6.21)
     const close=max(0,1-abs(cycle-2.18)*(pip?9:6),pip?1-10*abs(cycle-2.49):0)
-    expression.set(clamp(max(rest,blink,close*1.73,pet*1.18),0,1),joy,shy,curious)
+    expression.set(clamp(max(rest,blink,close*1.73,pet*1.18,hit?hit.blink:0),0,1),joy,shy,curious)
     for(let i=0;i<2;i++){
       const s=i?1:-1
       const listen=f*.38*max(0,cos(t*(pip?3.59:2.81)+phase+s*.63))**15
       pos.set(s*.148*face,.032*face,-.081*face).applyQuaternion(headQ).add(head)
-      joint(J.ear[i],pos,rotate(-.13-.44*shy+ears,s*(.062+.28*rest+.36*shy+listen),
+      joint(J.ear[i],pos,rotate(-.13-.44*shy+ears+(hit?hit.ears*(1+.42*s*hit.side):0),s*(.062+.28*rest+.36*shy+listen),
         s*(.075*curious-.41*shy-.47*rest+.206*listen+ears*.29)).premultiply(headQ))
       for(const rear of [false,true]){
         // A trotting foot swings for 44% of a step. On the ground it
@@ -267,7 +277,18 @@ export function createResident(index,recipe,room=0,low=false){
           foot.y+=.17*gather*size
           foot.z+=(rear?-.08:.11)*size
         }
-        if(!rear&&(i===lead||carrying)){
+        if(hit){
+          const catchStep=hit.step*clamp(.29-.55*s*hit.side+(rear?.31:-.31)*hit.front,0,1)
+          foot.x+=size*(s*hit.stance+catchStep*hit.nx)
+          foot.y+=size*.48*catchStep
+          foot.z+=size*catchStep*hit.nz
+        }
+        if(!rear&&handWeight&&(response.both||i===lead)){
+          // The assigned palm is the IK end effector. Lock only its
+          // active arc, and let the opposite paw carry the body weight.
+          target.set(response.pawX*(response.both?s:1),response.pawY,response.pawZ)
+          foot.lerp(target.multiplyScalar(size),handWeight)
+        }else if(!rear&&(i===lead||carrying)){
           if(grasp)root.worldToLocal(target.copy(grasp)).applyQuaternion(inverseTurn).multiplyScalar(1/SCALE)
           else gripTarget(m,target)
           if(carrying){
@@ -278,17 +299,17 @@ export function createResident(index,recipe,room=0,low=false){
         }
         // Pads roll in flight. Limit claw flexion against an actual floor.
         const air=stance?clamp((foot.y-m.pad)/(.15*size),0,1):1
-        leg(i,s,rear,.31*lift-.052*grip+air*curl*.41,air*curl)
+        leg(i,s,rear,.31*lift-.052*grip+air*curl*.41,air*(curl+(hit?hit.curl:0)))
       }
     }
     const wag=.133*f*sin(t*(pip?3:2.2)+phase)+.18*joy*sin(7*t)+.072*pace*cos(stride)
     const a=(pip?1:-1)*(.43+wag+1.02*rest)+trail
     pos.set(0,.662*size,-.437*size)
-    const tail=rotate((.19*joy-.024+.046*pace+.086*breath+1.50*tuck)*idle+rootX,a*idle+rootY,bank*.19)
+    const tail=rotate((.19*joy-.024+.046*pace+.086*breath+1.50*tuck)*idle+rootX+(hit?hit.bend:0),a*idle+rootY+(hit?hit.tail:0),bank*.19)
     onSpine(tmp.copy(pos)).sub(target.copy(pos).applyQuaternion(tail))
     joint(J.tail,tmp,tail)
     hinge(J.tailMid,linkQ.copy(tail),tmp,0,.48*size,(-.437-.34*m.tail)*size,midX,midY)
-    hinge(J.tailTip,linkQ,linkT,0,.224*size,(-.437-.66*m.tail)*size,0,tipY)
+    hinge(J.tailTip,linkQ,linkT,0,.224*size,(-.437-.66*m.tail)*size,0,tipY+(hit?hit.tip:0))
     if(turn.y){
       for(const point of occluders)point.applyQuaternion(turn)
       hand.position.applyQuaternion(turn)

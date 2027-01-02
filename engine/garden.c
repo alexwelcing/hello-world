@@ -464,6 +464,7 @@ static int advance(int intent) {
     MailBefore old=mail_before();
     uint32_t road=caravan_record()^household_record()^mail_record()^yard_record()^consign_record()^help_record()^wild_record();
     if(replay)input^=road;
+    if(g.substep==2)wild_begin();
     practice_invalidate();
     if (!wild_intent(intent) && !yard_intent(intent) && !mail_intent(intent) && !household_intent(intent) && !market_intent(intent) && !bond_intent(intent) && (intent & 0x60000000)!=0x20000000 && !practice_intent(intent)) interact(intent);
     if (!bond_active() && !g.walk.site && !g.progress.den_phase) motor();
@@ -526,6 +527,10 @@ int garden_replay(int intent, uint32_t record) {
 }
 
 int garden_get(int field) {
+#ifdef WILD_INSPECT
+    extern int wild_inspect(int field);
+    if(field>=2000)return wild_inspect(field-2000);
+#endif
     if (field>=WILD_FIRST)return field<WILD_END?wild_get(field):0;
     if (field>=CONSIGN_BASE)return field<CONSIGN_END?consign_get(field):0;
     if (field>=HELP_BASE)return help_get(field);

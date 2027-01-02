@@ -6,7 +6,9 @@ import {createHash} from 'node:crypto'
 import {gzipSync} from 'node:zlib'
 import {execFileSync} from 'node:child_process'
 import {checkWild} from './wild.mjs'
+import {checkWildShapes} from './wild-shapes.mjs'
 const wildlife=checkWild()
+checkWildShapes()
 const post=chapters()
 if(compile(post)!==readFileSync('engine/letters.inc','utf8'))throw Error('Run node tools/roads.mjs and rebuild the native engine.')
 const digest=b=>createHash('sha256').update(b).digest('hex')
@@ -36,6 +38,10 @@ add('company.js','public/arrival.js')
 writeFileSync('dist/company.html',readFileSync('public/explore.html','utf8')
   .replace('/arrival.js','/company.js').replace('<title>FTLC Garden</title>','<title>In good company · FTLC Garden</title>'))
 files.push('company.html')
+add('contact.js','public/arrival.js')
+writeFileSync('dist/contact.html',readFileSync('public/explore.html','utf8')
+  .replace('/arrival.js','/contact.js').replace('<title>FTLC Garden</title>','<title>Close quarters · FTLC Garden</title>'))
+files.push('contact.html')
 writeFileSync('dist/garden.css',['garden.css',...styles].map(f=>readFileSync('public/'+f,'utf8')).join('\n'))
 for(const [name,weight] of [['fraunces',600],['nunito',700]]){
   const base='node_modules/@fontsource/'+name+'/'

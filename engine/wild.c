@@ -10,7 +10,7 @@ enum { IDLE, RUN, WIND, STRIKE, RECOVER, HURT, EAT, TEND, FLEE, DIG };
 enum { ROAM, CHALLENGE, RAID, RETREAT, ACCOMPANY, BAIT, ROUSE, CIRCLE, GLEAN, INTERCEPT, GIVE, MEDIATE };
 enum { RUSH, POUNCE, STOMP, SPIT, HOOK, SHRIEK, WHEEL, BURROW, BUFFET, RICOCHET, SIPHON, RALLY, RAM, QUAKE, SNARE, FAN, ROLL, FEINT, HOWL, SKY_DIVE };
 enum { EV_TRACKS=1, EV_OFFERED, EV_FED, EV_STOLEN, EV_BRACED, EV_CONTACT, EV_TURNED, EV_FRIEND, EV_SHOO, EV_DODGE, EV_EMPTY, EV_OUTRUN, EV_BINS, EV_ROUSE, EV_GLEAN, EV_CALL, EV_DRAIN, EV_CALM, EV_WARY,
-       EV_COVER, EV_SHARE, EV_MEND, EV_JOIN, EV_DECLINE, EV_HOME, EV_SNARE, EV_HOWL, EV_ARRIVE, EV_BROKEN };
+       EV_COVER, EV_SHARE, EV_MEND, EV_JOIN, EV_DECLINE, EV_HOME, EV_SNARE, EV_HOWL, EV_ARRIVE, EV_BROKEN, EV_STUMBLE };
 static const int duration[]={11,14,6,6,7,9,12,16,8,6,7,10,12,16,8,6,14,14,10,16};
 static int low(int a,int b){return a<b?a:b;}
 static int high(int a,int b){return a>b?a:b;}
@@ -277,7 +277,7 @@ int wild_steer(int who,int *x,int *z){
         }
         int order=p->order&&p->who==who;
         const Critter *b=p->b+(order?p->aim:nearest);
-        int d=high(1,range(b,a)),gap=order?870:2130;
+        int d=high(1,range(b,a)),gap=order?640:2130;
         if(!order&&p->food){*x=who?1570:-1540;*z=8230;}
         else if(!order&&b->phase==WIND&&p->who!=who&&d<2400){
             *x=a->x+(a->x>=b->x?1380:-1380);*z=a->z+440;
@@ -303,28 +303,25 @@ static void hurt(Critter *b,int force){
 static int submerged(const Critter *b){
     return b->phase==STRIKE&&b->age>=2&&b->age<12&&card(b->id)->attack==BURROW;
 }
+#include "anatomy.inc"
+static int shot_contact(Pack *,int,int,int,int,int,int,int);
+static void break_gesture(Pack *p,int who){
+    if(!p->swing||p->who!=who)return;
+    p->broken[who]=32*p->move+14-p->swing;
+    p->swing=0;p->cool=high(p->cool,18);
+}
 static void impact(Pack *p,int i,int who){
     Critter *b=p->b+i;
     const WildCard *c=card(b->id);
     if((b->struck&(1<<who))||p->hit[who])return;
     b->struck|=1<<who;
-    if(p->swing&&p->move==3){
-        const Walker *a=g.walk.agent+p->who,*t=g.walk.agent+who;
-        if(within(a->x-t->x,a->z-t->z,2350)){
-            hurt(b,32);show(p,EV_BRACED,i);
-            if(who!=p->who)help_contact(p->who,0x50000000+p->slot*8+i,1,help_motive(p->who)>0);
-            return;
-        }
-    }
-    if((p->swing&&p->move==2&&p->who==who&&p->swing>5&&p->swing<13)||g.atlas.actor[who].y>510){
-        show(p,EV_DODGE,i);return;
-    }
+    break_gesture(p,who);
     Resident *r=g.residents+who;
     r->fatigue=low(1000,r->fatigue+c->power*2);
-    Walker *a=g.walk.agent+who;
-    int d=high(1,range(b,a)),force=c->attack==HOOK?-1150:1040;
+    int force=c->attack==HOOK?-1150:1040;
     p->hit[who]=12;
-    p->pushx[who]=force*(a->x-b->x)/d;p->pushz[who]=force*(a->z-b->z)/d;
+    p->pushx[who]=-force*p->touch[who].v[NORMAL_X]/1000;
+    p->pushz[who]=-force*p->touch[who].v[NORMAL_Z]/1000;
     if(c->attack==SNARE){
         p->snare[who]=42;
         show(p,EV_SNARE,i);return;
@@ -354,11 +351,9 @@ static void impact(Pack *p,int i,int who){
 }
 static void scare(Pack *p,int i,int who,int force){
     Critter *b=p->b+i;
-    const Walker *a=g.walk.agent+who;
-    int d=high(1,range(b,a));
     hurt(b,force);
     if(i==guest(&g.wild)&&b->trust<22)g.wild.road.depart=1;
-    walk(b,(b->x-a->x)*320/d,(b->z-a->z)*320/d);
+    (void)who;
     p->threat=100;
     for(int j=0;j<p->count;j++)p->b[j].choose=0;
     show(p,i==guest(&g.wild)&&g.wild.road.depart?EV_BROKEN:EV_TURNED,i);
@@ -387,20 +382,11 @@ static void response(Pack *p){
                 invite(p,p->aim,p->who);g.events|=CHANGE;
             }
         }
-        if((vault&&p->swing==5)||(p->move==1&&p->swing==10)){
-            int hits=0;
-            const Walker *a=g.walk.agent+p->who;
-            for(int i=0;i<p->count;i++){
-                Critter *b=p->b+i;
-                if(submerged(b)||!within(b->x-a->x,b->z-a->z,vault?2110:1730)||b->phase==HURT)continue;
-                if(!vault&&p->aim!=i)continue;
-                if(b->phase==STRIKE&&((card(b->id)->attack==ROLL&&!vault)||
-                   (card(b->id)->attack==SKY_DIVE&&b->age<12)))continue;
-                if(vault&&p->aim!=i&&i==guest(&g.wild))continue;
-                scare(p,i,p->who,vault?44:62);hits++;
-            }
-            if(hits)practice_reward(p->who,vault?3:2,low(3,hits));
-            else show(p,EV_DODGE,p->aim);
+        // A miss costs the same commitment. Only a paw or landing swept
+        // through a target can earn practice credit in solve_contacts.
+        const Touch *t=p->touch+p->who;
+        if((vault&&p->swing==3)||(p->move==1&&p->swing==7)){
+            if(t->v[REACTION]!=SWEEP_HIT||t->v[CONTACT_AGE]>6)show(p,EV_DODGE,p->aim);
         }
         return;
     }
@@ -423,9 +409,9 @@ static void response(Pack *p){
     Critter *b=p->b+p->aim;
     Walker *a=g.walk.agent+who;
     int vault=p->order==2;
-    if(p->hit[who]||a->z<4300||(p->order!=3&&range(b,a)>(p->order==5||vault?1820:1440)))return;
+    if(p->hit[who]||a->z<4300||(p->order!=3&&range(b,a)>(p->order==5?1480:vault&&practice_level(who)>=3?1220:1240)))return;
     p->move=p->order==5?4:vault&&practice_level(who)<3?1:p->order;
-    p->swing=14;p->cool=p->move==2?46:31;p->order=0;p->wait=0;
+    p->broken[who]=0;p->swing=14;p->cool=p->move==2?46:31;p->order=0;p->wait=0;
     Resident *r=g.residents+who;
     r->fatigue=low(1000,r->fatigue+(p->move==2?21:9));
 }
@@ -467,19 +453,15 @@ static void scatter_shot(Pack *p,int i){
         if(abs_i(x)>5100||z<4250||z>11800||obstruct(x,z,(9*b->dx-4*side*b->dz)/40,(9*b->dz+4*side*b->dx)/40,105)){
             b->fan&=~bit;continue;
         }
-        for(int j=0;j<2;j++){
-            const Walker *a=&g.walk.agent[j];
-            if(a->z>4200&&within(a->x-x,a->z-z,440)){
-                b->fan&=~bit;impact(p,i,j);break;
-            }
-        }
+        int dx=(9*b->dx-4*side*b->dz)/10,dz=(9*b->dz+4*side*b->dx)/10;
+        if(shot_contact(p,i,x-dx,500,z-dz,x,500,z))b->fan&=~bit;
     }
     if(!(b->fan&96))b->fan=0;
 }
 static void missile(Pack *p,int i){
     Critter *b=p->b+i;
     int ricochet=card(b->id)->attack==RICOCHET;
-    int x=b->sx+b->dx,z=b->sz+b->dz;
+    int oldx=b->sx,oldz=b->sz,x=b->sx+b->dx,z=b->sz+b->dz;
     --b->life;
     if(ricochet){
         // Bank shots lose speed at the rails. A struck movable body
@@ -495,12 +477,9 @@ static void missile(Pack *p,int i){
         if(z<4250||z>11800||abs_i(x)>5100||
            obstruct(x,z,b->dx/4,b->dz/4,130)){b->life=0;return;}
     }
-    for(int j=0;j<2;j++){
-        const Walker *a=g.walk.agent+j;
-        if(a->z>4200&&within(a->x-b->sx,a->z-b->sz,520)){
-            b->life=0;impact(p,i,j);break;
-        }
-    }
+    int h=ricochet?133+541*abs_i(wave((b->life%6)*3142/6))/1000:500;
+    int prev=ricochet?133+541*abs_i(wave(((b->life+1)%6)*3142/6))/1000:500;
+    if(shot_contact(p,i,oldx,prev,oldz,b->sx,h,b->sz))b->life=0;
 }
 static void launch(Critter *b,const WildCard *c){
     change(b,STRIKE);
@@ -510,6 +489,9 @@ static void launch(Critter *b,const WildCard *c){
         if(kind==FAN){b->fanX=b->x;b->fanZ=b->z;b->fan=32+64+16;}
         b->life=kind==RICOCHET?27:16;b->sx=b->x;b->sz=b->z;
         b->dx=340*x/d;b->dz=340*z/d;
+    }else if(kind==HOOK||kind==SIPHON){
+        int v=low(370,high(0,d-860)/(kind==HOOK?5:4));
+        b->dx=v*x/d;b->dz=v*z/d;
     }else if(kind==RAM||kind==ROLL||kind==SKY_DIVE){
         int v=kind==RAM?410:kind==ROLL?315:low(410,(d+65)/12);
         b->dx=v*x/d;b->dz=v*z/d;
@@ -561,6 +543,7 @@ static void attack(Pack *p,int i,const WildCard *c){
             int u=b->dx;b->dx=-b->dz;b->dz=u;
         }
     }
+    if((kind==HOOK&&b->age<6)||(kind==SIPHON&&b->age<5))walk(b,b->dx,b->dz);
     if(kind==FEINT&&b->age==6){
         // A false step, then commit to a line. A late dodge still works.
         const Walker *prey=&g.walk.agent[b->target];
@@ -594,33 +577,8 @@ static void attack(Pack *p,int i,const WildCard *c){
         show(p,EV_CALL,i);
     }
     if(kind==BUFFET&&b->age==3)gust(p,b,c->reach);
-    for(int j=0;j<2&&kind!=SPIT&&kind!=RICOCHET&&kind!=FAN&&kind!=RALLY;j++){
-        const Walker *a=g.walk.agent+j;
-        if(a->z<4200)continue;
-        int x=a->x-b->x,z=a->z-b->z;
-        if((kind==POUNCE&&b->age<11)||(kind==BURROW&&b->age<12))continue;
-        if((kind==SKY_DIVE&&b->age<12)||(kind==FEINT&&b->age<=5)||(kind==HOWL&&b->age!=6))continue;
-        if(kind==SNARE&&(b->age!=5||!cone(b,x,z,c->reach)||
-           !within(a->x-b->ax,a->z-b->az,970)))continue;
-        if(kind==HOOK&&(!within(x,z,c->reach)||!within(a->x-b->ax,a->z-b->az,860)))continue;
-        if(kind==BUFFET&&(b->age!=3||!cone(b,x,z,c->reach)))continue;
-        if(kind==SIPHON&&(b->age!=4||j!=b->target||!cone(b,x,z,c->reach)))continue;
-        int radius=kind==RUSH?785:kind==POUNCE?1180:c->reach;
-        if(kind==QUAKE){
-            radius=c->reach*(1+(b->age-1)%8)/8;
-            if(radius>700&&within(x,z,radius-700))continue;
-        }
-        if(kind==SKY_DIVE)radius=980+(b->age-12)*155;
-        if(kind==FEINT)radius=740;
-        if(kind==RAM)radius=995;
-        if(kind==ROLL)radius=870;
-        if(kind==BURROW)radius=low(1460,c->reach/2+240);
-        if(kind==WHEEL)radius=low(1780,c->reach);
-        if(kind==STOMP)radius=radius*b->age/duration[kind];
-        if(within(x,z,radius))impact(p,i,j);
-        if(b->phase!=STRIKE)return;
-    }
-    if(b->age>=duration[kind])change(b,RECOVER);
+    // Damage is resolved against the complete same-tick pose set below,
+    // after all actors have moved. A range is never a melee hit test.
 }
 // Helpers notice fatigue as well as fear. Prefer the more distressed
 // neighbour, breaking ties by distance, then by stable band order.
@@ -710,10 +668,11 @@ static void travel(Pack *p,int i,int x,int z,int speed){
         int ax,az,space;
         if(j<p->count){
             if(j==i)continue;
-            ax=p->b[j].x;az=p->b[j].z;space=1340;
+            ax=p->b[j].x;az=p->b[j].z;
+            space=b->intent==INTERCEPT&&p->b[j].phase==WIND?0:1110;
         }else if(j<p->count+2){
             Walker *other=g.walk.agent+(j-p->count);
-            ax=other->x;az=other->z;space=1180;
+            ax=other->x;az=other->z;space=b->intent==CHALLENGE?760:1090;
         }else{
             Host *h=g.homes.live+(j-p->count-2);
             ax=h->x;az=h->z;space=1150;
@@ -733,8 +692,7 @@ static void act(Pack *p,int i){
     Critter *b=p->b+i;
     const WildCard *c=card(b->id);
     ++b->age;
-    if(b->life)missile(p,i);
-    if(b->fan)scatter_shot(p,i);
+
     if(b->cool)--b->cool;
     if(b->rest)--b->rest;
     if(p->age%47==0)b->hunger=low(100,b->hunger+1);
@@ -767,31 +725,21 @@ static void act(Pack *p,int i){
         if(k>=0){
             Critter *foe=&p->b[k];
             int parley=b->intent==MEDIATE;
-            if(!within(foe->x-b->x,foe->z-b->z,parley?2430:1470)){
+            if(!parley||!within(foe->x-b->x,foe->z-b->z,2430)){
                 travel(p,i,foe->x,foe->z,speed+(parley?23:72));return;
             }
             // A physical check is costly. Mediation can happen at a
             // distance, provided the other animal is willing to listen.
             int temper=foe->hunger/2+card(foe->id)->nerve/2;
             int rapport=foe->trust/2+b->trust/2+c->nerve/3+20;
-            if(!parley||rapport>=temper){
-                int rescued=foe->target;
-                b->target=rescued;
+            if(rapport>=temper){
+                b->target=foe->target;
                 b->ax=foe->x;b->az=foe->z;
-                b->tired=low(100,b->tired+(parley?8:18));
-                if(parley){
-                    foe->fear=high(0,foe->fear-18);foe->trust=low(100,foe->trust+4);
-                    change(foe,TEND);
-                }else{
-                    foe->fear=low(100,foe->fear+12);
-                    int d=high(1,span(foe->x-b->x,foe->z-b->z));
-                    walk(foe,(foe->x-b->x)*320/d,(foe->z-b->z)*320/d);
-                    change(foe,HURT);
-                }
-                foe->cool=high(foe->cool,parley?80:54);
-                foe->choose=0;
+                b->tired=low(100,b->tired+8);
+                foe->fear=high(0,foe->fear-18);foe->trust=low(100,foe->trust+4);
+                change(foe,TEND);foe->cool=high(foe->cool,80);foe->choose=0;
                 b->trust=low(100,b->trust+2);
-                change(b,TEND);assist(p,i,parley?EV_MEND:EV_COVER);return;
+                change(b,TEND);assist(p,i,EV_MEND);return;
             }
         }
         b->choose=0;
@@ -904,6 +852,7 @@ static void act(Pack *p,int i){
     unsigned k=seeded_draw(b->variant,b->id,(p->age+b->variant)/90);
     travel(p,i,(int)(k%6900)-3450,4870+(int)(k/6900%5110),speed/2);
 }
+#include "contact.inc"
 void wild_step(void){
     Pack *p=&g.wild.pack;
     int slot=open_yard()?g.homes.active:0;
@@ -913,12 +862,19 @@ void wild_step(void){
     if(p->pressure)--p->pressure;
     if(p->raided)--p->raided;
     if(p->food)--p->food;
+    carry_impulse(p);
     response(p);
     for(int i=0;i<p->count;i++)act(p,i);
+    solve_contacts(p);
     remember(p);
 }
 int wild_get(int field){
     const Pack *p=&g.wild.pack;
+    if(field>=WILD_RELEASE)return field<WILD_END?p->release[field-WILD_RELEASE]:0;
+    if(field>=WILD_TOUCH){
+        int n=field-WILD_TOUCH;
+        return n<9*TOUCH_WORDS?p->touch[n/TOUCH_WORDS].v[n%TOUCH_WORDS]:0;
+    }
     if(field>=WILD_SHOTS){
         int n=field-WILD_SHOTS;
         if(n/6>=p->count)return 0;
@@ -931,7 +887,7 @@ int wild_get(int field){
         const Journey *r=&w->road;
         const int route[20]={w->region,w->next,w->county,w->farm,w->seen,WILD_COUNT,w->first,
             guest(w)+1,r->home?garden_address(r->home-1):0,r->legs,r->assists,r->keeper,r->depart,
-            r->provision,p->snare[0],p->snare[1]};
+            r->provision,p->snare[0],p->snare[1],p->broken[0],p->broken[1]};
         return p->slot?route[field-WILD_ROUTE]:0;
     }
     if(field>=WILD_BODY){
@@ -954,6 +910,12 @@ uint32_t wild_record(void){
     for(int j=0;j<p->count;j++){
         const Critter *b=p->b+j;
         h=h*16777619u^(b->id*53u+b->x*17u+b->z*751u+b->phase*769u+b->intent*1349u+b->trust);
+    }
+    for(int j=0;j<p->count+2;j++){
+        const int16_t *v=p->touch[j].v;
+        for(int k=0;k<TOUCH_WORDS;k+=2)
+            h=h*16777619u^((uint32_t)(uint16_t)v[k]<<16|(uint16_t)v[k+1]);
+        h=h*16777619u^(j<2?p->broken[j]:p->release[j-2]);
     }
     return (h^(h>>16))&0xfffffu;
 }
@@ -1001,18 +963,35 @@ int wild_valid(const Garden *s){
        (unsigned)p->food>195||!between(p->fx,-4000,4000)||!between(p->fz,0,11000)||
        (unsigned)p->swing>14||(unsigned)p->who>1||(unsigned)p->move>4||
        (unsigned)p->aim>=(unsigned)p->count||(unsigned)p->actor>=(unsigned)p->count||
-       (unsigned)p->event>EV_BROKEN||(unsigned)p->when>(unsigned)p->age||
+       (unsigned)p->event>EV_STUMBLE||(unsigned)p->when>(unsigned)p->age||
        (unsigned)p->threat>100||(unsigned)p->cool>46||p->order==4||(unsigned)p->order>5||
        (unsigned)p->wait>102||!!p->order!=!!p->wait||(unsigned)p->raided>520||
        (unsigned)p->pressure>40)return 0;
-    for(int k=0;k<2;k++)if((unsigned)p->snare[k]>42||(unsigned)p->hit[k]>24||!between(p->pushx[k],-1150,1150)||
+    for(int k=0;k<2;k++)if((unsigned)p->snare[k]>42||(unsigned)p->broken[k]>141||
+        (p->broken[k]&&(p->broken[k]<32||p->broken[k]%32>=14))||(unsigned)p->hit[k]>24||!between(p->pushx[k],-1150,1150)||
         !between(p->pushz[k],-1150,1150))return 0;
+    for(int i=0;i<2+WILD_CAPACITY;i++){
+        const int16_t *v=p->touch[i].v;
+        if(i>=p->count+2){
+            for(int k=0;k<TOUCH_WORDS;k++)if(v[k])return 0;
+            continue;
+        }
+        if(abs_i(v[FACE_X])>1000||abs_i(v[FACE_Z])>1000||!between(v[LIFT_Y],-1500,3500)||
+           !between(v[REACTION],0,SWEEP_HIT)||!between(v[CONTACT_AGE],0,24)||!between(v[FORCE],0,1000)||
+           abs_i(v[NORMAL_X])>1000||abs_i(v[NORMAL_Z])>1000||!between(v[LINK],0,26)||
+           !between(v[PARTNER],0,13)||abs_i(v[LOCAL_X])>4000||abs_i(v[LOCAL_Z])>4000||
+           abs_i(v[LOCAL_Y])>10000||abs_i(v[POINT_X])>8000||abs_i(v[POINT_Y])>10000||abs_i(v[POINT_Z])>15000)return 0;
+    }
     for(int i=0;i<WILD_CAPACITY;i++){
         const Critter *b=p->b+i;
+        int release=p->release[i];
+        if(release&&(i>=p->count||!between(release,200,316)||release%100>40))return 0;
         if(i>=p->count){static const Critter empty;if(memcmp(b,&empty,sizeof *b))return 0;continue;}
         if(!between(b->x,-3950,3950)||!between(b->z,4510,10790)||
            !between(b->vx,-2000,2000)||!between(b->vz,-2000,2000)||
            (unsigned)b->phase>DIG||(unsigned)b->age>(unsigned)p->age||(unsigned)b->target>1||
+           (b->phase==STRIKE&&b->age>duration[card(b->id)->attack])||
+           (b->phase==WIND&&b->age>card(b->id)->wind)||
            !between(b->ax,-4000,4000)||!between(b->az,0,11000)||(unsigned)b->tired>100||
            (unsigned)b->cool>130||(unsigned)b->life>27||!between(b->sx,-6000,6000)||
            !between(b->sz,0,12500)||(unsigned)b->provision>1||!between(b->fanX,-3950,3950)||
@@ -1024,3 +1003,18 @@ int wild_valid(const Garden *s){
     }
     return 1;
 }
+#ifdef WILD_INSPECT
+// Offline rig inspection only. Each row is count then up to 56 records
+// of x, y, z, radius and skeletal link in the current threshold frame.
+int wild_inspect(int field){
+    int i=field/281,j=field%281;
+    if(i<0||field<0||i>=CONTACT_CAP)return 0;
+    Hull *h=body+i;
+    if(!j)return h->n;
+    int n=(j-1)/5;
+    if(n>=h->n)return 0;
+    Lobe q=world_ball(h,n);
+    const int data[]={q.x,q.y,q.z,q.r,q.link};
+    return data[(j-1)%5];
+}
+#endif

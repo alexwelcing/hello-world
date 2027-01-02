@@ -1,5 +1,6 @@
 // Data-only author packs. Resolve references after reading every shard.
 // Numeric tables stay in FTLC. Names and pigment recipes stay in the renderer.
+import {generateWildShapes,checkWildShapes} from './wild-shapes.mjs'
 import {readFileSync,readdirSync,writeFileSync} from 'node:fs'
 import {resolve,dirname} from 'node:path'
 import {fileURLToPath} from 'node:url'
@@ -171,6 +172,8 @@ if(process.argv[1]===fileURLToPath(import.meta.url)){
     need(!mode||['--check','--validate'].includes(mode),'Usage: node tools/wild.mjs [--check | --validate | --brief N]')
     const {cards,files,moves}=mode==='--check'?checkWild():collect()
     if(!mode)for(const [file,body] of compile(cards))writeFileSync(resolve(root,file),body)
+    if(!mode)writeFileSync(resolve(root,'engine/wild_shapes.inc'),generateWildShapes())
+    else if(mode==='--check')checkWildShapes()
     console.log(files+' wildlife packs, '+cards.length+' species, '+moves+' moves, '+new Set(cards.map(c=>c.attack)).size+' attack families')
   }
 }

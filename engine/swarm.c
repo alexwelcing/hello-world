@@ -171,6 +171,169 @@ static int free_step(const YardBody *b,int r,int dx,int dz){
     int x=b->x+dx,z=b->z+dz;
     return yard_clear(x,z,r)&&line(b->x,b->z,x,z,r);
 }
+// Body lengths and shell variation follow resident-geometry and rattleback.
+// Navigation deliberately has more clearance than these contact surfaces.
+// A paw can pass over a low shell or beside a turned chest.
+enum { UNIT=1024, MISS=UNIT+1 };
+static int scale(int i){
+    if(i<FIRST)return 1000;
+    int k=i-FIRST;
+    return (950+(k*7%13)*9)*(role(i)>=6?1180:role(i)<2?910:1000)/1000;
+}
+static int trunk(int i){
+    if(i<LOOKOUT)return i?200:222;
+    if(i<FIRST)return i==BRACE?364:i==HAULER?315:280;
+    return 213*scale(i)/1000;
+}
+static Point heading(const Yard *y,int i){
+    const YardBody *a=y->b+i;
+    if(i>=LOOKOUT)return (Point){a->aimx,a->aimz};
+    if(y->load==1)return (Point){0,i?-1000:1000};
+    int x=a->aimx,z=a->aimz;
+    if(a->phase==4){x=-x;z=-z;}
+    int d=length(x,z);
+    if(!d)return (Point){0,1000};
+    return (Point){x*1000/d,z*1000/d};
+}
+// Time of first intersection with a disc along a short sweep in 1/1024
+// of a tick. The projection is bounded before multiplying. Return the
+// last whole fraction outside the disc, never a point beyond contact.
+static int touch(int x,int z,int dx,int dz,int u,int v,int r){
+    int a=u-x,b=v-z;
+    if(max(a,-a)>r+max(dx,-dx)||max(b,-b)>r+max(dz,-dz))return MISS;
+    int c=square(a)+square(b)-square(r);
+    if(c<=0)return 0;
+    int d=square(dx)+square(dz),p=a*dx+b*dz;
+    if(p<=0||(p>=d&&c+d>2*p))return MISS;
+    int64_t disc=(int64_t)p*p-(int64_t)d*c;
+    if(disc<0)return MISS;
+    int root=0;
+    for(int bit=1<<23;bit;bit>>=1){
+        int n=root+bit;
+        if((int64_t)n*n<=disc)root=n;
+    }
+    return min(UNIT,(int)((int64_t)(p-root)*UNIT/d));
+}
+static int contact(const Yard *y,int i,int x,int z,int dx,int dz,int reach){
+    const YardBody *a=y->b+i;
+    int r=trunk(i);
+    int first=touch(x,z,dx,dz,a->x,a->z,r+reach);
+    if((i>=LOOKOUT&&i<FIRST)||first==0)return first;
+    Point dir=heading(y,i);
+    int step=i<LOOKOUT?(i?252:278):scale(i)*155/1000;
+    int ux=dir.x*step/1000,uz=dir.z*step/1000;
+    first=min(first,touch(x,z,dx,dz,a->x-ux,a->z-uz,r+reach));
+    first=min(first,touch(x,z,dx,dz,a->x+ux,a->z+uz,r+reach));
+    if(i>=FIRST){
+        // Head shield short of the actual tusk tips.
+        first=min(first,touch(x,z,dx,dz,a->x+2*ux,a->z+2*uz,145*scale(i)/1000+reach));
+    }
+    return first;
+}
+static int crate(const Yard *y,int x,int z,int dx,int dz,int r){
+    if(y->load>=3)return MISS;
+    // Four round corners joined by the actual slatted faces. The load
+    // stays aligned to the local survey even when its carriers turn.
+    int u=x-y->x,v=z-y->z,first=MISS;
+    if((max(u,-u)<=412+r&&max(v,-v)<=550)||(max(u,-u)<=412&&max(v,-v)<=550+r))return 0;
+    for(int s=-1;s<=1;s+=2){
+        if(u*s>412+r&&dx*s<0&&u*s+dx*s<=412+r){
+            int t=(u*s-412-r)*UNIT/(-dx*s);
+            if(square(v+dz*t/UNIT)<=square(550))first=min(first,t);
+        }
+        if(v*s>550+r&&dz*s<0&&v*s+dz*s<=550+r){
+            int t=(v*s-550-r)*UNIT/(-dz*s);
+            if(square(u+dx*t/UNIT)<=square(412))first=min(first,t);
+        }
+        for(int q=-1;q<=1;q+=2)first=min(first,touch(u,v,dx,dz,412*s,550*q,r));
+    }
+    return first;
+}
+// Recoil stores the direction to the point of impact, independent of
+// where the other animal goes during the following half second.
+static void stagger(Yard *y,int j,int x,int z,int duration){
+    YardBody *b=y->b+j;
+    int dx=x-b->x,dz=z-b->z;
+    face(b,dx,dz);
+    b->hit=duration;b->cool=68;b->age=0;b->phase=REEL;
+    if(j==HAULER){b->aux=0;if(y->load==2)y->load=0;}
+}
+
+static Point striker(void){return (Point){10071,18770};}
+static void aim(YardBody *a,int x,int z){
+    int d=length(x,z);
+    if(d){a->aimx=bound(x*115/d,-115,115);a->aimz=bound(z*115/d,-115,115);}
+}
+void swarm_aim(Yard *y,int who){
+    YardBody *a=y->b+who;
+    Point p=striker();
+    int chain=y->iron&&near(a,p.x,p.z,1150);
+    if(!(chain&&y->goal==1)){
+        int best=chain?dist2(a->x,a->z,p.x,p.z):square(2100);
+        for(int i=LOOKOUT;i<END;i++){
+            const YardBody *b=y->b+i;
+            int d=dist2(a->x,a->z,b->x,b->z);
+            if(b->hit||d>=best||!yard_line(a->x,a->z,b->x,b->z))continue;
+            p=(Point){b->x,b->z};best=d;chain=0;
+        }
+        if(!chain&&best==square(2100)){
+            if(a->aimx||a->aimz)return;
+            p=(Point){y->x,y->z};
+        }
+    }
+    // During a sweep aux marks a high stroke toward the hanging
+    // striker. A low passing shell can move underneath that stroke.
+    a->aux=chain;
+    aim(a,p.x-a->x,p.z-a->z);
+}
+// Five committed claw samples, mirrored for the two lead paws. The
+// display follows these same 30 degree steps. No turn after commitment.
+static Point paw(const YardBody *a,int who,int step){
+    static const Point arc[]={{-866,500},{-500,866},{0,1000},{500,866},{866,500}};
+    int u=arc[step].x*(who?-1:1),v=arc[step].z;
+    int r=who?738:818;
+    int d=max(1,length(a->aimx,a->aimz));
+    int x=(a->aimz*u+a->aimx*v)/d,z=(a->aimz*v-a->aimx*u)/d;
+    return (Point){a->x+x*r/1000,a->z+z*r/1000};
+}
+int swarm_strike(Yard *y,int who,int dive){
+    const YardBody *a=y->b+who;
+    Point p={a->x,a->z},q=p,iron=striker();
+    int r=who?565:630;
+    if(!dive){
+        int k=a->age-3;
+        if(k<0||k>4||a->focus)return 0;
+        p=paw(a,who,max(0,k-1));q=paw(a,who,k);
+        r=117;
+    }
+    if(!dive&&(!yard_line(a->x,a->z,q.x,q.z)||!yard_line(p.x,p.z,q.x,q.z)))return 0;
+    int dx=q.x-p.x,dz=q.z-p.z;
+    int limit=dive?MISS:crate(y,p.x,p.z,dx,dz,r);
+    int hit=-1,best=limit,mask=0;
+    if(!dive&&a->aux&&y->iron&&yard_line(a->x,a->z,iron.x,iron.z)){
+        int t=touch(p.x,p.z,dx,dz,iron.x,iron.z,r+95);
+        if(t<best){best=t;hit=1;}
+    }
+    for(int j=LOOKOUT;j<END;j++){
+        const YardBody *b=y->b+j;
+        if((dive&&b->hit)||(!dive&&a->aux&&j>=FIRST))continue;
+        if(!near(a,b->x,b->z,1700)||!yard_line(a->x,a->z,b->x,b->z))continue;
+        if(crate(y,a->x,a->z,b->x-a->x,b->z-a->z,0)<=UNIT)continue;
+        int t=contact(y,j,p.x,p.z,dx,dz,r);
+        if(t>=best)continue;
+        if(dive){stagger(y,j,a->x,a->z,35);mask|=1;}
+        else {hit=j;best=t;}
+    }
+    if(hit==1)mask|=2;
+    if(hit>=LOOKOUT){
+        // A body in recovery still catches the paw. Consume the stroke
+        // without refreshing its stun or awarding another contact.
+        if(y->b[hit].hit)return 4;
+        stagger(y,hit,a->x,a->z,24);mask|=1;
+    }
+    return mask;
+}
+
 void swarm_init(Yard *y){
     for(int i=LOOKOUT;i<END;i++){
         Point p=post(i);
@@ -282,23 +445,37 @@ static void attack(Yard *y,int i){
     }
     int speed=i==BRACE?282:role(i)>=6?390:317;
     int dx=b->aimx*speed/1000,dz=b->aimz*speed/1000;
-    if(b->age>=11||b->x+dx<RUTS||!free_step(b,radius(i),dx,dz)){
+    if(b->age>=11||!free_step(b,radius(i),dx,dz)){
         recover(b);return;
     }
-    place(b,dx,dz);
+    int r=i==BRACE?216:scale(i)*118/1000;
+    int front=i==BRACE?255:scale(i)*(role(i)>=6?355:420)/1000;
+    int x=b->x+b->aimx*front/1000,z=b->z+b->aimz*front/1000;
+    int first=crate(y,x,z,dx,dz,r),victimId=-1;
+    int high=i==BRACE?920:scale(i)*362/1000;
     for(int j=0;j<END;j++){
-        if(j>=LOOKOUT&&((i<FIRST)==(j<FIRST)))continue;
+        if(j==i)continue;
         YardBody *a=&y->b[j];
-        if(a->x<RUTS||a->y>450||(j<LOOKOUT?a->cool:a->hit)||!near(b,a->x,a->z,radius(i)+radius(j)+50)||
-           !line(b->x,b->z,a->x,a->z,0))continue;
-        if(j<LOOKOUT)yard_hit(y,j,i);
-        else {
-            a->hit=22;
-            if(j==HAULER&&y->load==2)y->load=0;
-        }
-        recover(b);
-        break;
+        if(a->y>high||!near(b,a->x,a->z,1850))continue;
+        // A ram already beside another body cannot strike it in the back
+        // on departure. A cooldown stops damage but the body stays solid.
+        if((a->x-b->x)*dx+(a->z-b->z)*dz<=0)continue;
+        if(!yard_line(b->x,b->z,a->x,a->z))continue;
+        int t=contact(y,j,x,z,dx,dz,r);
+        if(t<first){first=t;victimId=j;}
     }
+    if(first==MISS){place(b,dx,dz);return;}
+    place(b,dx*first/UNIT,dz*first/UNIT);
+    if(victimId>=0){
+        YardBody *a=y->b+victimId;
+        if(victimId<LOOKOUT){
+            if(!a->cool)yard_hit(y,victimId,i);
+        }else if(!a->hit){
+            int ally=(victimId<FIRST)==(i<FIRST);
+            stagger(y,victimId,b->x,b->z,ally?7:22);
+        }
+    }
+    recover(b);
 }
 
 static Point sniff(int i,int tick,int spread){
@@ -388,7 +565,7 @@ static void threaten(Yard *y){
         int reach=i==BRACE?2850:role(i)>=6?3830:2950;
         for(int j=0;j<2;j++){
             YardBody *a=&y->b[j];
-            if(a->x<RUTS||a->cool||a->y>450||!near(b,a->x,a->z,reach))continue;
+            if(a->x<RUTS||a->cool||a->y>(i==BRACE?920:scale(i)*362/1000)||!near(b,a->x,a->z,reach))continue;
             int dx=a->x-b->x,dz=a->z-b->z;
             if((!dx&&!dz)||!line(b->x,b->z,a->x,a->z,radius(i)))continue;
             int d=length(dx,dz);
@@ -422,6 +599,72 @@ static void yield_load(Yard *y,int i){
     }
 }
 
+// Resolve actual body contact separately from the long-range steering
+// preferences. A fixed number of projected corrections keeps the same
+// answer in native and Wasm. A wall absorbs the blocked part of an impulse.
+static int shift(YardBody *a,int i,int x,int z){
+    int cap=i<LOOKOUT?250:400,r=i<LOOKOUT?370:radius(i);
+    x=bound(x,-cap-a->vx,cap-a->vx);
+    z=bound(z,-cap-a->vz,cap-a->vz);
+    if(!free_step(a,r,x,z)){
+        if(x&&free_step(a,r,x,0))z=0;
+        else if(z&&free_step(a,r,0,z))x=0;
+        else return 0;
+    }
+    a->x+=x;a->z+=z;a->vx+=x;a->vz+=z;
+    return 1;
+}
+static void block(Yard *y,int i,int j){
+    YardBody *a=y->b+i,*b=y->b+j;
+    int x=b->x-a->x,z=b->z-a->z;
+    if(square(x)+square(z)>square(1170))return;
+    if(a->y-b->y>(j<FIRST?950:410*scale(j)/1000)||b->y-a->y>950)return;
+    if(!x&&!z)x=1;
+    int d=length(x,z);
+    int width=trunk(i)+trunk(j);
+    // Project each long body onto the separating normal. Tail, ears and
+    // horns are flexible. Shoulders and hips carry the contact force.
+    for(int k=0;k<2;k++){
+        int n=k?j:i;
+        if(n>=LOOKOUT&&n<FIRST)continue;
+        Point f=heading(y,n);
+        int along=(x*f.x+z*f.z)/d;
+        int extra=n<LOOKOUT?(n?220:255):scale(n)*148/1000;
+        width+=extra*max(along,-along)/1000;
+    }
+    if(d>=width||!yard_line(a->x,a->z,b->x,b->z))return;
+    int step=min(145,width-d+1);
+    // A carried load or a committed attack keeps its line. On foot,
+    // walkers shoulder past lighter animals and yield to one another.
+    int hold=i<LOOKOUT&&(y->load==1||y->state==3);
+    int move=hold||(a->phase==CHARGE&&i>=LOOKOUT)?0:
+             j>=LOOKOUT&&b->phase==CHARGE?step:
+             i<LOOKOUT&&j>=LOOKOUT?step/6:step/2;
+    if(move&&!shift(a,i,-x*move/d,-z*move/d))move=0;
+    if(move<step&&!shift(b,j,x*(step-move)/d,z*(step-move)/d)&&!hold)
+        shift(a,i,-x*(step-move)/d,-z*(step-move)/d);
+}
+static void solid_load(Yard *y,int i){
+    YardBody *b=y->b+i;
+    if(y->load>=3||(y->load==1&&i<LOOKOUT)||b->y>=(y->load?905:560))return;
+    int x=b->x-y->x,z=b->z-y->z;
+    int u=x-bound(x,-412,412),v=z-bound(z,-550,550);
+    int width=trunk(i);
+    if(square(u)+square(v)>=square(width))return;
+    if(!u&&!v){
+        if(412-max(x,-x)<550-max(z,-z))u=x<0?-1:1;
+        else v=z<0?-1:1;
+    }
+    int d=length(u,v),step=min(145,width-d+1);
+    shift(b,i,u*step/d,v*step/d);
+}
+static void contacts(Yard *y){
+    for(int pass=0;pass<2;pass++){
+        for(int i=0;i<END;i++)for(int j=i+1;j<END;j++)block(y,i,j);
+        for(int i=0;i<END;i++)solid_load(y,i);
+    }
+}
+
 void swarm_step(Yard *y){
     Point push[END];
     int committed=0;
@@ -432,14 +675,10 @@ void swarm_step(Yard *y){
         if(b->cool)--b->cool;
         b->vx=b->vz=0;
         if(b->hit){
-            int hero=closer(y,b->x,b->z);
-            YardBody *a=&y->b[hero];
             if(i==HAULER&&y->load==2)y->load=0;
             if(i==HAULER)b->aux=0;
-            int dx=b->x-a->x,dz=b->z-a->z,d=max(1,length(dx,dz));
-            int speed=min(180,b->hit*11);
-            dx=dx*speed/d;dz=dz*speed/d;
-            if(b->x+dx>=RUTS&&free_step(b,radius(i),dx,dz))place(b,dx,dz);
+            int force=max(0,8-b->age)*(i<FIRST?14:22);
+            if(force)shift(b,i,-b->aimx*force/1000,-b->aimz*force/1000);
             --b->hit;
             recover(b);
         }else if(y->state!=2||y->load>=3){
@@ -449,7 +688,9 @@ void swarm_step(Yard *y){
             committed=1;
             attack(y,i);
         }else if(b->phase==REEL&&b->age<15){
-            // Unfold and catch breath.
+            // A blocked or missed charge arrests and rocks back.
+            int force=max(0,5-b->age)*17;
+            if(force)shift(b,i,-b->aimx*force/1000,-b->aimz*force/1000);
         }else if(i==LOOKOUT)watch(y,push[i]);
         else if(i==HAULER)haul(y,push[i]);
         else if(i==BRACE){
@@ -462,6 +703,7 @@ void swarm_step(Yard *y){
         }else forage(y,i,push[i]);
     }
     if(y->load==1)for(int i=LOOKOUT;i<END;i++)yield_load(y,i);
+    contacts(y);
     if(!committed&&y->state==2&&y->load<3)threaten(y);
 }
 

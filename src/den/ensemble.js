@@ -148,7 +148,7 @@ export function ensemble(stage,scene,plains){
       // FTLC on entry. Ease away from idle tracking while the back coils.
       const k=336+56*i
       let heading=yaw
-      if(pose&&pose[k]===3){
+      if(!story.cast[i].response&&pose&&pose[k]===3){
         const angle=Math.atan2(pose[k+30],pose[k+31])-yaw
         heading+=Math.atan2(Math.sin(angle),Math.cos(angle))*pose[k+32]*.001
       }
@@ -158,7 +158,7 @@ export function ensemble(stage,scene,plains){
       r.motion.pet+=((pet?.75:0)-r.motion.pet)*(1-Math.exp(-dt*7))
       const h=266+11*i,height=story.cast[i].altitude||0,elevated=active&&height>.006
       const airborne=elevated&&!s[h+2],carrying=story.yardPose?story.cast[i].hauling:active&&!!s[h+3]
-      r.animate({t:clock,dt,walk,carrying,pose,flight:airborne?s[h+1]*.001:0,
+      r.animate({t:clock,dt,walk,carrying,pose,response:story.cast[i].response,flight:airborne?s[h+1]*.001:0,
         ground:elevated?story.cast[i].surface||null:live?level:story.ground||ground,look:company.localToWorld(r.look.fromArray(look)),
         rest:r.motion.rest,pet:r.motion.pet,grip:story.cast[i].reach,grasp:play.paw(story.cast[i].grasp),joy:pet?.69:.04,curious:interest,reduced})
       r.motion.onTop=elevated&&!airborne

@@ -428,13 +428,13 @@ Intents 171 and 172 begin tracking and stand down. For a targeted gesture on the
 
 The field recorder is compiled into the offline training binary only. Its observations include contact outcomes from ordinary FTLC visits. The shipping models select short-term intentions and use 44,000 bytes of Q8 coefficients across twenty roles. They do not optimize a whole campaign. Run `npm run wild:train` from the repository root to reproduce the generation and rebuild native and Wasm binaries.
 
-The WLD3 subrecord of schema 10 stores each member as a little-endian word. The low 12 bits hold the species ID. The remaining value encodes trust + 101 × (hunger + 101 × fear). This preserves the entire 0–100 range of each trait in the previous four-byte allocation. The reader upgrades WLD1 and WLD2 saves on import. Older builds cannot read WLD3. The band positions, movement and active attack are independent of the persistent traits.
+The WLD4 subrecord of schema 10 stores each member as a little-endian word. The low 12 bits hold the species ID. The remaining value encodes trust + 101 × (hunger + 101 × fear). This preserves the entire 0–100 range of each trait in the previous four-byte allocation. The reader upgrades WLD1, WLD2 and WLD3 snapshots on import. Earlier releases cannot read WLD4. Active body fields are now signed halfwords with a full-width phase clock. This makes room for nine contact records, interrupted moves and recovery poses without changing the schema 10 allocation. See [skeletal contact and the native drills](CONTACT.md). The band positions, movement and active attack are independent of the persistent traits.
 
 The route is computed once on arrival or load. A twelve-stop circuit traverses adjacent sets of counties. Once the atlas reaches 12 sites, a selection of up to 16 real farms within one section can steer the next stop toward a species the pair hasn't seen. The preview uses the same draw as arrival and skips populated sites. The journal stores actual travel as two normal motor commands in a single commit. A ride is fast travel. The ordinary Follow trail walk is unaffected.
 
 ### One guest, one home
 
-A travelling animal retains its original farm, slot, traits and seed-derived coat. At other farms it follows the last local, so no resident is displaced. At home it resumes its original slot. WLD3 also stores keeper, journey and assist counts, provisions, fatigue, cooldown, departure choice, two snare timers and active projectiles. These use the reserved space in the schema 10 block.
+A travelling animal retains its original farm, slot, traits and seed-derived coat. At other farms it follows the last local, so no resident is displaced. At home it resumes its original slot. WLD4 also stores keeper, journey and assist counts, provisions, fatigue, cooldown, departure choice, two snare timers and active projectiles. These use the reserved space in the schema 10 block.
 
 | Wire value | Meaning |
 | --- | --- |

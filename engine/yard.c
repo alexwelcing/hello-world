@@ -80,7 +80,8 @@ static void begin(YardBody *a,int phase){
 }
 void yard_hit(Yard *y,int victim,int attacker){
     YardBody *b=y->b+victim,*enemy=y->b+attacker;
-    if(y->state!=ACTIVE_YARD||b->x<5600||b->cool||b->y>450)return;
+    // The swept charge already tested altitude and the actual body.
+    if(y->state!=ACTIVE_YARD||b->cool)return;
     int again=b->hit>0;
     if(y->brace&&y->load==CARRIED){
         enemy->hit=19;b->cool=20;
@@ -92,7 +93,9 @@ void yard_hit(Yard *y,int victim,int attacker){
     }
     b->hit=62;b->cool=20;
     begin(b,SHAKEN);
-    b->aimx=limit((b->x-enemy->x)/6,115);b->aimz=limit((b->z-enemy->z)/6,115);
+    // Recoil follows the committed shove, including on an oblique hit.
+    b->aimx=limit(enemy->aimx*115/1000,115);
+    b->aimz=limit(enemy->aimz*115/1000,115);
     note(y,STRUCK);
     if(again&&y->load==CARRIED)drop(y);
     if(again&&y->b[1-victim].hit>0 && y->load!=CARRIED){
@@ -115,7 +118,9 @@ static void jump_or_sweep(Yard *y,int intent){
         }else if(intent==YARD_DIVE&&b->phase==VAULT&&practice_level(i)>=3){
             b->focus=b->y;begin(b,SLAM);started=1;
         }else if(intent!=YARD_DIVE&&!b->phase){
-            b->focus=0;begin(b,intent==YARD_SWEEP?SWING:VAULT);started=1;
+            b->focus=0;begin(b,intent==YARD_SWEEP?SWING:VAULT);
+            if(intent==YARD_SWEEP)swarm_aim(y,i);
+            started=1;
         }
     }
     if(!started&&intent==YARD_DIVE)note(y,NEED_XP);
@@ -169,22 +174,17 @@ int yard_intent(int intent){
     g.events|=ACCEPT;
     return 1;
 }
-static void strike(Yard *y,YardBody *a,int dive){
-    if(y->iron&&near(a,10250,18550,1750)){
+static void strike(Yard *y,int who,int dive){
+    int hauled=y->load==HAULED;
+    int hit=swarm_strike(y,who,dive);
+    if(hit&2){
         y->iron=0;
         if(y->goal==CHAIN)route(y,STAND);
         note(y,QUIET);revise(y);
     }
+    if(hauled&&y->load==FLOOR)drop(y);
     if(dive&&!y->alarm){y->alarm=1;note(y,RING);}
-    int hits=0;
-    for(int j=2;j<29;j++){
-        YardBody *b=y->b+j;
-        if(!near(a,b->x,b->z,dive?3200:1960)||!yard_line(a->x,a->z,b->x,b->z))continue;
-        b->hit=dive?35:24;
-        if(j==4&&y->load==HAULED)drop(y);
-        hits=1;
-    }
-    a->focus=hits;
+    if(hit)y->b[who].focus=hit;
 }
 static void motion(Yard *y,int i){
     YardBody *a=y->b+i;
@@ -199,12 +199,12 @@ static void motion(Yard *y,int i){
                 a->vx=a->aimx;a->vz=a->aimz;
                 a->x+=a->vx;a->z+=a->vz;
             }
-            if(t>=12)begin(a,0);
+            if(t>=12){begin(a,0);a->aimx=-a->aimx;a->aimz=-a->aimz;}
             return;
         case SWING:
-            if(t==4)strike(y,a,0);
+            if(t>=3&&t<=7)strike(y,i,0);
             if(t<12)return;
-            practice_reward(i,2,a->focus);
+            practice_reward(i,2,a->focus&1);
             break;
         case VAULT:
             a->y=13*t*(20-t)+a->focus*(20-t)/20;
@@ -214,8 +214,8 @@ static void motion(Yard *y,int i){
         case SLAM:
             a->y=a->focus*(9-t)/9;
             if(t<9)return;
-            strike(y,a,1);
-            practice_reward(i,3,a->focus);
+            strike(y,i,1);
+            practice_reward(i,3,a->focus&1);
             break;
     }
     begin(a,0);a->focus=0;
@@ -224,6 +224,7 @@ static int seek(YardBody *a,int tx,int tz,int speed){
     if(!a->phase||airborne(a->phase)){
         yard_steer(a->x,a->z,tx,tz,370,speed,&a->vx,&a->vz);
         a->x+=a->vx;a->z+=a->vz;
+        if(a->vx||a->vz){a->aimx=a->vx*2/3;a->aimz=a->vz*2/3;}
     }
     return near(a,tx,tz,115);
 }
@@ -298,15 +299,15 @@ static void pair_step(Yard *y){
             x=y->tx;z=y->tz+(i?440:-440);
         }
         if(seek(a,x,z,a->hit?128:i?154:164)&&!a->phase)++ready;
-        if(!i&&y->goal==CHAIN&&!a->phase&&near(a,10250,18550,1460)){
-            a->focus=0;begin(a,SWING);
+        if(!i&&y->goal==CHAIN&&!a->phase&&near(a,10071,18770,960)){
+            a->focus=0;begin(a,SWING);swarm_aim(y,i);
         }
     }
     if(y->goal==FETCH_LOAD&&y->load==HAULED){
         for(int i=0;i<2;i++){
             YardBody *a=y->b+i;
-            if(!a->phase&&near(a,y->b[4].x,y->b[4].z,1690)){
-                a->focus=0;begin(a,SWING);
+            if(!a->phase&&near(a,y->b[4].x,y->b[4].z,1090)){
+                a->focus=0;begin(a,SWING);swarm_aim(y,i);
             }
         }
     }

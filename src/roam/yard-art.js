@@ -64,17 +64,17 @@ function guard(id){
 function work(actor,b,time,dt,reduced,light,seek){
   const alert=b.phase===2||b.phase===3,charge=b.phase===4,haul=b.phase===5
   const lift=alert?clamp((b.age+1)/6):0
-  const recoil=clamp(b.hit*.133)
+  const recoil=b.recoil
   actor.root.position.set(b.x,b.y,b.z)
-  actor.root.rotation.set(-.063*lift+.212*charge-.32*recoil,b.yaw,.19*recoil,'YXZ')
+  actor.root.rotation.set(-.063*lift+.212*charge-.347*recoil,b.yaw,.124*b.twist*recoil,'YXZ')
   actor.pose({time,dt,reduced,light,speed:b.speed,walking:b.speed>.1,
     action:haul?8:alert?6:charge?2:0,seek})
   // Cock the arm, lean into the shove, or reach for the crate. These are
   // presentation-only hinges. Only the native charge can break a grip.
   const bones=actor.uniforms.palette.value
-  const angle=haul?.98:charge?1.34:b.phase===3?1.27*lift:0
+  const angle=haul?.98:charge?1.34:b.phase===3?1.27*lift:.68*recoil
   if(angle)for(const side of [0,1]){
-    armRotation.makeRotationX(-angle).setPosition(0,1.185,0).multiply(offset.makeTranslation(0,-1.185,0))
+    armRotation.makeRotationX(-angle*(1+(side?1:-1)*recoil*.34)).setPosition(0,1.185,0).multiply(offset.makeTranslation(0,-1.185,0))
     for(const j of [J.sleeve,J.cuff,J.hand])bones[j+side].premultiply(armRotation)
   }
 }
@@ -134,11 +134,17 @@ export function yardArt(ground,plains){
     for(let j=0;j<bodies.length;j++){
       const i=j+2,k=1000+10*i,b=bodies[j],vx=s[k+2],vz=s[k+3]
       b.x=sample(k);b.z=sample(k+1);b.y=ground(b.x,b.z)
+      const wasReeling=b.phase===6
       b.phase=s[k+4];b.age=s[k+5];b.hit=min(s[k+8],11)
-      b.speed=hypot(vx,vz)*.02
-      const aim=b.phase===3||b.phase===4
+      // The stored aim faces the source throughout recoil. The first
+      // compression and weaker rebound decay on the simulation clock.
+      const reel=b.phase===6,age=max(0,b.age-1+sub)
+      b.speed=reel?0:hypot(vx,vz)*.02
+      b.recoil=reel?(reduced?.22:1)*(b.hit?1:.54)*exp(-age*.19)*(1+.4*sin(age*.77)):0
+      const aim=b.phase===3||b.phase===4||reel
       const ax=s[1290+2*i],az=s[1291+2*i]
       const turn=atan2(ax||0,az||0)
+      if(seek||!wasReeling)b.twist=sin(turn-b.yaw)>=0?1:-1
       if(seek||aim||reduced)b.yaw=turn
       else b.yaw+=atan2(sin(turn-b.yaw),cos(turn-b.yaw))*(1-exp(-dt*13))
       if(seek||reduced)b.stride=j*2.41

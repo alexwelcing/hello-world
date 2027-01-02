@@ -100,7 +100,7 @@ void main(){
       float turn=.14*running*sin(stride*2.+link*.49)+.8*raise;
       p.yz=vec2(.214,pivot)+bend(-turn)*(p.yz-vec2(.214,pivot));
       if(role>5)p.y+=max(0.,p.y-.18)*.26;
-      mark=raise;
+      mark=max(0.,raise);
     }else if(joint==13){
       p.x+=(p.z+.26)*(.2*sin(stride)+.33*running*cos(stride));
     }else if(joint>=6){
@@ -135,12 +135,15 @@ export function colony(){
     const scale=(i%8>=6?1.18:i%8<2?.91:1)*(.95+(i*7%13)*.009)
     const coil=b.phase===3?Math.min(1,.42+b.age*.04):0
     const dig=b.phase===7?.55+.39*sin(b.stride*3):0
-    pose.position.set(b.x,b.y,b.z)
-    pose.rotation.set(b.hit*.025,b.yaw,b.hit*.053,'YXZ')
+    // Rock back around the hind feet on impact. A free-flight roll
+    // is inappropriate here as the animals still have planted feet.
+    const recoil=b.recoil
+    pose.position.set(b.x,b.y+.096*recoil*scale,b.z)
+    pose.rotation.set(-.444*recoil,b.yaw,b.twist*recoil*.37,'YXZ')
     pose.scale.setScalar(scale)
     pose.updateMatrix()
     troop.setMatrixAt(i,pose.matrix)
-    motion.setXYZW(i,b.stride,reduced?0:Math.min(1,b.speed*.73),coil,dig)
+    motion.setXYZW(i,b.stride,reduced?0:Math.min(1,b.speed*.73),coil-.49*recoil,dig+.31*recoil)
   }
   function paint(light){
     dayCoat(mat.uniforms,light)

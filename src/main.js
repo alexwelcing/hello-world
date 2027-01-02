@@ -141,6 +141,7 @@ function syncPause(){
 function watch(value){
   if(!value)view?.plains.houses.stop()
   view?.framing.watch(value)
+  view?.den?.wild.observe(value)
   hidden=value
   $('#hud').hidden=value;$('#wake').hidden=!value
   $('#notice').hidden=true

@@ -16,10 +16,10 @@ At a farm, tap **Tracks**. Look for three to six local visitors. The same band c
 
 | Gesture on a visitor | What to expect |
 | --- | --- |
-| Hold and release, or tap **Guard** | A short guard. One monster can cover the other within 2.35 metres. |
+| Hold and release, or tap **Guard** | A short guard. Get a forepaw into the path of the blow. A companion can block for the other if the paw gets there first. |
 | Swipe down | Offer an open paw. A quiet animal may lose its fear and learn to trust you. A paw won’t stop a blow already under way. |
-| Swipe sideways | A close sweep against that visitor. A clean hit can stop a wind-up. |
-| Swipe up | At 6 XP, a vault and a landing blow against nearby visitors. Below 6 XP the monster sweeps. |
+| Swipe sideways | Swing the lead paw. A clean hit can stop a wind-up. Another body can cut the swing short. |
+| Swipe up | At 6 XP, vault and land feet first. The first body underfoot can take the blow. Below 6 XP the monster sweeps. |
 
 Pip and Brin need room to close in and time to recover. A swing can miss. Driving a visitor off costs trust and frightens it. Watch a while before using a heavy paw.
 
@@ -45,7 +45,7 @@ These are inclinations. Two meetings with the same friend can leave quite differ
 | Stomp | The forequarters rise. Sweep close before the blow spreads out from the feet. |
 | Spit | A bright seed flies straight. Solid furniture can catch it. Guard late at long range. |
 | Hook | The animal aims at a spot and drags a caught monster closer. Guard as the wind-up ends. |
-| Shriek | A hit can spook the rest of the band. Cover both companions if they're close enough. |
+| Shriek | A hit can spook the band. Watch the ring reach each companion. |
 | Wheel | A glancing charge knocks you sideways. A crate can turn it through a right angle. Watch the second line. |
 | Burrow | Save the sweep. Your paw will pass over the digger. Guard the moment it comes up. |
 | Buffet | A gust straight ahead can blow your apple away and shove the furniture. Wait to toss until the dust has settled. |
@@ -59,7 +59,7 @@ These are inclinations. Two meetings with the same friend can leave quite differ
 | Roll | An ordinary sweep glances off the rolling shell. Guard or use a vault. A wall can turn the roller back on you. |
 | Feint | Let it take the false step. Guard when it turns back in for the lunge. |
 | Howl | The cry can stop a companion in place for 1.2 seconds. Brace at the end of the warning. |
-| Dive | Neither paw can touch it up high. Guard on the way down. The landing blow spreads out. |
+| Dive | Neither paw can touch it up high. Meet the body on its way down. |
 
 ## Round trip on the branch line
 

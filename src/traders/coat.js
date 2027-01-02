@@ -1,3 +1,4 @@
+import {contactGLSL,contactUniforms} from '../wild/reaction.js'
 import {ShaderMaterial,DoubleSide,Vector2,Vector3,Matrix4} from 'three'
 import {lenses} from '../character-light.js'
 import {J} from './forge.js'
@@ -5,15 +6,18 @@ import {J} from './forge.js'
 // A single opaque pass. Grain is sampled in bind space, including on
 // the carried load. A moving head never drags its markings over the face.
 const vertexShader=/* glsl */`
+${contactGLSL}
 uniform mat4 palette[${J.count}];
 attribute float link;
 attribute vec3 detail, pigment;
 varying vec3 bind, world, n, feature, tint;
 void main(){
   mat4 linkMatrix=palette[int(link)];
-  mat4 posed=modelMatrix*linkMatrix;
-  world=(posed*vec4(position,1.)).xyz;
-  n=mat3(posed)*normal;
+  vec3 v=(linkMatrix*vec4(position,1.)).xyz;
+  vec3 posedNormal=mat3(linkMatrix)*normal;
+  yieldAtContact(v,posedNormal);
+  world=(modelMatrix*vec4(v,1.)).xyz;
+  n=mat3(modelMatrix)*posedNormal;
   bind=position;
   feature=detail;
   float c=.23*(1.-smoothstep(.0,.18,position.y));
@@ -76,7 +80,7 @@ void main(){
   gl_FragColor=vec4(clamp(paint,0.,1.),1.);
 }`
 export function material(id){
-  const uniforms={species:{value:id},eyes:{value:new Vector2()},palette:{value:Array.from({length:J.count},()=>new Matrix4())}}
+  const uniforms={...contactUniforms(),species:{value:id},eyes:{value:new Vector2()},palette:{value:Array.from({length:J.count},()=>new Matrix4())}}
   for(const [k,v] of Object.entries(lenses[0]))uniforms[k]={value:new Vector3().copy(v.value)}
   return new ShaderMaterial({vertexShader,fragmentShader,uniforms,side:DoubleSide})
 }

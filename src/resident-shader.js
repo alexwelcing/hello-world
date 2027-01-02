@@ -1,3 +1,4 @@
+import {contactGLSL} from './wild/reaction.js'
 import {DataTexture,RedFormat,RepeatWrapping,LinearFilter} from 'three'
 import {J} from './resident-geometry.js'
 import {receiverGLSL} from './den/window-light.js'
@@ -47,6 +48,7 @@ uniform vec4 qr[${J.count}], qd[${J.count}];
 uniform vec3 skull, chest;
 varying vec3 vChart, vTint, vWorldNormal, vView;
 ${fieldVertex}
+${contactGLSL}
 
 vec3 rotateBy(vec4 r, vec3 v) {
   return v + 2.0 * cross(r.xyz, cross(r.xyz,v) + r.w*v);
@@ -68,9 +70,11 @@ void main(){
     local+=normal*(.006*step(.5,seat.x)*(1.-smoothstep(.72,1.31,abs(seat.y))));
   }
   vec3 p = rotateBy(r,local) + translation;
+  vec3 posedNormal=rotateBy(r,normal);
+  yieldAtContact(p,posedNormal);
   vec4 world = modelMatrix * vec4(p,1.0);
   sampleField(world.xyz);
-  vWorldNormal = mat3(modelMatrix) * rotateBy(r,normal);
+  vWorldNormal = mat3(modelMatrix) * posedNormal;
   vRoomPos=(roomFromWorld*world).xyz;
   vRoomNormal=mat3(roomFromWorld)*vWorldNormal;
   vView = isOrthographic ? vec3(viewMatrix[0].z,viewMatrix[1].z,viewMatrix[2].z) :

@@ -2,6 +2,7 @@ import * as T from 'three'
 import {cards} from './cards.js'
 import {skin} from './skin.js'
 import {animate,defend} from './pose.js'
+import {Response} from './reaction.js'
 import {tracks} from './tracks.js'
 import {material} from '../traders/coat.js'
 import {looseFruit} from '../roam/yard-fittings.js'
@@ -9,6 +10,7 @@ import {ramp} from '../plains/landform.js'
 import {compose,mix,lerp} from '../camera/director.js'
 import {inWorld} from '../den/storyboard.js'
 import {flight} from './flight.js'
+import {contactShot} from './contact-shot.js'
 
 const {sin,cos,atan2,hypot,min,exp}=Math
 const wheel=(a,b)=>atan2(sin(b-a),cos(b-a))
@@ -16,6 +18,7 @@ const wheel=(a,b)=>atan2(sin(b-a),cos(b-a))
 export function wildlife(company,plains){
   const points=Array.from({length:7},()=>({shown:false}))
   const animals=[],v=new T.Vector3(),out=new Float32Array(448)
+  const pair=[new Response(),new Response()]
   const root=new T.Group()
   root.name='Prairie visitors'
   company.add(root)
@@ -42,14 +45,15 @@ export function wildlife(company,plains){
     mesh.name=card.name
     const scale=card.scale*(.941+.118*parts.m.variation)
     mesh.scale.setScalar(scale)
-    a={...parts,variant,mesh,scale,stride:parts.m.variation,yaw:0}
+    a={...parts,variant,mesh,scale,stride:parts.m.variation,yaw:0,response:new Response()}
     animals[i]=a
     return a
   }
   // The camera can keep its expensive landscape plate while the pack is
   // moving. Reframe only if a body reaches the edge, or if the whole group
   // has closed up enough for a substantially tighter view.
-  let lens,following=false
+  const duel=contactShot()
+  let lens,following=false,watching=false
   function composePack(story,n,reset,dt,reduced){
     const {ground,shot,cast,focus,site}=story
     const approach=ramp(3.16,4.94,cast[focus].pos[2])
@@ -114,6 +118,7 @@ export function wildlife(company,plains){
       wide.span=lerp(wide.span,w,t)
       wide.height=lerp(wide.height,w*.9,t)
     }
+    if(duel(wide,story,animals,latest,dt,reset,reduced,following,watching))moving=true
     const target=inWorld(site.frame,wide)
     for(const k of ['eye','aim'])shot[k]=mix(shot[k],target[k],approach)
     for(const k of ['span','height'])shot[k]=lerp(shot[k],target[k],approach)
@@ -159,37 +164,48 @@ export function wildlife(company,plains){
         continue
       }
       const a=bind(i,card,s[k+19],s[1527]===i+1)
-      const snap=reset||previous[k]!==s[k]
+      const snap=reset||previous[k]!==s[k]||previous[k+19]!==s[k+19]
+        ||(s[1527]===i+1)!==(previous[1527]===i+1)
       const x=snap?s[k+1]*.001:sample(k+1),z=snap?s[k+2]*.001:sample(k+2)
       a.floor=ground(x,z)
       a.mesh.visible=true
       a.mesh.position.set(x,a.floor,z)
-      const phase=s[k+5],age=s[k+6]+sub,vx=s[k+3],vz=s[k+4]
+      const phase=s[k+5],vx=s[k+3],vz=s[k+4]
+      const motion=a.response
+      motion.sample(s,snap?null:previous,i+2,sub,reduced,a)
+      const same=!snap&&previous[k+5]===phase
+      const age=motion.native?s[k+6]-(same?1-sub:0):s[k+6]+sub
       const lock=phase===2||phase===3
       const steer=phase===3&&(card.attack===12||card.attack===16||card.attack===17&&age>=6)
       const eating=phase===6&&fruit.visible
       const dx=s[eating?1385:k+8]-s[k+1],dz=s[eating?1386:k+9]-s[k+2]
       const heading=(!lock||steer)&&!eating&&(vx||vz)?atan2(vx,vz):dx||dz?atan2(dx,dz):a.yaw
-      a.yaw=snap||reduced?heading:a.yaw+wheel(a.yaw,heading)*(1-exp(-dt*(lock?23:12)))
+      // Facing and lift use the same interval as the foot placements.
+      // Native wheel headings already include the animal's rotation.
+      a.yaw=motion.native?motion.yaw:snap||reduced?heading:
+        a.yaw+wheel(a.yaw,heading)*(1-exp(-dt*(lock?23:12)))
       a.mesh.rotation.y=a.yaw
       a.speed=hypot(vx,vz)*.02
       a.stride=snap?a.m.variation:(a.stride+dt*min(3.65,a.speed/(a.scale*(a.m.tortoise||a.m.badger||a.m.armadillo?.332:a.m.boar?.49:a.m.stag?.942:.75))))%1
       animate(a,s,k,time,age,ground,light,reduced)
       const width=a.scale*(a.m.bison?.547:a.m.tortoise?.512:a.m.boar||a.m.ram?.48:.376)
-      marks.mark(x,a.floor,z,a.yaw,width,a.m.eye*a.scale,a.lift,a.tell,a.dust,card.attack,a.buried,card.reach*.001)
+      const release=s[1746+i]
+      const front=phase===3?age:phase===4&&age===0&&release>=300?release%100:-1
+      marks.mark(x,a.floor,z,a.yaw,width,a.m.eye*a.scale,a.lift,a.tell,a.dust,card.attack,a.buried,card.reach*.001,front)
       if(card.attack===14&&phase===3)projectile.cast(a,s,k,age)
-      if(s[k+17])projectile.shot(s,previous,k+15,sub,a,ground,time,reduced,snap)
+      if(s[k+17]||(!snap&&previous[k+17]))projectile.shot(s,previous,k+15,sub,a,ground,time,reduced,snap,i)
       if(card.attack===15){
         const b=1560+6*i
-        projectile.shot(s,previous,b,sub,a,ground,time,reduced,snap)
-        projectile.shot(s,previous,b+3,sub,a,ground,time,reduced,snap)
+        projectile.shot(s,previous,b,sub,a,ground,time,reduced,snap,i)
+        projectile.shot(s,previous,b+3,sub,a,ground,time,reduced,snap,i)
       }
     }
+    const posed=defend(s,story,pose,animals,sub,reduced,out,pair,previous)
     projectile.end(s,story.cast)
     if(!s[1527]||!s[1399])following=false
     if(s[1399])composePack(story,n,reset,dt,reduced)
     else lens=null
-    return defend(s,story,pose,animals,sub,reduced,out)
+    return posed
   }
   function project(story,place){
     if(!latest)return
@@ -204,5 +220,5 @@ export function wildlife(company,plains){
       point.shown=story.room==='outside'&&place(point,v.x,v.y,v.z,.45*a.scale*frame.scale)!==false
     }
   }
-  return {prepare,project,points,hide,watch(value){following=value}}
+  return {prepare,project,points,hide,observe(value){watching=value},watch(value){following=value}}
 }

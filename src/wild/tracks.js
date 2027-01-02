@@ -59,7 +59,7 @@ export function tracks(plate,count){
             cloud=.84*(1.-smoothstep(.019,.15,abs(heave-.263)));
             density=.91*(1.-smoothstep(.15,.37,heave));
           }else if(action.x==8.){
-            cloud*=smoothstep(.12,.54,uv.y);
+            cloud*=smoothstep(-.035,.035,uv.y-abs(uv.x));
           }else if(action.x==6.){
             cloud*=.73+.27*cos(uv.x*12.+uv.y*7.);
           }else if(action.x==12.||action.x==16.||action.x==17.){
@@ -91,13 +91,19 @@ export function tracks(plate,count){
     mesh.count=0
     mesh.instanceMatrix.needsUpdate=true
   }
-  function mark(x,y,z,yaw,size,height,lift,tell,dust,attack=0,buried=false,reach=0){
+  function mark(x,y,z,yaw,size,height,lift,tell,dust,attack=0,buried=false,reach=0,age=-1){
     const a=mesh.instanceMatrix.array,k=16*mesh.count++
     a[k]=x;a[k+1]=y;a[k+2]=z
     a[k+4]=size;a[k+5]=height;a[k+6]=1-Math.min(.71,lift);a[k+7]=tell
     a[k+8]=Math.sin(yaw);a[k+9]=Math.cos(yaw);a[k+10]=.33+1.16*dust;a[k+11]=dust>0?1-dust:0
-    if(attack===13&&dust>0){a[k+10]=reach*dust;a[k+11]=.87-.19*dust}
-    if(attack===18&&dust>0)a[k+10]=.26+dust*reach
+    // The moving edge is also the native damage surface. Keep it legible
+    // in reduced motion. Decorative foot scuffs never extend the attack.
+    const period=attack===2?6:attack===5?9:attack===8||attack===13?8:attack===18?10:0
+    if(period&&age>=0){
+      const t=age>period?age-period:age
+      a[k+10]=reach*Math.min(1,t/period)
+      a[k+11]=.92-.22*t/period
+    }
     a[k+12]=attack;a[k+13]=buried?1:0
   }
   return {mesh,begin,mark}

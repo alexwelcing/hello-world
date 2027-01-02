@@ -79,21 +79,26 @@ export function tracks({view,send,canvas,deck}){
     hot=alert>=0?alert:focus>=0&&s[1383]<until?focus:s[1393]>1&&s[1395]<28?s[1394]:friendly>=0&&s[1383]%140<90?friendly:!s[1527]&&s[70]&&s[1383]<120?0:-1
     const i=s[1394],name=cards[s[key(i)]]?.name
     guard.disabled=!!(s[1396]||s[1397]||s[1391+who])
-    write(guard,s[1387]&&s[1389]===3?'Braced':'Guard')
+    write(guard,s[1391+who]?'Stunned':s[1387]&&s[1388]===who&&s[1389]===3?'Braced':'Guard')
     if(s[1397])return names[s[1388]]+' closes in'
+    const response=1602+16*who
+    if(s[response+4]<10&&s[response+3]===8)return names[who]+'’s sweep was stopped'
     if(hot===0&&!s[1527]&&friendly<0&&!s[1384]&&s[70]&&s[1383]<120&&alert<0)
       return 'Tap '+cards[s[1400]].name+' to offer fruit'
     if(s[1395]<32&&s[1393]>1){
       const a=s[key(i)+7]
+      // The struck partner can differ from the one the animal targeted.
+      const victim=s[1614]===i+2&&s[1606]===s[1395]?0:
+        s[1630]===i+2&&s[1622]===s[1395]?1:a
       return ['','','Fruit on the ground',name+(!s[1527]&&s[key(i)+11]>=30?' ate · Swipe down to invite':' took the fruit'),name+' raided the pantry',
-        names[s[1388]]+' blocked '+name,name+' hit '+names[s[1391]?0:s[1392]?1:a],
-        names[s[1388]]+' drove off '+name,name+' steadied '+names[a],'','Missed!','Out of fruit','Out of reach',name+' is at the bins',
+        names[victim]+' blocked '+name,name+' hit '+names[victim],
+        names[s[1388]]+' drove off '+name,name+' steadied '+names[a],'Sweep stopped','Missed!','Out of fruit','Out of reach',name+' is at the bins',
         name+' helped a packmate',name+' found chaff',name+' rallied the band',name+' fed on the bite',
         name+' eased up',name+' shied away',
         name+' broke the charge',name+' shared a morsel',name+' made peace',
         name+' joins '+names[s[1531]],name+' needs more time',name+' will stay behind',
-        names[s[1391]?0:s[1392]?1:a]+' caught in a snare',name+' stunned the trail',
-        name+' came along',name+' is heading home'][s[1393]]
+        names[victim]+' caught in a snare',name+' stunned the trail',
+        name+' came along',name+' is heading home',name+' stumbled'][s[1393]]
     }
     if(friendly>=0&&hot===friendly)return 'Swipe down on '+cards[s[key(friendly)]].name
     if(s[1532])return 'Hold your companion to call back'
@@ -111,10 +116,12 @@ export function tracks({view,send,canvas,deck}){
     if(!legal()||hot<0||!view().den.wild.points[hot]?.shown){mark.hidden=true;return}
     const p=view().den.wild.points[hot],k=key(hot),c=cards[s[k]]
     const danger=s[k+5]===2
+    const contact=1602+16*(hot+2)
+    const response=s[contact+4]<9?s[contact+3]:0
     mark.hidden=false
     mark.classList.toggle('danger',danger)
     write(mark.firstChild,c.name)
-    write(mark.lastChild,danger?c.move:s[k+5]===9?'Scratching':s[k+5]===6?'Eating':
+    write(mark.lastChild,danger?c.move:response===3?'Blocked':response===6?'Stunned':response===7?'Stumbling':response===11?'Intercepting':s[k+5]===9?'Scratching':s[k+5]===6?'Eating':
       !s[1527]&&s[k+11]>=30?'↓ Invite':s[k+18]<9&&hot===s[1527]-1?names[s[1531]]+'’s companion':
       s[k+10]>=48?'Spooked':s[k+11]>=35&&s[k+18]<9?'Friendly':
       ['Watching','Closing in','After the bins','Fleeing','Curious','After fruit','Helping','Circling','Foraging','Shielding','Sharing','Making peace'][s[k+18]])

@@ -56,14 +56,30 @@ export function flight(material){
       u=px;v=py;w=pz
     }
   }
-  function shot(s,previous,k,sub,a,ground,time,reduced,snap){
-    if(!s[k+2])return
+  function shot(s,previous,k,sub,a,ground,time,reduced,snap,owner){
+    // A consumed projectile no longer has a life counter. Carry its centre
+    // from the previous sample to the measured surface until the skin reacts.
+    if(!s[k+2]){
+      if(snap||!previous[k+2]||sub>=1)return
+      for(let slot=0;slot<2;slot++){
+        const h=1602+16*slot
+        if(s[h+12]!==owner+2||s[h+4]||!(s[h+3]===10||s[h+3]===4))continue
+        const x0=previous[k],z0=previous[k+1]
+        const dx=s[h+13]+.106*s[h+6]-x0,dz=s[h+15]+.106*s[h+7]-z0
+        if(dx*dx+dz*dz>465*465)continue
+        const x=(x0+dx*sub)*.001,z=(z0+dz*sub)*.001
+        const y=a.m.attack===9?.133+.541*abs(sin(previous[k+2]*PI/6)):.5
+        seed(x,ground(x,z)+y+sub*(s[h+14]*.001-y),z,atan2(dx,dz),reduced?0:time*19,0)
+        break
+      }
+      return
+    }
     const flying=!snap&&previous[k+2]>s[k+2]
     const dx=s[k]-previous[k],dz=s[k+1]-previous[k+1]
     const lag=flying?1-sub:0
     const x=(s[k]-lag*dx)*.001,z=(s[k+1]-lag*dz)*.001
-    const skip=a.m.attack===9&&!reduced
-    const hop=skip?.133+.541*abs(sin((s[k+2]-sub)*PI/6)):.5
+    const skip=a.m.attack===9
+    const hop=skip?.133+.541*abs(sin((s[k+2]+lag)*PI/6)):.5
     seed(x,ground(x,z)+hop,z,flying?atan2(dx,dz):a.yaw,reduced?0:time*19,skip?time*14:0)
   }
   function end(s,cast){
