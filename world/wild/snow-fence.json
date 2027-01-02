@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "range": 10,
+  "note": "Old slat fences gather more sand than snow these days. The white backs you see along the top are living quills.",
+  "moves": [
+    {"id":"over-the-fence","name":"Over the Fence","attack":"dive","reach":3446,"power":23,"wind":27,"cool":130},
+    {"id":"teeth-chatter","name":"Teeth Chatter","attack":"howl","reach":2942,"power":5,"wind":11,"cool":84},
+    {"id":"slip-between","name":"Slip Between","attack":"feint","reach":3098,"power":16,"wind":21,"cool":83},
+    {"id":"tanglewheel","name":"Tanglewheel","attack":"roll","reach":3200,"power":13,"wind":20,"cool":86},
+    {"id":"ice-needles","name":"Ice Needles","attack":"fan","reach":4332,"power":14,"wind":18,"cool":104},
+    {"id":"mitten-string","name":"Mitten String","attack":"snare","reach":2328,"power":7,"wind":12,"cool":92},
+    {"id":"slide-twice","name":"Slide Twice","attack":"quake","reach":2920,"power":14,"wind":26,"cool":115},
+    {"id":"clear-the-flue","name":"Clear the Flue","attack":"ram","reach":3822,"power":17,"wind":16,"cool":80}
+  ],
+  "species": [
+    {"id":465,"name":"First Snow","move":"over-the-fence","body":"bison","coat":"77807f","accent":"e4ddc6","horn":"864734","scale":1.35,"crest":1,"pattern":1,"model":"drifter","speed":65,"nerve":75,"appetite":53,"habitat":"general","weight":8},
+    {"id":466,"name":"Frost Bite","move":"teeth-chatter","body":"bat","coat":"292f38","accent":"e4ddc6","horn":"864734","scale":0.89,"crest":1,"pattern":4,"model":"thief","speed":160,"nerve":29,"appetite":75,"habitat":"barn","weight":10},
+    {"id":467,"name":"Nine Slats","move":"slip-between","body":"armadillo","coat":"c2a37a","accent":"e4ddc6","horn":"77807f","scale":1.1,"crest":0,"pattern":2,"model":"shepherd","speed":95,"nerve":62,"appetite":58,"habitat":"survey","weight":13},
+    {"id":468,"name":"Red Splinter","move":"tanglewheel","body":"mantis","coat":"864734","accent":"e4ddc6","horn":"77807f","scale":1.02,"crest":0,"pattern":1,"model":"fence","speed":130,"nerve":50,"appetite":68,"habitat":"orchard","weight":12},
+    {"id":469,"name":"Sand Drift","move":"ice-needles","body":"gator","coat":"494b51","accent":"292f38","horn":"e4ddc6","scale":1.24,"crest":1,"pattern":5,"model":"skirmisher","speed":77,"nerve":90,"appetite":50,"habitat":"wheelwright","weight":8},
+    {"id":470,"name":"Snow Angel","move":"mitten-string","body":"crane","coat":"e4ddc6","accent":"292f38","horn":"864734","scale":1.06,"crest":2,"pattern":3,"model":"peacemaker","speed":131,"nerve":43,"appetite":36,"habitat":"washhouse","weight":11},
+    {"id":471,"name":"Snow Cap","move":"slide-twice","body":"porcupine","coat":"e4ddc6","accent":"494b51","horn":"292f38","scale":1.14,"crest":3,"pattern":7,"model":"decoy","speed":83,"nerve":73,"appetite":66,"habitat":"survey","weight":9},
+    {"id":472,"name":"Stove Pipe","move":"clear-the-flue","body":"skunk","coat":"292f38","accent":"e4ddc6","horn":"864734","scale":0.89,"crest":1,"pattern":2,"model":"keeper","speed":135,"nerve":55,"appetite":49,"habitat":"kitchen","weight":9}
+  ]
+}

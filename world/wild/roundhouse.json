@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "range": 7,
+  "note": "Follow the greasy tracks on the turntable. Two toes forward and a smear behind mean a crane with a belly full of cinders.",
+  "moves": [
+    {"id":"knock-off","name":"Knock Off","attack":"howl","reach":3213,"power":12,"wind":20,"cool":123},
+    {"id":"stoker-drop","name":"Stoker Drop","attack":"dive","reach":3610,"power":13,"wind":19,"cool":96},
+    {"id":"run-hot","name":"Run Hot","attack":"roll","reach":3376,"power":17,"wind":19,"cool":105},
+    {"id":"wipe-away","name":"Wipe Away","attack":"feint","reach":3014,"power":14,"wind":15,"cool":68},
+    {"id":"air-hose","name":"Air Hose","attack":"snare","reach":2659,"power":13,"wind":19,"cool":114},
+    {"id":"grit-shower","name":"Grit Shower","attack":"fan","reach":4420,"power":13,"wind":21,"cool":89},
+    {"id":"set-the-gauge","name":"Set the Gauge","attack":"ram","reach":4142,"power":15,"wind":13,"cool":69},
+    {"id":"rock-the-tender","name":"Rock the Tender","attack":"quake","reach":1866,"power":11,"wind":16,"cool":96}
+  ],
+  "species": [
+    {"id":417,"name":"Yard Giant","move":"knock-off","body":"bison","coat":"24252a","accent":"826348","horn":"d8cbb2","scale":1.35,"crest":1,"pattern":7,"model":"decoy","speed":66,"nerve":67,"appetite":42,"habitat":"wheelwright","weight":5},
+    {"id":418,"name":"Firebox","move":"stoker-drop","body":"bat","coat":"4b5156","accent":"b08445","horn":"d8cbb2","scale":0.87,"crest":2,"pattern":3,"model":"keeper","speed":147,"nerve":37,"appetite":54,"habitat":"barn","weight":11},
+    {"id":419,"name":"Main Bearing","move":"run-hot","body":"armadillo","coat":"24252a","accent":"d8cbb2","horn":"7e3c2c","scale":1.07,"crest":1,"pattern":2,"model":"skirmisher","speed":98,"nerve":81,"appetite":68,"habitat":"wheelwright","weight":12},
+    {"id":420,"name":"Red Rag","move":"wipe-away","body":"mantis","coat":"7e3c2c","accent":"d8cbb2","horn":"826348","scale":1.08,"crest":0,"pattern":3,"model":"peacemaker","speed":120,"nerve":40,"appetite":37,"habitat":"general","weight":13},
+    {"id":421,"name":"Coupler","move":"air-hose","body":"gator","coat":"4b5156","accent":"24252a","horn":"d8cbb2","scale":1.26,"crest":0,"pattern":2,"model":"shepherd","speed":78,"nerve":76,"appetite":54,"habitat":"washhouse","weight":10},
+    {"id":422,"name":"Cinder Crop","move":"grit-shower","body":"crane","coat":"b08445","accent":"24252a","horn":"826348","scale":1.06,"crest":3,"pattern":5,"model":"fence","speed":99,"nerve":48,"appetite":57,"habitat":"wheelwright","weight":12},
+    {"id":423,"name":"Rail Spike","move":"set-the-gauge","body":"porcupine","coat":"4b5156","accent":"7e3c2c","horn":"d8cbb2","scale":0.88,"crest":0,"pattern":4,"model":"drifter","speed":104,"nerve":43,"appetite":72,"habitat":"survey","weight":8},
+    {"id":424,"name":"Coal Scuttle","move":"rock-the-tender","body":"skunk","coat":"24252a","accent":"7e3c2c","horn":"d8cbb2","scale":0.97,"crest":0,"pattern":6,"model":"thief","speed":121,"nerve":37,"appetite":89,"habitat":"kitchen","weight":11}
+  ]
+}

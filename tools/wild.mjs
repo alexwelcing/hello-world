@@ -11,7 +11,8 @@ function shape(value,keys,at,optional=''){
   need(value&&typeof value==='object'&&!Array.isArray(value),at+' must be an object')
   const fields=keys.split(' ')
   for(const key of fields)need(Object.hasOwn(value,key),at+' missing '+key)
-  for(const key of Object.keys(value))need(fields.includes(key)||(optional&&key===optional),at+' unknown field '+key)
+  const allowed=fields.concat(optional?optional.split(' '):[])
+  for(const key of Object.keys(value))need(allowed.includes(key),at+' unknown field '+key)
 }
 function number(n,min,max,at){
   need(Number.isInteger(n)&&n>=min&&n<=max,at+' must be an integer between '+min+' and '+max)
@@ -29,7 +30,7 @@ function slug(value,at){
   need(typeof value==='string'&&value.length<=40&&/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(value),at+' invalid slug')
   return value
 }
-const bodies='hound boar bird hare stag badger heron ram fox tortoise owl lynx'.split(' ')
+const bodies='hound boar bird hare stag badger heron ram fox tortoise owl lynx bison bat armadillo mantis gator crane porcupine skunk'.split(' ')
 const ranges=['Open country','Chalk Bluffs','Shortgrass','Black Loam','Oxbow','Salt Fork','Windmill Belt',
   'Elevator Country','Coal Creek','Red Earth','Blowouts','Osage Breaks','Cypress Bottom']
 const maxId=4095
@@ -37,7 +38,7 @@ const models=JSON.parse(readFileSync(resolve(root,'world/wild-goals/roles.json')
 need(Array.isArray(models)&&models.length<=64&&new Set(models).size===models.length&&
   ['pilferer','sentinel','scavenger','hunter'].every((role,i)=>role===models[i]),'Invalid wildlife role order')
 for(const role of models)need(slug(role,'role')!=='roles'&&role.length<=32,'Invalid role '+role)
-const attacks='rush pounce stomp spit hook shriek wheel burrow buffet ricochet siphon rally'.split(' ')
+const attacks='rush pounce stomp spit hook shriek wheel burrow buffet ricochet siphon rally ram quake snare fan roll feint howl dive'.split(' ')
 const habitats=['orchard','washhouse','wheelwright','barn','kitchen','survey','general']
 const native='id model attack speed reach power wind cool nerve appetite habitat weight range'.split(' ')
 function pigment(hex,at){
@@ -49,8 +50,9 @@ function packs(){
   return names.map(file=>{
     slug(file.slice(0,-5),file)
     const pack=JSON.parse(readFileSync(resolve(source,file),'utf8'))
-    shape(pack,'schema moves species',file,'range')
+    shape(pack,'schema moves species',file,'range note')
     if('range' in pack)number(pack.range,0,12,file+' range')
+    if('note' in pack)word(pack.note,160,file+' note')
     need(pack.schema===1&&Array.isArray(pack.moves)&&Array.isArray(pack.species),file+' needs schema 1, moves[] and species[]')
     need(pack.moves.length+pack.species.length>0,file+' empty pack')
     return {...pack,file}
@@ -73,7 +75,7 @@ export function collect(){
       cool:number(m.cool,30,130,at+'cool')
     })
   }
-  for(const {file,species,range=0} of input)for(const [index,v] of species.entries()){
+  for(const {file,species,range=0,note=''} of input)for(const [index,v] of species.entries()){
     const at=file+' species['+index+'] '
     shape(v,'id name move body coat accent horn scale crest model speed nerve appetite habitat weight',at,'pattern')
     const id=number(v.id,1,maxId,at+'id')
@@ -86,7 +88,7 @@ export function collect(){
     need(move,at+'missing move '+v.move)
     used.add(v.move)
     need(Number.isFinite(v.scale)&&v.scale>=.75&&v.scale<=1.35,at+'scale outside 0.75 to 1.35')
-    cards.push({id,name,...move,range,pattern:number('pattern' in v?v.pattern:0,0,7,at+'pattern'),
+    cards.push({id,name,...move,range,note,pattern:number('pattern' in v?v.pattern:0,0,7,at+'pattern'),
       body:choose(bodies,v.body,at+'body'),
       coat:pigment(v.coat,at+'coat'),accent:pigment(v.accent,at+'accent'),horn:pigment(v.horn,at+'horn'),
       scale:v.scale,crest:number(v.crest,0,3,at+'crest'),
@@ -130,10 +132,10 @@ function briefs({cards,paths,keys},n){
   const H=habitats.length,B=bodies.length,M=models.length,A=attacks.length
   const counter=n=>new Uint16Array(n)
   const sites=counter(H),forms=counter(B),roles=counter(M),moves=counter(A)
-  const ma=counter(M*A),hb=counter(H*B),hm=counter(H*M),ab=counter(A*B),exact=counter(H*B*M*A)
+  const ma=counter(M*A),hb=counter(H*B),hm=counter(H*M),ab=counter(A*B),bm=counter(B*M),exact=counter(H*B*M*A)
   function add({habitat:h,body:b,model:m,attack:a}){
     sites[h]++;forms[b]++;roles[m]++;moves[a]++
-    ma[m*A+a]++;hb[h*B+b]++;hm[h*M+m]++;ab[a*B+b]++
+    ma[m*A+a]++;hb[h*B+b]++;hm[h*M+m]++;ab[a*B+b]++;bm[b*M+m]++
     exact[((h*B+b)*M+m)*A+a]++
   }
   cards.forEach(add)
@@ -145,7 +147,7 @@ function briefs({cards,paths,keys},n){
     let best,low=Infinity
     for(let h=0;h<H;h++)for(let b=0;b<B;b++)for(let m=0;m<M;m++)for(let a=0;a<A;a++){
       const cost=4*sites[h]+roles[m]+moves[a]+forms[b]+12*ma[m*A+a]+
-        10*hb[h*B+b]+9*hm[h*M+m]+6*ab[a*B+b]+50*exact[((h*B+b)*M+m)*A+a]
+        10*hb[h*B+b]+9*hm[h*M+m]+6*ab[a*B+b]+6*bm[b*M+m]+50*exact[((h*B+b)*M+m)*A+a]
       if(cost<low){low=cost;best={id,habitat:h,body:b,model:m,attack:a}}
     }
     add(best)
@@ -157,7 +159,7 @@ function briefs({cards,paths,keys},n){
     result.push({file:'world/wild/'+stem+'.json',id,range,country:ranges[range],habitat:habitats[best.habitat],
       body:bodies[best.body],model:models[best.model],attack:attacks[best.attack],movePrefix:stem+'-'})
   }
-  return {task:'Read world/wild/README.md. Author one original local monster and move in your assigned file only. Use range on the pack and choose a pattern for the species. Run node tools/wild.mjs --validate. Leave both shared tables for the integrator.',assignments:result}
+  return {task:'Read world/wild/README.md. Author one original local monster and move in your assigned file only. Write a short local field observation as the pack note. Use range on the pack and choose a pattern for the species. Run node tools/wild.mjs --validate. Leave both shared tables for the integrator.',assignments:result}
 }
 
 if(process.argv[1]===fileURLToPath(import.meta.url)){

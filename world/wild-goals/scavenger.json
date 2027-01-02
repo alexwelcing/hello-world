@@ -14,5 +14,8 @@
   "glean": 0.24,
   "guard": 0.0,
   "solitude": 0.0,
-  "duel": 0.0
+  "duel": 0.0,
+  "protect": 0.43,
+  "give": 1.48,
+  "peace": 1.44
 }

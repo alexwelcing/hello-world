@@ -19,6 +19,8 @@ build/garden.wasm: $(CORE) $(HEADERS) | build
 	$(CROSS) $(FLAGS) -Os -mexec-model=reactor -Wl,--max-memory=16384000,-z,stack-size=8388608 $(addprefix -Wl$(comma)--export=,$(EXPORTS)) $(CORE) -o $@
 build/wild-seed: $(CORE) $(HEADERS) wild_capture.c build/wild_base.inc | build
 	$(FTLC) $(FLAGS) -O3 -DWILD_CAPTURE -DWILD_SEED $(CORE) wild_capture.c -lm -o $@
+build/wild-pairs: $(CORE) $(HEADERS) wild_pairs.c | build
+	$(FTLC) $(FLAGS) -O3 -DWILD_PAIRS $(CORE) wild_pairs.c -lm -o $@
 build/wild-capture: $(CORE) $(HEADERS) wild_capture.c | build
 	$(FTLC) $(FLAGS) -O3 -DWILD_CAPTURE $(CORE) wild_capture.c -lm -o $@
 build/garden: $(CORE) $(HEADERS) cli.c | build

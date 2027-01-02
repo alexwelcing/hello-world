@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "range": 3,
+  "note": "A packet of seed goes farther here than a ten-cent piece. The sacks with little tooth marks are usually the ones worth planting.",
+  "moves": [
+    {"id":"split-the-seedbed","name":"Split the Seedbed","attack":"quake","reach":2740,"power":15,"wind":26,"cool":121},
+    {"id":"wing-clip","name":"Wing Clip","attack":"ram","reach":3278,"power":17,"wind":18,"cool":80},
+    {"id":"shell-out","name":"Shell Out","attack":"fan","reach":4100,"power":8,"wind":14,"cool":77},
+    {"id":"twining-vine","name":"Twining Vine","attack":"snare","reach":2367,"power":10,"wind":17,"cool":88},
+    {"id":"miss-a-row","name":"Miss a Row","attack":"feint","reach":2286,"power":18,"wind":16,"cool":77},
+    {"id":"unfurl","name":"Unfurl","attack":"roll","reach":3640,"power":12,"wind":16,"cool":104},
+    {"id":"drop-the-burr","name":"Drop the Burr","attack":"dive","reach":3654,"power":20,"wind":25,"cool":125},
+    {"id":"fennel-whistle","name":"Fennel Whistle","attack":"howl","reach":1824,"power":8,"wind":15,"cool":86}
+  ],
+  "species": [
+    {"id":361,"name":"Heirloom","move":"split-the-seedbed","body":"bison","coat":"613846","accent":"e3d3aa","horn":"905832","scale":1.35,"crest":0,"pattern":3,"model":"keeper","speed":71,"nerve":83,"appetite":35,"habitat":"barn","weight":8},
+    {"id":362,"name":"Painted Lady","move":"wing-clip","body":"bat","coat":"65744c","accent":"905832","horn":"e3d3aa","scale":0.89,"crest":0,"pattern":5,"model":"decoy","speed":147,"nerve":23,"appetite":63,"habitat":"orchard","weight":13},
+    {"id":363,"name":"Speckled Bean","move":"shell-out","body":"armadillo","coat":"c29a57","accent":"65744c","horn":"905832","scale":1.0,"crest":1,"pattern":7,"model":"peacemaker","speed":94,"nerve":48,"appetite":63,"habitat":"kitchen","weight":16},
+    {"id":364,"name":"Vetch Knife","move":"twining-vine","body":"mantis","coat":"65744c","accent":"613846","horn":"e3d3aa","scale":0.99,"crest":1,"pattern":6,"model":"skirmisher","speed":131,"nerve":57,"appetite":43,"habitat":"survey","weight":12},
+    {"id":365,"name":"Spearmint","move":"miss-a-row","body":"gator","coat":"905832","accent":"c29a57","horn":"e3d3aa","scale":1.23,"crest":2,"pattern":1,"model":"fence","speed":84,"nerve":84,"appetite":70,"habitat":"washhouse","weight":7},
+    {"id":366,"name":"Fiddlehead","move":"unfurl","body":"crane","coat":"e3d3aa","accent":"c29a57","horn":"31312f","scale":1.14,"crest":0,"pattern":2,"model":"shepherd","speed":127,"nerve":52,"appetite":38,"habitat":"general","weight":13},
+    {"id":367,"name":"Thorn Penny","move":"drop-the-burr","body":"porcupine","coat":"31312f","accent":"65744c","horn":"e3d3aa","scale":1.16,"crest":3,"pattern":4,"model":"thief","speed":90,"nerve":77,"appetite":74,"habitat":"orchard","weight":7},
+    {"id":368,"name":"Anise","move":"fennel-whistle","body":"skunk","coat":"31312f","accent":"613846","horn":"e3d3aa","scale":0.85,"crest":0,"pattern":5,"model":"drifter","speed":144,"nerve":23,"appetite":75,"habitat":"kitchen","weight":10}
+  ]
+}

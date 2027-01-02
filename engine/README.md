@@ -424,10 +424,25 @@ The county sweep restores one seed-42 post-delivery state per condition for each
 
 [Species cards](../world/wild/README.md) compile to the same stable IDs in C and JavaScript. A farm samples a band of three to six species on first encounter. Save schema 10 adds 99,384 bytes when tracking has been enabled, including four bytes per member per surveyed address for species, trust, hunger and fear. The active pack also preserves motion, decisions, action timers, loose food and projectiles. Away from the farm these encounters are dormant. Slots in existing saves retain their species when a new pack is added.
 
-Intents 171 and 172 begin tracking and stand down. For a targeted gesture, send 180 + 12 × action + 6 × resident + member index. Actions in order are sweep, vault, guard, offer fruit and offer a paw. The simulation checks resources, proximity, cooldowns, terrain and other bodies. A pantry theft debits the household and updates consignment accounting. Getter fields 1382–1399 describe the encounter and 1400–1519 contain six 20-word body records. Fields 1520–1526 give the current and next range, next county and farm, unique species seen, catalogue size and first known address. Rendering and gesture recognition never determine damage or which animal gets a meal.
+Intents 171 and 172 begin tracking and stand down. For a targeted gesture on the first six members, send 180 + 12 × action + 6 × resident + member index. Actions in order are sweep, vault, guard, offer fruit and offer a paw. The simulation checks resources, proximity, cooldowns, terrain and other bodies. A pantry theft debits the household and updates consignment accounting. Getter fields 1382–1399 describe the encounter and 1400–1519 contain six 20-word body records. Fields 1520–1526 give the current and next range, next county and farm, unique species seen, catalogue size and first known address. Rendering and gesture recognition never determine damage or which animal gets a meal.
 
-The field recorder is compiled into the offline training binary only. Its observations include contact outcomes from ordinary FTLC visits. The shipping models select short-term intentions and use 15,192 bytes of Q8 coefficients across twelve roles. They do not optimize a whole campaign. Run `npm run wild:train` from the repository root to reproduce the generation and rebuild native and Wasm binaries.
+The field recorder is compiled into the offline training binary only. Its observations include contact outcomes from ordinary FTLC visits. The shipping models select short-term intentions and use 44,000 bytes of Q8 coefficients across twenty roles. They do not optimize a whole campaign. Run `npm run wild:train` from the repository root to reproduce the generation and rebuild native and Wasm binaries.
 
-The WLD2 subrecord of schema 10 stores each member as a little-endian word. The low 12 bits hold the species ID. The remaining value encodes trust + 101 × (hunger + 101 × fear). This preserves the entire 0–100 range of each trait in the previous four-byte allocation. The reader upgrades WLD1 saves on import. Older builds cannot read WLD2. The band positions, movement and active attack are independent of the persistent traits.
+The WLD3 subrecord of schema 10 stores each member as a little-endian word. The low 12 bits hold the species ID. The remaining value encodes trust + 101 × (hunger + 101 × fear). This preserves the entire 0–100 range of each trait in the previous four-byte allocation. The reader upgrades WLD1 and WLD2 saves on import. Older builds cannot read WLD3. The band positions, movement and active attack are independent of the persistent traits.
 
 The route is computed once on arrival or load. A twelve-stop circuit traverses adjacent sets of counties. Once the atlas reaches 12 sites, a selection of up to 16 real farms within one section can steer the next stop toward a species the pair hasn't seen. The preview uses the same draw as arrival and skips populated sites. The journal stores actual travel as two normal motor commands in a single commit. A ride is fast travel. The ordinary Follow trail walk is unaffected.
+
+### One guest, one home
+
+A travelling animal retains its original farm, slot, traits and seed-derived coat. At other farms it follows the last local, so no resident is displaced. At home it resumes its original slot. WLD3 also stores keeper, journey and assist counts, provisions, fatigue, cooldown, departure choice, two snare timers and active projectiles. These use the reserved space in the schema 10 block.
+
+| Wire value | Meaning |
+| --- | --- |
+| Input 175 | Toggle parting on next departure |
+| Input 240 + 2 × action + resident | Target the seventh body |
+| Fields 1527–1533 | Guest index plus one, home address, arrivals together, assists, keeper, parting flag, food in reserve |
+| Fields 1534–1535 | Remaining snare ticks per resident |
+| Fields 1540–1559 | Optional seventh body, same twenty fields as a local |
+| Fields 1560–1601 | Two extra fan pellets per body, each with x, z and remaining flight time |
+
+Run `make -C engine build/wild-pairs && engine/build/wild-pairs > engine/build/pairs.csv` to compare decisions on fresh seeds. The runner restores a second farm twice, once with the bond input and once with just that feature zeroed. Both runs keep the same guest, weights, other senses and contact rules. Each row records the next 720 motor inputs (12 seconds), assists by that guest, new hit reactions for either resident and combined final fatigue. Only successful invitations yield a pair. The experiment measures response to that one signal in the trained controller. It does not fit weights or measure lifetime learning.

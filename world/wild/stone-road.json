@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "range": 11,
+  "note": "At quitting time the WPA crew dresses the shoulder flat. Every morning before roll call there is a new line of porcupine prints.",
+  "moves": [
+    {"id":"shoulder-check","name":"Shoulder Check","attack":"ram","reach":3638,"power":19,"wind":25,"cool":102},
+    {"id":"stamp-the-ticket","name":"Stamp the Ticket","attack":"quake","reach":2236,"power":8,"wind":17,"cool":84},
+    {"id":"tow-chain","name":"Tow Chain","attack":"snare","reach":2436,"power":10,"wind":14,"cool":93},
+    {"id":"pod-burst","name":"Pod Burst","attack":"fan","reach":3564,"power":8,"wind":15,"cool":95},
+    {"id":"press-the-gravel","name":"Press the Gravel","attack":"roll","reach":3296,"power":18,"wind":23,"cool":113},
+    {"id":"wrong-fork","name":"Wrong Fork","attack":"feint","reach":2362,"power":10,"wind":13,"cool":56},
+    {"id":"sing-for-supper","name":"Sing for Supper","attack":"howl","reach":2060,"power":6,"wind":11,"cool":84},
+    {"id":"penny-drop","name":"Penny Drop","attack":"dive","reach":3310,"power":17,"wind":23,"cool":110}
+  ],
+  "species": [
+    {"id":481,"name":"Flagstone","move":"shoulder-check","body":"bison","coat":"97563e","accent":"ddd3b8","horn":"6f7352","scale":1.35,"crest":1,"pattern":1,"model":"decoy","speed":69,"nerve":83,"appetite":50,"habitat":"survey","weight":5},
+    {"id":482,"name":"Toll Bat","move":"stamp-the-ticket","body":"bat","coat":"343131","accent":"ddd3b8","horn":"97563e","scale":0.9,"crest":1,"pattern":3,"model":"keeper","speed":159,"nerve":41,"appetite":54,"habitat":"barn","weight":12},
+    {"id":483,"name":"Grader","move":"tow-chain","body":"armadillo","coat":"b69a6b","accent":"ddd3b8","horn":"6f7352","scale":1.02,"crest":1,"pattern":7,"model":"skirmisher","speed":105,"nerve":71,"appetite":77,"habitat":"wheelwright","weight":16},
+    {"id":484,"name":"Milkweed","move":"pod-burst","body":"mantis","coat":"6f7352","accent":"343131","horn":"ddd3b8","scale":1.09,"crest":0,"pattern":2,"model":"peacemaker","speed":131,"nerve":48,"appetite":36,"habitat":"orchard","weight":13},
+    {"id":485,"name":"Road Roller","move":"press-the-gravel","body":"gator","coat":"605347","accent":"6f7352","horn":"ddd3b8","scale":1.22,"crest":0,"pattern":4,"model":"shepherd","speed":78,"nerve":83,"appetite":56,"habitat":"wheelwright","weight":6},
+    {"id":486,"name":"Mile Marker","move":"wrong-fork","body":"crane","coat":"ddd3b8","accent":"6f7352","horn":"343131","scale":1.05,"crest":2,"pattern":1,"model":"fence","speed":131,"nerve":58,"appetite":69,"habitat":"survey","weight":13},
+    {"id":487,"name":"Wayside","move":"sing-for-supper","body":"porcupine","coat":"605347","accent":"b69a6b","horn":"ddd3b8","scale":0.88,"crest":3,"pattern":6,"model":"drifter","speed":122,"nerve":34,"appetite":63,"habitat":"general","weight":4},
+    {"id":488,"name":"Dime Grabber","move":"penny-drop","body":"skunk","coat":"343131","accent":"97563e","horn":"ddd3b8","scale":1.01,"crest":1,"pattern":4,"model":"thief","speed":121,"nerve":40,"appetite":79,"habitat":"kitchen","weight":14}
+  ]
+}

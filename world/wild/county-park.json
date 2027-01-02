@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "range": 1,
+  "note": "The CCC boys set every shelter stone by hand. The little bats live in the fingers of shade left between them.",
+  "moves": [
+    {"id":"hitching-loop","name":"Hitching Loop","attack":"snare","reach":3223,"power":11,"wind":22,"cool":113},
+    {"id":"midge-cloud","name":"Midge Cloud","attack":"fan","reach":3320,"power":6,"wind":9,"cool":59},
+    {"id":"lid-first","name":"Lid First","attack":"ram","reach":3614,"power":16,"wind":21,"cool":79},
+    {"id":"bluff-tremor","name":"Bluff Tremor","attack":"quake","reach":2938,"power":14,"wind":25,"cool":122},
+    {"id":"pool-bellow","name":"Pool Bellow","attack":"howl","reach":2910,"power":12,"wind":17,"cool":102},
+    {"id":"broken-spar","name":"Broken Spar","attack":"dive","reach":3418,"power":16,"wind":22,"cool":105},
+    {"id":"hill-cart","name":"Hill Cart","attack":"roll","reach":3716,"power":11,"wind":16,"cool":91},
+    {"id":"bench-bluff","name":"Bench Bluff","attack":"feint","reach":2394,"power":12,"wind":13,"cool":67}
+  ],
+  "species": [
+    {"id":329,"name":"Buckskin Burr","move":"hitching-loop","body":"bison","coat":"8a573c","accent":"dcc699","horn":"80755f","scale":1.3,"crest":0,"pattern":6,"model":"fence","speed":80,"nerve":80,"appetite":56,"habitat":"orchard","weight":9},
+    {"id":330,"name":"Shelter Flit","move":"midge-cloud","body":"bat","coat":"575937","accent":"c5894a","horn":"dcc699","scale":0.86,"crest":3,"pattern":5,"model":"shepherd","speed":174,"nerve":29,"appetite":45,"habitat":"survey","weight":13},
+    {"id":331,"name":"Picnic Tin","move":"lid-first","body":"armadillo","coat":"c5894a","accent":"293532","horn":"80755f","scale":1.01,"crest":1,"pattern":5,"model":"thief","speed":96,"nerve":58,"appetite":79,"habitat":"kitchen","weight":14},
+    {"id":332,"name":"Stick Walker","move":"bluff-tremor","body":"mantis","coat":"80755f","accent":"dcc699","horn":"8a573c","scale":1.17,"crest":2,"pattern":1,"model":"drifter","speed":112,"nerve":36,"appetite":41,"habitat":"general","weight":9},
+    {"id":333,"name":"Beaver Dam","move":"pool-bellow","body":"gator","coat":"575937","accent":"80755f","horn":"dcc699","scale":1.21,"crest":1,"pattern":4,"model":"keeper","speed":71,"nerve":80,"appetite":56,"habitat":"washhouse","weight":8},
+    {"id":334,"name":"Kite String","move":"broken-spar","body":"crane","coat":"dcc699","accent":"575937","horn":"293532","scale":1.1,"crest":0,"pattern":2,"model":"decoy","speed":109,"nerve":48,"appetite":51,"habitat":"orchard","weight":11},
+    {"id":335,"name":"Chestnut Hull","move":"hill-cart","body":"porcupine","coat":"8a573c","accent":"c5894a","horn":"dcc699","scale":0.98,"crest":3,"pattern":1,"model":"peacemaker","speed":97,"nerve":48,"appetite":46,"habitat":"barn","weight":7},
+    {"id":336,"name":"Table Scrapper","move":"bench-bluff","body":"skunk","coat":"293532","accent":"dcc699","horn":"8a573c","scale":0.93,"crest":1,"pattern":2,"model":"skirmisher","speed":140,"nerve":44,"appetite":62,"habitat":"kitchen","weight":14}
+  ]
+}

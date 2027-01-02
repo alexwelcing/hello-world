@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "range": 1,
+  "note": "Loose chalk lies inches deep under the new trestle. You can read a whole night's traffic in it before the first freight shakes it clean.",
+  "moves": [
+    {"id":"brace-the-span","name":"Brace the Span","attack":"ram","reach":3360,"power":25,"wind":30,"cool":115},
+    {"id":"double-knock","name":"Double Knock","attack":"quake","reach":2719,"power":9,"wind":20,"cool":96},
+    {"id":"guy-wire","name":"Guy Wire","attack":"snare","reach":3060,"power":9,"wind":14,"cool":99},
+    {"id":"hot-rivets","name":"Hot Rivets","attack":"fan","reach":4048,"power":5,"wind":11,"cool":72},
+    {"id":"barrel-off","name":"Barrel Off","attack":"roll","reach":2940,"power":14,"wind":24,"cool":104},
+    {"id":"catwalk-step","name":"Catwalk Step","attack":"feint","reach":2398,"power":12,"wind":12,"cool":59},
+    {"id":"sawdust-siren","name":"Sawdust Siren","attack":"howl","reach":2837,"power":8,"wind":16,"cool":107},
+    {"id":"free-fall","name":"Free Fall","attack":"dive","reach":3894,"power":17,"wind":18,"cool":96}
+  ],
+  "species": [
+    {"id":321,"name":"Pile Driver","move":"brace-the-span","body":"bison","coat":"754437","accent":"e1d5bc","horn":"9d5d3f","scale":1.32,"crest":1,"pattern":4,"model":"shepherd","speed":74,"nerve":88,"appetite":43,"habitat":"survey","weight":9},
+    {"id":322,"name":"Echo Rivet","move":"double-knock","body":"bat","coat":"302c2a","accent":"646e6a","horn":"e1d5bc","scale":1.02,"crest":3,"pattern":1,"model":"fence","speed":140,"nerve":42,"appetite":72,"habitat":"barn","weight":17},
+    {"id":323,"name":"Cableback","move":"guy-wire","body":"armadillo","coat":"646e6a","accent":"754437","horn":"e1d5bc","scale":0.98,"crest":1,"pattern":2,"model":"drifter","speed":109,"nerve":39,"appetite":83,"habitat":"general","weight":13},
+    {"id":324,"name":"Spike Picker","move":"hot-rivets","body":"mantis","coat":"9d5d3f","accent":"c2955c","horn":"e1d5bc","scale":0.95,"crest":1,"pattern":1,"model":"thief","speed":135,"nerve":47,"appetite":68,"habitat":"kitchen","weight":12},
+    {"id":325,"name":"Creosote","move":"barrel-off","body":"gator","coat":"302c2a","accent":"9d5d3f","horn":"e1d5bc","scale":1.23,"crest":0,"pattern":6,"model":"decoy","speed":74,"nerve":72,"appetite":54,"habitat":"washhouse","weight":6},
+    {"id":326,"name":"High Steel","move":"catwalk-step","body":"crane","coat":"e1d5bc","accent":"302c2a","horn":"9d5d3f","scale":1.05,"crest":2,"pattern":4,"model":"keeper","speed":118,"nerve":59,"appetite":55,"habitat":"survey","weight":15},
+    {"id":327,"name":"Crosscut","move":"sawdust-siren","body":"porcupine","coat":"754437","accent":"c2955c","horn":"e1d5bc","scale":1.06,"crest":3,"pattern":2,"model":"skirmisher","speed":84,"nerve":80,"appetite":62,"habitat":"wheelwright","weight":11},
+    {"id":328,"name":"Little Plummet","move":"free-fall","body":"skunk","coat":"302c2a","accent":"e1d5bc","horn":"9d5d3f","scale":0.87,"crest":0,"pattern":7,"model":"peacemaker","speed":144,"nerve":27,"appetite":54,"habitat":"general","weight":11}
+  ]
+}

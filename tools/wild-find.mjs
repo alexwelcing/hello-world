@@ -28,7 +28,7 @@ for(let page=0;page<64&&remaining.size;page++){
     const pack=Array.from({length:get(1382)},(_,j)=>get(1400+20*j))
     const novel=pack.filter(id=>remaining.delete(id))
     if(!novel.length)continue
-    const url='/rail.html?wild='+county+'-'+number
+    const url='/company.html?wild='+county+'-'+number
     const habitat=steads[stead(get(137),get(138))]
     locations.push({region:ranges[region],habitat,url,pack})
     for(const id of novel)found[id]={name:cards[id].name,url}

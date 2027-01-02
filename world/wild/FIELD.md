@@ -4,7 +4,7 @@
 
 Count the apples when you come through the gate. Count them again when you leave. Between those two figures lies most of what you'll learn about your company.
 
-At a farm, tap **Tracks**. Look for three to six visitors. The same band comes back to that address. They carry their hunger, fear and trust from one visit to the next.
+At a farm, tap **Tracks**. Look for three to six local visitors. The same band comes back to that address. They carry their hunger, fear and trust from one visit to the next.
 
 ## One apple, two paws
 
@@ -23,7 +23,20 @@ At a farm, tap **Tracks**. Look for three to six visitors. The same band comes b
 
 Pip and Brin need room to close in and time to recover. A swing can miss. Driving a visitor off costs trust and frightens it. Watch a while before using a heavy paw.
 
-## Twelve ways to read the dirt
+## Room for one more
+
+Watch the apple all the way to the mouth. Wait until the yard is quiet, then swipe down on the one that ate. A good meal and an open paw can earn you company on the road. A tired or frightened animal may hang back. Make the next trip together and look for the same markings among the locals. One travelling companion at a time.
+
+Tap the kerchief by the rail sign to bring your companion into close view. Tap it again to pull back. **Take home** rides back to their farm. Hold their body for a full second and release to part ways at the next departure. Hold again to cancel before leaving.
+
+* A [Pile Driver](trestle.json) is a **shepherd**. Look for it near a frightened bandmate. For a **keeper**, watch [Shellback](pearl-button.json) with a spare mouthful when Pip or Brin needs it.
+* [Red Recess](schoolyard.json), a **thief**, likes a chance at the pantry. A **fence** such as [Contour Bull](terraces.json) has more reason to linger near the bins as supplies run low.
+* A **drifter** like [Red Stitch](terraces.json) may go looking for loose grain. [Lamp Bat](river-pilot.json), a **skirmisher**, has a taste for a quick pass and a way out.
+* [Kite String](county-park.json), a **decoy**, may put its own body in the way. A **peacemaker** like [Ink Roller](fresco.json) can settle a quarrel at a distance. A hungry, headstrong creature is hard to persuade.
+
+These are inclinations. Two meetings with the same friend can leave quite different tracks.
+
+## Twenty ways to read the dirt
 
 | Sign | Best chance |
 | --- | --- |
@@ -39,10 +52,18 @@ Pip and Brin need room to close in and time to recover. A swing can miss. Drivin
 | Ricochet | That seed can bank off the yard edge or bounce back off a bench. Watch it after the first miss. |
 | Siphon | A bite feeds the attacker and restores some of its strength. Block it and the creature goes hungry. |
 | Rally | Save your guard for the next animal. A call settles frightened neighbours and can bring them back into the fight sooner. |
+| Ram | Head down, straight ahead. A solid crate can stop the charge. Brace before contact or expect a long shove. |
+| Quake | Two rings run out from the feet. The second starts four tenths of a second after the first. Interrupt the wind-up if you can. |
+| Snare | A loop catches near the old mark. Guard as the wind-up ends. A caught companion moves at two fifths speed for about two seconds. |
+| Fan | Three seeds part company on the way out. A box may stop the middle one and leave the others flying. Watch both companions. |
+| Roll | An ordinary sweep glances off the rolling shell. Guard or use a vault. A wall can turn the roller back on you. |
+| Feint | Let it take the false step. Guard when it turns back in for the lunge. |
+| Howl | The cry can stop a companion in place for 1.2 seconds. Brace at the end of the warning. |
+| Dive | Neither paw can touch it up high. Guard on the way down. The landing blow spreads out. |
 
 ## Round trip on the branch line
 
-On the station sign, **Ride to** takes you to a farm in the next range. **First stop** takes you back to the original tracks. The count records different species seen on this save. There are 24 local kinds in each range and 32 that roam the whole line. A stray may ride farther than you do.
+On the station sign, **Ride to** takes you to a farm in the next range. **First stop** takes you back to the original tracks. The count records different species seen on this save. There are 40 local kinds in each range and 32 that roam the whole line. A stray may ride farther than you do.
 
 | Range in travel order | One to watch for |
 | --- | --- |

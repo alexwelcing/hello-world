@@ -27,16 +27,25 @@ function art(card,x,y,j){
  a.mesh.scale.setScalar(scale);a.floor=0
  a.yaw=a.mesh.rotation.y=[.74,1.25,.86,1.02][j]
  a.stride=.18
- const s=new Int32Array(23),times=[0,0,.89*card.wind,[4,7,3,3,4,5,6,12,3,3,4,5][card.attack]]
- s[5]=j
+ const s=new Int32Array(23),times=[0,0,.89*card.wind,[4,7,3,3,4,5,6,13,3,3,4,5,6,4,5,3,5,8,6,7][card.attack]]
+ s[5]=j;s[6]=times[j];s[19]=a.m.variation*1000
  a.speed=j===1?1.4:0
  animate(a,s,0,2.14*card.id,times[j],()=>0,daylight(146),false)
- // Keep the soil at the same height even for a high pounce.
- const span=2.22*scale+(j===3&&card.attack===1?.94:0)
+ // Fit to the actual posed vertices, including the tips of a rack or
+ // outstretched wing. Hold the horizon steady during a dive or roll.
+ cam.position.set(0,1.73,7);cam.lookAt(0,0,0)
+ cam.updateMatrixWorld();a.mesh.updateMatrixWorld()
+ const {position,link}=a.geometry.attributes
+ const palette=a.mesh.material.uniforms.palette.value
+ const v=new T.Vector3(),bounds=new T.Box3()
+ for(let k=0;k<position.count;k++){
+   v.fromBufferAttribute(position,k).applyMatrix4(palette[link.getX(k)])
+   bounds.expandByPoint(v.applyMatrix4(a.mesh.matrixWorld).applyMatrix4(cam.matrixWorldInverse))
+ }
+ const span=Math.max(1.88*scale,bounds.max.y/.706,-bounds.min.y/.233,bounds.max.x/.657,-bounds.min.x/.657)
  cam.left=-.8*span;cam.right=.8*span
  cam.top=.74*span;cam.bottom=-.26*span
  cam.updateProjectionMatrix()
- cam.position.set(0,1.73,7);cam.lookAt(0,0,0)
  render.render(world,cam)
  g.save()
  g.translate(x,y+64)
@@ -75,7 +84,8 @@ export async function draw({fonts,rows}){
  rule(81,199,W-81,199,1,ink)
  const col=j=>608+372*j,top=271,row=359
  const phases=['AT REST','RUN','WARNING','STRIKE']
- const verbs=['Rush','Pounce','Stomp','Spit','Hook','Shriek','Wheel','Burrow','Buffet','Ricochet','Siphon','Rally']
+ const verbs=['Rush','Pounce','Stomp','Spit','Hook','Shriek','Wheel','Burrow','Buffet','Ricochet','Siphon','Rally',
+  'Ram','Quake','Snare','Fan','Roll','Feint','Howl','Dive']
  text('SPECIMEN',234,247,23,red,'F','center',2.5)
  for(let j=0;j<4;j++)text(phases[j],col(j),247,24,red,'F','center',3.4)
  for(const [i,c] of rows.entries()){

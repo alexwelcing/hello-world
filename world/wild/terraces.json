@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "range": 9,
+  "note": "After the hard rain a red stitch showed clear across the hillside. A mantis at each end, holding the banks together.",
+  "moves": [
+    {"id":"saddle-quake","name":"Saddle Quake","attack":"quake","reach":2534,"power":13,"wind":25,"cool":108},
+    {"id":"turn-the-furrow","name":"Turn the Furrow","attack":"ram","reach":3878,"power":14,"wind":11,"cool":66},
+    {"id":"seed-drill","name":"Seed Drill","attack":"fan","reach":3692,"power":10,"wind":14,"cool":85},
+    {"id":"bind-the-seam","name":"Bind the Seam","attack":"snare","reach":3120,"power":8,"wind":19,"cool":88},
+    {"id":"follow-the-bend","name":"Follow the Bend","attack":"feint","reach":2806,"power":19,"wind":22,"cool":80},
+    {"id":"hay-tumble","name":"Hay Tumble","attack":"roll","reach":3628,"power":13,"wind":23,"cool":107},
+    {"id":"fall-to-earth","name":"Fall to Earth","attack":"dive","reach":3634,"power":16,"wind":22,"cool":105},
+    {"id":"ditch-cry","name":"Ditch Cry","attack":"howl","reach":2466,"power":13,"wind":24,"cool":106}
+  ],
+  "species": [
+    {"id":457,"name":"Contour Bull","move":"saddle-quake","body":"bison","coat":"9e4f32","accent":"c19545","horn":"dbc496","scale":1.31,"crest":1,"pattern":3,"model":"fence","speed":63,"nerve":83,"appetite":66,"habitat":"barn","weight":4},
+    {"id":458,"name":"June Bug","move":"turn-the-furrow","body":"bat","coat":"727843","accent":"c19545","horn":"dbc496","scale":0.85,"crest":3,"pattern":6,"model":"shepherd","speed":157,"nerve":27,"appetite":58,"habitat":"orchard","weight":15},
+    {"id":459,"name":"Pinto Belly","move":"seed-drill","body":"armadillo","coat":"c19545","accent":"727843","horn":"9e4f32","scale":1.05,"crest":1,"pattern":1,"model":"thief","speed":92,"nerve":46,"appetite":90,"habitat":"kitchen","weight":13},
+    {"id":460,"name":"Red Stitch","move":"bind-the-seam","body":"mantis","coat":"9e4f32","accent":"dbc496","horn":"727843","scale":0.85,"crest":1,"pattern":4,"model":"drifter","speed":163,"nerve":28,"appetite":52,"habitat":"general","weight":4},
+    {"id":461,"name":"Silt Catcher","move":"follow-the-bend","body":"gator","coat":"727843","accent":"373426","horn":"dbc496","scale":1.24,"crest":0,"pattern":2,"model":"keeper","speed":77,"nerve":81,"appetite":55,"habitat":"washhouse","weight":5},
+    {"id":462,"name":"Summer Fallow","move":"hay-tumble","body":"crane","coat":"dbc496","accent":"727843","horn":"373426","scale":1.16,"crest":2,"pattern":1,"model":"decoy","speed":106,"nerve":58,"appetite":61,"habitat":"orchard","weight":13},
+    {"id":463,"name":"Clay Clod","move":"fall-to-earth","body":"porcupine","coat":"5a422f","accent":"c19545","horn":"dbc496","scale":1.0,"crest":3,"pattern":2,"model":"peacemaker","speed":97,"nerve":55,"appetite":55,"habitat":"survey","weight":12},
+    {"id":464,"name":"Mole Drain","move":"ditch-cry","body":"skunk","coat":"373426","accent":"5a422f","horn":"dbc496","scale":1.06,"crest":1,"pattern":4,"model":"skirmisher","speed":112,"nerve":54,"appetite":48,"habitat":"wheelwright","weight":14}
+  ]
+}

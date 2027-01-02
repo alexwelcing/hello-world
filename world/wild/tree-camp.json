@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "range": 8,
+  "note": "The boys planted a shelter belt in straight rows. By the third summer the porcupines had cut a footpath across it on the slant.",
+  "moves": [
+    {"id":"root-grip","name":"Root Grip","attack":"snare","reach":3108,"power":15,"wind":24,"cool":123},
+    {"id":"maple-spray","name":"Maple Spray","attack":"fan","reach":4056,"power":5,"wind":9,"cool":70},
+    {"id":"grub-the-stump","name":"Grub the Stump","attack":"ram","reach":3786,"power":19,"wind":22,"cool":98},
+    {"id":"twin-axes","name":"Twin Axes","attack":"quake","reach":2672,"power":12,"wind":21,"cool":104},
+    {"id":"timber-call","name":"Timber Call","attack":"howl","reach":2900,"power":16,"wind":26,"cool":129},
+    {"id":"take-the-biscuit","name":"Take the Biscuit","attack":"dive","reach":3534,"power":12,"wind":13,"cool":83},
+    {"id":"down-the-slash","name":"Down the Slash","attack":"roll","reach":3860,"power":18,"wind":22,"cool":104},
+    {"id":"slant-cut","name":"Slant Cut","attack":"feint","reach":2698,"power":14,"wind":13,"cool":64}
+  ],
+  "species": [
+    {"id":433,"name":"Black Walnut","move":"root-grip","body":"bison","coat":"5e7546","accent":"263028","horn":"dacba0","scale":1.32,"crest":1,"pattern":5,"model":"skirmisher","speed":71,"nerve":90,"appetite":47,"habitat":"barn","weight":6},
+    {"id":434,"name":"Wing Seed","move":"maple-spray","body":"bat","coat":"263028","accent":"c48e50","horn":"dacba0","scale":0.82,"crest":0,"pattern":6,"model":"peacemaker","speed":169,"nerve":29,"appetite":51,"habitat":"orchard","weight":12},
+    {"id":435,"name":"Stump Jumper","move":"grub-the-stump","body":"armadillo","coat":"5e7546","accent":"c48e50","horn":"dacba0","scale":1.02,"crest":1,"pattern":5,"model":"decoy","speed":95,"nerve":66,"appetite":75,"habitat":"survey","weight":11},
+    {"id":436,"name":"Locust Borer","move":"twin-axes","body":"mantis","coat":"5e7546","accent":"dacba0","horn":"8b532c","scale":1.12,"crest":2,"pattern":4,"model":"keeper","speed":118,"nerve":68,"appetite":46,"habitat":"orchard","weight":9},
+    {"id":437,"name":"Crooked Creek","move":"timber-call","body":"gator","coat":"263028","accent":"5e7546","horn":"dacba0","scale":1.3,"crest":0,"pattern":2,"model":"drifter","speed":64,"nerve":62,"appetite":65,"habitat":"washhouse","weight":4},
+    {"id":438,"name":"Pine Cone","move":"take-the-biscuit","body":"crane","coat":"594238","accent":"dacba0","horn":"8b532c","scale":0.98,"crest":1,"pattern":2,"model":"thief","speed":128,"nerve":48,"appetite":64,"habitat":"kitchen","weight":12},
+    {"id":439,"name":"Sawback","move":"down-the-slash","body":"porcupine","coat":"8b532c","accent":"5e7546","horn":"dacba0","scale":1.0,"crest":3,"pattern":4,"model":"shepherd","speed":87,"nerve":67,"appetite":38,"habitat":"general","weight":9},
+    {"id":440,"name":"Pitch Smudge","move":"slant-cut","body":"skunk","coat":"263028","accent":"dacba0","horn":"8b532c","scale":0.92,"crest":0,"pattern":3,"model":"fence","speed":126,"nerve":37,"appetite":71,"habitat":"wheelwright","weight":11}
+  ]
+}

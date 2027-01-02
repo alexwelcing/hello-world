@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "range": 7,
+  "note": "Rain, snow, or a wall of dirt, there is a little blue shape pacing the mail car. It knows the stops as well as the engineer.",
+  "moves": [
+    {"id":"parcel-post","name":"Parcel Post","attack":"roll","reach":3240,"power":19,"wind":21,"cool":109},
+    {"id":"change-address","name":"Change Address","attack":"feint","reach":2774,"power":9,"wind":11,"cool":61},
+    {"id":"last-collection","name":"Last Collection","attack":"howl","reach":2912,"power":12,"wind":16,"cool":98},
+    {"id":"special-delivery","name":"Special Delivery","attack":"dive","reach":3434,"power":15,"wind":22,"cool":92},
+    {"id":"sort-by-hand","name":"Sort by Hand","attack":"ram","reach":3042,"power":18,"wind":19,"cool":101},
+    {"id":"platform-drums","name":"Platform Drums","attack":"quake","reach":2268,"power":16,"wind":20,"cool":118},
+    {"id":"catcher-arm","name":"Catcher Arm","attack":"snare","reach":3133,"power":13,"wind":16,"cool":110},
+    {"id":"loose-letters","name":"Loose Letters","attack":"fan","reach":3310,"power":7,"wind":13,"cool":60}
+  ],
+  "species": [
+    {"id":425,"name":"Registered Mail","move":"parcel-post","body":"bison","coat":"3d5362","accent":"e1d5b4","horn":"a04335","scale":1.28,"crest":1,"pattern":7,"model":"keeper","speed":73,"nerve":90,"appetite":40,"habitat":"survey","weight":8},
+    {"id":426,"name":"Red Stamp","move":"change-address","body":"bat","coat":"a04335","accent":"e1d5b4","horn":"88644b","scale":0.87,"crest":1,"pattern":4,"model":"decoy","speed":147,"nerve":41,"appetite":56,"habitat":"orchard","weight":11},
+    {"id":427,"name":"Tin Letter","move":"last-collection","body":"armadillo","coat":"c58c4e","accent":"272938","horn":"88644b","scale":1.01,"crest":0,"pattern":1,"model":"peacemaker","speed":107,"nerve":54,"appetite":70,"habitat":"general","weight":11},
+    {"id":428,"name":"Paper Knife","move":"special-delivery","body":"mantis","coat":"272938","accent":"88644b","horn":"e1d5b4","scale":1.08,"crest":1,"pattern":1,"model":"skirmisher","speed":139,"nerve":59,"appetite":51,"habitat":"survey","weight":13},
+    {"id":429,"name":"Lockbox","move":"sort-by-hand","body":"gator","coat":"88644b","accent":"c58c4e","horn":"e1d5b4","scale":1.28,"crest":0,"pattern":5,"model":"fence","speed":81,"nerve":90,"appetite":65,"habitat":"wheelwright","weight":6},
+    {"id":430,"name":"Flag Stop","move":"platform-drums","body":"crane","coat":"e1d5b4","accent":"a04335","horn":"272938","scale":1.14,"crest":2,"pattern":3,"model":"shepherd","speed":106,"nerve":53,"appetite":46,"habitat":"barn","weight":8},
+    {"id":431,"name":"Pouch Picker","move":"catcher-arm","body":"porcupine","coat":"272938","accent":"c58c4e","horn":"e1d5b4","scale":1.07,"crest":3,"pattern":2,"model":"thief","speed":88,"nerve":53,"appetite":73,"habitat":"kitchen","weight":12},
+    {"id":432,"name":"Blue Envelope","move":"loose-letters","body":"skunk","coat":"3d5362","accent":"e1d5b4","horn":"a04335","scale":0.88,"crest":0,"pattern":2,"model":"drifter","speed":158,"nerve":26,"appetite":72,"habitat":"general","weight":11}
+  ]
+}

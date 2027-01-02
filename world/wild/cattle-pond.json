@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "range": 2,
+  "note": "On the dry side of the pond the mud has curled up like shingles. Look close. Some of the shingles have feet.",
+  "moves": [
+    {"id":"bank-slide","name":"Bank Slide","attack":"roll","reach":2712,"power":21,"wind":24,"cool":117},
+    {"id":"brush-past","name":"Brush Past","attack":"feint","reach":2750,"power":11,"wind":10,"cool":66},
+    {"id":"rain-call","name":"Rain Call","attack":"howl","reach":3270,"power":9,"wind":22,"cool":128},
+    {"id":"minnow-strike","name":"Minnow Strike","attack":"dive","reach":3494,"power":16,"wind":18,"cool":103},
+    {"id":"split-the-ford","name":"Split the Ford","attack":"ram","reach":3662,"power":23,"wind":23,"cool":115},
+    {"id":"ripple-rings","name":"Ripple Rings","attack":"quake","reach":2404,"power":15,"wind":25,"cool":102},
+    {"id":"snag-the-cuff","name":"Snag the Cuff","attack":"snare","reach":2558,"power":10,"wind":12,"cool":81},
+    {"id":"trefoil","name":"Trefoil","attack":"fan","reach":3552,"power":9,"wind":17,"cool":84}
+  ],
+  "species": [
+    {"id":337,"name":"Drought Bull","move":"bank-slide","body":"bison","coat":"b48858","accent":"52706b","horn":"817948","scale":1.33,"crest":0,"pattern":1,"model":"drifter","speed":82,"nerve":59,"appetite":56,"habitat":"general","weight":7},
+    {"id":338,"name":"Leather Cup","move":"brush-past","body":"bat","coat":"704437","accent":"817948","horn":"e0cd9a","scale":0.82,"crest":1,"pattern":5,"model":"thief","speed":157,"nerve":16,"appetite":70,"habitat":"barn","weight":12},
+    {"id":339,"name":"Cracked Clay","move":"rain-call","body":"armadillo","coat":"b48858","accent":"e0cd9a","horn":"817948","scale":1.05,"crest":0,"pattern":2,"model":"shepherd","speed":83,"nerve":55,"appetite":59,"habitat":"survey","weight":14},
+    {"id":340,"name":"Pond Scissor","move":"minnow-strike","body":"mantis","coat":"817948","accent":"b48858","horn":"e0cd9a","scale":0.99,"crest":1,"pattern":7,"model":"fence","speed":130,"nerve":44,"appetite":70,"habitat":"orchard","weight":9},
+    {"id":341,"name":"Broadwake","move":"split-the-ford","body":"gator","coat":"52706b","accent":"3e2922","horn":"e0cd9a","scale":1.3,"crest":1,"pattern":4,"model":"skirmisher","speed":81,"nerve":90,"appetite":60,"habitat":"washhouse","weight":6},
+    {"id":342,"name":"Rain Gauge","move":"ripple-rings","body":"crane","coat":"e0cd9a","accent":"52706b","horn":"3e2922","scale":1.16,"crest":2,"pattern":4,"model":"peacemaker","speed":109,"nerve":34,"appetite":32,"habitat":"washhouse","weight":11},
+    {"id":343,"name":"Cocklebur","move":"snag-the-cuff","body":"porcupine","coat":"3e2922","accent":"704437","horn":"e0cd9a","scale":0.96,"crest":3,"pattern":4,"model":"decoy","speed":104,"nerve":63,"appetite":72,"habitat":"wheelwright","weight":8},
+    {"id":344,"name":"Clover Stripe","move":"trefoil","body":"skunk","coat":"817948","accent":"e0cd9a","horn":"52706b","scale":1.0,"crest":0,"pattern":2,"model":"keeper","speed":117,"nerve":50,"appetite":47,"habitat":"kitchen","weight":13}
+  ]
+}

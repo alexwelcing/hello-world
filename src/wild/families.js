@@ -223,7 +223,7 @@ export function markings(geometry,m){
   const light=pattern===5?dark:pattern%2?horn:accent
   for(let i=0;i<pos.count;i++){
     const joint=link.getX(i)
-    if(detail.getZ(i)>.5||joint===3||joint>13&&joint<18)continue
+    if(joint>=25||detail.getZ(i)>.5||joint===3||joint>13&&joint<18)continue
     const x=abs(pos.getX(i)),y=pos.getY(i),z=pos.getZ(i)
     // A mask must stop at the hairline. Keep antlers and keratin
     // bright against a dark forehead rather than tinting the whole rack.

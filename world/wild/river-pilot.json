@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "range": 12,
+  "note": "It takes a good eye to pick out a lamp bat in the rain. The lights on the bank stay put. The bat comes down to have a look at you.",
+  "moves": [
+    {"id":"fog-horn","name":"Fog Horn","attack":"howl","reach":2276,"power":10,"wind":21,"cool":106},
+    {"id":"snuff-the-wick","name":"Snuff the Wick","attack":"dive","reach":2880,"power":12,"wind":15,"cool":90},
+    {"id":"weigh-anchor","name":"Weigh Anchor","attack":"roll","reach":3440,"power":15,"wind":18,"cool":98},
+    {"id":"by-the-mark","name":"By the Mark","attack":"feint","reach":2446,"power":12,"wind":12,"cool":57},
+    {"id":"catfish-line","name":"Catfish Line","attack":"snare","reach":3363,"power":14,"wind":22,"cool":111},
+    {"id":"flying-foam","name":"Flying Foam","attack":"fan","reach":4232,"power":12,"wind":15,"cool":87},
+    {"id":"run-aground","name":"Run Aground","attack":"ram","reach":3454,"power":15,"wind":16,"cool":94},
+    {"id":"wash-both-banks","name":"Wash Both Banks","attack":"quake","reach":1814,"power":12,"wind":22,"cool":101}
+  ],
+  "species": [
+    {"id":505,"name":"Old Channel","move":"fog-horn","body":"bison","coat":"272d33","accent":"ded1ae","horn":"84493b","scale":1.33,"crest":0,"pattern":3,"model":"peacemaker","speed":82,"nerve":60,"appetite":29,"habitat":"general","weight":10},
+    {"id":506,"name":"Lamp Bat","move":"snuff-the-wick","body":"bat","coat":"272d33","accent":"c0914e","horn":"ded1ae","scale":0.93,"crest":1,"pattern":2,"model":"skirmisher","speed":166,"nerve":39,"appetite":64,"habitat":"survey","weight":15},
+    {"id":507,"name":"Anchor Plate","move":"weigh-anchor","body":"armadillo","coat":"335759","accent":"776846","horn":"ded1ae","scale":1.07,"crest":0,"pattern":6,"model":"keeper","speed":95,"nerve":59,"appetite":68,"habitat":"barn","weight":11},
+    {"id":508,"name":"Reed Pilot","move":"by-the-mark","body":"mantis","coat":"776846","accent":"ded1ae","horn":"84493b","scale":0.96,"crest":0,"pattern":2,"model":"decoy","speed":145,"nerve":43,"appetite":47,"habitat":"orchard","weight":10},
+    {"id":509,"name":"Grapple","move":"catfish-line","body":"gator","coat":"272d33","accent":"84493b","horn":"ded1ae","scale":1.27,"crest":1,"pattern":4,"model":"thief","speed":68,"nerve":70,"appetite":73,"habitat":"kitchen","weight":10},
+    {"id":510,"name":"White Water","move":"flying-foam","body":"crane","coat":"ded1ae","accent":"335759","horn":"272d33","scale":1.04,"crest":2,"pattern":4,"model":"drifter","speed":117,"nerve":26,"appetite":54,"habitat":"washhouse","weight":13},
+    {"id":511,"name":"Point of Rock","move":"run-aground","body":"porcupine","coat":"335759","accent":"c0914e","horn":"ded1ae","scale":1.04,"crest":3,"pattern":5,"model":"fence","speed":93,"nerve":73,"appetite":68,"habitat":"wheelwright","weight":11},
+    {"id":512,"name":"Wake Stripe","move":"wash-both-banks","body":"skunk","coat":"272d33","accent":"ded1ae","horn":"84493b","scale":1.0,"crest":0,"pattern":7,"model":"shepherd","speed":119,"nerve":48,"appetite":51,"habitat":"barn","weight":17}
+  ]
+}

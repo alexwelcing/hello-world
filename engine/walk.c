@@ -314,6 +314,7 @@ static void steer(FarmWalk *w,int i) {
         int a=x-p->x,b=z-p->z;
         int speed=receiving?30:offering?SPEED:i?59:SPEED;
         if (p->z<3250 && p->z>0) speed-=9;
+        if(tracking&&g.wild.pack.snare[i])speed=speed*2/5;
         // Octagonal norm with a braking distance of four ticks.
         int d=mag(a)>mag(b) ? mag(a)+mag(b)*3/8 : mag(b)+mag(a)*3/8;
         int brake=offering?2:4;

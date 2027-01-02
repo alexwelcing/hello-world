@@ -15,5 +15,8 @@
   "guard": 0.0,
   "solitude": 0.2,
   "duel": 0.0,
-  "stand": 2.44
+  "stand": 2.44,
+  "protect": 0.61,
+  "give": 1.61,
+  "peace": 1.12
 }

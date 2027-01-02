@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "range": 5,
+  "note": "The big bath stands dry except on Saturdays. Come Friday you can hear wings stirring in the pipes when you pass in the street.",
+  "moves": [
+    {"id":"deep-end","name":"Deep End","attack":"dive","reach":2934,"power":24,"wind":28,"cool":119},
+    {"id":"steam-note","name":"Steam Note","attack":"howl","reach":3000,"power":10,"wind":17,"cool":114},
+    {"id":"slip-away","name":"Slip Away","attack":"feint","reach":3422,"power":13,"wind":13,"cool":68},
+    {"id":"breaker","name":"Breaker","attack":"roll","reach":3856,"power":12,"wind":16,"cool":91},
+    {"id":"scalding-springs","name":"Scalding Springs","attack":"fan","reach":4408,"power":11,"wind":18,"cool":99},
+    {"id":"sash-knot","name":"Sash Knot","attack":"snare","reach":3031,"power":7,"wind":12,"cool":79},
+    {"id":"shake-out","name":"Shake Out","attack":"quake","reach":1968,"power":12,"wind":21,"cool":108},
+    {"id":"headlong-splash","name":"Headlong Splash","attack":"ram","reach":3330,"power":12,"wind":15,"cool":62}
+  ],
+  "species": [
+    {"id":393,"name":"Copper Tub","move":"deep-end","body":"bison","coat":"55817c","accent":"e2ddc8","horn":"9a6643","scale":1.35,"crest":2,"pattern":2,"model":"fence","speed":73,"nerve":90,"appetite":61,"habitat":"washhouse","weight":9},
+    {"id":394,"name":"Pipe Singer","move":"steam-note","body":"bat","coat":"263438","accent":"e2ddc8","horn":"9a6643","scale":0.94,"crest":1,"pattern":3,"model":"shepherd","speed":128,"nerve":41,"appetite":46,"habitat":"washhouse","weight":15},
+    {"id":395,"name":"Soap Dish","move":"slip-away","body":"armadillo","coat":"e2ddc8","accent":"b9a17b","horn":"263438","scale":0.87,"crest":1,"pattern":7,"model":"thief","speed":106,"nerve":39,"appetite":90,"habitat":"washhouse","weight":13},
+    {"id":396,"name":"Sea Foam","move":"breaker","body":"mantis","coat":"55817c","accent":"e2ddc8","horn":"9a6643","scale":0.93,"crest":3,"pattern":4,"model":"drifter","speed":138,"nerve":32,"appetite":43,"habitat":"general","weight":8},
+    {"id":397,"name":"Mineral Jaw","move":"scalding-springs","body":"gator","coat":"55817c","accent":"263438","horn":"e2ddc8","scale":1.2,"crest":1,"pattern":6,"model":"keeper","speed":90,"nerve":90,"appetite":43,"habitat":"wheelwright","weight":5},
+    {"id":398,"name":"Bathrobe","move":"sash-knot","body":"crane","coat":"534953","accent":"e2ddc8","horn":"9a6643","scale":1.03,"crest":2,"pattern":2,"model":"decoy","speed":116,"nerve":35,"appetite":53,"habitat":"survey","weight":14},
+    {"id":399,"name":"Scrub Pine","move":"shake-out","body":"porcupine","coat":"e2ddc8","accent":"534953","horn":"263438","scale":1.11,"crest":3,"pattern":3,"model":"peacemaker","speed":91,"nerve":55,"appetite":34,"habitat":"orchard","weight":8},
+    {"id":400,"name":"Cold Tap","move":"headlong-splash","body":"skunk","coat":"263438","accent":"55817c","horn":"e2ddc8","scale":0.85,"crest":1,"pattern":4,"model":"skirmisher","speed":133,"nerve":53,"appetite":74,"habitat":"kitchen","weight":10}
+  ]
+}

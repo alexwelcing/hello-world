@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "range": 5,
+  "note": "You can tell how long a beast has lived by the smokehouse. The tips of its whiskers take the colour of the hickory.",
+  "moves": [
+    {"id":"smoke-screen","name":"Smoke Screen","attack":"feint","reach":2922,"power":17,"wind":18,"cool":86},
+    {"id":"turn-the-spit","name":"Turn the Spit","attack":"roll","reach":3068,"power":10,"wind":17,"cool":84},
+    {"id":"in-the-barrel","name":"In the Barrel","attack":"dive","reach":3194,"power":19,"wind":21,"cool":100},
+    {"id":"kettle-squeal","name":"Kettle Squeal","attack":"howl","reach":2019,"power":10,"wind":14,"cool":93},
+    {"id":"collapse-the-stack","name":"Collapse the Stack","attack":"quake","reach":2542,"power":18,"wind":24,"cool":130},
+    {"id":"skewer","name":"Skewer","attack":"ram","reach":3690,"power":18,"wind":18,"cool":89},
+    {"id":"peppercorns","name":"Peppercorns","attack":"fan","reach":3550,"power":7,"wind":12,"cool":61},
+    {"id":"butcher-twine","name":"Butcher Twine","attack":"snare","reach":3098,"power":8,"wind":13,"cool":89}
+  ],
+  "species": [
+    {"id":385,"name":"Hickory Boss","move":"smoke-screen","body":"bison","coat":"644237","accent":"bf864d","horn":"dfcdb3","scale":1.31,"crest":0,"pattern":5,"model":"shepherd","speed":69,"nerve":85,"appetite":38,"habitat":"barn","weight":11},
+    {"id":386,"name":"Meat Safe","move":"turn-the-spit","body":"bat","coat":"302628","accent":"914a36","horn":"dfcdb3","scale":0.84,"crest":1,"pattern":4,"model":"fence","speed":165,"nerve":30,"appetite":78,"habitat":"kitchen","weight":13},
+    {"id":387,"name":"Salt Crust","move":"in-the-barrel","body":"armadillo","coat":"817459","accent":"bf864d","horn":"dfcdb3","scale":1.04,"crest":0,"pattern":2,"model":"drifter","speed":105,"nerve":51,"appetite":72,"habitat":"general","weight":13},
+    {"id":388,"name":"Cracked Pepper","move":"kettle-squeal","body":"mantis","coat":"914a36","accent":"dfcdb3","horn":"817459","scale":1.01,"crest":1,"pattern":1,"model":"thief","speed":130,"nerve":32,"appetite":56,"habitat":"orchard","weight":13},
+    {"id":389,"name":"Smoke Pit","move":"collapse-the-stack","body":"gator","coat":"302628","accent":"644237","horn":"dfcdb3","scale":1.31,"crest":2,"pattern":6,"model":"decoy","speed":77,"nerve":71,"appetite":68,"habitat":"wheelwright","weight":9},
+    {"id":390,"name":"Cure Bird","move":"skewer","body":"crane","coat":"dfcdb3","accent":"302628","horn":"914a36","scale":1.14,"crest":2,"pattern":1,"model":"keeper","speed":118,"nerve":53,"appetite":41,"habitat":"washhouse","weight":10},
+    {"id":391,"name":"Pickling Spice","move":"peppercorns","body":"porcupine","coat":"302628","accent":"dfcdb3","horn":"914a36","scale":0.98,"crest":3,"pattern":1,"model":"skirmisher","speed":109,"nerve":74,"appetite":61,"habitat":"kitchen","weight":12},
+    {"id":392,"name":"Ham Hock","move":"butcher-twine","body":"skunk","coat":"644237","accent":"dfcdb3","horn":"914a36","scale":0.92,"crest":1,"pattern":7,"model":"peacemaker","speed":134,"nerve":40,"appetite":48,"habitat":"kitchen","weight":14}
+  ]
+}

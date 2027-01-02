@@ -1,0 +1,22 @@
+{
+  "eat": 0.72,
+  "befriend": 1.48,
+  "defend": 0.04,
+  "hunt": 0.0,
+  "escape": 0.64,
+  "rest": 0.53,
+  "injury": -0.58,
+  "cover": 0.02,
+  "effort": -0.24,
+  "soothe": 0.81,
+  "care": 0.32,
+  "angle": 0.05,
+  "glean": 0.09,
+  "guard": 0.0,
+  "solitude": 0.0,
+  "duel": 0.0,
+  "stand": 1.52,
+  "protect": 0.41,
+  "give": 1.11,
+  "peace": 2.96
+}

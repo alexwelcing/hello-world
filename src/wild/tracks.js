@@ -21,7 +21,7 @@ export function tracks(plate,count){
         stance=instanceMatrix[2];
         action=instanceMatrix[3].xy;
         vec2 span=vec2(track.x*1.32+.08)+abs(ray)*track.y;
-        if(track.w>.0||stance.w>.0)span+=1.4;
+        if(track.w>.0||stance.w>.0)span+=max(1.4,stance.z+.2);
         vec3 p=origin+position*vec3(span.x,.77,span.y);
         gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
       }`,
@@ -62,7 +62,13 @@ export function tracks(plate,count){
             cloud*=smoothstep(.12,.54,uv.y);
           }else if(action.x==6.){
             cloud*=.73+.27*cos(uv.x*12.+uv.y*7.);
-          }else if(action.x==11.){
+          }else if(action.x==12.||action.x==16.||action.x==17.){
+            float wake=abs(abs(uv.x)-.16+.19*uv.y+.039*noise);
+            cloud=stance.w*(1.-smoothstep(.016,.147,wake))*(1.-smoothstep(.0,1.16,abs(uv.y+.4)));
+          }else if(action.x==15.){
+            float middle=(1.-smoothstep(.013,.045,abs(uv.x+.037*(noise-.5))));
+            furrow=max(furrow,middle*track.w*smoothstep(.22,.61,uv.y)*(1.-smoothstep(.71,1.6,uv.y)));
+          }else if(action.x==11.||action.x==18.){
             float echo=abs(length(uv)-stance.z+.37+.076*(noise-.5));
             cloud=max(cloud,(1.-smoothstep(.016,.09,echo))*stance.w);
           }
@@ -85,11 +91,13 @@ export function tracks(plate,count){
     mesh.count=0
     mesh.instanceMatrix.needsUpdate=true
   }
-  function mark(x,y,z,yaw,size,height,lift,tell,dust,attack=0,buried=false){
+  function mark(x,y,z,yaw,size,height,lift,tell,dust,attack=0,buried=false,reach=0){
     const a=mesh.instanceMatrix.array,k=16*mesh.count++
     a[k]=x;a[k+1]=y;a[k+2]=z
     a[k+4]=size;a[k+5]=height;a[k+6]=1-Math.min(.71,lift);a[k+7]=tell
     a[k+8]=Math.sin(yaw);a[k+9]=Math.cos(yaw);a[k+10]=.33+1.16*dust;a[k+11]=dust>0?1-dust:0
+    if(attack===13&&dust>0){a[k+10]=reach*dust;a[k+11]=.87-.19*dust}
+    if(attack===18&&dust>0)a[k+10]=.26+dust*reach
     a[k+12]=attack;a[k+13]=buried?1:0
   }
   return {mesh,begin,mark}

@@ -1,12 +1,20 @@
 # FTLC Garden
 
-Pip and Brin live on opposite banks of Reed Bend. Raise them together, travel along the estuary and watch what they remember when they return. All decisions run on the device. Pip and Brin retain their deterministic controller. Wild visitors use twelve small, offline-trained models. Play requires no account.
+Pip and Brin live on opposite banks of Reed Bend. Raise them together, travel along the estuary and watch what they remember when they return. All decisions run on the device. Pip and Brin retain their deterministic controller. Wild visitors use twenty small, offline-trained models. Play requires no account.
 
 ## Play
 
 [Play on your phone](https://ftlc-garden-dev.web.app/explore.html). The development site is public and requires no login. Use the same browser and profile for each visit. If upgrading, close any other garden tab first. The link checks the offline files and opens the garden at the same origin. You can begin exploring immediately.
 
 For local play, the packaged build only needs Node 24. From its extracted folder run `node tools/serve.mjs` and open [the garden](http://127.0.0.1:4173/). Keep the same browser profile, hostname and port for both visits. IndexedDB and the service worker are origin-specific. A current WebGL 2 browser with site storage enabled is required.
+
+### In good company
+
+[Meet Spillway at the hay barn](https://ftlc-garden-dev.web.app/company.html) or [open the local build](http://127.0.0.1:4173/company.html). Tap a creature to toss a fruit. **Swipe down on whoever eats it** once the yard quiets down. A visitor can turn down your invitation. Try again when it has rested. Only one wild friend travels with Pip and Brin at a time.
+
+Tap the kerchief beside your companion’s name for a closer view. Tap it again to see the whole band. **Ride to Coal Creek**. Watch how your friend responds when a local winds up an attack. Food can be saved and shared. A friend must get close enough to block a charge or persuade the attacker to back off.
+
+Use **Take home** to revisit the original band. To part at your next departure, hold your companion’s body for one second and release. Repeat to call them back before you leave. Your friend keeps its memories at its home farm. An ordinary hold still guards. The [field guide](world/wild/FIELD.md) has the full set of gestures.
 
 ### Twelve ranges
 
@@ -16,7 +24,7 @@ Each starting address has its own local save. Stay on the same route to build up
 
 Tap to feed, swipe down to offer an open paw, swipe sideways to sweep, or hold to guard. At 6 XP, swipe up to vault. Watch the pantry. Scratching gives you about two seconds to intervene before a raider takes a real piece of the family's fruit.
 
-The [field guide](world/wild/FIELD.md) describes the twelve attack mechanics and their warning signs. The 320 named species share twelve articulated families, eight coat patterns and twelve offline-trained policies. For a new batch, run `npm run --silent wild:brief -- 15` and give each author one [assignment](world/wild/README.md). After building the engine, try `node tools/wild-find.mjs 241` for a real address. The [training workshop](world/wild-goals/README.md) covers motives and fitting models to simulated outcomes.
+The [field guide](world/wild/FIELD.md) describes the twenty attack mechanics and their warning signs. The 512 named species share twenty articulated families, eight coat patterns and twenty offline-trained policies. For a new batch, run `npm run --silent wild:brief -- 15` and give each author one [assignment](world/wild/README.md). After building the engine, try `node tools/wild-find.mjs 241` for a real address. The [training workshop](world/wild-goals/README.md) covers motives and fitting models to simulated outcomes.
 
 ### One shipment, two visits
 

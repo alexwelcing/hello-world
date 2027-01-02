@@ -60,7 +60,7 @@ static_assert(PATCH_WORDS==0 PATCH_FIELDS(WORD,p));
 static_assert(HOME_HEADER+4*HOME_WORDS<=512 && HOME_BYTES==4*FARM_WORDS);
 static_assert(sizeof(g.homes.records)/sizeof(g.homes.records[0])==PATCH_LIMIT);
 enum { YARD_MAGIC=0x44524159, YARD_WORDS=0 YARD_FIELDS(WORD), BODY_WORDS_Y=0 YARD_BODY_FIELDS(WORD) };
-enum { WILD_V1=0x31444c57, WILD_MAGIC=0x32444c57 };
+enum { WILD_V1=0x31444c57, WILD_V2=0x32444c57, WILD_MAGIC=0x33444c57 };
 static_assert(sizeof(Wildlife)+4<=WILD_BYTES);
 enum { CONSIGN_MAGIC=0x31474953, CLAIM_WORDS=0 CLAIM_FIELDS(WORD),
        CONSIGN_WORDS=0 CONSIGN_FIELDS(WORD), HELP_MAGIC=0x31504c48 };
@@ -384,7 +384,11 @@ int garden_save(void) {
 #define SAVE_PACK(field) WRITE(wild.pack.field)
 #define SAVE_BODY(field) WRITE(wild.pack.b[i].field)
                     PACK_FIELDS(SAVE_PACK)
-                    for(int i=0;i<WILD_LIMIT;i++){CRITTER_FIELDS(SAVE_BODY)}
+                    for(int i=0;i<WILD_CAPACITY;i++){CRITTER_FIELDS(SAVE_BODY) TRAVEL_FIELDS(SAVE_BODY)}
+#define SAVE_TRIP(field) WRITE(wild.road.field)
+                    JOURNEY_FIELDS(SAVE_TRIP)
+#undef SAVE_TRIP
+                    WRITE(wild.pack.snare[0]) WRITE(wild.pack.snare[1])
 #undef SAVE_BODY
 #undef SAVE_PACK
                     for(int j=0;j<g.atlas.count;j++)for(int i=0;i<WILD_LIMIT;i++){
@@ -602,13 +606,21 @@ int garden_load(int length) {
                 k=CONSIGN_SNAPSHOT;
                 if(schema==10){
                     uint32_t version=get32(bytes+k);
-                    if(version!=WILD_MAGIC&&version!=WILD_V1)return 0;
+                    if(version!=WILD_MAGIC&&version!=WILD_V2&&version!=WILD_V1)return 0;
                     k+=4;
                     READ(wild.ready) READ(wild.following) READ(wild.revision)
 #define LOAD_PACK(field) READ(wild.pack.field)
 #define LOAD_BODY(field) READ(wild.pack.b[i].field)
                     PACK_FIELDS(LOAD_PACK)
-                    for(int i=0;i<WILD_LIMIT;i++){CRITTER_FIELDS(LOAD_BODY)}
+                    if(version==WILD_MAGIC){
+                        for(int i=0;i<WILD_CAPACITY;i++){CRITTER_FIELDS(LOAD_BODY) TRAVEL_FIELDS(LOAD_BODY)}
+#define LOAD_TRIP(field) READ(wild.road.field)
+                        JOURNEY_FIELDS(LOAD_TRIP)
+#undef LOAD_TRIP
+                        READ(wild.pack.snare[0]) READ(wild.pack.snare[1])
+                    }else{
+                        for(int i=0;i<WILD_LIMIT;i++){CRITTER_FIELDS(LOAD_BODY)}
+                    }
 #undef LOAD_BODY
 #undef LOAD_PACK
                     for(int j=0;j<count;j++)for(int i=0;i<WILD_LIMIT;i++){

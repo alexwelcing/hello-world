@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "range": 8,
+  "note": "The furnace has been cold six weeks. At dusk those red bats tumble out and the old fellows look up from their cards.",
+  "moves": [
+    {"id":"shunt-the-ladle","name":"Shunt the Ladle","attack":"ram","reach":3678,"power":17,"wind":19,"cool":94},
+    {"id":"hammer-echo","name":"Hammer Echo","attack":"quake","reach":1630,"power":7,"wind":14,"cool":67},
+    {"id":"chain-sling","name":"Chain Sling","attack":"snare","reach":2414,"power":11,"wind":15,"cool":107},
+    {"id":"blow-sparks","name":"Blow Sparks","attack":"fan","reach":4136,"power":7,"wind":14,"cool":74},
+    {"id":"red-river-roll","name":"Red River Roll","attack":"roll","reach":2840,"power":16,"wind":27,"cool":108},
+    {"id":"counterweight","name":"Counterweight","attack":"feint","reach":2646,"power":11,"wind":14,"cool":56},
+    {"id":"whistling-valve","name":"Whistling Valve","attack":"howl","reach":2659,"power":13,"wind":20,"cool":112},
+    {"id":"quench","name":"Quench","attack":"dive","reach":3426,"power":16,"wind":20,"cool":108}
+  ],
+  "species": [
+    {"id":441,"name":"Hearth Bull","move":"shunt-the-ladle","body":"bison","coat":"27252a","accent":"d29844","horn":"e4cd9e","scale":1.34,"crest":0,"pattern":2,"model":"peacemaker","speed":83,"nerve":59,"appetite":37,"habitat":"wheelwright","weight":10},
+    {"id":442,"name":"Hot Scale","move":"hammer-echo","body":"bat","coat":"963c29","accent":"d29844","horn":"e4cd9e","scale":0.9,"crest":3,"pattern":1,"model":"skirmisher","speed":174,"nerve":41,"appetite":58,"habitat":"wheelwright","weight":15},
+    {"id":443,"name":"Cast Iron","move":"chain-sling","body":"armadillo","coat":"474248","accent":"27252a","horn":"e4cd9e","scale":1.08,"crest":1,"pattern":5,"model":"keeper","speed":87,"nerve":76,"appetite":72,"habitat":"barn","weight":10},
+    {"id":444,"name":"Cinder Moth","move":"blow-sparks","body":"mantis","coat":"d29844","accent":"a46136","horn":"963c29","scale":0.97,"crest":1,"pattern":1,"model":"decoy","speed":135,"nerve":42,"appetite":48,"habitat":"survey","weight":8},
+    {"id":445,"name":"Slag Heap","move":"red-river-roll","body":"gator","coat":"27252a","accent":"963c29","horn":"e4cd9e","scale":1.28,"crest":0,"pattern":4,"model":"thief","speed":74,"nerve":77,"appetite":67,"habitat":"washhouse","weight":6},
+    {"id":446,"name":"Smoky Plume","move":"counterweight","body":"crane","coat":"a46136","accent":"474248","horn":"e4cd9e","scale":0.96,"crest":2,"pattern":4,"model":"drifter","speed":141,"nerve":24,"appetite":55,"habitat":"general","weight":8},
+    {"id":447,"name":"Iron Lung","move":"whistling-valve","body":"porcupine","coat":"474248","accent":"d29844","horn":"e4cd9e","scale":1.12,"crest":3,"pattern":6,"model":"fence","speed":82,"nerve":88,"appetite":65,"habitat":"kitchen","weight":8},
+    {"id":448,"name":"Soot Rag","move":"quench","body":"skunk","coat":"27252a","accent":"963c29","horn":"e4cd9e","scale":1.03,"crest":1,"pattern":7,"model":"shepherd","speed":131,"nerve":42,"appetite":50,"habitat":"barn","weight":15}
+  ]
+}

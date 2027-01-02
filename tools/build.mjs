@@ -32,6 +32,10 @@ add('rail.js','public/arrival.js')
 writeFileSync('dist/rail.html',readFileSync('public/explore.html','utf8')
   .replace('/arrival.js','/rail.js').replace('<title>FTLC Garden</title>','<title>Twelve ranges · FTLC Garden</title>'))
 files.push('rail.html')
+add('company.js','public/arrival.js')
+writeFileSync('dist/company.html',readFileSync('public/explore.html','utf8')
+  .replace('/arrival.js','/company.js').replace('<title>FTLC Garden</title>','<title>In good company · FTLC Garden</title>'))
+files.push('company.html')
 writeFileSync('dist/garden.css',['garden.css',...styles].map(f=>readFileSync('public/'+f,'utf8')).join('\n'))
 for(const [name,weight] of [['fraunces',600],['nunito',700]]){
   const base='node_modules/@fontsource/'+name+'/'

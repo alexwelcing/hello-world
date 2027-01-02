@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "range": 12,
+  "note": "We used to judge the weather by the shingle curl. Now the old hands watch that crooked jaw in the millpond. It comes ashore before a rise.",
+  "moves": [
+    {"id":"turn-the-log","name":"Turn the Log","attack":"roll","reach":2700,"power":21,"wind":23,"cool":122},
+    {"id":"slip-the-wedge","name":"Slip the Wedge","attack":"feint","reach":3382,"power":9,"wind":14,"cool":50},
+    {"id":"grindstone-whine","name":"Grindstone Whine","attack":"howl","reach":2899,"power":9,"wind":19,"cool":103},
+    {"id":"froe-strike","name":"Froe Strike","attack":"dive","reach":3226,"power":16,"wind":21,"cool":80},
+    {"id":"log-jam","name":"Log Jam","attack":"ram","reach":3080,"power":23,"wind":26,"cool":97},
+    {"id":"twin-falls","name":"Twin Falls","attack":"quake","reach":2648,"power":11,"wind":24,"cool":105},
+    {"id":"resin-thread","name":"Resin Thread","attack":"snare","reach":2323,"power":10,"wind":14,"cool":90},
+    {"id":"wood-chips","name":"Wood Chips","attack":"fan","reach":3976,"power":12,"wind":14,"cool":89}
+  ],
+  "species": [
+    {"id":497,"name":"Cedar Shake","move":"turn-the-log","body":"bison","coat":"964832","accent":"dfcc9b","horn":"657257","scale":1.35,"crest":1,"pattern":6,"model":"skirmisher","speed":60,"nerve":82,"appetite":44,"habitat":"wheelwright","weight":5},
+    {"id":498,"name":"Splint","move":"slip-the-wedge","body":"bat","coat":"2a2d29","accent":"c28b53","horn":"dfcc9b","scale":0.89,"crest":0,"pattern":3,"model":"peacemaker","speed":148,"nerve":18,"appetite":56,"habitat":"barn","weight":14},
+    {"id":499,"name":"Millstone","move":"grindstone-whine","body":"armadillo","coat":"c28b53","accent":"657257","horn":"964832","scale":1.1,"crest":1,"pattern":7,"model":"decoy","speed":82,"nerve":55,"appetite":68,"habitat":"survey","weight":8},
+    {"id":500,"name":"Splitter","move":"froe-strike","body":"mantis","coat":"657257","accent":"dfcc9b","horn":"964832","scale":0.91,"crest":1,"pattern":4,"model":"keeper","speed":152,"nerve":53,"appetite":34,"habitat":"orchard","weight":9},
+    {"id":501,"name":"Saw Tooth","move":"log-jam","body":"gator","coat":"657257","accent":"2a2d29","horn":"dfcc9b","scale":1.29,"crest":0,"pattern":2,"model":"drifter","speed":74,"nerve":71,"appetite":64,"habitat":"general","weight":5},
+    {"id":502,"name":"Mill Pond","move":"twin-falls","body":"crane","coat":"dfcc9b","accent":"544736","horn":"2a2d29","scale":1.15,"crest":2,"pattern":3,"model":"thief","speed":116,"nerve":39,"appetite":74,"habitat":"washhouse","weight":13},
+    {"id":503,"name":"Pine Needle","move":"resin-thread","body":"porcupine","coat":"544736","accent":"c28b53","horn":"dfcc9b","scale":0.96,"crest":3,"pattern":2,"model":"shepherd","speed":105,"nerve":68,"appetite":50,"habitat":"kitchen","weight":8},
+    {"id":504,"name":"Knot Hole","move":"wood-chips","body":"skunk","coat":"2a2d29","accent":"964832","horn":"dfcc9b","scale":1.03,"crest":1,"pattern":5,"model":"fence","speed":122,"nerve":59,"appetite":84,"habitat":"wheelwright","weight":10}
+  ]
+}

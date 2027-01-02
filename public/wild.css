@@ -24,3 +24,11 @@
 @media(max-width:389px){#railPost{font-size:14px}#railPost .station{padding-right:4px}#railPost #takeRail{gap:5px;padding-left:6px}#takeRail svg{width:26px}}
 @media(max-height:670px){#railPost{bottom:calc(var(--gap) + 97px + env(safe-area-inset-bottom))}#railPost #firstStop{right:auto;left:0;bottom:100%}}
 @media(max-height:520px){#railPost{left:auto;bottom:auto;top:calc(var(--gap) + 56px + env(safe-area-inset-top))}#railPost .station{display:none}#railPost #firstStop{left:auto;right:0;bottom:auto;top:100%}}
+#railPost .traveller{position:absolute;left:0;bottom:calc(100% + 5px);background:linear-gradient(90deg,#301f15ec,#2d2116ad 72%,transparent);display:flex;gap:5px;align-items:center;padding:4px 14px 4px 2px;border-left:2px solid #d38256}
+#railPost .traveller svg{width:30px;height:30px}
+@media(max-height:670px) and (min-height:521px){#railPost .traveller~#firstStop{left:auto;right:0}}
+@media(max-height:520px){#railPost .traveller{left:auto;right:calc(100% + 6px);bottom:0;white-space:nowrap}}
+#railPost button.traveller{text-align:left;min-width:120px}
+#railPost .traveller[aria-pressed=true]{border-color:#ffd694;box-shadow:inset 0 -1px #ffd69466;background:linear-gradient(90deg,#6f321cf5,#4c2311b8 75%,transparent)}
+#fieldNote{position:absolute;top:calc(var(--gap) + 122px + env(safe-area-inset-top));width:min(86%,430px);left:50%;transform:translateX(-50%);padding:7px 12px;font:600 14px/1.35 Garden,Georgia,serif;color:#ffeac5;text-align:center;text-shadow:0 1px 3px #190f08;background:linear-gradient(90deg,transparent,#241a0eda 9%,#241a0eda 91%,transparent);pointer-events:none}
+@media(max-height:710px){#fieldNote{display:none}}

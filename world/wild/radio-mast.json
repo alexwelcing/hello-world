@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "range": 6,
+  "note": "The desk set spits and sputters before a storm. One little striped fellow on the porch always answers it.",
+  "moves": [
+    {"id":"dead-air","name":"Dead Air","attack":"quake","reach":2542,"power":13,"wind":27,"cool":114},
+    {"id":"flick-the-dial","name":"Flick the Dial","attack":"ram","reach":3146,"power":14,"wind":12,"cool":66},
+    {"id":"sunday-broadcast","name":"Sunday Broadcast","attack":"fan","reach":4504,"power":9,"wind":14,"cool":95},
+    {"id":"aerial-wire","name":"Aerial Wire","attack":"snare","reach":2963,"power":9,"wind":15,"cool":94},
+    {"id":"fade-to-hiss","name":"Fade to Hiss","attack":"feint","reach":3006,"power":12,"wind":19,"cool":76},
+    {"id":"rolling-static","name":"Rolling Static","attack":"roll","reach":2868,"power":12,"wind":17,"cool":87},
+    {"id":"down-the-mast","name":"Down the Mast","attack":"dive","reach":3038,"power":20,"wind":22,"cool":111},
+    {"id":"porch-gospel","name":"Porch Gospel","attack":"howl","reach":2490,"power":11,"wind":13,"cool":104}
+  ],
+  "species": [
+    {"id":401,"name":"Distant Thunder","move":"dead-air","body":"bison","coat":"232732","accent":"d6d1c0","horn":"934637","scale":1.35,"crest":0,"pattern":6,"model":"drifter","speed":78,"nerve":69,"appetite":61,"habitat":"general","weight":9},
+    {"id":402,"name":"Copper Filch","move":"flick-the-dial","body":"bat","coat":"484961","accent":"c8984a","horn":"d6d1c0","scale":0.9,"crest":1,"pattern":2,"model":"thief","speed":149,"nerve":23,"appetite":86,"habitat":"kitchen","weight":11},
+    {"id":403,"name":"Concertina","move":"sunday-broadcast","body":"armadillo","coat":"77695c","accent":"484961","horn":"d6d1c0","scale":1.03,"crest":0,"pattern":7,"model":"shepherd","speed":91,"nerve":68,"appetite":62,"habitat":"barn","weight":9},
+    {"id":404,"name":"Cat Whisker","move":"aerial-wire","body":"mantis","coat":"232732","accent":"77695c","horn":"d6d1c0","scale":0.97,"crest":2,"pattern":4,"model":"fence","speed":148,"nerve":49,"appetite":60,"habitat":"survey","weight":8},
+    {"id":405,"name":"Split Signal","move":"fade-to-hiss","body":"gator","coat":"934637","accent":"232732","horn":"d6d1c0","scale":1.2,"crest":0,"pattern":3,"model":"skirmisher","speed":89,"nerve":90,"appetite":50,"habitat":"wheelwright","weight":9},
+    {"id":406,"name":"Sign Off","move":"rolling-static","body":"crane","coat":"d6d1c0","accent":"934637","horn":"232732","scale":1.07,"crest":2,"pattern":1,"model":"peacemaker","speed":127,"nerve":40,"appetite":38,"habitat":"washhouse","weight":12},
+    {"id":407,"name":"Sunspot","move":"down-the-mast","body":"porcupine","coat":"c8984a","accent":"934637","horn":"77695c","scale":1.13,"crest":3,"pattern":3,"model":"decoy","speed":77,"nerve":61,"appetite":59,"habitat":"orchard","weight":9},
+    {"id":408,"name":"Shortwave","move":"porch-gospel","body":"skunk","coat":"232732","accent":"d6d1c0","horn":"934637","scale":0.98,"crest":1,"pattern":2,"model":"keeper","speed":115,"nerve":44,"appetite":66,"habitat":"survey","weight":15}
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "range": 6,
+  "note": "Tornado weather. Three sets of prints face the cellar door. A fourth set, very small, runs straight to the potatoes.",
+  "moves": [
+    {"id":"scatter-the-eyes","name":"Scatter the Eyes","attack":"fan","reach":4060,"power":9,"wind":18,"cool":95},
+    {"id":"padlock","name":"Padlock","attack":"snare","reach":3079,"power":7,"wind":15,"cool":81},
+    {"id":"floor-creak","name":"Floor Creak","attack":"quake","reach":2796,"power":16,"wind":20,"cool":109},
+    {"id":"spring-bolt","name":"Spring Bolt","attack":"ram","reach":3466,"power":16,"wind":16,"cool":83},
+    {"id":"downspout","name":"Downspout","attack":"dive","reach":3158,"power":20,"wind":28,"cool":120},
+    {"id":"take-shelter","name":"Take Shelter","attack":"howl","reach":2922,"power":10,"wind":14,"cool":82},
+    {"id":"bent-nail","name":"Bent Nail","attack":"feint","reach":2798,"power":14,"wind":19,"cool":92},
+    {"id":"hatch-roller","name":"Hatch Roller","attack":"roll","reach":2430,"power":9,"wind":12,"cool":78}
+  ],
+  "species": [
+    {"id":409,"name":"Sweet Potato","move":"scatter-the-eyes","body":"bison","coat":"835140","accent":"593932","horn":"e0c799","scale":1.24,"crest":0,"pattern":6,"model":"thief","speed":78,"nerve":68,"appetite":57,"habitat":"kitchen","weight":12},
+    {"id":410,"name":"Door Chain","move":"padlock","body":"bat","coat":"302b2e","accent":"b68c58","horn":"e0c799","scale":0.91,"crest":1,"pattern":3,"model":"drifter","speed":155,"nerve":29,"appetite":71,"habitat":"general","weight":15},
+    {"id":411,"name":"Loose Brick","move":"floor-creak","body":"armadillo","coat":"78764e","accent":"835140","horn":"e0c799","scale":1.1,"crest":1,"pattern":1,"model":"fence","speed":95,"nerve":61,"appetite":88,"habitat":"barn","weight":12},
+    {"id":412,"name":"Sprig","move":"spring-bolt","body":"mantis","coat":"78764e","accent":"e0c799","horn":"835140","scale":1.05,"crest":0,"pattern":2,"model":"shepherd","speed":142,"nerve":59,"appetite":37,"habitat":"orchard","weight":12},
+    {"id":413,"name":"Rain Barrel","move":"downspout","body":"gator","coat":"78764e","accent":"302b2e","horn":"e0c799","scale":1.3,"crest":0,"pattern":4,"model":"peacemaker","speed":70,"nerve":63,"appetite":48,"habitat":"washhouse","weight":4},
+    {"id":414,"name":"Storm Bell","move":"take-shelter","body":"crane","coat":"e0c799","accent":"78764e","horn":"302b2e","scale":1.01,"crest":3,"pattern":4,"model":"skirmisher","speed":139,"nerve":65,"appetite":55,"habitat":"survey","weight":9},
+    {"id":415,"name":"Nail Keg","move":"bent-nail","body":"porcupine","coat":"593932","accent":"e0c799","horn":"835140","scale":1.15,"crest":3,"pattern":6,"model":"keeper","speed":79,"nerve":75,"appetite":57,"habitat":"wheelwright","weight":5},
+    {"id":416,"name":"Little Spud","move":"hatch-roller","body":"skunk","coat":"302b2e","accent":"e0c799","horn":"835140","scale":0.89,"crest":1,"pattern":7,"model":"decoy","speed":161,"nerve":29,"appetite":71,"habitat":"kitchen","weight":11}
+  ]
+}

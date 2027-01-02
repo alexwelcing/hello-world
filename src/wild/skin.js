@@ -3,6 +3,7 @@
 // Grounding uses the sockets produced here, including different leg lengths.
 import {tailor,sides,ink,linen,ochre} from '../traders/forge.js'
 
+import {frontier,kerchief} from './fauna.js'
 import {familyCrown,familyFace,familyBody,familyTail,markings} from './families.js'
 
 const {cos,sin,PI}=Math
@@ -19,7 +20,15 @@ const profiles=[
   [.411,.161,.249,.664,.389,.148], // fox
   [.25,.335,.277,.401,.532,.153], // tortoise
   [.472,.249,.129,.862,.133,.241], // owl
-  [.502,.188,.281,.703,.37,.188] // lynx
+  [.502,.188,.281,.703,.37,.188], // lynx
+  [.532,.303,.336,.763,.507,.286], // bison
+  [.39,.125,.115,.715,.155,.155], // bat
+  [.247,.234,.27,.37,.433,.155], // armadillo
+  [.427,.119,.167,.952,.315,.194], // mantis
+  [.281,.251,.366,.416,.477,.179], // gator
+  [.729,.181,.134,1.266,.307,.131], // crane
+  [.292,.212,.206,.446,.397,.159], // porcupine
+  [.326,.169,.223,.516,.347,.153] // skunk
 ]
 
 function shade(a,b,f){
@@ -285,11 +294,17 @@ function paws(g,m){
   for(let i=0;i<(m.bird?2:4);i++){
     const s=i%2?1:-1,rear=i<2
     const x=w*(m.tortoise?.94:rear?.813:.87)*s,z=m.bird?0:rear?-l:l
-    const thick=m.boar||m.tortoise?.112:m.heron?.044:m.bird||m.stag?.061:
+    const thick=m.bison?.124:m.mantis?.044:m.gator?.088:m.crane?.042:m.boar||m.tortoise?.112:m.heron?.044:m.bird||m.stag?.061:
       m.hare&&rear?.118:m.badger||m.ram?.096:.079
     const flex=m.bird?.162:(rear?1:-1)*(m.tortoise||m.badger?.084:m.stag?.151:.117)
     const top=[x,h+.008,z],knee=[x,h*.57,z+flex],foot=[x,.074,z]
-    legs.push({top,knee,foot,upper:Math.hypot(top[1]-knee[1],flex),lower:Math.hypot(knee[1]-foot[1],flex)})
+    if(m.mantis||m.gator){
+      knee[0]+=s*(m.mantis?.206:.096)
+      foot[0]+=s*(m.mantis?.277:.111)
+      foot[2]+=rear?-.079:.084
+    }
+    const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])
+    legs.push({top,knee,foot,upper:distance(top,knee),lower:distance(knee,foot)})
     g.set(6+i)
     g.oval(coat,x,h+.006,z,thick*1.21,thick*1.49,thick*1.46,7,4)
     g.rod(m.bird?dark:coat,top,knee,thick,thick*.66,7)
@@ -298,7 +313,8 @@ function paws(g,m){
     g.oval(m.bird?rust:accent,...knee,thick*.71,thick*.68,thick*.71,7,3)
     g.set(14+i)
     const size=m.hare&&rear?.143:m.boar?.093:.079
-    g.oval(dark,x,.066,z+size*.41,thick*.82,.067,size,7,4)
+    const px=foot[0],pz=foot[2]
+    g.oval(dark,px,.066,pz+size*.41,thick*.82,.067,size,7,4)
     if(m.badger||m.tortoise){
       g.oval(m.badger?rust:coat,x,.069,z+.095,.111,.064,.099,8,4)
     }
@@ -309,27 +325,33 @@ function paws(g,m){
         g.rod(horn,[u,.072,z+.091],[u,.026,z+.168],.031,.005,4)
       }
     }else for(let k=-1;k<=1;k++){
-      const u=x+.033*k,t=z+size+(m.badger?.056:0)
+      const u=px+.033*k,t=pz+size+(m.badger||m.armadillo?.056:0)
       hook(g,[u,.054,t-.012],[u+.018*k,.068,t+.038],[u+.031*k,.013,t+.097-.027*k*k],.023,m.bird?ochre:rust,horn)
     }
   }
   return legs
 }
 
-export function skin(card,variant){
+export function skin(card,variant,guest=false){
   const [hip,width,length,eye,head,cheek]=profiles[card.body]
   const v=variant*.001
   const m={...card,hip,width:width*(.947+.106*v),length,eye,head,cheek,variation:v,
-    hound:card.body===0,boar:card.body===1,bird:[2,6,10].includes(card.body),hare:card.body===3,
+    hound:card.body===0,boar:card.body===1,bird:[2,6,10,13,17].includes(card.body),hare:card.body===3,
     stag:card.body===4,badger:card.body===5,heron:card.body===6,ram:card.body===7,
     fox:card.body===8,tortoise:card.body===9,owl:card.body===10,lynx:card.body===11,
-    hoof:[1,4,7].includes(card.body),
+    bison:card.body===12,bat:card.body===13,armadillo:card.body===14,mantis:card.body===15,
+    gator:card.body===16,crane:card.body===17,porcupine:card.body===18,skunk:card.body===19,
+    hoof:[1,4,7,12].includes(card.body),guest,
     rust:shade(card.coat,card.accent,.57),shade:shade(card.coat,ink,.55)}
   const g=tailor(card.id*1000+variant)
-  mantle(g,m)
-  skull(g,m)
-  if(m.bird)wings(g,m)
-  tail(g,m)
+  if(card.body>=12)frontier(g,m,blade)
+  else{
+    mantle(g,m)
+    skull(g,m)
+    tail(g,m)
+  }
+  if(m.bird&&!m.bat)wings(g,m)
+  if(guest)kerchief(g,m,blade)
   const legs=paws(g,m),geometry=g.finish()
   markings(geometry,m)
   return {m,legs,geometry}

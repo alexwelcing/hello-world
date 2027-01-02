@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "range": 9,
+  "note": "Count the buffalo in the new WPA mural. Count again at sundown, when the ochre one gets up to graze.",
+  "moves": [
+    {"id":"lay-in-the-sky","name":"Lay in the Sky","attack":"fan","reach":4310,"power":14,"wind":25,"cool":108},
+    {"id":"snap-the-chalk-line","name":"Snap the Chalk Line","attack":"snare","reach":2189,"power":5,"wind":9,"cool":73},
+    {"id":"crack-the-plaster","name":"Crack the Plaster","attack":"quake","reach":2306,"power":14,"wind":19,"cool":110},
+    {"id":"gouge","name":"Gouge","attack":"ram","reach":3894,"power":19,"wind":23,"cool":98},
+    {"id":"off-the-wall","name":"Off the Wall","attack":"dive","reach":3718,"power":19,"wind":23,"cool":122},
+    {"id":"town-crier","name":"Town Crier","attack":"howl","reach":2127,"power":8,"wind":17,"cool":99},
+    {"id":"dry-stroke","name":"Dry Stroke","attack":"feint","reach":2738,"power":12,"wind":18,"cool":69},
+    {"id":"end-of-the-scroll","name":"End of the Scroll","attack":"roll","reach":2952,"power":15,"wind":17,"cool":86}
+  ],
+  "species": [
+    {"id":449,"name":"Yellow Ochre","move":"lay-in-the-sky","body":"bison","coat":"c48c42","accent":"a64830","horn":"687246","scale":1.34,"crest":0,"pattern":3,"model":"shepherd","speed":73,"nerve":72,"appetite":32,"habitat":"survey","weight":6},
+    {"id":450,"name":"Prussian Blue","move":"snap-the-chalk-line","body":"bat","coat":"375369","accent":"352731","horn":"e2cfa7","scale":0.86,"crest":1,"pattern":5,"model":"fence","speed":159,"nerve":28,"appetite":83,"habitat":"washhouse","weight":13},
+    {"id":451,"name":"Clay Medal","move":"crack-the-plaster","body":"armadillo","coat":"a64830","accent":"687246","horn":"e2cfa7","scale":1.0,"crest":1,"pattern":7,"model":"drifter","speed":95,"nerve":38,"appetite":73,"habitat":"general","weight":15},
+    {"id":452,"name":"Green Chisel","move":"gouge","body":"mantis","coat":"687246","accent":"352731","horn":"e2cfa7","scale":1.06,"crest":1,"pattern":6,"model":"thief","speed":134,"nerve":45,"appetite":71,"habitat":"wheelwright","weight":8},
+    {"id":453,"name":"River Scene","move":"off-the-wall","body":"gator","coat":"375369","accent":"a64830","horn":"e2cfa7","scale":1.26,"crest":0,"pattern":5,"model":"decoy","speed":82,"nerve":72,"appetite":55,"habitat":"survey","weight":5},
+    {"id":454,"name":"White Lead","move":"town-crier","body":"crane","coat":"e2cfa7","accent":"687246","horn":"352731","scale":1.04,"crest":2,"pattern":4,"model":"keeper","speed":118,"nerve":57,"appetite":46,"habitat":"orchard","weight":15},
+    {"id":455,"name":"Stiff Brush","move":"dry-stroke","body":"porcupine","coat":"a64830","accent":"e2cfa7","horn":"687246","scale":1.12,"crest":3,"pattern":6,"model":"skirmisher","speed":80,"nerve":89,"appetite":49,"habitat":"wheelwright","weight":12},
+    {"id":456,"name":"Ink Roller","move":"end-of-the-scroll","body":"skunk","coat":"352731","accent":"e2cfa7","horn":"a64830","scale":0.93,"crest":0,"pattern":7,"model":"peacemaker","speed":129,"nerve":33,"appetite":52,"habitat":"kitchen","weight":12}
+  ]
+}

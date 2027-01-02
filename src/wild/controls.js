@@ -2,7 +2,9 @@ import {railway} from './rail.js'
 import {cards} from './cards.js'
 
 const get=id=>document.getElementById(id)
-const key=i=>1400+20*i
+// The first six bodies retain the original wire offsets and input codes.
+const key=i=>i===6?1540:1400+20*i
+const gesture=(move,who,i)=>i===6?240+2*move+who:180+12*move+6*who+i
 const write=(n,t)=>{if(n.textContent!==t)n.textContent=t}
 const names=['Pip','Brin']
 export function tracks({view,send,canvas,deck}){
@@ -15,12 +17,12 @@ export function tracks({view,send,canvas,deck}){
   mark.innerHTML='<b></b><small></small>'
   mark.hidden=true
   deck.append(track,mark)
-  const rail=railway(deck,send,canvas)
+  const rail=railway(deck,send,canvas,key,value=>view()?.den.wild.watch(value))
   get('walkHide').before(guard)
   let s,who=0,down,focus=-1,active=false,until=0,hot=-1
   const post=(intent,serial=s[1398])=>send('wild',{intent,site:s[849],serial})
   track.onclick=()=>{if(!track.hidden)post(active?172:171)}
-  guard.onclick=()=>{if(active&&!guard.disabled)post(204+6*who+Math.max(0,hot))}
+  guard.onclick=()=>{if(active&&!guard.disabled)post(gesture(2,who,Math.max(0,hot)))}
   const legal=()=>active&&!get('hud').hidden&&!deck.classList.contains('withHost')
   function pick(e){
     const points=view().den.wild.points
@@ -54,7 +56,8 @@ export function tracks({view,send,canvas,deck}){
     if(!legal()||s[849]!==a.site||a.serial!==s[1398])return
     const x=e.clientX-a.x,y=e.clientY-a.y
     const move=Math.hypot(x,y)>24?(y< -Math.abs(x)?1:y>Math.abs(x)?4:0):e.timeStamp-a.t>360?2:3
-    post(180+12*move+6*a.who+a.i,a.serial)
+    const part=move===2&&e.timeStamp-a.t>=1000&&a.i===s[1527]-1
+    post(part?175:gesture(move,a.who,a.i),a.serial)
   },true)
   for(const type of ['lostpointercapture','pointercancel'])canvas.addEventListener(type,()=>{down=null})
   function update(state,subject,paused){
@@ -68,21 +71,35 @@ export function tracks({view,send,canvas,deck}){
     rail(s,active)
     guard.hidden=!active
     if(!active){down=null;mark.hidden=true;return ''}
-    let alert=-1
-    for(let i=0;i<s[1382];i++)if(s[key(i)+5]===2){alert=i;break}
-    hot=alert>=0?alert:focus>=0&&s[1383]<until?focus:s[1393]>1&&s[1395]<28?s[1394]:-1
+    let alert=-1,friendly=-1
+    for(let i=0;i<s[1382];i++){
+      if(s[key(i)+5]===2){alert=i;break}
+      if(!s[1527]&&s[key(i)+11]>=30&&(friendly<0||s[key(i)+11]>s[key(friendly)+11]))friendly=i
+    }
+    hot=alert>=0?alert:focus>=0&&s[1383]<until?focus:s[1393]>1&&s[1395]<28?s[1394]:friendly>=0&&s[1383]%140<90?friendly:!s[1527]&&s[70]&&s[1383]<120?0:-1
     const i=s[1394],name=cards[s[key(i)]]?.name
     guard.disabled=!!(s[1396]||s[1397]||s[1391+who])
     write(guard,s[1387]&&s[1389]===3?'Braced':'Guard')
     if(s[1397])return names[s[1388]]+' closes in'
+    if(hot===0&&!s[1527]&&friendly<0&&!s[1384]&&s[70]&&s[1383]<120&&alert<0)
+      return 'Tap '+cards[s[1400]].name+' to offer fruit'
     if(s[1395]<32&&s[1393]>1){
       const a=s[key(i)+7]
-      return ['','','Fruit on the ground',name+' took the fruit',name+' raided the pantry',
+      return ['','','Fruit on the ground',name+(!s[1527]&&s[key(i)+11]>=30?' ate · Swipe down to invite':' took the fruit'),name+' raided the pantry',
         names[s[1388]]+' blocked '+name,name+' hit '+names[s[1391]?0:s[1392]?1:a],
         names[s[1388]]+' drove off '+name,name+' steadied '+names[a],'','Missed!','Out of fruit','Out of reach',name+' is at the bins',
         name+' helped a packmate',name+' found chaff',name+' rallied the band',name+' fed on the bite',
-        name+' eased up',name+' shied away'][s[1393]]
+        name+' eased up',name+' shied away',
+        name+' broke the charge',name+' shared a morsel',name+' made peace',
+        name+' joins '+names[s[1531]],name+' needs more time',name+' will stay behind',
+        names[s[1391]?0:s[1392]?1:a]+' caught in a snare',name+' stunned the trail',
+        name+' came along',name+' is heading home'][s[1393]]
     }
+    if(friendly>=0&&hot===friendly)return 'Swipe down on '+cards[s[key(friendly)]].name
+    if(s[1532])return 'Hold your companion to call back'
+    if(s[1534+who])return names[who]+' is snared'
+    if(s[1527]&&s[1383]%320<98)return 'Tap the kerchief to change view'
+    if(s[1527]&&s[1383]%320>224)return 'Hold your companion to part ways'
     const k=336+who*56
     if(s[k+20]&&s[k+21]<140)return names[who]+' · '+s[k+10]+' XP'+(s[k+10]>=6?' · Vault ready':' · Vault at 6')
     if(s[1383]%336>=224)return 'Swipe down to offer a paw'
@@ -97,8 +114,10 @@ export function tracks({view,send,canvas,deck}){
     mark.hidden=false
     mark.classList.toggle('danger',danger)
     write(mark.firstChild,c.name)
-    write(mark.lastChild,danger?c.move:s[k+5]===9?'Scratching':s[k+5]===6?'Eating':s[k+10]>=48?'Spooked':s[k+11]>=35?'Friendly':
-      ['Watching','Closing in','After the bins','Fleeing','Curious','After fruit','Helping','Circling','Foraging'][s[k+18]])
+    write(mark.lastChild,danger?c.move:s[k+5]===9?'Scratching':s[k+5]===6?'Eating':
+      !s[1527]&&s[k+11]>=30?'↓ Invite':s[k+18]<9&&hot===s[1527]-1?names[s[1531]]+'’s companion':
+      s[k+10]>=48?'Spooked':s[k+11]>=35&&s[k+18]<9?'Friendly':
+      ['Watching','Closing in','After the bins','Fleeing','Curious','After fruit','Helping','Circling','Foraging','Shielding','Sharing','Making peace'][s[k+18]])
     const x=Math.max(74,Math.min(w-74,p.x)),y=Math.max(h>520?170:86,Math.min(h-130,p.y-Math.max(30,p.r*1.75)))
     mark.style.translate=Math.round(x)+'px '+Math.round(y)+'px'
   }

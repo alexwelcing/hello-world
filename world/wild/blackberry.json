@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "range": 11,
+  "note": "We hang the berry pails high. White cloth under the hedge shows who got there first. Four purple feet for a skunk, two for a bat.",
+  "moves": [
+    {"id":"bramble-crown","name":"Bramble Crown","attack":"snare","reach":2695,"power":14,"wind":22,"cool":107},
+    {"id":"spit-the-pips","name":"Spit the Pips","attack":"fan","reach":3150,"power":6,"wind":10,"cool":68},
+    {"id":"oven-door","name":"Oven Door","attack":"ram","reach":3846,"power":14,"wind":17,"cool":79},
+    {"id":"break-the-stalk","name":"Break the Stalk","attack":"quake","reach":2388,"power":10,"wind":19,"cool":113},
+    {"id":"pail-rattle","name":"Pail Rattle","attack":"howl","reach":2284,"power":16,"wind":26,"cool":117},
+    {"id":"bow-from-above","name":"Bow from Above","attack":"dive","reach":4014,"power":14,"wind":18,"cool":86},
+    {"id":"cartwheel","name":"Cartwheel","attack":"roll","reach":3112,"power":13,"wind":17,"cool":89},
+    {"id":"steal-a-step","name":"Steal a Step","attack":"feint","reach":2566,"power":10,"wind":11,"cool":51}
+  ],
+  "species": [
+    {"id":489,"name":"Thorn King","move":"bramble-crown","body":"bison","coat":"2e2631","accent":"536337","horn":"e2cba3","scale":1.31,"crest":2,"pattern":1,"model":"keeper","speed":72,"nerve":82,"appetite":34,"habitat":"orchard","weight":9},
+    {"id":490,"name":"Jelly Wing","move":"spit-the-pips","body":"bat","coat":"623649","accent":"e2cba3","horn":"8e4938","scale":0.79,"crest":1,"pattern":3,"model":"decoy","speed":167,"nerve":22,"appetite":76,"habitat":"orchard","weight":11},
+    {"id":491,"name":"Crimped Crust","move":"oven-door","body":"armadillo","coat":"b18b4c","accent":"623649","horn":"536337","scale":1.01,"crest":0,"pattern":7,"model":"peacemaker","speed":108,"nerve":43,"appetite":66,"habitat":"kitchen","weight":16},
+    {"id":492,"name":"Cane Cutter","move":"break-the-stalk","body":"mantis","coat":"536337","accent":"8e4938","horn":"e2cba3","scale":1.13,"crest":1,"pattern":6,"model":"skirmisher","speed":119,"nerve":62,"appetite":37,"habitat":"survey","weight":9},
+    {"id":493,"name":"Purple Tongue","move":"pail-rattle","body":"gator","coat":"623649","accent":"b18b4c","horn":"e2cba3","scale":1.31,"crest":0,"pattern":5,"model":"fence","speed":65,"nerve":90,"appetite":76,"habitat":"washhouse","weight":3},
+    {"id":494,"name":"Dewberry","move":"bow-from-above","body":"crane","coat":"e2cba3","accent":"b18b4c","horn":"2e2631","scale":1.02,"crest":3,"pattern":1,"model":"shepherd","speed":135,"nerve":53,"appetite":41,"habitat":"barn","weight":10},
+    {"id":495,"name":"Hook Briar","move":"cartwheel","body":"porcupine","coat":"8e4938","accent":"536337","horn":"e2cba3","scale":1.08,"crest":3,"pattern":6,"model":"thief","speed":89,"nerve":69,"appetite":69,"habitat":"wheelwright","weight":13},
+    {"id":496,"name":"Stained Stocking","move":"steal-a-step","body":"skunk","coat":"2e2631","accent":"e2cba3","horn":"8e4938","scale":0.89,"crest":0,"pattern":7,"model":"drifter","speed":146,"nerve":30,"appetite":77,"habitat":"general","weight":10}
+  ]
+}
