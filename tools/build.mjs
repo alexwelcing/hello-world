@@ -35,7 +35,7 @@ const manifest={
   revision:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),
   dirty:!!execFileSync('git',['status','--porcelain']).length,
   compiler:'FTLC 0.5.10 / 7233e2ee3a1d51f7301efe9fee13c26480c48b9e',
-  target:'wasm32-wasi',policy:'deterministic utility v1',renderer:'WebGL 2',schema:1,snapshotSchemas:[1,2,3,4,5,6,7,8],fixture:42,
+  target:'wasm32-wasi',policy:'deterministic utility v1',renderer:'WebGL 2',schema:1,snapshotSchemas:[1,2,3,4,5,6,7,8,9],fixture:42,
   assets:Object.fromEntries(entries.map(([k,b])=>[k,digest(b)]))
 }
 const meta=JSON.stringify(manifest,null,2)

@@ -322,7 +322,7 @@ export function roomPlay(company,plate){
   function pads(residents){
     if(fittings)for(const batch of fittings)batch.pads(residents)
   }
-  return {pose,project,paw,hide,hits,dispose,relight,pads}
+  return {pose,project,paw,hide,hits,bodies,dispose,relight,pads}
 }
 
 export function pickDistance(h,x,y){

@@ -90,5 +90,14 @@ test('Grounded bodies and held cargo interpolate while warnings follow native ai
   assert.equal(find('Lure').visible,true)
   assert.ok(find('Striker').position.y<ground(10.25,18.55)+.2)
   assert.equal(herd.geometry.attributes.motion.getZ(0),1,'reduced motion retains windup')
+  const lost=resumed.slice()
+  lost[0]++;lost[986]=4
+  draw(lost,42.5,.05,false)
+  assert.equal(cart.visible,true)
+  const {count}=cart.geometry.drawRange
+  assert.ok(count>0&&count<cart.geometry.index.count,'a seized shipment leaves only empty slats')
+  assert.ok(cart.position.x>14.42&&cart.position.x<17.58&&cart.position.z<8.45&&cart.position.z>6.55)
+  draw(s,42.6,.1,false)
+  assert.equal(cart.geometry.drawRange.count,cart.geometry.index.count,'a fresh lot still has its fruit')
   dispose()
 })

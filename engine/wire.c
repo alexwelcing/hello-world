@@ -60,6 +60,11 @@ static_assert(PATCH_WORDS==0 PATCH_FIELDS(WORD,p));
 static_assert(HOME_HEADER+4*HOME_WORDS<=512 && HOME_BYTES==4*FARM_WORDS);
 static_assert(sizeof(g.homes.records)/sizeof(g.homes.records[0])==PATCH_LIMIT);
 enum { YARD_MAGIC=0x44524159, YARD_WORDS=0 YARD_FIELDS(WORD), BODY_WORDS_Y=0 YARD_BODY_FIELDS(WORD) };
+enum { CONSIGN_MAGIC=0x31474953, CLAIM_WORDS=0 CLAIM_FIELDS(WORD),
+       CONSIGN_WORDS=0 CONSIGN_FIELDS(WORD), HELP_MAGIC=0x31504c48 };
+static_assert(16+4*(CONSIGN_WORDS+CLAIM_WORDS*CLAIM_LIMIT)+2*PATCH_LIMIT<=CONSIGN_BYTES);
+static_assert(HELP_WORDS==0 IMPRESSION_FIELDS(WORD));
+
 #undef WORD
 static_assert((YARD_WORDS+29*BODY_WORDS_Y+3)*4<=YARD_BYTES);
 static uint8_t bytes[MAX_SNAPSHOT];
@@ -147,6 +152,16 @@ void resident_encode(uint8_t *p, const Resident *r, int id) {
     for (int i=0;i<16;++i) put_float(p+MOTOR+4032+i*4,r->scales[i]);
     copy(p+MIND,r->utility,49152);
     copy(p+SKILLS,r->skills,4096);
+    if(r->help.count){
+        put32(p+SKILLS,HELP_MAGIC);
+        put32(p+SKILLS+4,HELP_WORDS);
+        put32(p+SKILLS+8,r->help.count);
+        k=SKILLS+12;
+#define WRITE_IMPRESSION(field) put32(p+k,r->help.book[i].field); k+=4;
+        for(int i=0;i<r->help.count;i++){IMPRESSION_FIELDS(WRITE_IMPRESSION)}
+#undef WRITE_IMPRESSION
+        while(k<SKILLS+HELP_BYTES)p[k++]=0;
+    }
     copy(p+TRACE,r->experience,6640);
     put32(p+12,digest(p+STATE,WIRE-STATE));
 }
@@ -213,6 +228,18 @@ int resident_decode(Resident *r, const uint8_t *p, int length, int id) {
         if (!take_float(p+MOTOR+4032+4*i,&r->scales[i],FLT_MIN,FLT_MAX)) return 0;
     copy(r->utility,p+MIND,49152);
     copy(r->skills,p+SKILLS,4096);
+    r->help=(Help){0};
+    if(get32(p+SKILLS)==HELP_MAGIC){
+        uint32_t n=get32(p+SKILLS+8);
+        if(get32(p+SKILLS+4)!=HELP_WORDS||!n||n>HELP_LIMIT)return 0;
+        r->help.count=(int)n;
+        k=SKILLS+12;
+#define READ_IMPRESSION(field) r->help.book[i].field=(int32_t)get32(p+k); k+=4;
+        for(int i=0;i<r->help.count;i++){IMPRESSION_FIELDS(READ_IMPRESSION)}
+#undef READ_IMPRESSION
+        if(!zeroes(p+k,SKILLS+HELP_BYTES-k)||!help_book_valid(&r->help,id))return 0;
+        memset(r->skills,0,HELP_BYTES);
+    }
     copy(r->experience,p+TRACE,6640);
     return 1;
 }
@@ -229,6 +256,7 @@ static int has_physics(const Garden *s) {
 }
 
 static int patch_start(void) {
+    if(g.consign.ready)return CONSIGN_SNAPSHOT;
     if(g.yard.visits)return YARD_SNAPSHOT;
     if(g.homes.ready)return HOME_SNAPSHOT;
     return g.caravan.ready?CARAVAN_SNAPSHOT:g.market.day?MARKET_SNAPSHOT:ATLAS_SNAPSHOT;
@@ -248,6 +276,8 @@ int garden_save(void) {
     int k=32;
 #define WRITE(field) put32(bytes+k,g.field); k+=4;
     WORLD_FIELDS(WRITE) PROGRESS_FIELDS(WRITE)
+    // Only the reed flags are visible to existing world policies.
+    put32(bytes+32+4,(uint32_t)g.flags|((uint32_t)g.help_control<<3));
     while (k<ENVELOPE) bytes[k++]=0;
     for (int i=0;i<2;++i) resident_encode(bytes+ENVELOPE+i*WIRE,&g.residents[i],i);
     if (length>=PHYSICAL_SNAPSHOT) {
@@ -329,6 +359,22 @@ int garden_save(void) {
 #undef WRITE_B
 #undef WRITE_Y
                 while(k<YARD_SNAPSHOT)bytes[k++]=0;
+            }
+            if(g.consign.ready){
+                while(k<YARD_SNAPSHOT)bytes[k++]=0;
+                put32(bytes+k,CONSIGN_MAGIC);put32(bytes+k+4,1);
+                put32(bytes+k+8,CLAIM_LIMIT);put32(bytes+k+12,CLAIM_WORDS);k+=16;
+#define WRITE_CONSIGN(field) WRITE(consign.field)
+#define WRITE_CLAIM(field) WRITE(consign.lot[i].field)
+                CONSIGN_FIELDS(WRITE_CONSIGN)
+                for(int i=0;i<CLAIM_LIMIT;i++){CLAIM_FIELDS(WRITE_CLAIM)}
+#undef WRITE_CLAIM
+#undef WRITE_CONSIGN
+                for(int i=0;i<g.atlas.count;i++){
+                    unsigned w=g.consign.work[i];
+                    bytes[k++]=(uint8_t)w;bytes[k++]=(uint8_t)(w>>8);
+                }
+                while(k<CONSIGN_SNAPSHOT)bytes[k++]=0;
             }
         }
         for (int i=0;i<g.atlas.count;i++) {
@@ -413,6 +459,8 @@ int garden_load(int length) {
     int k=32;
 #define READ(field) staging.field=(int32_t)get32(bytes+k); k+=4;
     WORLD_FIELDS(READ) PROGRESS_FIELDS(READ)
+    staging.help_control=(int)((uint32_t)staging.flags>>3);
+    staging.flags&=7;
     if (!zeroes(bytes+k,ENVELOPE-k)) return 0;
     // Older snapshots can be read after an extended save or a failed
     // import. Never retain a body from the previous staging attempt.
@@ -420,6 +468,7 @@ int garden_load(int length) {
     memset(&staging.caravan,0,sizeof staging.caravan);
     staging.market=(Market){0};
     memset(&staging.yard,0,sizeof staging.yard);
+    memset(&staging.consign,0,sizeof staging.consign);
     memset(&staging.post,0,sizeof staging.post);
     staging.practice=0;
     memset(staging.move,0,sizeof staging.move);
@@ -442,7 +491,7 @@ int garden_load(int length) {
         if ((schema==3 && staging.handling.ready!=1) || !zeroes(bytes+k,HANDLING_SNAPSHOT-k)) return 0;
     }
     if (schema>=4) {
-        int start=schema==8?YARD_SNAPSHOT:schema==7?HOME_SNAPSHOT:schema==6?CARAVAN_SNAPSHOT:
+        int start=schema==9?CONSIGN_SNAPSHOT:schema==8?YARD_SNAPSHOT:schema==7?HOME_SNAPSHOT:schema==6?CARAVAN_SNAPSHOT:
             schema==5?MARKET_SNAPSHOT:ATLAS_SNAPSHOT;
         int count=(length-start)/(schema>=7?HOME_STRIDE:PATCH_BYTES);
         if (get32(bytes+HANDLING_SNAPSHOT)!=ATLAS_MAGIC ||
@@ -503,7 +552,7 @@ int garden_load(int length) {
 #undef READ_HOME
             if(staging.homes.ready!=1 || !zeroes(bytes+k,HOME_SNAPSHOT-k))return 0;
             k=HOME_SNAPSHOT;
-            if(schema==8){
+            if(schema==8||(schema==9&&get32(bytes+k)==YARD_MAGIC)){
                 if(get32(bytes+k)!=YARD_MAGIC || get32(bytes+k+4)!=1 || get32(bytes+k+8)!=29)return 0;
                 k+=12;
 #define READ_Y(field) READ(yard.field)
@@ -512,8 +561,27 @@ int garden_load(int length) {
                 for(int i=0;i<29;i++){YARD_BODY_FIELDS(READ_B)}
 #undef READ_B
 #undef READ_Y
+                if(!staging.yard.visits||!zeroes(bytes+k,YARD_SNAPSHOT-k))return 0;
+                k=YARD_SNAPSHOT;
+            }
+            if(schema==9){
                 if(!zeroes(bytes+k,YARD_SNAPSHOT-k))return 0;
                 k=YARD_SNAPSHOT;
+                if(get32(bytes+k)!=CONSIGN_MAGIC||get32(bytes+k+4)!=1||
+                   get32(bytes+k+8)!=CLAIM_LIMIT||get32(bytes+k+12)!=CLAIM_WORDS)return 0;
+                k+=16;
+#define READ_CONSIGN(field) READ(consign.field)
+#define READ_CLAIM(field) READ(consign.lot[i].field)
+                CONSIGN_FIELDS(READ_CONSIGN)
+                for(int i=0;i<CLAIM_LIMIT;i++){CLAIM_FIELDS(READ_CLAIM)}
+#undef READ_CLAIM
+#undef READ_CONSIGN
+                for(int i=0;i<count;i++){
+                    staging.consign.work[i]=bytes[k]|(uint16_t)bytes[k+1]<<8;
+                    k+=2;
+                }
+                if(staging.consign.ready!=1||!zeroes(bytes+k,CONSIGN_SNAPSHOT-k))return 0;
+                k=CONSIGN_SNAPSHOT;
             }
         }
         for (int i=0;i<count;i++) {
@@ -536,7 +604,8 @@ int garden_load(int length) {
         (staging.handling.ready ? !handling_valid(&staging) : memcmp(&staging.handling,&empty,sizeof empty)) ||
         (schema>=4 && !atlas_valid(&staging)) || (schema>=5 && !market_valid(&staging)) ||
         (schema>=6 && !caravan_valid(&staging)) ||
-        (schema>=7 && !household_valid(&staging)) || (schema==8 && !yard_valid(&staging))) return 0;
+        (schema>=7 && !household_valid(&staging)) || ((schema==8||staging.yard.visits) && !yard_valid(&staging)) ||
+        (schema==9 && !consign_valid(&staging)) || !help_valid(&staging)) return 0;
     // Copy only initialized state. Records above count are never read.
     practice_invalidate();
     memcpy(&g,&staging,offsetof(Garden,atlas.records)+staging.atlas.count*sizeof(Patch));

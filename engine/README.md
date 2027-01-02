@@ -388,3 +388,34 @@ At a dawn the engine considers one rotating same-county neighbor and one establi
 * Schema 7 writes a 512-byte HOME header after ROAD, keeps all original 540-byte site records together, then appends one 108-byte household record per site. Road and unoccupied slots are zero. The complete save takes 143,360 + 648 × site count bytes, at most 2,797,568 bytes. Schema 1–6 saves retain their encoding until a new section activates. The 4,096 sites are shared with trail segments.
 
 Run `make -C engine test stress` for paired interventions, unprompted visits, native/Wasm parity, rejected saves and interrupted replays. Run `node tests/atlas-capacity.mjs` for a fully populated atlas. With a fresh build served locally, `node tests/household-touch.mjs` checks visits, gestures, a reload without network access and a reunion. The policy is deterministic and has no trained parameters.
+
+## One shipment, two visits
+
+[Acceptance scenarios](../tests/shipment.feature) cover three independent systems.
+
+* [Contact and memory](help.c). A steadying grip or shove can create a directional impression in the helper and a second copy in the witness. A recalled impression can change attention on a later visit. Hunger, fatigue, strain, respect, temperament and elapsed time affect the urge. The pair still have to meet within reach. [Grips](handling.c) share strain and arrest rotation. [Freight](consign.c) shares exertion. [Steering](walk.c) can bring a free helper beside the carrier. A returned favor closes one earlier impression and creates no new obligation. Neither the map address nor the tab opening triggers repayment.
+* [Lot history](consign.c). Tokens identify existing goods. Loading a new waybill removes one good from household or county surplus and attempts payment from the issuer's till. A paid delivery helps the supplier's opinion of that courier. An unpaid requisition or loss hurts it. Courier wages still come from the external freight account. Old outstanding waybills keep their original settlement rules. For a pantry debit, the oldest matching stored mark advances to a meal or onward transfer. An onward transfer ends individual tracking of that lot. Worker interest, recent successful trading stops and county risk feed existing decisions. A crew sighting or written-off load affects route preferences through day five after dispatch.
+* [Time away](household.c). A counter per occupied property records detailed work this market day. The dawn approximation can spend only the unseen fraction. Moving off site just before dawn no longer grants another full day's work. Older saves have no earlier partial-day counters.
+
+The first 300 bytes of a previously unused 4,096-byte GRES skills area may hold HLP1. A 12-byte header precedes up to eight nine-word records, newest first. They hold sequence, tick, atlas slot, visit start, object key, helper, origin, witness and reply sequence. Other skill data is preserved. A populated foreign prefix prevents recording. Reader checks include order, shared copies, valid slots and reply links. World flags 8 and 16 isolate screened observation and disabled recall respectively. Only the original three low bits enter reed choices.
+
+Schema 9 reserves the entire 4,092-byte YARD range after HOME, then appends 9,216 bytes before the existing site tables. SIG1 holds a versioned header, three ledger words, sixteen 15-word claims, 4,096 little-endian 16-bit work counters and zero padding. Open lots and the single Yard record stay pinned. The size is 156,668 + 648 × site count bytes, up to 2,810,876 bytes. [Fixtures](fixtures) from b3100abc use seed 42, Mercy Switch, County 921 Farm 4 and five idle motors for v7. Continue with Follow trail, Cut chain at the ruts and Lift crate after the striker falls for v8. Both archives must encode byte-for-byte before new play.
+
+The optional worker tail exposes help fields 1348–1367 and lot fields 1370–1381. See [help_get](help.c) and [consign_get](consign.c). The farm sign submits a checked address and serial. The worker records END_WALK and the destination as ordinary inputs in one journal update. The three experiment URLs have independent IndexedDB heads. Native observations and snapshots decide the outcome. Animation and text consume those results.
+
+From the project root after bootstrap and `npm ci`, run
+
+```sh
+make -C engine test
+npm run build
+node tests/shipment-archive.mjs
+node tests/shipment-study.mjs --all
+node tests/consign-coverage.mjs
+node tests/dawn-boundary.mjs
+node tests/atlas-capacity.mjs
+node --test tests/witness-art.mjs tests/yard-art.mjs tests/household-scene.mjs
+```
+
+With the build served by `npm start`, run `node tests/shipment-touch.mjs` in a second terminal. The test closes the first tab and restores offline in a new tab, then checks both control saves and home isolation. Set SHIPMENT_SHOTS to a directory to capture the sequence.
+
+The county sweep restores one seed-42 post-delivery state per condition for each target, sampling one distinct farm in each county. It counts physical second assists in 240 idle motor steps (four seconds) before checking the reply link. The freight comparison waits longer to allow spontaneous cooperation. Native cross-location cases use seeds 9 and 14. These are matched deterministic interventions, with no parameter fitting, independent population estimate or claim of learned behavior.

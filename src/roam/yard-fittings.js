@@ -247,7 +247,10 @@ export function freightCrate(){
     box(.409*s,.136,0,.012,.256,.332,rust)
     for(let j=0;j<3;j++)spar([.419*s,.194,-.12+.091*j],[.419*s,.344,-.057+.091*j],.012,linen)
   }
+  const empty=m.indices.length
   box(0,.04,0,.661,.301,.957,ink)
   for(let i=0;i<12;i++)apple(m,(i%3-1)*.214,.339+.07*rng(),(Math.floor(i/3)-1.5)*.231,.109+rng()*.021,rng())
-  return m.finish()
+  const crate=m.finish()
+  crate.userData.empty=empty
+  return crate
 }

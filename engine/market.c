@@ -105,6 +105,7 @@ static void dawn(void){
         trust(m->consignor-1,m->courier,-2);
         account(93,m->consignor,m->courier);
         ++m->lost;
+        if(m->loaded)consign_close(0);
         clear_job(m);
     }
     account(NEXT_DAWN,train,m->shortage);
@@ -197,7 +198,7 @@ static void order(int code,int id,int who,int action,int price){
         }else{
             bag[COIN]+=price;
             m->cash_spent+=price;
-            unload(m,id,gives[id],5);
+            consign_close(1);
             ++m->freight[id];trust(id,who,4);skill(who,AGILITY);
             clear_job(m);
         }
@@ -234,6 +235,7 @@ int market_intent(int intent){
         if(!m->consignor)return 1;
         account(intent,m->consignor,m->courier);
         trust(m->consignor-1,m->courier,-1);
+        if(m->loaded)consign_close(0);
         clear_job(m);
     }else{
         int n=intent-FIRST_ORDER,id=n/10,who=n/5%2,action=n%5;
@@ -254,10 +256,11 @@ void market_tick(void){
     if(m->day<FINAL_DAY && ++m->clock==DAY_TICKS){
         dawn();caravan_dawn();m->serial=(m->serial+1)&0x3fffffff;g.events|=CHANGE|AWARD;
     }
-    if(!m->consignor || m->loaded || !g.walk.site)return;
+    if(!m->consignor||!g.walk.site)return;
+    if(m->loaded){consign_carry();return;}
     int a=garden_farm(m->county,m->number);
     if(g.walk.path.i==((a>>15)&32767)-16384 && g.walk.path.j==(a&32767)-16384 &&
-       (g.walk.agent[m->courier].seen&1)){
+       (g.walk.agent[m->courier].seen&1)&&consign_collect()){
         m->loaded=1;
         m->serial=(m->serial+1)&0x3fffffff;
         g.events|=CHANGE|AWARD;

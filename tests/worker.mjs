@@ -248,8 +248,8 @@ try {
       'Home • Brin can greet the other worker independently')
     const homeBytes=await reopened.snapshot()
     const packet=new DataView(homeBytes)
-    check(packet.getUint32(4,true)===7&&packet.getUint32(142848,true)===0x454d4f48,
-      'Home • the worker exports schema 7 with a HOME envelope')
+    check(packet.getUint32(4,true)===9&&packet.getUint32(147452,true)===0x31474953&&packet.getUint32(142848,true)===0x454d4f48,
+      'Home • the worker exports schema 9 with shipment and HOME records')
     reopened.stop()
     const family=client()
     const again=(await family.send({type:'init',hidden:true})).s

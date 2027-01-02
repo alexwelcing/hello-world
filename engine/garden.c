@@ -62,6 +62,7 @@ void garden_init(uint32_t seed, int flags) {
     for (int n = 0; n < (int)offsetof(Garden,atlas.records); ++n) bytes[n] = 0;
     g.seed = (int32_t)seed;
     g.flags = flags & 7;
+    g.help_control=flags==HELP_SCREENED?1:flags==HELP_NO_RECALL?2:0;
     g.visit = g.reed = g.keeper = 1;
     g.seed_z = -1250;
     g.trail_z = 6000;
@@ -461,7 +462,7 @@ static int advance(int intent) {
     // the same pre-step route signature out before replay, and back in
     // after the policy emits its decisions.
     MailBefore old=mail_before();
-    uint32_t road=caravan_record()^household_record()^mail_record()^yard_record();
+    uint32_t road=caravan_record()^household_record()^mail_record()^yard_record()^consign_record()^help_record();
     if(replay)input^=road;
     practice_invalidate();
     if (!yard_intent(intent) && !mail_intent(intent) && !household_intent(intent) && !market_intent(intent) && !bond_intent(intent) && (intent & 0x60000000)!=0x20000000 && !practice_intent(intent)) interact(intent);
@@ -524,6 +525,8 @@ int garden_replay(int intent, uint32_t record) {
 }
 
 int garden_get(int field) {
+    if (field>=CONSIGN_BASE)return field<CONSIGN_END?consign_get(field):0;
+    if (field>=HELP_BASE)return help_get(field);
     if (field>=YARD_BASE)return yard_get(field);
     if (field>=POST_TRACK)return mail_get(field);
     if (field>=HOUSEHOLD_ACTIVE)return field<HOUSEHOLD_END?household_get(field):0;

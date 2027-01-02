@@ -262,6 +262,14 @@ static void reach(Patch *p,Playmate *r,int i,int speed,const Solid *walls,int n)
     Handler *h=g.atlas.actor+i;
     if(h->until>0)--h->until;
     if(h->held||h->until||h->y||h->vy||speed<180)return;
+    // Keep a paw free while closing on a laden companion. A passing tool
+    // cannot interrupt that decision before the next steering tick.
+    if(help_busy()&&help_get(1355)&&help_get(1352)==HELP_FREIGHT&&help_get(1350)<12)return;
+    int range=consign_approach(i);
+    if(range){
+        const Walker *a=g.walk.agent+i,*b=g.walk.agent+1-i;
+        if(sq(a->x-b->x)+sq(a->z-b->z)<=sq(range))return;
+    }
     int best=790*790,which=0;
     for(int k=0;k<THINGS;k++){
         if(!live(p,k)||(k>=ITEMS&&form(k)!=FORK)||g.atlas.actor[1-i].held==k+1)continue;
@@ -331,6 +339,7 @@ void atlas_step(int intent,const Solid *fixed,int count,const Surface *mat){
         motor(p,i,actor+i,feet+i,&space,intent);
         if(feet[i]<245)low[nr++]=actor[i];
     }
+    steady_pair(&space,actor);
     Body balls[ITEMS];Surface m[ITEMS];Compound wood[PIECES];
     int nb=0,nw=0;
     for(int k=0;k<ITEMS;k++)if(live(p,k)){balls[nb]=p->ball[k];m[nb++]=mat[k];}

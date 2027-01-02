@@ -18,6 +18,25 @@ const shell=n=>n+(n===1?' shell':' shells')
 export function householdName(s,i){
   return name(s[host(i)])+' '+family[(s[864]>>>5)%family.length]
 }
+
+// The entry drive can begin halfway through a long walk. Use the actual
+// doorway approach as well as walk age. The latest matching stub belongs
+// to this household, even after a restore from a different farm.
+export function receiptLine(s,worker=-1){
+  if(!s[848]||!s[1370]||!s[1378])return ''
+  if(s[135]>107&&s[126]!==1&&s[127]!==1)return ''
+  const state=s[1371],good=goods[s[1375]],courier=guests[s[1374]]
+  const owner=state===4&&s[1381]>=0?s[1381]:s[1373]
+  if(worker!==-1&&worker!==owner)return ''
+  const who=name(s[host(owner)])
+  if(state===2)return who+' stored the '+good
+  if(state===3)return 'The crew ate the fruit'
+  if(state===4)return who+' ate the fruit'
+  if(state===5)return 'The '+good+' went on'
+  if(state===6)return courier+' delivered the freight'
+  if(state===7)return 'The freight was lost'
+  return ''
+}
 function story(s,i){
   const k=host(i),act=s[k+2],target=s[k+11],who=target<0?'':target<2?name(s[host(target)]):guests[target-2]
   const other=name(s[host(1-i)])
@@ -29,6 +48,8 @@ function story(s,i){
       peer+' brought fruit',peer+' paid '+shell(q)+' for '+lot,'Waved to '+peer,
       'Needed some quiet','Remembered '+peer,'Supplied '+peer+' with '+lot,peer+' helped with the work'][s[858]]
   }
+  const receipt=receiptLine(s,i)
+  if(receipt)return receipt
   if(act===1){
     if(who)return 'Going to see '+who
     return ({2:'Heading to work',3:'Looking for a meal',4:'Finding a place to rest',5:'Heading to trade'})[s[k+27]]||'Crossing the yard'

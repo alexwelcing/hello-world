@@ -27,6 +27,7 @@ typedef struct {
 void handling_step(int intent, const Solid *fixed,int count,const Surface *surface);
 int handling_get(int field);
 int handling_record(void);
+int spotting_distance(int i);
 
 // Both the local den and streamed walks use the same contact and grip motor.
 int wood_impulse(Compound *c,int intent);

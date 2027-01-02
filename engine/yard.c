@@ -41,10 +41,12 @@ static int dispatch(Yard *y){
     }
     County *c=g.caravan.county+920;
     if(!owner||!c->cash||g.homes.records[owner-1].stock[0]>=18)return 0;
-    if(c->stock[0]>=7)--c->stock[0];
+    int source=c->stock[0]<7;
+    if(!source)--c->stock[0];
     else if(g.market.stock[0][0]>=7)--g.market.stock[0][0];
     else return 0;
     --c->cash;
+    consign_claim(owner,source);
     y->owner=owner;y->iron=1;y->x=17000;y->z=12000;
     swarm_init(y);
     return 1;
@@ -54,15 +56,14 @@ static void settle(Yard *y,int saved){
     if(saved&&f->stock[0]>=18)return;
     if(saved){
         ++f->stock[0];
-        for(int i=0;i<2;i++){
-            int32_t *trust=&f->kin[i].trust[i];
-            if(*trust<60)++*trust;
-        }
         y->load=DELIVERED;y->brace=0;
     }else{
         // The crew eats the seized fruit at the wagon.
         y->load=SEIZED;
     }
+    int courier=help_get(1351)==HELP_CRATE ? help_get(1349)-1 :
+                y->b[0].hit>y->b[1].hit;
+    consign_yard(y->owner,saved,0,courier,0);
     note(y,saved?SAVED:LOST);revise(y);g.events|=AWARD;
 }
 static void drop(Yard *y){
@@ -82,7 +83,12 @@ void yard_hit(Yard *y,int victim,int attacker){
     if(y->state!=ACTIVE_YARD||b->x<5600||b->cool||b->y>450)return;
     int again=b->hit>0;
     if(y->brace&&y->load==CARRIED){
-        enemy->hit=19;b->cool=20;note(y,HELD);return;
+        enemy->hit=19;b->cool=20;
+        // Only a connected strike transfers load through the opposite paw.
+        YardBody *other=y->b+1-victim;
+        if(!other->phase)help_contact(1-victim,HELP_CRATE,
+            yard_line(b->x,b->z,other->x,other->z),0);
+        note(y,HELD);return;
     }
     b->hit=62;b->cool=20;
     begin(b,SHAKEN);
@@ -223,7 +229,15 @@ static int seek(YardBody *a,int tx,int tz,int speed){
 }
 // Two grip sockets on one constrained load. Navigate the entire swept
 // envelope. Collision and speed therefore change as soon as either lets go.
-static void carry(Yard *y){
+static void carry(Yard *y,int old_x,int old_z){
+    // The crew must actually see a carrier on the other side of the fence.
+    int witness=0;
+    for(int j=2;j<5;j++)for(int i=0;i<2;i++){
+        YardBody *a=y->b+j,*b=y->b+i;
+        if(!a->hit&&near(a,b->x,b->z,7200)&&yard_line(a->x,a->z,b->x,b->z))
+            witness|=1<<(j-2);
+    }
+    if(witness)consign_sighting(witness);
     int vx=0,vz=0,goal=y->goal;
     int tx=4400,tz=25700;
     if(goal==POINT){tx=y->tx;tz=y->tz;}
@@ -231,6 +245,27 @@ static void carry(Yard *y){
     if(goal&&!(y->b[0].phase||y->b[1].phase)){
         int speed=(y->b[0].hit||y->b[1].hit)?86:112;
         yard_steer(y->x,y->z,tx,tz,1370,speed,&vx,&vz);
+        // The outside paw bears the turn. The inside carrier can take
+        // the strain, spending effort and slowing the load for this stride.
+        // Use the change of heading, even for a manually chosen waypoint.
+        int torque=old_x*vz-old_z*vx;
+        if((torque>7300||torque< -7300)&&!help_busy()){
+            int helper=torque<0,peer=1-helper;
+            Resident *r=g.residents+helper;
+            YardBody *a=y->b+helper,*b=y->b+peer;
+            int sees=yard_line(a->x,a->z,b->x,b->z);
+            int recall=help_motive(helper);
+            if(!a->hit&&r->fatigue<830+recall&&r->hunger<900+recall){
+                vx=vx*3/4;vz=vz*3/4;
+                r->fatigue+=14;
+                if(b->hit)b->hit=b->hit>15?b->hit-15:0;
+                help_contact(helper,HELP_CRATE,sees,recall>0);
+            }else{
+                // Without a second firm grip the outside carrier stumbles.
+                b->hit=36;
+                vx=vx/2;vz=vz/2;
+            }
+        }
         y->x+=vx;y->z+=vz;
     }
     for(int i=0;i<2;i++){
@@ -245,8 +280,9 @@ static void carry(Yard *y){
     else route(y,STAND);
 }
 static void pair_step(Yard *y){
+    int vx=y->b[0].vx,vz=y->b[0].vz;
     for(int i=0;i<2;i++)motion(y,i);
-    if(y->load==CARRIED){carry(y);return;}
+    if(y->load==CARRIED){carry(y,vx,vz);return;}
     if(!y->goal)return;
     int ready=0;
     for(int i=0;i<2;i++){

@@ -103,7 +103,8 @@ static int transact(Homestead *f,County *c,int j,int sell){
     if(sell){
         unit=max(1,unit-1);
         if(f->stock[j]<=reserve(j)||c->cash<unit||c->stock[j]>=31||f->cash+unit>COINS)return 0;
-        --f->stock[j];++c->stock[j];c->cash-=unit;f->cash+=unit;
+        --f->stock[j];consign_debit((int)(f-g.homes.records)+1,j,-1);
+        ++c->stock[j];c->cash-=unit;f->cash+=unit;
     }else{
         if(c->stock[j]<=2||f->cash<unit||f->stock[j]>=ROOM||c->cash+unit>220)return 0;
         --c->stock[j];++f->stock[j];c->cash+=unit;f->cash-=unit;
@@ -157,7 +158,8 @@ static void neighbours(int buyer,int candidate){
     }
     if(seller){
         Homestead *b=g.homes.records+seller-1;
-        --b->stock[good];++f->stock[good];f->cash-=cost;b->cash+=cost;
+        --b->stock[good];consign_debit(seller,good,-1);
+        ++f->stock[good];f->cash-=cost;b->cash+=cost;
         remember_partner(f,seller,cost?2:5);
         remember_partner(b,buyer,cost?2:1);
         bump(&g.homes.paid);
@@ -188,16 +190,22 @@ void household_dawn(void){
         int straw=min(ROOM-f->stock[3],straw_lots(county(patch)-1,f->day-1,patch->i,patch->j));
         f->stock[3]+=straw;
         f->yielded=min(MAX_TICK,f->yielded+straw);
-        if(n+1==h->active){
-            if(straw){revise();g.events|=CHANGE;}
-            continue;
-        }
+        if(n+1==h->active&&straw){revise();g.events|=CHANGE;}
+        // Charge only the part of the day the detailed motor did not run.
+        // Each resident has one potential distant work block. A shift must
+        // fit in the remaining time. Crossing the threshold just before
+        // dawn cannot add another meal or a whole day's trade.
+        int unseen=6000-g.consign.work[n];
+        g.consign.work[n]=0;
+        if(unseen<180)continue;
         County *c=store(county(patch));
         for(int k=0;k<2;k++){
             int i=(g.market.day+k)%2,j=job(patch->i,patch->j,i);
             Kin *a=f->kin+i,*b=f->kin+1-i;
-            a->hunger=min(1000,a->hunger+340);
-            a->fatigue=max(0,a->fatigue-310);
+            a->hunger=min(1000,a->hunger+340*unseen/6000);
+            a->fatigue=max(0,a->fatigue-310*unseen/6000);
+            unsigned shift=180+garden_draw(identity(patch->i,patch->j,i),g.market.day+174u)%5821;
+            if(shift>(unsigned)unseen)continue;
             int food=gleaning(f,c,i)>84;
             if((a->hunger<940||food)&&a->fatigue<690){
                 int help=a->peer>=10&&b->hunger<500;
@@ -209,7 +217,8 @@ void household_dawn(void){
             if(f->stock[j]>reserve(j)+1&&transact(f,c,j,1))bump(&h->offscreen);
             if(f->stock[0]<2&&transact(f,c,FRUIT_IDX,0))bump(&h->offscreen);
             if(f->stock[0]&&a->hunger>=370){
-                --f->stock[0];a->hunger=max(0,a->hunger-480);
+                --f->stock[0];consign_debit(n+1,0,i);
+                a->hunger=max(0,a->hunger-480);
                 if(j!=FRUIT_IDX&&job(patch->i,patch->j,1-i)==FRUIT_IDX)adjust(&a->peer,1);
             }else if(a->hunger>850)adjust(&a->peer,-1);
         }
@@ -269,7 +278,8 @@ int household_intent(int intent){
     if(action==2){
         if(blocked(f,i,who))return 1;
         int cost=value(f,i,who);
-        --f->stock[j];++bag[j];f->cash+=cost;bag[COIN_IDX]-=cost;
+        --f->stock[j];consign_debit(h->active,j,-1);
+        ++bag[j];f->cash+=cost;bag[COIN_IDX]-=cost;
         bump(&f->sales);bump(&p->trades);bond(a,who,1,2);
         report(VISITOR_SALE,i,2+who,j,cost);
         p->commodity=j;p->load=1;
@@ -279,6 +289,7 @@ int household_intent(int intent){
         int urgent=a->hunger>=500||f->stock[0]<2;
         if(f->stock[0]>=ROOM&&a->hunger<300)return 1;
         --bag[0];bump(&p->received);bump(&f->gifts);
+        consign_gift(h->active,i,who,a->hunger>=300);
         if(a->hunger>=300){a->hunger=max(0,a->hunger-460);bump(&p->meals);}
         else ++f->stock[0];
         bond(a,who,urgent?9:6,2);
@@ -363,7 +374,7 @@ static void choose(Homestead *f,int i){
         int d=dist(p->x,p->z,v->x,v->z);
         if(v->z<4250||gathering(g.walk.path.phase)||p->company<145)continue;
         int warmth=a->trust[who],interest=12+sociable+min(37,p->company/10)+min(35,warmth*3)
-            -d/340+(int)((r>>(6+who*4))%17);
+            -d/340+(int)((r>>(6+who*4))%17)+consign_interest(g.homes.active,i,who);
         if(warmth>=5&&surplus>=2&&g.progress.bag[j]<999&&p->company>260&&a->hunger<690)
             prefer(&w,interest+13,H_SHARE,2+who,j);
         prefer(&w,interest,H_GREET,2+who,j);
@@ -396,7 +407,8 @@ static void finish(Homestead *f,int i){
         a->fatigue=min(1000,a->fatigue+(j==FRUIT_IDX&&role(i)!=j?132:96));
         report(MADE,i,-1,j,n);
     }else if(p->action==H_EAT&&f->stock[0]){
-        --f->stock[0];a->hunger=max(0,a->hunger-570);bump(&p->meals);
+        --f->stock[0];consign_debit(g.homes.active,0,i);
+        a->hunger=max(0,a->hunger-570);bump(&p->meals);
         report(ATE,i,-1,0,1);
     }else if(p->action==H_REST){
         a->fatigue=max(0,a->fatigue-680);bump(&p->rests);
@@ -411,12 +423,14 @@ static void finish(Homestead *f,int i){
         }
     }else if(p->action==H_SHARE&&contact&&f->stock[j]>(who<0?0:reserve(j))){
         if(who<0){
-            --f->stock[0];b->hunger=max(0,b->hunger-460);bump(&other->meals);
+            --f->stock[0];consign_debit(g.homes.active,0,1-i);
+            b->hunger=max(0,b->hunger-460);bump(&other->meals);
             adjust(&b->peer,5);adjust(&a->peer,1);
             p->company=other->company=0;
             bump(&f->gifts);report(DONATED,i,target,0,1);
         }else if(g.progress.bag[j]<999){
-            --f->stock[j];++g.progress.bag[j];bond(a,who,1,6);
+            --f->stock[j];consign_debit(g.homes.active,j,-1);
+            ++g.progress.bag[j];bond(a,who,1,6);
             p->company=0;bump(&f->gifts);bump(&g.homes.encounters);
             report(DONATED,i,target,j,1);
         }
@@ -523,6 +537,8 @@ void household_step(void){
     Households *h=&g.homes;
     if(slot!=h->active)enter(slot);
     if(!slot||g.substep)return;
+    g.consign.ready=1;
+    if(g.consign.work[slot-1]<6000)++g.consign.work[slot-1];
     Homestead *f=local();
     for(int i=0;i<2;i++){
         Host *p=h->live+i;

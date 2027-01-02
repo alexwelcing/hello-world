@@ -118,6 +118,7 @@ int mail_intent(int intent){
         if(store>t->amount)store=t->amount;
         g.progress.bag[t->item]-=t->amount;
         f->stock[t->item]+=store;
+        if(store)consign_parcel(g.homes.active,g.progress.selected,t->item);
         p->delivered+=t->amount;p->used+=t->amount-store;
         if(f->gifts<MAX_TICK)++f->gifts;
         for(int i=0;i<2;i++)for(int who=0;who<2;who++)
@@ -278,7 +279,7 @@ void mail_relief(int shortfall){
             Homestead *f=g.homes.records+j;
             if(!f->visits||f->stock[0]<7||f->kin[0].hunger>=500||f->kin[1].hunger>=500||
                 garden_address(j)!=site)continue;
-            --f->stock[0];
+            --f->stock[0];consign_debit((int)(f-g.homes.records)+1,0,-1);
             ++g.market.pantry;
             ++p->aid;
             if(g.homes.active==j+1)g.homes.serial=(g.homes.serial+1)&MAX_TICK;

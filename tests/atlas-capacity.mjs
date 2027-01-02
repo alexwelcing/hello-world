@@ -81,8 +81,8 @@ assert.ok(core.garden_step(91)&4)
 assert.ok(core.garden_step(first)&4)
 assert.equal(core.garden_get(851),2)
 const families=Buffer.from(save())
-assert.equal(families.readUInt32LE(4),7)
-const startFamilies=header+512+9216+512+stride*limit
+assert.equal(families.readUInt32LE(4),9)
+const startFamilies=header+512+9216+512+4092+9216+stride*limit
 assert.equal(families.length,startFamilies+108*limit)
 for(let n=0;n<limit;n++){
   const offset=startFamilies+108*n

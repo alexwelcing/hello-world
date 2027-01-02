@@ -21,7 +21,7 @@ function save(core){
 }
 function restore(){
   const bytes=save(live)
-  assert.equal(bytes.readUInt32LE(4),7)
+  assert.equal(bytes.readUInt32LE(4),live.garden_get(1365)?9:7)
   assert.ok(bytes.equals(save(resumed)),'save mismatch at motor '+frames)
   resumed.garden_init(263,1)
   bytes.copy(Buffer.from(resumed.memory.buffer,resumed.garden_buffer(),bytes.length))

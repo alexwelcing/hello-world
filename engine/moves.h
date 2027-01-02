@@ -23,5 +23,6 @@ typedef struct {
     const Solid *walls;
     int n,mask;
 } MoveSpace;
+void steady_pair(const MoveSpace *space,const Pusher *bodies);
 int move_begin(const MoveSpace *space,Playmate *p,int i,int intent);
 void move_finish(const MoveSpace *space,Playmate *p,int i);

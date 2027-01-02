@@ -8,7 +8,7 @@ import {compose,lerp,mix} from '../camera/director.js'
 import {inWorld} from '../den/storyboard.js'
 import {composition} from '../roam/tracking.js'
 import {roomAt,worldToLocal} from '../buildings/plan.js'
-import {worktable} from './station.js'
+import {worktable,receiptMark} from './station.js'
 
 const {sin,cos,atan2,abs,min,max,exp,hypot}=Math
 const angle=(a,b)=>atan2(sin(b-a),cos(b-a))
@@ -118,13 +118,16 @@ function approach(previous,target,dt){
 // Establish the household on entry, then let the usual follow camera
 // carry the visitor inside. Evaluate against the approach itself, so a
 // restore in the kitchen can't replay a first-arrival shot.
-function arrival(story,age){
+function arrival(story,age,receiptSide=0){
   const {site,cast,focus,ground,shot}=story
   const z=cast[focus].pos[2]
   if(z<=3.95)return
   const k=ramp(3.95,6.16,z)*ramp(125,96,age)
-  const wide=inWorld(site.frame,compose('follow',[.16,ground(0,13.8)+3.12,14.29],
-    [0,ground(0,7.07)+.86,6.99],8.96,6.39))
+  // The worker's waybill hangs from the far rail of their bench.
+  // Leave space for it near the portrait edge on return.
+  const offset=.32*receiptSide
+  const wide=inWorld(site.frame,compose('follow',[.16+offset,ground(0,13.8)+3.12,14.29],
+    [offset,ground(0,7.07)+.86,6.99],receiptSide?9.76:8.96,6.39))
   for(const key of ['eye','aim'])shot[key]=mix(shot[key],wide[key],k)
   for(const key of ['span','height'])shot[key]=lerp(shot[key],wide[key],k)
   shot.moving=k<1
@@ -179,16 +182,18 @@ export function household(company,plains){
       const a=workerPose(s,i,ground,reset?null:prior[i],dt,sub)
       a.seek=snap
       const figure=slot.bind(seed,i,role)
-      if(figure!==figures[i]||changed){
+      const mark=receiptMark(s,i)
+      if(figure!==figures[i]||changed||mark!==tables[i].userData.mark){
         figures[i]=figure
         if(tables[i]){
           tables[i].removeFromParent()
           tables[i].geometry.dispose()
         }
-        const desk=tables[i]=worktable(i,seed,role,ground,plains.propMaterial)
+        const desk=tables[i]=worktable(i,seed,role,ground,plains.propMaterial,mark)
         company.add(desk)
       }
       let n=s[852+role]
+      if(s[1370]&&s[1371]===2&&s[1375]===role&&n)--n
       if(s[865]===s[897])n=Math.floor((n+1-i)/2)
       const table=tables[i]
       table.geometry.setDrawRange(0,table.userData.amount[min(9,n)])
@@ -197,7 +202,9 @@ export function household(company,plains){
     const inFlight=s[344+56*story.focus]
     if(inFlight)watch(-1)
     if(focus<0){
-      if(!inFlight&&s[135]<125)arrival(story,s[135])
+      const returning=s[1370]&&s[1378]&&s[126+story.focus]===1
+      if(!inFlight&&(returning||s[135]<125))arrival(story,returning?0:s[135],
+        s[1370]&&s[1378]&&s[1371]>=2?(s[1373]?1:-1):0)
     }else{
       const target=workerLens(story,prior,focus)
       const moving=lens&&!reset&&approach(lens,target,dt)

@@ -11,7 +11,7 @@
 } } while (0)
 
 #define WORD(field) +1
-enum { FIELDS=0 LEDGER(WORD), PAYLOAD=ATLAS_SNAPSHOT+12, CAP=HOME_SNAPSHOT+4*HOME_STRIDE,
+enum { FIELDS=0 LEDGER(WORD), PAYLOAD=ATLAS_SNAPSHOT+12, CAP=CONSIGN_SNAPSHOT+4*HOME_STRIDE,
        ADA=100, ORRIS=110, MOTH=120, BRIN_ORDER=5, BUY=0, SELL_LOT=1,
        HELP=2, HAUL=3, SPECIAL=4 };
 #undef WORD
@@ -37,7 +37,7 @@ static void restore(const uint8_t *copy,int n) {
 }
 static void checkpoint(void) {
     int n=save(packet);
-    CHECK(snapshot_schema(n)==(g.homes.ready?7:6));
+    CHECK(snapshot_schema(n)==(g.consign.ready?9:g.homes.ready?7:6));
     restore(packet,n);
 }
 static int step(int input) {
@@ -115,7 +115,8 @@ static void codec(void) {
     CHECK(snapshot_schema(CARAVAN_SNAPSHOT+PATCH_LIMIT*PATCH_BYTES)==6);
     CHECK(!snapshot_schema(CARAVAN_SNAPSHOT+(PATCH_LIMIT+1)*PATCH_BYTES));
     CHECK(snapshot_schema(HOME_MAX)==7 && !snapshot_schema(HOME_MAX+HOME_STRIDE));
-    CHECK(snapshot_schema(MAX_SNAPSHOT)==8 && !snapshot_schema(MAX_SNAPSHOT+HOME_STRIDE));
+    CHECK(snapshot_schema(YARD_MAX)==8 && !snapshot_schema(YARD_MAX+HOME_STRIDE));
+    CHECK(snapshot_schema(MAX_SNAPSHOT)==9 && !snapshot_schema(MAX_SNAPSHOT+HOME_STRIDE));
     restore(before,prior);
     CHECK(!garden_get(MARKET_DAY) && !garden_get(DEBT) && !garden_get(CONSIGNOR));
     rejected(n,4,4,prior);

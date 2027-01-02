@@ -108,10 +108,15 @@ export function yardArt(ground,plains){
     }else sub=min(1,sub+dt*20)
     old=s
     const sample=k=>blend(previous[k],s[k],sub)*.001
-    const x=sample(987),z=sample(988)
-    crate.visible=s[986]<3
-    crate.position.set(x,ground(x,z)+.01+sample(993),z)
-    if(s[986]===0){
+    // A seized lot has fed the crew. Slide the boards between the dray's
+    // wheels, inside its existing 14..18 by 6..9 contact footprint.
+    // The same draw loses the fruit and remains untargetable on retrace.
+    const spent=s[986]===4
+    const x=spent?15.91:sample(987),z=spent?8.43:sample(988)
+    crate.visible=s[986]<3||spent
+    crate.geometry.setDrawRange(0,spent?crate.geometry.userData.empty:crate.geometry.index.count)
+    crate.position.set(x,ground(x,z)+.01+(spent?0:sample(993)),z)
+    if(spent||s[986]===0){
       // Settle the slats on the local grade once support is restored.
       crate.rotation.set(ground(x,z-.5)-ground(x,z+.5),0,ground(x+.5,z)-ground(x-.5,z))
     }else crate.rotation.set(0,0,0)

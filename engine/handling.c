@@ -395,6 +395,90 @@ static void take(int i,int id,Item o){
     p->focus=id<=ITEMS?id:0;
     count(&h->grips);
 }
+// Both walking and den motors use the same test. An earlier kindness
+// changes who closes the distance. It never lets an arm reach farther.
+static int occupied_paws(const Handler *team,int i){
+    const Handler *a=team+i,*b=team+1-i;
+    if(g.yard.state||a->held||a->y||a->vy||b->y||b->vy||
+       g.move[i].stage||g.move[1-i].stage)return 1;
+    if(g.walk.site)return g.walk.agent[i].goal==DOZE||g.walk.agent[1-i].goal==DOZE;
+    return g.physics.pet[i].reach||g.residents[i].action==GREET;
+}
+static int identity(int slot){
+    return g.walk.site?g.atlas.records[g.atlas.active-1].id[slot-1]:slot;
+}
+static int bracing(int i,int slot){
+    return help_busy()&&help_get(1355)&&help_get(1349)==i+1&&
+           help_get(1350)<12&&help_get(1351)==identity(slot);
+}
+int spotting_distance(int i){
+    if(g.walk.site&&!g.atlas.active)return 0;
+    const Handler *team=g.walk.site?g.atlas.actor:g.handling.actor,*carrier=team+1-i;
+    int slot=carrier->held;
+    if(!slot||occupied_paws(team,i))return 0;
+    if(help_busy())return bracing(i,slot)?1450:0;
+    // Reserve attention for tools, hardwood or a slipping grip. A fresh
+    // opportunity lasts only while the first few strides are uncertain.
+    if((slot<3&&!carrier->strain)||carrier->time>210)return 0;
+    int urge=help_motive(i);
+    if(!urge)return 0;
+    return 2500+min(2200,urge*22);
+}
+
+// Segment against the same wall and door solids as the contact solver.
+// This is called only at short range, including on long road coordinates.
+static int free_arm(const MoveSpace *s,int x,int z,int u,int v){
+    int a=z-v,b=u-x;
+    for(int j=0;j<s->n;j++){
+        const Solid *w=s->walls+j;
+        if(w->y0>520||w->y1<520||max(x,u)<w->x0||min(x,u)>w->x1||
+           max(z,v)<w->z0||min(z,v)>w->z1)continue;
+        int64_t lo=(int64_t)a*((a<0?w->x1:w->x0)-x)+(int64_t)b*((b<0?w->z1:w->z0)-z);
+        int64_t hi=(int64_t)a*((a<0?w->x0:w->x1)-x)+(int64_t)b*((b<0?w->z0:w->z1)-z);
+        if(lo<=0&&hi>=0)return 0;
+    }
+    return 1;
+}
+// Assist through the shoulder on a held load. A second support shares
+// accumulated grip strain, steadies pitch and adds bounded lift toward a
+// higher carry position. Ownership, collision and gravity remain live.
+void steady_pair(const MoveSpace *s,const Pusher *bodies){
+    for(int i=0;i<2;i++){
+        Handler *other=s->actors+1-i;
+        int held=other->held,slot=held?held:other->task==SHOVE?other->target:0;
+        if(!slot||occupied_paws(s->actors,i))continue;
+        const Pusher *a=bodies+i,*b=bodies+1-i;
+        int x=a->x+a->vx/60,z=a->z+a->vz/60,u=b->x+b->vx/60,v=b->z+b->vz/60;
+        int r=held?1060:2250;
+        if(mag(x-u)>r||mag(z-v)>r||sq(x-u)+sq(z-v)>sq(r)||!free_arm(s,x,z,u,v))continue;
+        int continuing=bracing(i,slot);
+        if(!continuing&&help_busy())continue;
+        Compound *wood=slot<=ITEMS?NULL:s->pieces+(slot-ITEMS-1);
+        int recalled=help_motive(i)>0;
+        if(held){
+            if(!continuing&&!spotting_distance(i)&&other->strain<4)continue;
+            Body *ball=wood?NULL:s->balls+slot-1;
+            int *vy=wood?&wood->vy:&ball->vy;
+            int y=wood?compound_center(wood):ball->y;
+            int force=wood?360000/compound_mass(wood->kind):540;
+            *vy=drive(*vy,635-y,260,min(580,force));
+            if(wood){wood->wx=wood->wx*2/3;wood->wz=wood->wz*2/3;}
+            else ball->sleep=0;
+            other->strain=max(0,other->strain-3);
+        }else{
+            // A heavy shove can tip a cabinet or a bench. Catch its far
+            // edge only while both paws are actually within the footprint.
+            if(!wood||compound_mass(wood->kind)<3000||
+               !compound_hit(wood,x,z,640,0,780)||!compound_hit(wood,u,v,640,0,780)||
+               !free_arm(s,x,z,wood->x,wood->z)||!free_arm(s,u,v,wood->x,wood->z))continue;
+            int spin=mag(wood->wx)+mag(wood->wz);
+            if(spin<(recalled?65:600))continue;
+            wood->wx/=2;wood->wz/=2;
+        }
+        if(!continuing)help_contact(i,identity(slot),1,recalled);
+        return;
+    }
+}
 static void act(const Island *area,int i){
     Handling *s=&g.handling;
     Handler *h=s->actor+i;
@@ -405,6 +489,16 @@ static void act(const Island *area,int i){
     int there=in_area(p->x,p->z,s->outside);
     if(h->task!=TRAVEL&&!playable(p->x,p->z,s->outside)){
         h->task=TRAVEL;h->target=h->held;h->time=0;p->delay=0;
+    }
+    int reach_peer=spotting_distance(i);
+    if(reach_peer&&h->task!=TRAVEL&&in_area(peer->x,peer->z,s->outside)){
+        int x=p->x-peer->x,z=p->z-peer->z,d=max(1,dist(x,z));
+        if(d<=reach_peer){
+            // Approach the nearest shoulder. Keep the original errand
+            // when the carrier moves away or sets the burden down.
+            steer(area,i,peer->x+x*955/d,peer->z+z*955/d,max_speed(i));
+            return;
+        }
     }
     if(p->delay||greet){
         if(p->delay)--p->delay;
@@ -559,6 +653,7 @@ void handling_step(int intent,const Solid *fixed,int count_fixed,const Surface *
         pushes[i]=move(&area,&space,i);feet[i]=s->actor[i].y;
         if(feet[i]<210)low[n++]=pushes[i];
     }
+    steady_pair(&space,pushes);
     dynamics_step(g.physics.den,surface,ITEMS,area.walls,area.n,low,n);
     compound_step(s->piece,PIECES,area.walls,area.n,pushes,feet,2,g.physics.den,surface,ITEMS);
 }

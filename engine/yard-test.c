@@ -8,7 +8,7 @@ static int trace,steps,checks;
 static uint8_t held[MAX_SNAPSHOT];
 static void checkpoint(void){
     int n=garden_save();
-    CHECK(snapshot_schema(n)==8);
+    CHECK(snapshot_schema(n)==9);
     memcpy(held,garden_buffer(),n);
     CHECK(garden_load(n)&&garden_save()==n&&!memcmp(held,garden_buffer(),n));
     if(trace)printf("C %d %u\n",n,digest(held,n));

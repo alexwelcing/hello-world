@@ -1,6 +1,8 @@
 import {household} from '../households/scene.js'
 import {scuffs} from './scuff.js'
 import {roomPlay} from './playfield.js'
+import {supportPose} from './support.js'
+import {freightPack} from './freight-pack.js'
 import * as T from 'three'
 import {footfalls} from '../audio.js'
 import {borrow} from './window-light.js'
@@ -43,12 +45,15 @@ export function ensemble(stage,scene,plains){
   stage.add(company)
   const follow=tracker(),play=roomPlay(company,plains.backplate),dust=scuffs(company)
   const family=household(company,plains),yard=yardStage(company,plains)
+  const contactPose=new Float32Array(448)
+  const freight=freightPack(plains.propMaterial)
   const level=()=>0
   const ground=(x,z)=>footing(plains.world,x,z)
   let lastPlan,fixtures,deckLens
   let story=null,lastPhase=0,lastAge=0,sub=0
   function release(residents){
     if(!story)return
+    freight.hide()
     for(const r of residents){
       scene.add(r.root,r.shadow)
       r.root.scale.setScalar(1)
@@ -85,7 +90,8 @@ export function ensemble(stage,scene,plains){
     family.prepare(s,story,dt,reduced)
     yard.pose(s,story,clock,dt,reduced)
     const live=s[115]===6&&s[208]===1
-    const active=live||s[208]===2||!!story.yardPose,pose=story.yardPose||(active?(story.pose||s):null)
+    const active=live||s[208]===2||!!story.yardPose
+    const pose=active?supportPose(s,story,story.yardPose||story.pose||s,play.bodies,contactPose):null
     if(!live)deckLens=null
     if(live){
       story.open=ramp(0,40,s[210])
@@ -157,6 +163,8 @@ export function ensemble(stage,scene,plains){
       if(elevated)r.shadow.position.y-=height
       r.shadow.position.y+=inside>.3?.051:.013
     }
+    if(s[608]&&s[120])freight.fit(residents[s[605]])
+    else freight.hide()
     dust.update(s,story,reduced)
     footfalls(story,residents)
     return story

@@ -1,13 +1,14 @@
 import {atYard} from './yard-shot.js'
 import {art} from '../atlas.js'
 import {strokeMove} from '../den/practice.js'
+import {helping} from '../den/support.js'
 
 const get=id=>document.getElementById(id)
 const put=(node,value)=>{if(node.textContent!==value)node.textContent=value}
 const cue=['','','The striker falls quiet.','The plowshare rang. Here they come!',
   'Fruit lands beyond the tree.','Deliver to the trail · Swipe sideways to brace',
-  'They lost the load. Get it back!','Fruit saved. Both made it out.',
-  'The wagon took the fruit.','Lost footing!','There’s no fruit to throw.',
+  'They lost the load. Get it back!','Fruit for Farm 4. Both made it out.',
+  'The crew ate the fruit.','Lost footing!','There’s no fruit to throw.',
   'Back on the trail.','The hauler has the load!','Set the crate down before a move.',
   'Keep practising to unlock that move.','Both shaken. They’re turning back.',
   'Braced for a hit','Blocked the charge!']
@@ -15,6 +16,8 @@ const cue=['','','The striker falls quiet.','The plowshare rang. Here they come!
 function direction(s){
   if(s[978]===3)return s[986]===3?cue[7]:s[986]===4?cue[8]:'Returning to the trail'
   if(s[986]===1){
+    const effort=helping(s)
+    if(effort)return effort
     if(s[996])return s[991]===17?cue[17]:cue[16]
     if(s[997])return 'Catching their breath…'
     if(s[989]===3||s[989]===5)return 'Swipe sideways to brace against a charge'
@@ -28,6 +31,11 @@ function direction(s){
   if(s[989]===2)return 'Tap to jump · Swipe sideways to sweep'
   if(s[989]===5)return 'Taking the long way around.'
   return 'Hold the ground to move · Tap to jump · Swipe to sweep'
+}
+
+export function yardOutcome(s){
+  if(s[978]!==4||s[982]-s[992]>=78)return ''
+  return s[986]===3?cue[7]:s[986]===4?cue[8]:''
 }
 
 // Project the choices onto the physical load, alarm and path. A single
@@ -120,7 +128,9 @@ export function yardControls({view,send,watch,message}){
     deck.classList.toggle('atYard',live)
     root.hidden=!live||locked
     if(root.hidden){
-      if(atYard(before)&&!live&&s[978]===4){
+      // Narrow landscape hides the regular walking caption. Everywhere
+      // else use that caption so a notice never covers Stop at next farm.
+      if(atYard(before)&&!live&&s[978]===4&&(!yardOutcome(s)||innerHeight<=520&&innerWidth<=720)){
         message(s[986]===3?cue[7]:s[986]===4?cue[8]:cue[11],3100)
       }
       clear()
@@ -166,7 +176,9 @@ export function yardControls({view,send,watch,message}){
     const available=s[978]!==3&&s[986]<3
     marker(load,pts.load,available,s[986]===1?95:66)
     marker(iron,pts.iron,available&&s[983]&&!s[984]&&s[986]!==1,-62)
-    marker(south,pts.south,available&&s[986]===1,-27)
+    // Once committed, the inside bend passes directly behind the
+    // carriers. Retire its pin so their catch stays visible.
+    marker(south,pts.south,available&&s[986]===1&&s[989]!==5,-27)
     danger.hidden=!pts.warning.visible
     if(!danger.hidden)place(danger,pts.warning.x,pts.warning.y-12)
   }

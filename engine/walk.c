@@ -212,6 +212,26 @@ int farm_route(const Host *self,const Host *other,int *x,int *z){
 static int passage(int x,int z) {
     return mag(x)<1410 && z> -2100 && z<560;
 }
+// A remembered assist can interrupt a walk long enough to brace a
+// companion. Let a carrier slow only for an actual clear approach. Keep
+// the original path goal and never race into a door or interrupt a nap.
+static int offer_side(const FarmWalk *w,int i,int *x,int *z){
+    const Walker *self=w->agent+i,*other=w->agent+1-i;
+    if(gathering(w->path.phase)||self->pause||other->pause||
+       !((self->z>4200&&other->z>4200)||(self->z< -2100&&other->z< -2100)))return 0;
+    int reach=spotting_distance(i);
+    if(!reach)reach=consign_approach(i);
+    if(!reach||!near(self->x,self->z,other->x,other->z,reach))return 0;
+    int dx=self->x-other->x,dz=self->z-other->z;
+    int a=mag(dx),b=mag(dz),r=a>b?a+b*3/8:b+a*3/8;
+    if(!r)return 0;
+    // The octagonal distance can exceed true distance by about 7%.
+    // Select a point just beyond the two shoulders' separation limit.
+    int u=other->x+dx*1006/r,v=other->z+dz*1006/r;
+    if(!line(w->site,self,other,u,v))return 0;
+    *x=u;*z=v;
+    return 1;
+}
 static void steer(FarmWalk *w,int i) {
     Walker *p=&w->agent[i], *other=&w->agent[1-i];
     int x=p->tx,z=p->tz;
@@ -276,6 +296,9 @@ static void steer(FarmWalk *w,int i) {
             x=h->x<0?540:-540;z=-3120;
         }
     }
+    int u,v;
+    int offering=offer_side(w,i,&x,&z);
+    int receiving=!offering&&offer_side(w,1-i,&u,&v);
     int dx=0,dz=0;
     int found=!p->pause && route(w->site,p,other,&x,&z);
     // Stagger a simultaneous exchange through the centre room. If
@@ -288,11 +311,12 @@ static void steer(FarmWalk *w,int i) {
     }
     if (found) {
         int a=x-p->x,b=z-p->z;
-        int speed=i ? 59 : SPEED;
+        int speed=receiving?30:offering?SPEED:i?59:SPEED;
         if (p->z<3250 && p->z>0) speed-=9;
         // Octagonal norm with a braking distance of four ticks.
         int d=mag(a)>mag(b) ? mag(a)+mag(b)*3/8 : mag(b)+mag(a)*3/8;
-        if (d<4*speed) d=4*speed;
+        int brake=offering?2:4;
+        if (d<brake*speed) d=brake*speed;
         dx=a*speed/d;
         dz=b*speed/d;
     }

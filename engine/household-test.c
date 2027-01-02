@@ -160,7 +160,7 @@ static void watch(void){
                 rest+=e==3;assist+=e==9;
             }
             if(k%509==0){
-                int size=garden_save();CHECK(snapshot_schema(size)==7&&garden_load(size));
+                int size=garden_save();CHECK(snapshot_schema(size)==9&&garden_load(size));
             }
         }
     }

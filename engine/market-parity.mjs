@@ -14,10 +14,10 @@ const memory=core.memory.buffer,get=core.garden_get
 const view=n=>Buffer.from(memory,core.garden_buffer(),n)
 const save=()=>view(core.garden_save())
 const first=592,last=848,market=512+2*65536+3*512,fields=market+12
-const road=market+512,home=road+9216,sites=home+512
+const road=market+512,home=road+9216,sites=home+512,yard=sites+4092,marks=yard+9216
 const lengths=new Set()
-for(const base of [market,road,home,sites]){
-  const stride=base===sites?648:540
+for(const base of [market,road,home,sites,yard,marks]){
+  const stride=base>=sites?648:540
   for(let count=0;count<=4096;count++){
     const size=base+count*stride
     assert.ok(validSnapshotSize(size)&&!lengths.has(size))
@@ -50,7 +50,7 @@ for(const replay of [false,true]){
     if(!size)continue
     const expected=native.subarray(offset,offset+size)
     offset+=size
-    assert.equal(expected.readUInt32LE(4),get(952)?7:6)
+    assert.equal(expected.readUInt32LE(4),get(1365)?9:get(952)?7:6)
     assert.ok(validSnapshotSize(size))
     assert.ok(save().equals(expected),'native snapshot at motor '+frames)
     checks++
@@ -86,8 +86,8 @@ const prior=Buffer.from(save())
 const caravan=road+24,trader=caravan+4*10,stride=4*34,county=trader+3*stride
 assert.deepEqual([8,12,16,20].map(off=>pickup.readUInt32LE(road+off)),[10,34,8,1000])
 assert.equal(pickup.toString('ascii',home,home+4),'HOME')
-assert.equal(pickup.readUInt32LE(4),7)
-const family=home+20,farms=sites+2*540
+assert.equal(pickup.readUInt32LE(4),9)
+const family=home+20,farms=marks+2*540
 assert.deepEqual([8,12,16].map(off=>pickup.readUInt32LE(home+off)),[67,27,2])
 assert.equal(pickup.length,farms+2*108)
 let rejected=0
@@ -103,7 +103,7 @@ for(const [off,value,width=4] of [[4,4],[4,5],[market,0],[market+4,69],[market+8
     [home,0],[home+4,2],[home+8,0],[home+12,0],[home+16,4097],
     [family,0],[family+4,4097],[family+8,0xffffffff],[family+16*4,0],
     [family+17*4,0x7fffffff],[family+42*4,0x7fffffff],
-    [sites-4,1],[sites,3],[farms+2*4,1000],[farms+10*4,1001],
+    [sites-4,1],[sites,3],[yard,0],[yard+8,999],[marks-4,1],[marks,3],[farms+2*4,1000],[farms+10*4,1001],
     [farms+108+6*4,999],[farms+108+23*4,1000],
     [farms+108+24*4,0x80000000],[farms+108+25*4,0x80000000],[farms+108+26*4,0x80000000]]){
   const damaged=Buffer.from(pickup)
@@ -144,11 +144,11 @@ for(const schema of [5,6]){
     assert.equal(get(851),1)
     if(schema===6)assert.deepEqual([get(752),get(755),get(759)],[1,462,5])
     const upgraded=Buffer.from(save())
-    assert.equal(upgraded.length,sites+2*648)
-    assert.equal(upgraded.readUInt32LE(4),7)
+    assert.equal(upgraded.length,marks+2*648)
+    assert.equal(upgraded.readUInt32LE(4),9)
     assert.equal(upgraded.toString('ascii',road,road+4),'ROAD')
     assert.equal(upgraded.toString('ascii',home,home+4),'HOME')
-    assert.ok(upgraded.subarray(sites,sites+540).equals(legacy.subarray(patches,patches+540)))
+    assert.ok(upgraded.subarray(marks,marks+540).equals(legacy.subarray(patches,patches+540)))
     assert.equal(core.garden_load(upgraded.length),1)
     assert.ok(save().equals(upgraded),'upgraded reload is stable')
     const coin=get(74)
@@ -158,7 +158,7 @@ for(const schema of [5,6]){
     assert.equal(core.garden_step(128)&4,0,'cannot redeem restored cargo twice')
   }
 }
-console.log('PASS archived v5 and v6 freight, debt and two farm patches, exact export, v7 migration and one redemption')
+console.log('PASS archived v5 and v6 freight, debt and two farm patches, exact export, v9 migration and one redemption')
 assert.equal(core.memory.buffer,memory)
 assert.deepEqual(calls,[])
 console.log('PASS Mercy Switch parity',frames,'motors ×',last-first,'market fields, live and replayed Wasm,',

@@ -2,7 +2,9 @@ import {steads,stead} from '../plains/stead.js'
 import {district,districts} from '../plains/district.js'
 import {impulse,pickDistance,activeMask} from './playfield.js'
 import {practicePanel} from './practice.js'
-import {yardControls} from '../roam/yard-controls.js'
+import {yardControls,yardOutcome} from '../roam/yard-controls.js'
+import {helping} from './support.js'
+import {receiptLine} from '../households/interface.js'
 import {atYard} from '../roam/yard-shot.js'
 const get=id=>document.getElementById(id)
 const actions={2:['Open door',50],4:['Move in',51],6:['Step outside',52]}
@@ -28,7 +30,7 @@ export function denInterface({view,send,watch,message,pet,resume}){
   choices.forEach((btn,i)=>{btn.onclick=()=>follow(i)})
   get('walkHide').onclick=()=>watch(true)
   trail.onclick=()=>{if(s?.[118])command(54)}
-  let s,paused=false,last=-1,owned=-1
+  let s,paused=false,last=-1,owned=-1,freightUntil=0
   function command(intent){
     if(!paused&&s&&!s[64])send('input',{intent})
   }
@@ -44,7 +46,11 @@ export function denInterface({view,send,watch,message,pet,resume}){
   }
   marker.onclick=()=>{if(s?.[118])command(49)}
   range.onclick=()=>command(56)
-  previous.onclick=()=>command(57)
+  previous.onclick=()=>{
+    if(paused||!s)return
+    if(s[1366])send('followMark',{site:s[1366],serial:s[1367]})
+    else command(57)
+  }
   local.onclick=()=>{
     const address=view()?.plains.houses.address
     if(address&&s?.[118])command(address)
@@ -144,6 +150,7 @@ export function denInterface({view,send,watch,message,pet,resume}){
   })
   function update(state,locked){
     const changed=paused!==locked
+    if(s?.[604]&&!s[608]&&state[608]&&state[120])freightUntil=state[0]+118
     s=state;paused=locked
     const walking=!!s[120],phase=walking?8:s[115]
     if(!canThrow())held=null
@@ -158,14 +165,17 @@ export function denInterface({view,send,watch,message,pet,resume}){
         'Follow trail','Keep roaming','Heading back…'][mode]
       if(rangeText.textContent!==label)rangeText.textContent=label
       range.disabled=mode===2||mode===6
-      previous.hidden=!s[143]||(mode!==1&&mode!==4)
+      previous.hidden=!s[1366]&&(!s[143]||(mode!==1&&mode!==4))
+      const back=s[1366]?'To farm':'Previous farm'
+      if(previous.lastChild.textContent!==back)previous.lastChild.textContent=back
       const mask=s[132+subject],goal=s[126+subject]
       const count=(mask&1)+((mask>>1)&1)+((mask>>2)&1)
       const recall=count===1?'Remembers one room':'Remembers '+count+' rooms'
       const h=266+subject*11,held=s[208]===2?s[h+3]:0
       const words=held?(held>3?'Carrying a '+({6:'broom',9:'mallet',12:'rolling pin'}[s[212+9*(held-4)]]||'branch'):held===1?'Carrying the ball':held===2?'Carrying the apple':'Carrying a load'):
         road?'On the trail · '+s[142]+' m':count&&(s[135]<86||goal===5)?recall:activity[goal]
-      const text=(subject?'Brin':'Pip')+' · '+words
+      const freight=s[608]&&s[0]<freightUntil?'Freight aboard · Return for pay':''
+      const text=yardOutcome(s)||helping(s)||freight||receiptLine(s)||(subject?'Brin':'Pip')+' · '+words
       if(caption.textContent!==text)caption.textContent=text
     }
     if(owned!==s[117]){
@@ -200,7 +210,7 @@ export function denInterface({view,send,watch,message,pet,resume}){
         yard.querySelector('use').setAttribute('href',outside?'#door':'#path')
         yard.setAttribute('aria-label',outside?'Call them inside':'Play on the outdoor deck')
       }
-      const title=outside?'The deck':'The den'
+      const title=helping(s)||(outside?'The deck':'The den')
       if(house.textContent!==title)house.textContent=title
       look.hidden=outside||paused
       go.hidden=!paused&&outside

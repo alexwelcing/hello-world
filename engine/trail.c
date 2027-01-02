@@ -324,12 +324,24 @@ int trail_motor(FarmWalk *w){
     // and the second walker closes the gap before a threshold.
     int gap=a->tx-b->tx;
     int speed=gap>4100?55:gap>3300?94:112;
+    // Close to a loaded companion on an unobstructed straight. Reserve
+    // enough route beyond the contact to reopen the gap before any turn.
+    // A short chord relative to arc length means a bend or an obstacle.
+    int offer=0;
+    if(a->tx+4600<lag&&(spotting_distance(0)>gap||spotting_distance(1)>gap)){
+        Point edge=sample(a->tx+4500);
+        if(hypot(edge.x-b->x,edge.z-b->z)>=edge.d-b->tx-45){
+            offer=1;
+            speed=72;
+        }
+    }
     set_position(a,low(lead,a->tx+speed));
     // Leave turning room at the yard's sharp corners. As the leader
     // reaches the steps the follower can close up on the straight.
     int spacing=high(low(3000,lead-a->tx),low(1700,lead-lag));
+    if(offer)spacing=1040;
     int limit=low(lag,a->tx-spacing);
-    set_position(b,high(b->tx,low(limit,b->tx+(gap>3500?101:92))));
+    set_position(b,high(b->tx,low(limit,b->tx+(offer?112:gap>3500?101:92))));
     if(a->tx<lead || b->tx<lag)return 0;
     int i=p->to_i,j=p->to_j,oldi,oldj;
     int remembered=trail_return(p,&oldi,&oldj)&&i==oldi&&j==oldj ? p->previous&63 : 0;

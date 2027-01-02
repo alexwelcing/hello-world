@@ -6,21 +6,26 @@ import {strict as assert} from 'node:assert'
 import {instantiate} from './host.mjs'
 import {validSnapshotSize} from '../src/journal.js'
 
-const trace=execFileSync('./build/yard-test',['--trace'],{cwd:import.meta.dirname,maxBuffer:4<<20,encoding:'utf8'})
+const support=process.argv.includes('--support')
+const trace=execFileSync(support?'./build/support-test':'./build/yard-test',['--trace'],{cwd:import.meta.dirname,maxBuffer:4<<20,encoding:'utf8'})
 const api=await instantiate(readFileSync(new URL('build/garden.wasm',import.meta.url)))
 const memory=api.memory.buffer.byteLength
 let steps=0,checks=0
 for(const run of ['garden_step','garden_replay']){
   steps=checks=0
   for(const line of trace.trim().split('\n')){
-    if(line==='I'){api.garden_init(42,0);continue}
+    if(line==='I'||line.startsWith('I ')){
+      const [,seed=42,control=0]=line.split(' ')
+      api.garden_init(Number(seed),Number(control))
+      continue
+    }
     const [op,word,events]=line.split(' ')
     if(op==='C'){
       const n=api.garden_save()
       assert.equal(n,Number(word))
       assert.ok(validSnapshotSize(n))
       const data=new Uint8Array(api.memory.buffer,api.garden_buffer(),n)
-      assert.equal(data[4],8)
+      if(!support)assert.equal(data[4],9)
       let hash=2166136261
       for(const byte of data)hash=Math.imul(hash^byte,16777619)
       assert.equal(hash>>>0,Number(events),'snapshot after motor '+steps)
@@ -37,4 +42,4 @@ for(const run of ['garden_step','garden_replay']){
   }
   assert.equal(api.memory.buffer.byteLength,memory)
 }
-console.log('PASS Clatter Yard live and replayed Wasm,',steps,'motors,',checks,'native-matching checkpoints, linear memory',memory)
+console.log(support?'PASS witnessed aid live and replayed Wasm,':'PASS Clatter Yard live and replayed Wasm,',steps,'motors,',checks,'native-matching checkpoints, linear memory',memory)

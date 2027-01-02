@@ -29,19 +29,19 @@ function snapshot(core) {
 
 // WEB-15. Always decode into a separate instance. No browser state or prior
 // journal entry changes if validation fails, including a wrong control arm.
-function restore(core, bytes, flags) {
+function restore(core, bytes, flags, control) {
   if (!(bytes instanceof ArrayBuffer) || !validSnapshotSize(bytes.byteLength))
     throw new Error('This file has the wrong garden snapshot size.')
   new Uint8Array(core.memory.buffer, core.garden_buffer(), bytes.byteLength).set(new Uint8Array(bytes))
   if (!core.garden_load(bytes.byteLength))
     throw new Error('This save is damaged or uses an incompatible garden version.')
-  if (core.garden_get(FLAGS) !== flags)
+  if (core.garden_get(FLAGS) !== flags || core.garden_get(1360)!==control)
     throw new Error('This save belongs to a different experiment. Select its condition first.')
 }
 
 function publish(events = 0, recipe = false) {
   const { core, flags, rehearsal, revision } = current
-  const s = new Int32Array(core.garden_get(978) ? 1348 : core.garden_get(960) ? 978 : core.garden_get(718) ? 960 : core.garden_get(592) ? 718 : core.garden_get(456) ? 592 : core.garden_get(448) ? 448 : core.garden_get(HANDLING) > 0 ? 336 : core.garden_get(OBJECTS) > 0 ? 208 : 144)
+  const s = new Int32Array((core.garden_get(1348)||core.garden_get(1370)||core.garden_get(1360)||core.garden_get(1366)) ? 1382 : core.garden_get(978) ? 1348 : core.garden_get(960) ? 978 : core.garden_get(718) ? 960 : core.garden_get(592) ? 718 : core.garden_get(456) ? 592 : core.garden_get(448) ? 448 : core.garden_get(HANDLING) > 0 ? 336 : core.garden_get(OBJECTS) > 0 ? 208 : 144)
   for (let i = 0; i < s.length; i++) s[i] = core.garden_get(i)
   s[EVENTS] = events // never reissue a prior award on restore or resume
   const state = { type: 'state', s, events, flags, rehearsal, revision, paused: hidden }
@@ -95,13 +95,15 @@ async function init(msg) {
   if (!blocked && current?.trace.length) await persist(current, 'switch', 0, false, false)
   hidden = Boolean(msg.hidden)
   const yard=!!msg.yard && flags===0
-  const key = (yard?'yard:':'')+(rehearsal ? 'practice:' : 'home:') + flags
+  const trial=yard&&['seen','unseen','forget'].includes(msg.shipment)?msg.shipment:null
+  const control=trial==='unseen'?1:trial==='forget'?2:0
+  const key = (trial?'shipment:'+trial+':':yard?'yard:':'')+(rehearsal ? 'practice:' : 'home:') + flags
   blocked = { resume: () => init(msg) }
   const [core, prior] = await Promise.all([engine(), readHead(key)])
-  const session = { core, key, flags, rehearsal, parent: prior?.id ?? null,
+  const session = { core, key, flags, control, rehearsal, parent: prior?.id ?? null,
     revision: prior?.revision ?? 0, trace: [], returning: false }
   if (!prior || rehearsal) {
-    core.garden_init(seed, flags)
+    core.garden_init(seed, flags | (control<<3))
     // Enter by the ordinary road. Never edit a home save or fabricate a
     // snapshot. Use an explicit break at the ruts in this opt-in arrival.
     if(yard){
@@ -114,7 +116,7 @@ async function init(msg) {
     }
     await persist(session, rehearsal ? 'rehearsal' : 'start', 0, true)
   } else {
-    restore(core, prior.bytes, flags)
+    restore(core, prior.bytes, flags, control)
     blocked = null
     current = session
     session.returning = !core.garden_get(MODE) && Boolean(core.garden_get(CAN_VISIT))
@@ -207,6 +209,22 @@ async function command(msg) {
     self.postMessage({type:msg.type+'Result',accepted,stale})
     return
   }
+  if(msg.type==='followMark'){
+    // A single durable trip. Both commands are recorded for native replay.
+    const {core,trace}=current
+    if(hidden||!msg.site||msg.site!==core.garden_get(1366)||msg.serial!==core.garden_get(1367))return
+    inputs.length=0
+    let events=0
+    for(const intent of [55,msg.site]){
+      const e=core.garden_step(intent)
+      trace.push(intent,core.garden_record())
+      due+=motorMs
+      events|=e
+      if(!(e&ACCEPT))break
+    }
+    await persist(current,'followMark',events)
+    return
+  }
   if (msg.type === 'post') {
     const {intent, serial, site} = msg
     const {core, trace} = current
@@ -236,7 +254,7 @@ async function command(msg) {
   }
   if (msg.type === 'import') {
     const core = await engine()
-    restore(core, msg.bytes, current.flags)
+    restore(core, msg.bytes, current.flags, current.control)
     inputs.length = 0
     await persist({ ...current, core, returning: false, trace: [] }, 'import', 0, true)
     due = performance.now() + motorMs

@@ -3,7 +3,7 @@
 
 // All exported numbers are i32. One instance owns a garden. Browser calls
 // _initialize() once first if present. Seed 42, flags 0 for the ordinary visit.
-enum Flags { SCREENED=1, NO_MEMORY=2, NO_DEMO=4 };
+enum Flags { SCREENED=1, NO_MEMORY=2, NO_DEMO=4, HELP_SCREENED=8, HELP_NO_RECALL=16 };
 enum Intent { NONE, OFFER, RECALL, PET_PIP, PET_BRIN, CUE,
     HOME=10, ORCHARD, SHOALS, MOONWOOD,
     BASKET_1, BASKET_2, BASKET_3, CROSSING_1, CROSSING_2, CROSSING_3,

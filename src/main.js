@@ -28,8 +28,9 @@ const samples={frames:[],stalls:[],renderer:'WebGL 2',webgpu:'unavailable'}
 function send(type,values={}){worker.postMessage({type,...values})}
 function start(flags=0,rehearsal=false){
   const route=new URLSearchParams(location.search).get('yard')
-  const yard=route==='1'||route==='practice'
-  send('init',{flags,rehearsal:rehearsal||route==='practice',seed:42,yard,hidden:document.hidden||paused||lost})
+  const shipment=new URLSearchParams(location.search).get('shipment')
+  const yard=route==='1'||route==='practice'||['seen','unseen','forget'].includes(shipment)
+  send('init',{flags,rehearsal:rehearsal||route==='practice',seed:42,yard,shipment,hidden:document.hidden||paused||lost})
 }
 function message(text,ms=2200){
   $('#notice').textContent=text;$('#notice').hidden=false;showUntil=performance.now()+ms

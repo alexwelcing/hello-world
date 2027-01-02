@@ -165,6 +165,7 @@ static void consider(Route *best,const Trader *t,int id,int number){
     int score=need+(amount?profit:0)-risk-d*(120-t->risk+t->fatigue/10)/80;
     // A finite attention bonus draws traders to business along a trail.
     if(number==g.caravan.last_county)score+=22;
+    score+=consign_bias(id,number);
     if(number==t->county)score-=17;
     for(int m=0;m<3;m++)if(t->memory[m]==number){
         score+=t->value[m];
@@ -194,6 +195,7 @@ static void dispatch(Trader *t,int id){
         consider(&route,t,id,n);
     }
     consider(&route,t,id,g.caravan.last_county);
+    consider(&route,t,id,consign_stop(id));
     for(int j=0;j<3;j++)consider(&route,t,id,t->memory[j]);
     // Waiting conserves coin when every road is dangerous.
     if(route.score<0 && t->risk<60 && m->till[id]<4 && t->hunger<680){

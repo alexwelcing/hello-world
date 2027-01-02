@@ -395,7 +395,6 @@ export function exchange({canvas,view,send,message}){
       if(s[64]||s[115]||s[120]||s[449]||!enabled)leave()
       else paint()
     }
-    if(prev?.[604]&&!prev[608]&&s[608]&&s[120])message('Freight loaded. Return to the bend for payment.',5900)
     if(prev?.[592]&&s[592]>prev[592]&&!s[120]&&!s[449]){
       const line='Day '+s[592]+' · '+sky[s[593]]+(s[600]?' · '+s[600]+' hungry':'')
       if(active())say(line)

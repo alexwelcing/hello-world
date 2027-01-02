@@ -21,5 +21,6 @@ async function arrive() {
   })
 }
 const yard=new URLSearchParams(location.search).get('yard')
-const enter=()=>location.replace(yard==='1'||yard==='practice'?'/?yard='+yard:'/')
+const shipment=new URLSearchParams(location.search).get('shipment')
+const enter=()=>location.replace(['seen','unseen','forget'].includes(shipment)?'/?shipment='+shipment:yard==='1'||yard==='practice'?'/?yard='+yard:'/')
 arrive().then(enter,enter)

@@ -3,8 +3,8 @@ comma := ,
 TOOLS ?= $(abspath ../../scratch/toolchain/ftlc/build)
 FTLC ?= $(TOOLS)/stage1
 CROSS ?= $(TOOLS)/cross-wasm32-wasi
-CORE := yard.c swarm.c letters.c field.c household.c caravan.c market.c bond.c moves.c practice.c pose.c county.c atlas.c handling.c compound.c physics.c dynamics.c garden.c wire.c progress.c den.c walk.c survey.c trail.c
-HEADERS := yard.h letters.h letters.inc field.h household.h caravan.h market.h bond.h moves.h pose.h catalog.h atlas.h handling.h compound.h physics.h dynamics.h api.h internal.h plots.h survey.h trail.h
+CORE := help.c consign.c yard.c swarm.c letters.c field.c household.c caravan.c market.c bond.c moves.c practice.c pose.c county.c atlas.c handling.c compound.c physics.c dynamics.c garden.c wire.c progress.c den.c walk.c survey.c trail.c
+HEADERS := help.h consign.h yard.h letters.h letters.inc field.h household.h caravan.h market.h bond.h moves.h pose.h catalog.h atlas.h handling.h compound.h physics.h dynamics.h api.h internal.h plots.h survey.h trail.h
 FLAGS := -std=c23 -Wall -Wextra
 EXPORTS := garden_stead garden_address garden_card garden_farm garden_init garden_step garden_get garden_morph garden_visit garden_buffer garden_save garden_load garden_record garden_replay
 
@@ -45,10 +45,13 @@ build/practice-parity: $(CORE) $(HEADERS) practice-parity.c | build
 	$(FTLC) $(FLAGS) -O3 $(CORE) practice-parity.c -lm -o $@
 build/letters-test: $(CORE) $(HEADERS) letters-test.c | build
 	$(FTLC) $(FLAGS) -O3 $(CORE) letters-test.c -lm -o $@
-test: all build/yard-test build/swarm-test build/letters-test build/household-test build/caravan-test build/market-test build/bond-test build/bond-parity build/bond-wire-test build/move-test build/practice-parity build/crafts-test build/census build/atlas-test build/journey build/check-survey build/trek-test build/dynamics-test build/physics-test build/compound-test
+test: all build/support-test build/consign-test build/yard-test build/swarm-test build/letters-test build/household-test build/caravan-test build/market-test build/bond-test build/bond-parity build/bond-wire-test build/move-test build/practice-parity build/crafts-test build/census build/atlas-test build/journey build/check-survey build/trek-test build/dynamics-test build/physics-test build/compound-test
+	build/support-test
+	build/consign-test
 	build/swarm-test
 	build/yard-test
 	node yard-parity.mjs
+	node yard-parity.mjs --support
 	build/letters-test
 	build/household-test
 	node household-parity.mjs
@@ -78,6 +81,10 @@ build/yard-test: $(CORE) $(HEADERS) yard-test.c | build
 build/swarm-test: swarm.c yard.h swarm-test.c | build
 	$(FTLC) $(FLAGS) -O3 swarm.c swarm-test.c -o $@
 gcc: | build
+	gcc $(GCC_FLAGS) $(CORE) consign-test.c -lm -o build/gcc-consign
+	build/gcc-consign
+	gcc $(GCC_FLAGS) $(CORE) support-test.c -lm -o build/gcc-support
+	build/gcc-support
 	gcc $(GCC_FLAGS) $(CORE) yard-test.c -lm -o build/gcc-yard
 	build/gcc-yard
 	gcc $(GCC_FLAGS) swarm.c swarm-test.c -o build/gcc-swarm
@@ -134,3 +141,9 @@ build/caravan-test: $(CORE) $(HEADERS) caravan-test.c | build
 	$(FTLC) $(FLAGS) -O3 $(CORE) caravan-test.c -lm -o $@
 build/market-test: $(CORE) $(HEADERS) market-test.c | build
 	$(FTLC) $(FLAGS) -O3 $(CORE) market-test.c -lm -o $@
+
+build/consign-test: $(CORE) $(HEADERS) consign-test.c | build
+	$(FTLC) $(FLAGS) -O3 $(CORE) consign-test.c -lm -o $@
+
+build/support-test: $(CORE) $(HEADERS) support-test.c | build
+	$(FTLC) $(FLAGS) -O3 $(CORE) support-test.c -lm -o $@
