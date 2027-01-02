@@ -33,7 +33,7 @@ function story(s,i){
     if(who)return 'Going to see '+who
     return ({2:'Heading to work',3:'Looking for a meal',4:'Finding a place to rest',5:'Heading to trade'})[s[k+27]]||'Crossing the yard'
   }
-  if(act===2)return chores[s[k+1]]
+  if(act===2)return s[k+12]===0&&s[k+1]!==0?'Sorting windfalls':chores[s[k+12]]
   if(act===5)return (s[k+13]?'Selling ':'Buying ')+goods[s[k+12]]
   if(act>=6&&act<=9&&who)return ['Greeting ','Sharing with ','Helping ','Talking with '][act-6]+who
   return activity[act]

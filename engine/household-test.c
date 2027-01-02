@@ -107,6 +107,30 @@ static void individuals(void){
     CHECK(different>=28);
     printf("Independent pacing: %d of 32 pairs have different temperaments, all 64 remembered\n",different);
 }
+// A crisis may cost a shift, but it cannot permanently prevent a
+// hungry non-orchard household from finding food on its own land.
+static void recovery(void){
+    for(int away=0;away<2;away++){
+        open_farm(garden_farm(573,3967));
+        CHECK(garden_get(HOST_BASE+1)==1);
+        Homestead *f=farm();
+        f->stock[0]=0;f->cash=0;
+        for(int i=0;i<2;i++)f->kin[i].hunger=1000;
+        County *store=g.caravan.county+572;
+        store->stock[0]=0;store->dry=0;store->cash=0;
+        if(away){
+            accept(END_WALK);
+            accept(NEXT_DAWN);
+            CHECK(f->yielded>0&&f->kin[0].hunger<1000);
+        }else{
+            run(24);
+            CHECK(g.homes.live[0].goal==H_WORK&&g.homes.live[0].commodity==0);
+            run(1800);
+            CHECK(f->yielded>0&&f->kin[0].hunger<1000);
+        }
+    }
+    puts("PASS hungry, broke reed cutter recovers on site and at a distant dawn");
+}
 static void watch(void){
     unsigned acts=0;int distance=100000000;
     int work=0,trade=0,meet=0,shared=0,rest=0,assist=0,inside=0;
@@ -147,7 +171,7 @@ static void watch(void){
 }
 int main(int argc,char **argv){
     if(argc==2&&!strcmp(argv[1],"--trace")){trace();return 0;}
-    controls();guests();individuals();watch();
+    controls();guests();individuals();recovery();watch();
     puts("PASS household agency, reciprocal relationships, inventory, reunions and time away");
     return 0;
 }

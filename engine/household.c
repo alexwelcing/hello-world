@@ -110,6 +110,16 @@ static int transact(Homestead *f,County *c,int j,int sell){
     bump(&f->sales);
     return unit;
 }
+// A worker can give up a shift to glean windfalls. Cash and a stocked
+// store make buying cheaper. An empty store makes the same labour vital.
+// Use the same opportunity cost on a detailed visit and at a distant dawn.
+static int gleaning(const Homestead *f,const County *c,int i){
+    if(f->stock[0]>=2)return 0;
+    const Kin *a=f->kin+i,*b=f->kin+1-i;
+    int urgency=max(a->hunger,b->hunger)/10;
+    int buy=c->stock[0]>2&&c->cash<216&&f->cash>=county_price(c,0);
+    return urgency+(buy?0:42)+(f->stock[0]?0:22)-a->fatigue/32;
+}
 static int make(Homestead *f,County *c,int good,int skill){
     // Drought directly reduces fruit and reed yields. Assistance saves
     // the marginal lot. The best prepared hand is still limited by space.
@@ -179,10 +189,13 @@ void household_dawn(void){
             Kin *a=f->kin+i,*b=f->kin+1-i;
             a->hunger=min(1000,a->hunger+340);
             a->fatigue=max(0,a->fatigue-310);
-            if(a->hunger<940&&a->fatigue<690){
-                int extra=a->peer>=10&&b->hunger<500;
-                make(f,c,j,1+extra+(int)(garden_draw(identity(patch->i,patch->j,i),g.market.day)%3));
-                a->fatigue+=190;
+            int food=gleaning(f,c,i)>84;
+            if((a->hunger<940||food)&&a->fatigue<690){
+                int help=a->peer>=10&&b->hunger<500;
+                int skill=1+help+(int)(garden_draw(identity(patch->i,patch->j,i),g.market.day)%3);
+                // A gleaner replaces normal production for the day.
+                make(f,c,food?FRUIT_IDX:j,skill);
+                a->fatigue+=food?260:190;
             }
             if(f->stock[j]>reserve(j)+1&&transact(f,c,j,1))bump(&h->offscreen);
             if(f->stock[0]<2&&transact(f,c,FRUIT_IDX,0))bump(&h->offscreen);
@@ -321,6 +334,8 @@ static void choose(Homestead *f,int i){
     Wish w={8,H_IDLE,-1,j};
     if(stock<ROOM)prefer(&w,56+need*6-stock*5+tired/5+(int)(r%22)-
         (p->last==H_WORK?35:0)-(c->dry>=4&&j<2?18:0),H_WORK,-1,j);
+    int food=gleaning(f,c,i);
+    if(food>84)prefer(&w,food,H_WORK,-1,FRUIT_IDX);
     if(f->stock[0])prefer(&w,a->hunger/6-35+(int)(r>>4)%12,H_EAT,-1,0);
     prefer(&w,a->fatigue/6-39+(int)(r>>9)%14,H_REST,-1,j);
     if(surplus>0&&c->cash&&c->stock[j]<31&&f->cash<COINS-3)
@@ -331,7 +346,7 @@ static void choose(Homestead *f,int i){
     if(b->hunger>490&&b->hunger>a->hunger+90&&f->stock[0])
         prefer(&w,friendScore+b->hunger/14,H_SHARE,1-i,0);
     if(other->action==H_WORK && a->peer>=0)
-        prefer(&w,friendScore+24+b->fatigue/24+(int)(r%13),H_HELP,1-i,role(1-i));
+        prefer(&w,friendScore+24+b->fatigue/24+(int)(r%13),H_HELP,1-i,other->commodity);
     if(p->company>175&&other->action!=H_REST&&other->action!=H_WALK)
         prefer(&w,friendScore+min(30,p->company/23)-(p->last==H_CHAT?24:0),H_CHAT,1-i,j);
     for(int who=0;who<2;who++){
@@ -369,7 +384,7 @@ static void finish(Homestead *f,int i){
     if(p->action==H_WORK){
         int n=make(f,c,j,1+(int)(garden_draw(seed(i),p->choices)%3)+(p->helped?2:0));
         p->helped=0;bump(&p->chores);
-        a->fatigue=min(1000,a->fatigue+96);
+        a->fatigue=min(1000,a->fatigue+(j==FRUIT_IDX&&role(i)!=j?132:96));
         report(MADE,i,-1,j,n);
     }else if(p->action==H_EAT&&f->stock[0]){
         --f->stock[0];a->hunger=max(0,a->hunger-570);bump(&p->meals);
@@ -404,7 +419,7 @@ static void finish(Homestead *f,int i){
     }else if(p->action==H_HELP&&contact){
         // The assisting hand still completes one unit if the lead worker
         // has finished and hasn't left the bench yet.
-        if(other->action==H_WORK)other->helped=1;
+        if(other->action==H_WORK&&other->commodity==j)other->helped=1;
         else make(f,c,j,1);
         a->fatigue=min(1000,a->fatigue+55);
         adjust(&a->peer,1);adjust(&b->peer,3);p->company=0;
@@ -516,7 +531,7 @@ void household_step(void){
         if(p->action==H_WORK&&!p->helped)for(int j=0;j<2;j++){
             const Walker *v=&g.walk.agent[j];
             if(v->goal==LOOK_AROUND&&a->regard[j]>=3&&dist(p->x,p->z,v->x,v->z)<1450){
-                p->helped=1;bond(a,j,3,1);bump(&h->encounters);report(VISITOR_HELP,i,j+2,role(i),0);
+                p->helped=1;bond(a,j,3,1);bump(&h->encounters);report(VISITOR_HELP,i,j+2,p->commodity,0);
                 break;
             }
         }
