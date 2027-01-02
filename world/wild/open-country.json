@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "moves": [
+    {"id":"draw-leap","name":"Ditch leap","attack":"pounce","reach":4250,"power":18,"wind":23,"cool":97},
+    {"id":"ditch-furrow","name":"Plow furrow","attack":"rush","reach":3600,"power":20,"wind":25,"cool":110},
+    {"id":"fence-hop","name":"Fence hop","attack":"pounce","reach":2500,"power":7,"wind":11,"cool":54},
+    {"id":"headwind","name":"Headwind","attack":"rush","reach":4310,"power":15,"wind":18,"cool":76}
+  ],
+  "species": [
+    {"id":25,"name":"Draw Wolf","move":"draw-leap","body":"hound","coat":"66594d","accent":"a77852","horn":"e4d6ae","scale":1.23,"crest":0,"model":"hunter","speed":143,"nerve":74,"appetite":62,"habitat":"general","weight":7},
+    {"id":26,"name":"Furrow Hog","move":"ditch-furrow","body":"boar","coat":"564431","accent":"b9693c","horn":"e7b978","scale":1.18,"crest":1,"model":"scavenger","speed":92,"nerve":58,"appetite":75,"habitat":"general","weight":10},
+    {"id":27,"name":"Fence Rail","move":"fence-hop","body":"bird","coat":"594d43","accent":"ab5d38","horn":"edd2a0","scale":0.79,"crest":2,"model":"pilferer","speed":170,"nerve":24,"appetite":81,"habitat":"general","weight":12},
+    {"id":28,"name":"Dust Crown","move":"headwind","body":"hare","coat":"c19562","accent":"ddc391","horn":"482f27","scale":1.14,"crest":3,"model":"sentinel","speed":142,"nerve":83,"appetite":36,"habitat":"general","weight":7}
+  ]
+}

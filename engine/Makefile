@@ -3,8 +3,8 @@ comma := ,
 TOOLS ?= $(abspath ../../scratch/toolchain/ftlc/build)
 FTLC ?= $(TOOLS)/stage1
 CROSS ?= $(TOOLS)/cross-wasm32-wasi
-CORE := help.c consign.c yard.c swarm.c letters.c field.c household.c caravan.c market.c bond.c moves.c practice.c pose.c county.c atlas.c handling.c compound.c physics.c dynamics.c garden.c wire.c progress.c den.c walk.c survey.c trail.c
-HEADERS := help.h consign.h yard.h letters.h letters.inc field.h household.h caravan.h market.h bond.h moves.h pose.h catalog.h atlas.h handling.h compound.h physics.h dynamics.h api.h internal.h plots.h survey.h trail.h
+CORE := wild.c help.c consign.c yard.c swarm.c letters.c field.c household.c caravan.c market.c bond.c moves.c practice.c pose.c county.c atlas.c handling.c compound.c physics.c dynamics.c garden.c wire.c progress.c den.c walk.c survey.c trail.c
+HEADERS := wild.h wild_cards.inc wild_policy.h wild_weights.inc help.h consign.h yard.h letters.h letters.inc field.h household.h caravan.h market.h bond.h moves.h pose.h catalog.h atlas.h handling.h compound.h physics.h dynamics.h api.h internal.h plots.h survey.h trail.h
 FLAGS := -std=c23 -Wall -Wextra
 EXPORTS := garden_stead garden_address garden_card garden_farm garden_init garden_step garden_get garden_morph garden_visit garden_buffer garden_save garden_load garden_record garden_replay
 
@@ -17,6 +17,10 @@ build:
 	mkdir -p build
 build/garden.wasm: $(CORE) $(HEADERS) | build
 	$(CROSS) $(FLAGS) -Os -mexec-model=reactor -Wl,--max-memory=16384000,-z,stack-size=8388608 $(addprefix -Wl$(comma)--export=,$(EXPORTS)) $(CORE) -o $@
+build/wild-seed: $(CORE) $(HEADERS) wild_capture.c build/wild_base.inc | build
+	$(FTLC) $(FLAGS) -O3 -DWILD_CAPTURE -DWILD_SEED $(CORE) wild_capture.c -lm -o $@
+build/wild-capture: $(CORE) $(HEADERS) wild_capture.c | build
+	$(FTLC) $(FLAGS) -O3 -DWILD_CAPTURE $(CORE) wild_capture.c -lm -o $@
 build/garden: $(CORE) $(HEADERS) cli.c | build
 	$(FTLC) $(FLAGS) -O3 $(CORE) cli.c -lm -o $@
 versions:

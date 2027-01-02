@@ -1,0 +1,109 @@
+# Tracks in the dooryard
+
+*Pocket circular for the fruit belt, the wheat country and the farms along the cut*
+
+Count the apples when you come through the gate. Count them again when you leave. Between those two figures lies most of what you'll learn about your company.
+
+At a farm, follow the **tracks**. Look for three to six visitors. The same band comes back to that address. They carry their hunger, fear and trust from one visit to the next.
+
+## One apple, two paws
+
+**Tap a visitor** to toss one fruit short of its feet. Another mouth can get there first. Watch who eats. A meal eases hunger, clears fear and builds trust. Come back with a tired companion. A visitor that trusts the pair may fall in beside one of them and ease the work of the road.
+
+**Mind the pantry.** A raider at the bins can take one fruit if the house has more than two. Turn it with a sweep or try a fruit of your own. The household keeps its last two against a raid.
+
+**Watch the dirt.** Two ochre scratches mark a wind-up. Holding a guard too early can leave you standing bare when the blow lands.
+
+| Gesture on a visitor | What to expect |
+| --- | --- |
+| Hold | A short guard. One monster can cover the other within 2.35 metres. |
+| Swipe sideways | A close sweep against that visitor. A clean hit can stop a wind-up. |
+| Swipe up | At 6 XP, a vault and a landing blow against nearby visitors. Below 6 XP the monster sweeps. |
+
+Pip and Brin need room to close in and time to recover. A swing can miss. Driving a visitor off costs trust and frightens it. Watch a while before using a heavy paw.
+
+## Six ways to get caught
+
+| Sign | Best chance |
+| --- | --- |
+| Rush | A low charge down a line. A stool or crate in its path can take the hit and go tumbling. |
+| Pounce | Watch the landing. Let the feet leave the ground before guarding. The same stool offers little help. |
+| Stomp | The forequarters rise. Sweep close before the blow spreads out from the feet. |
+| Spit | A bright seed flies straight. Solid furniture can catch it. Guard late at long range. |
+| Hook | The animal aims at a spot and drags a caught monster closer. Guard as the wind-up ends. |
+| Shriek | A hit can spook the rest of the band. Cover both companions if they're close enough. |
+
+## Where to look
+
+A **pilferer** often makes for the bins. A **sentinel** is bolder with company. A **scavenger** may trail a friendly paw. A **hunter** is more apt to press a challenge. Even a hunter can be hungry enough to take supper.
+
+Try the ground named here first. Any of these visitors may stray. The last column gives the blow and how long you have from the first scratch in the dirt to its release, *if* the visitor chooses a fight.
+
+### Orchard packing house
+
+| Visitor | Field mark and habit | Blow · wind-up |
+| --- | --- | --- |
+| Russet Shrike | Copper bird, fan crest · pilferer | Spit · 0.85 s |
+| Graft Jack | Tan hare, pale branches · scavenger | Pounce · 0.7 s |
+| Barkhide | Heavy brown hog, ruffed back · sentinel | Stomp · 1.3 s |
+| Thorn Cur | Dark hound, ivory hooks · hunter | Hook · 0.75 s |
+
+### Washhouse
+
+| Visitor | Field mark and habit | Blow · wind-up |
+| --- | --- | --- |
+| Clothespin | Little grey hare, black hooks · pilferer | Hook · 0.95 s |
+| Bluing Hound | Slate coat, pale blue mane · scavenger | Spit · 1.1 s |
+| Boiler Loon | Black bird, brass crown · sentinel | Shriek · 0.75 s |
+| Lye Hog | Ash coat, cream fan · hunter | Rush · 1 s |
+
+### Wheelwright shop
+
+| Visitor | Field mark and habit | Blow · wind-up |
+| --- | --- | --- |
+| Hubcap Cur | Grey hound, rust fan · scavenger | Rush · 0.7 s |
+| Tarback | Coal hog, hooked crown · sentinel | Spit · 1.3 s |
+| Hobnail Crow | Small blue-black bird · pilferer | Stomp · 0.6 s |
+| Hacksaw Jack | Red hare, forked crown · hunter | Shriek · 1.05 s |
+| Chainjaw | Brown hound, brass antlers · hunter | Hook · 0.95 s |
+
+### Hay barn
+
+| Visitor | Field mark and habit | Blow · wind-up |
+| --- | --- | --- |
+| Sackcloth Hound | Tow-coloured mane · scavenger | Shriek · 0.65 s |
+| Hayfork Sow | Wide hog, forked tines · sentinel | Hook · 1.1 s |
+| Rafter Kite | Tall bird, red shoulders · hunter | Pounce · 1.2 s |
+| Straw Thief | Little wheat-coloured hare · pilferer | Rush · 0.5 s |
+| Ballast Hog | Black hog, amber hooks · scavenger | Stomp · 1.45 s |
+
+### Farm kitchen
+
+| Visitor | Field mark and habit | Blow · wind-up |
+| --- | --- | --- |
+| Dripping Thief | Little brown hound, hooked crest · pilferer | Stomp · 0.8 s |
+| Stovebelly | Iron-grey hog, ember fan · sentinel | Pounce · 1.5 s |
+| Spoonbill Jay | Slate bird, golden bill · scavenger | Hook · 0.6 s |
+| Cayenne Jack | Pepper-red hare, black antlers · hunter | Spit · 0.9 s |
+
+### Survey office
+
+| Visitor | Field mark and habit | Blow · wind-up |
+| --- | --- | --- |
+| Plumb Hound | Charcoal coat, bone crown · sentinel | Pounce · 0.95 s |
+| Inkspot Pig | Tan hog, dark mane · pilferer | Shriek · 0.85 s |
+| Picket Crane | Tall buff bird, red fan · scavenger | Rush · 0.85 s |
+| Peg Antler | Chestnut hare, ivory hooks · hunter | Stomp · 1.15 s |
+| Whistlewing | Black bird, red and gold fan · sentinel | Shriek · 1.15 s |
+
+### Any farm
+
+| Visitor | Field mark and habit | Blow · wind-up |
+| --- | --- | --- |
+| Draw Wolf | Rangy grey hound, rough mane · hunter | Pounce · 1.15 s |
+| Furrow Hog | Brown hog, honey horns · scavenger | Rush · 1.25 s |
+| Fence Rail | Tiny bird, pale antlers · pilferer | Pounce · 0.55 s |
+| Dust Crown | Sand-coloured hare, straw fan · sentinel | Rush · 0.9 s |
+| Ash Hopper | Little ash-grey hare, pale mane · pilferer | Spit · 0.75 s |
+
+*One last observation. A Stovebelly takes a second and a half to gather itself. A Straw Thief needs just half a second. If you mean to study both, start with the hog.*

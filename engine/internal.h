@@ -12,6 +12,7 @@
 #include "letters.h"
 #include "consign.h"
 #include "help.h"
+#include "wild.h"
 
 // One list is shared by the codec and checkpoint mismatch reporter. Wire fields
 // have fixed widths. Their order must stay frozen for save version 1.
@@ -98,6 +99,7 @@ typedef struct {
     Yard yard;
     int32_t help_control;
     Consign consign;
+    Wildlife wild;
     Atlas atlas;
 } Garden;
 #undef DECLARE
@@ -112,7 +114,9 @@ enum {
     YARD_BYTES=4092, YARD_SNAPSHOT=HOME_SNAPSHOT+YARD_BYTES,
     YARD_MAX=YARD_SNAPSHOT+PATCH_LIMIT*HOME_STRIDE,
     CONSIGN_BYTES=9216, CONSIGN_SNAPSHOT=YARD_SNAPSHOT+CONSIGN_BYTES,
-    MAX_SNAPSHOT=CONSIGN_SNAPSHOT+PATCH_LIMIT*HOME_STRIDE,
+    CONSIGN_MAX=CONSIGN_SNAPSHOT+PATCH_LIMIT*HOME_STRIDE,
+    WILD_BYTES=99384, WILD_SNAPSHOT=CONSIGN_SNAPSHOT+WILD_BYTES,
+    MAX_SNAPSHOT=WILD_SNAPSHOT+PATCH_LIMIT*HOME_STRIDE,
     STATE=16, RELATIONS=528, MOTOR=1552, MIND=5648, SKILLS=54800, TRACE=58896,
     SCHEMA=1, MODEL=1, POLICY=1, BASIS=1, MATERIAL=1, BEND=1,
     MAX_TICK=0x3fffffff
@@ -121,6 +125,9 @@ enum {
 // Old patch-only schemas have distinct residues modulo PATCH_BYTES.
 // The new household and patch stride has a common divisor of 12 with the
 // old stride. Its unique starting residue keeps all lengths unambiguous.
+static_assert(WILD_BYTES%12==0 && WILD_BYTES%HOME_STRIDE!=0 &&
+              (WILD_BYTES+CONSIGN_BYTES)%HOME_STRIDE!=0 &&
+              (WILD_BYTES+CONSIGN_BYTES+YARD_BYTES)%HOME_STRIDE!=0);
 static_assert(CONSIGN_BYTES%12==0 && CONSIGN_BYTES%HOME_STRIDE!=0 &&
               (YARD_BYTES+CONSIGN_BYTES)%HOME_STRIDE!=0);
 static_assert(YARD_BYTES%12==0 && YARD_BYTES%HOME_STRIDE!=0);
@@ -138,7 +145,8 @@ static inline int fits_atlas(int length,int start) {
 static inline int snapshot_schema(int length) {
     return length==SNAPSHOT ? SCHEMA : length==PHYSICAL_SNAPSHOT ? 2 :
         length==HANDLING_SNAPSHOT ? 3 :
-        length>=CONSIGN_SNAPSHOT && length<=MAX_SNAPSHOT && (length-CONSIGN_SNAPSHOT)%HOME_STRIDE==0 ? 9 :
+        length>=WILD_SNAPSHOT && length<=MAX_SNAPSHOT && (length-WILD_SNAPSHOT)%HOME_STRIDE==0 ? 10 :
+        length>=CONSIGN_SNAPSHOT && length<=CONSIGN_MAX && (length-CONSIGN_SNAPSHOT)%HOME_STRIDE==0 ? 9 :
         length>=YARD_SNAPSHOT && length<=YARD_MAX && (length-YARD_SNAPSHOT)%HOME_STRIDE==0 ? 8 :
         length>=HOME_SNAPSHOT && length<=HOME_MAX && (length-HOME_SNAPSHOT)%HOME_STRIDE==0 ? 7 :
         fits_atlas(length,CARAVAN_SNAPSHOT) ? 6 :
@@ -147,6 +155,7 @@ static inline int snapshot_schema(int length) {
 }
 
 extern Garden g;
+int wild_valid(const Garden *s);
 uint32_t seeded_draw(uint32_t seed,uint32_t stream,uint32_t counter);
 uint32_t garden_draw(uint32_t stream,uint32_t counter);
 void put32(uint8_t *p, uint32_t word);

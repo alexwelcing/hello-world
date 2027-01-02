@@ -1,6 +1,6 @@
 # FTLC Garden engine
 
-Garden v1 is a deterministic, two-resident C23 baseline. It runs on the player's device. Native FTLC produces the reference simulation and the browser runs the same C source through FTLC's experimental Wasm compiler. There is no learned model in this build.
+Garden v1 is a deterministic, two-resident C23 baseline. It runs on the player's device. Native FTLC produces the reference simulation and the browser runs the same C source through FTLC's experimental Wasm compiler. The two residents keep their native controller. [Wildlife](wild.c) uses small [quantized policies](wild_policy.h) trained offline. See the [training workshop](../world/wild-goals/README.md).
 
 ## Reproduce
 
@@ -419,3 +419,11 @@ node --test tests/witness-art.mjs tests/yard-art.mjs tests/household-scene.mjs
 With the build served by `npm start`, run `node tests/shipment-touch.mjs` in a second terminal. The test closes the first tab and restores offline in a new tab, then checks both control saves and home isolation. Set SHIPMENT_SHOTS to a directory to capture the sequence.
 
 The county sweep restores one seed-42 post-delivery state per condition for each target, sampling one distinct farm in each county. It counts physical second assists in 240 idle motor steps (four seconds) before checking the reply link. The freight comparison waits longer to allow spontaneous cooperation. Native cross-location cases use seeds 9 and 14. These are matched deterministic interventions, with no parameter fitting, independent population estimate or claim of learned behavior.
+
+## Wildlife at working farms
+
+[Species cards](../world/wild/README.md) compile to the same stable IDs in C and JavaScript. A farm samples a band of three to six species on first encounter. Save schema 10 adds 99,384 bytes when tracking has been enabled, including four bytes per member per surveyed address for species, trust, hunger and fear. The active pack also preserves motion, decisions, action timers, loose food and projectiles. Away from the farm these encounters are dormant. Slots in existing saves retain their species when a new pack is added.
+
+Intents 171 and 172 begin tracking and stand down. For a targeted gesture, send 180 + 12 × action + 6 × resident + member index. Actions in order are sweep, vault, guard and offer. The simulation checks resources, proximity, cooldowns, terrain and other bodies. A pantry theft debits the household and updates consignment accounting. Getter fields 1382–1399 describe the encounter and 1400–1519 contain six 20-word body records. Rendering and gesture recognition never determine damage or which animal gets a meal.
+
+The field recorder is compiled into the offline training binary only. Its observations include contact outcomes from ordinary FTLC visits. The shipping models select short-term intentions and cost 3,088 bytes in total. They do not optimize a whole campaign. Run `npm run wild:train` from the repository root to reproduce the generation and rebuild native and Wasm binaries.

@@ -29,8 +29,9 @@ function send(type,values={}){worker.postMessage({type,...values})}
 function start(flags=0,rehearsal=false){
   const route=new URLSearchParams(location.search).get('yard')
   const shipment=new URLSearchParams(location.search).get('shipment')
+  const wild=new URLSearchParams(location.search).get('wild')
   const yard=route==='1'||route==='practice'||['seen','unseen','forget'].includes(shipment)
-  send('init',{flags,rehearsal:rehearsal||route==='practice',seed:42,yard,shipment,hidden:document.hidden||paused||lost})
+  send('init',{flags,rehearsal:rehearsal||route==='practice',seed:42,yard,shipment,wild,hidden:!ready||document.hidden||paused||lost})
 }
 function message(text,ms=2200){
   $('#notice').textContent=text;$('#notice').hidden=false;showUntil=performance.now()+ms
@@ -128,9 +129,9 @@ function sound(){
   $('#sound').innerHTML=icon(muted?'mute':'volume')
   $('#sound').setAttribute('aria-label',muted?'Enable sound':'Mute sound')
 }
-let suspended=document.hidden
+let suspended=true
 function syncPause(){
-  const next=document.hidden||paused||lost
+  const next=!ready||document.hidden||paused||lost
   if(next===suspended)return
   suspended=next
   send('pause',{hidden:next})
@@ -291,6 +292,8 @@ function frame(now){
   if(!ready&&submitted){
     ready=true;$('#loading').hidden=true;$('#hud').hidden=false
     samples.firstReady=performance.now()
+    // First visible frame starts the encounter, even on a slow shader build.
+    syncPause()
     frameTime=0
     update()
     return

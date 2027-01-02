@@ -297,8 +297,9 @@ static void steer(FarmWalk *w,int i) {
         }
     }
     int u,v;
-    int offering=offer_side(w,i,&x,&z);
-    int receiving=!offering&&offer_side(w,1-i,&u,&v);
+    int tracking=wild_steer(i,&x,&z);
+    int offering=!tracking&&offer_side(w,i,&x,&z);
+    int receiving=!tracking&&!offering&&offer_side(w,1-i,&u,&v);
     int dx=0,dz=0;
     int found=!p->pause && route(w->site,p,other,&x,&z);
     // Stagger a simultaneous exchange through the centre room. If
@@ -339,6 +340,12 @@ static void steer(FarmWalk *w,int i) {
 
 static void update(FarmWalk *w,int i) {
     Walker *p=&w->agent[i];
+    // Pick up the tracks through the existing doorway, even if an animal
+    // was asleep indoors when the player spotted the band.
+    if(g.wild.following && g.wild.pack.count && !g.practice && w->path.phase==STAY){
+        if(p->z<=4200 && p->goal!=OUTBOUND)seek(p,OUTBOUND,0,4910);
+        if(p->z>4200 && (p->pause || p->goal!=YARD))seek(p,YARD,i?-1540:1540,7600);
+    }
     steer(w,i);
     if(p->goal==ASSEMBLE)return;
     if (p->pause) {

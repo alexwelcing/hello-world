@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "moves": [
+    {"id":"tie-dog","name":"Tie-dog drag","attack":"hook","reach":2750,"power":12,"wind":19,"cool":72},
+    {"id":"boiler-scream","name":"Boiler scream","attack":"shriek","reach":3650,"power":11,"wind":23,"cool":108},
+    {"id":"clinker-skip","name":"Clinker skip","attack":"spit","reach":4830,"power":13,"wind":15,"cool":67},
+    {"id":"sleeper-split","name":"Sleeper split","attack":"stomp","reach":2480,"power":24,"wind":29,"cool":94}
+  ],
+  "species": [
+    {"id":225,"name":"Chainjaw","move":"tie-dog","body":"hound","coat":"433733","accent":"bd7540","horn":"d9b77a","scale":1.13,"crest":2,"model":"hunter","speed":104,"nerve":65,"appetite":48,"habitat":"wheelwright","weight":9},
+    {"id":226,"name":"Whistlewing","move":"boiler-scream","body":"bird","coat":"293133","accent":"a93720","horn":"efc568","scale":1.18,"crest":3,"model":"sentinel","speed":121,"nerve":77,"appetite":28,"habitat":"survey","weight":10},
+    {"id":227,"name":"Ash Hopper","move":"clinker-skip","body":"hare","coat":"78665e","accent":"ddd5c8","horn":"451e16","scale":0.81,"crest":0,"model":"pilferer","speed":143,"nerve":25,"appetite":86,"habitat":"general","weight":8},
+    {"id":228,"name":"Ballast Hog","move":"sleeper-split","body":"boar","coat":"352b23","accent":"cd873d","horn":"f1d7ad","scale":1.31,"crest":1,"model":"scavenger","speed":64,"nerve":88,"appetite":78,"habitat":"barn","weight":11}
+  ]
+}

@@ -27,7 +27,7 @@ int practice_live(void){return g.practice==1;}
 int practice_enabled(void){return g.practice!=0;}
 
 void practice_reward(int i,int skill,int bonus) {
-    if((!practice_enabled() && g.yard.state!=2) || (unsigned)i>1 || (unsigned)skill>=4 || (unsigned)bonus>3)return;
+    if((!practice_enabled() && g.yard.state!=2 && !g.wild.pack.swing) || (unsigned)i>1 || (unsigned)skill>=4 || (unsigned)bonus>3)return;
     Resident *r=g.residents+i;
     int32_t *count[]={&r->leaps,&r->doubles,&r->sweeps,&r->dives};
     if(*count[skill]>=CREDIT_LIMIT)return;

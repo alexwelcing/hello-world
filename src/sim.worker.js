@@ -41,7 +41,7 @@ function restore(core, bytes, flags, control) {
 
 function publish(events = 0, recipe = false) {
   const { core, flags, rehearsal, revision } = current
-  const s = new Int32Array((core.garden_get(1348)||core.garden_get(1370)||core.garden_get(1360)||core.garden_get(1366)) ? 1382 : core.garden_get(978) ? 1348 : core.garden_get(960) ? 978 : core.garden_get(718) ? 960 : core.garden_get(592) ? 718 : core.garden_get(456) ? 592 : core.garden_get(448) ? 448 : core.garden_get(HANDLING) > 0 ? 336 : core.garden_get(OBJECTS) > 0 ? 208 : 144)
+  const s = new Int32Array(core.garden_get(1382)?1520:(core.garden_get(1348)||core.garden_get(1370)||core.garden_get(1360)||core.garden_get(1366)) ? 1382 : core.garden_get(978) ? 1348 : core.garden_get(960) ? 978 : core.garden_get(718) ? 960 : core.garden_get(592) ? 718 : core.garden_get(456) ? 592 : core.garden_get(448) ? 448 : core.garden_get(HANDLING) > 0 ? 336 : core.garden_get(OBJECTS) > 0 ? 208 : 144)
   for (let i = 0; i < s.length; i++) s[i] = core.garden_get(i)
   s[EVENTS] = events // never reissue a prior award on restore or resume
   const state = { type: 'state', s, events, flags, rehearsal, revision, paused: hidden }
@@ -97,7 +97,9 @@ async function init(msg) {
   const yard=!!msg.yard && flags===0
   const trial=yard&&['seen','unseen','forget'].includes(msg.shipment)?msg.shipment:null
   const control=trial==='unseen'?1:trial==='forget'?2:0
-  const key = (trial?'shipment:'+trial+':':yard?'yard:':'')+(rehearsal ? 'practice:' : 'home:') + flags
+  const tracks=!yard&&!flags&&!rehearsal&&/^[0-9]{1,4}-[0-9]{1,4}$/.test(msg.wild)?msg.wild.split('-').map(Number):null
+  const trip=tracks&&tracks[0]>=1&&tracks[0]<=1000&&tracks[1]>=1&&tracks[1]<=4096?tracks:null
+  const key = (trip?'wild:'+trip.join('-')+':':trial?'shipment:'+trial+':':yard?'yard:':'')+(rehearsal ? 'practice:' : 'home:') + flags
   blocked = { resume: () => init(msg) }
   const [core, prior] = await Promise.all([engine(), readHead(key)])
   const session = { core, key, flags, control, rehearsal, parent: prior?.id ?? null,
@@ -106,6 +108,12 @@ async function init(msg) {
     core.garden_init(seed, flags | (control<<3))
     // Enter by the ordinary road. Never edit a home save or fabricate a
     // snapshot. Use an explicit break at the ruts in this opt-in arrival.
+    if(trip){
+      const address=core.garden_farm(...trip)
+      for(const action of [90,address,171]){
+        if(!action||!(core.garden_step(action)&ACCEPT))throw Error('Tracks unavailable at this farm.')
+      }
+    }
     if(yard){
       core.garden_step(90)
       core.garden_step(core.garden_farm(921,4))
@@ -207,6 +215,19 @@ async function command(msg) {
       await persist(current,msg.type,events)
     }
     self.postMessage({type:msg.type+'Result',accepted,stale})
+    return
+  }
+  if(msg.type==='wild'){
+    const {core,trace}=current
+    const {intent,site,serial}=msg
+    if(hidden||!Number.isInteger(intent)||!site||site!==core.garden_get(849)||
+       !(intent===171||intent===172||intent>=180&&intent<228))return
+    if(intent!==171&&serial!==core.garden_get(1398))return
+    due+=motorMs
+    const events=core.garden_step(intent)
+    trace.push(intent,core.garden_record())
+    if(events&ACCEPT)await persist(current,'tracks',events)
+    else publish(events)
     return
   }
   if(msg.type==='followMark'){

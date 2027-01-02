@@ -1,0 +1,13 @@
+#wildTrack{position:absolute;right:max(var(--gap),env(safe-area-inset-right));top:calc(var(--gap) + 60px + env(safe-area-inset-top));display:flex;align-items:center;gap:6px;font:600 15px Garden,Georgia,serif;color:#ffecc2;background:#261e16db;border:1px solid #d7b47999;padding:0 10px}
+@media(max-width:530px) and (min-height:521px){#denControls.hasReturn:not(.tracking) #wildTrack{top:calc(var(--gap) + 199px + env(safe-area-inset-top))}}
+#wildTrack svg{width:21px;height:21px}
+#denControls.withHost #wildTrack,#denControls.tracking :is(#walkMoves,#farmFamily,#farmTrade,#previousFarm){display:none}
+#walkLens #wildGuard{font-size:16px;color:#ffd895;min-width:81px;padding:0 9px;border-inline:1px solid #c2a17288}
+#walkLens #wildGuard:disabled{opacity:.56}
+#wildSign{pointer-events:none;position:absolute;top:0;left:0;transform:translate(-50%,-100%);text-align:center;white-space:nowrap;color:#ffedc5;background:#221c16df;font:600 15px Garden,Georgia,serif;padding:4px 9px;border-block:1px solid #c7a467cc;text-shadow:0 1px 3px #250f08}
+#wildSign:after{content:"";position:absolute;left:50%;bottom:-9px;height:9px;border-left:1px solid currentColor}
+#wildSign small{display:block;font:700 12px Nunito,sans-serif;color:#efd296}
+#wildSign.danger{border-color:#ffa36a;background:#572412ec}
+#wildSign.danger small{color:#ffe9ce}
+@media(max-width:375px){#wildTrack{font-size:14px;padding:0 7px}#wildTrack svg{display:none}.tracking #walkCaption{font-size:14px}}
+@media(max-height:520px){#wildTrack{top:auto;bottom:calc(var(--gap) + env(safe-area-inset-bottom))}.tracking #walkCaption{left:0;bottom:59px}}

@@ -1,3 +1,4 @@
+import {wildlife} from '../wild/art.js'
 import {household} from '../households/scene.js'
 import {scuffs} from './scuff.js'
 import {roomPlay} from './playfield.js'
@@ -45,6 +46,7 @@ export function ensemble(stage,scene,plains){
   stage.add(company)
   const follow=tracker(),play=roomPlay(company,plains.backplate),dust=scuffs(company)
   const family=household(company,plains),yard=yardStage(company,plains)
+  const wild=wildlife(company,plains)
   const contactPose=new Float32Array(448)
   const freight=freightPack(plains.propMaterial)
   const level=()=>0
@@ -63,6 +65,7 @@ export function ensemble(stage,scene,plains){
     story=null;lastPhase=0;follow.clear()
     deckLens=null
     play.relight(null,0,null)
+    wild.hide()
     family.hide()
     yard.hide()
     dust.hide()
@@ -91,7 +94,8 @@ export function ensemble(stage,scene,plains){
     yard.pose(s,story,clock,dt,reduced)
     const live=s[115]===6&&s[208]===1
     const active=live||s[208]===2||!!story.yardPose
-    const pose=active?supportPose(s,story,story.yardPose||story.pose||s,play.bodies,contactPose):null
+    const contact=active?supportPose(s,story,story.yardPose||story.pose||s,play.bodies,contactPose):null
+    const pose=wild.prepare(s,story,contact,clock,dt,reduced)
     if(!live)deckLens=null
     if(live){
       story.open=ramp(0,40,s[210])
@@ -197,6 +201,7 @@ export function ensemble(stage,scene,plains){
       for(const key of keys)u[key].value.lerp(light[key],inside)
       u.sunDir.value.normalize()
     })
+    wild.project(story,place)
     play.pads(residents)
   }
   function stats(){
@@ -205,9 +210,9 @@ export function ensemble(stage,scene,plains){
     return {...h,site:journey?.id,cell:journey?[journey.i,journey.j]:null,focus:story?.focus,room:story?.room||h.room,shot:h.tour?'walk':story?.shot.name||'bend',
       open:story?.open||0,phase:lastPhase,age:lastAge,
       eye:story?.shot.eye,aim:story?.shot.aim,objects:play.hits,cast:story?.cast.map(a=>a.pos),
-      yard:yard.points,hostFocus:family.focus,hosts:family.positions(),hostPoints:family.points}
+      yard:yard.points,wild:wild.points,hostFocus:family.focus,hosts:family.positions(),hostPoints:family.points}
   }
-  return {play,yard,stageActors,project,stats,release,
+  return {play,yard,wild,stageActors,project,stats,release,
     follow(i){family.watch(-1);follow.follow(i)},get active(){return !!story},
     watchHost:family.watch,hosts:family.points,get hostFocus(){return family.focus}}
 }

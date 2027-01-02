@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "moves": [
+    {"id":"chaff-cough","name":"Chaff cough","attack":"shriek","reach":2250,"power":6,"wind":13,"cool":71},
+    {"id":"bale-tine","name":"Bale tine","attack":"hook","reach":2470,"power":16,"wind":22,"cool":96},
+    {"id":"loft-dive","name":"Loft dive","attack":"pounce","reach":3780,"power":19,"wind":24,"cool":98},
+    {"id":"stubble-sprint","name":"Stubble sprint","attack":"rush","reach":3040,"power":8,"wind":10,"cool":53}
+  ],
+  "species": [
+    {"id":13,"name":"Sackcloth Hound","move":"chaff-cough","body":"hound","coat":"99653f","accent":"d6b176","horn":"4f3628","scale":1.06,"crest":0,"model":"scavenger","speed":101,"nerve":51,"appetite":72,"habitat":"barn","weight":13},
+    {"id":14,"name":"Hayfork Sow","move":"bale-tine","body":"boar","coat":"695146","accent":"dd9755","horn":"e8d2a6","scale":1.27,"crest":2,"model":"sentinel","speed":81,"nerve":75,"appetite":35,"habitat":"barn","weight":8},
+    {"id":15,"name":"Rafter Kite","move":"loft-dive","body":"bird","coat":"382724","accent":"b84c2c","horn":"fad382","scale":1.2,"crest":1,"model":"hunter","speed":150,"nerve":64,"appetite":45,"habitat":"barn","weight":11},
+    {"id":16,"name":"Straw Thief","move":"stubble-sprint","body":"hare","coat":"ad8652","accent":"efc882","horn":"583622","scale":0.81,"crest":3,"model":"pilferer","speed":171,"nerve":23,"appetite":84,"habitat":"barn","weight":17}
+  ]
+}

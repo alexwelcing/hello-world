@@ -60,6 +60,8 @@ static_assert(PATCH_WORDS==0 PATCH_FIELDS(WORD,p));
 static_assert(HOME_HEADER+4*HOME_WORDS<=512 && HOME_BYTES==4*FARM_WORDS);
 static_assert(sizeof(g.homes.records)/sizeof(g.homes.records[0])==PATCH_LIMIT);
 enum { YARD_MAGIC=0x44524159, YARD_WORDS=0 YARD_FIELDS(WORD), BODY_WORDS_Y=0 YARD_BODY_FIELDS(WORD) };
+enum { WILD_MAGIC=0x31444c57 };
+static_assert(sizeof(Wildlife)+4<=WILD_BYTES);
 enum { CONSIGN_MAGIC=0x31474953, CLAIM_WORDS=0 CLAIM_FIELDS(WORD),
        CONSIGN_WORDS=0 CONSIGN_FIELDS(WORD), HELP_MAGIC=0x31504c48 };
 static_assert(16+4*(CONSIGN_WORDS+CLAIM_WORDS*CLAIM_LIMIT)+2*PATCH_LIMIT<=CONSIGN_BYTES);
@@ -256,6 +258,7 @@ static int has_physics(const Garden *s) {
 }
 
 static int patch_start(void) {
+    if(g.wild.ready)return WILD_SNAPSHOT;
     if(g.consign.ready)return CONSIGN_SNAPSHOT;
     if(g.yard.visits)return YARD_SNAPSHOT;
     if(g.homes.ready)return HOME_SNAPSHOT;
@@ -375,6 +378,19 @@ int garden_save(void) {
                     bytes[k++]=(uint8_t)w;bytes[k++]=(uint8_t)(w>>8);
                 }
                 while(k<CONSIGN_SNAPSHOT)bytes[k++]=0;
+                if(g.wild.ready){
+                    put32(bytes+k,WILD_MAGIC);k+=4;
+                    WRITE(wild.ready) WRITE(wild.following) WRITE(wild.revision)
+#define SAVE_PACK(field) WRITE(wild.pack.field)
+#define SAVE_BODY(field) WRITE(wild.pack.b[i].field)
+                    PACK_FIELDS(SAVE_PACK)
+                    for(int i=0;i<WILD_LIMIT;i++){CRITTER_FIELDS(SAVE_BODY)}
+#undef SAVE_BODY
+#undef SAVE_PACK
+                    int n=g.atlas.count*WILD_LIMIT*4;
+                    copy(bytes+k,(const uint8_t *)g.wild.memory,n);k+=n;
+                    while(k<WILD_SNAPSHOT)bytes[k++]=0;
+                }
             }
         }
         for (int i=0;i<g.atlas.count;i++) {
@@ -469,6 +485,7 @@ int garden_load(int length) {
     staging.market=(Market){0};
     memset(&staging.yard,0,sizeof staging.yard);
     memset(&staging.consign,0,sizeof staging.consign);
+    memset(&staging.wild,0,sizeof staging.wild);
     memset(&staging.post,0,sizeof staging.post);
     staging.practice=0;
     memset(staging.move,0,sizeof staging.move);
@@ -491,7 +508,7 @@ int garden_load(int length) {
         if ((schema==3 && staging.handling.ready!=1) || !zeroes(bytes+k,HANDLING_SNAPSHOT-k)) return 0;
     }
     if (schema>=4) {
-        int start=schema==9?CONSIGN_SNAPSHOT:schema==8?YARD_SNAPSHOT:schema==7?HOME_SNAPSHOT:schema==6?CARAVAN_SNAPSHOT:
+        int start=schema==10?WILD_SNAPSHOT:schema==9?CONSIGN_SNAPSHOT:schema==8?YARD_SNAPSHOT:schema==7?HOME_SNAPSHOT:schema==6?CARAVAN_SNAPSHOT:
             schema==5?MARKET_SNAPSHOT:ATLAS_SNAPSHOT;
         int count=(length-start)/(schema>=7?HOME_STRIDE:PATCH_BYTES);
         if (get32(bytes+HANDLING_SNAPSHOT)!=ATLAS_MAGIC ||
@@ -552,7 +569,7 @@ int garden_load(int length) {
 #undef READ_HOME
             if(staging.homes.ready!=1 || !zeroes(bytes+k,HOME_SNAPSHOT-k))return 0;
             k=HOME_SNAPSHOT;
-            if(schema==8||(schema==9&&get32(bytes+k)==YARD_MAGIC)){
+            if(schema==8||(schema>=9&&get32(bytes+k)==YARD_MAGIC)){
                 if(get32(bytes+k)!=YARD_MAGIC || get32(bytes+k+4)!=1 || get32(bytes+k+8)!=29)return 0;
                 k+=12;
 #define READ_Y(field) READ(yard.field)
@@ -564,7 +581,7 @@ int garden_load(int length) {
                 if(!staging.yard.visits||!zeroes(bytes+k,YARD_SNAPSHOT-k))return 0;
                 k=YARD_SNAPSHOT;
             }
-            if(schema==9){
+            if(schema>=9){
                 if(!zeroes(bytes+k,YARD_SNAPSHOT-k))return 0;
                 k=YARD_SNAPSHOT;
                 if(get32(bytes+k)!=CONSIGN_MAGIC||get32(bytes+k+4)!=1||
@@ -582,6 +599,21 @@ int garden_load(int length) {
                 }
                 if(staging.consign.ready!=1||!zeroes(bytes+k,CONSIGN_SNAPSHOT-k))return 0;
                 k=CONSIGN_SNAPSHOT;
+                if(schema==10){
+                    if(get32(bytes+k)!=WILD_MAGIC)return 0;
+                    k+=4;
+                    READ(wild.ready) READ(wild.following) READ(wild.revision)
+#define LOAD_PACK(field) READ(wild.pack.field)
+#define LOAD_BODY(field) READ(wild.pack.b[i].field)
+                    PACK_FIELDS(LOAD_PACK)
+                    for(int i=0;i<WILD_LIMIT;i++){CRITTER_FIELDS(LOAD_BODY)}
+#undef LOAD_BODY
+#undef LOAD_PACK
+                    int n=count*WILD_LIMIT*4;
+                    copy((uint8_t *)staging.wild.memory,bytes+k,n);k+=n;
+                    if(!zeroes(bytes+k,WILD_SNAPSHOT-k))return 0;
+                    k=WILD_SNAPSHOT;
+                }
             }
         }
         for (int i=0;i<count;i++) {
@@ -605,7 +637,7 @@ int garden_load(int length) {
         (schema>=4 && !atlas_valid(&staging)) || (schema>=5 && !market_valid(&staging)) ||
         (schema>=6 && !caravan_valid(&staging)) ||
         (schema>=7 && !household_valid(&staging)) || ((schema==8||staging.yard.visits) && !yard_valid(&staging)) ||
-        (schema==9 && !consign_valid(&staging)) || !help_valid(&staging)) return 0;
+        (schema>=9 && !consign_valid(&staging)) || (schema==10 && !wild_valid(&staging)) || !help_valid(&staging)) return 0;
     // Copy only initialized state. Records above count are never read.
     practice_invalidate();
     memcpy(&g,&staging,offsetof(Garden,atlas.records)+staging.atlas.count*sizeof(Patch));

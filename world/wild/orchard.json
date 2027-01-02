@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "moves": [
+    {"id":"pit-volley","name":"Pit spit","attack":"spit","reach":4100,"power":9,"wind":17,"cool":66},
+    {"id":"windfall","name":"Windfall","attack":"pounce","reach":2900,"power":13,"wind":14,"cool":72},
+    {"id":"tree-shaker","name":"Tree shaker","attack":"stomp","reach":2100,"power":21,"wind":26,"cool":119},
+    {"id":"graft-hook","name":"Graft hook","attack":"hook","reach":2270,"power":11,"wind":15,"cool":82}
+  ],
+  "species": [
+    {"id":1,"name":"Russet Shrike","move":"pit-volley","body":"bird","coat":"72392b","accent":"db7434","horn":"f4d196","scale":0.91,"crest":3,"model":"pilferer","speed":144,"nerve":35,"appetite":77,"habitat":"orchard","weight":16},
+    {"id":2,"name":"Graft Jack","move":"windfall","body":"hare","coat":"977044","accent":"c99351","horn":"f3e0be","scale":1.02,"crest":2,"model":"scavenger","speed":153,"nerve":29,"appetite":66,"habitat":"orchard","weight":14},
+    {"id":3,"name":"Barkhide","move":"tree-shaker","body":"boar","coat":"57382a","accent":"884326","horn":"d5b58b","scale":1.29,"crest":0,"model":"sentinel","speed":75,"nerve":80,"appetite":31,"habitat":"orchard","weight":8},
+    {"id":4,"name":"Thorn Cur","move":"graft-hook","body":"hound","coat":"443431","accent":"a15c35","horn":"e7d6bb","scale":1.13,"crest":1,"model":"hunter","speed":123,"nerve":61,"appetite":52,"habitat":"orchard","weight":10}
+  ]
+}

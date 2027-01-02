@@ -5,6 +5,8 @@ import {readFileSync,writeFileSync,copyFileSync,mkdirSync,readdirSync} from 'nod
 import {createHash} from 'node:crypto'
 import {gzipSync} from 'node:zlib'
 import {execFileSync} from 'node:child_process'
+import {checkWild} from './wild.mjs'
+const wildlife=checkWild()
 const post=chapters()
 if(compile(post)!==readFileSync('engine/letters.inc','utf8'))throw Error('Run node tools/roads.mjs and rebuild the native engine.')
 const digest=b=>createHash('sha256').update(b).digest('hex')
@@ -14,7 +16,7 @@ function add(name,src) {
   if(src)copyFileSync(src,'dist/'+name)
   files.push(name)
 }
-const styles=['trails.css','gesture.css','bank.css','street.css','households.css','letters.css']
+const styles=['trails.css','gesture.css','bank.css','street.css','households.css','letters.css','wild.css']
 for(const name of readdirSync('public'))if(!styles.includes(name))add(name,'public/'+name)
 // A prior cache-first launcher would silently discard a new trial's query
 // on the very first upgrade. Give both resources a path absent in that cache.
@@ -22,6 +24,10 @@ add('shipment.js','public/arrival.js')
 writeFileSync('dist/shipment.html',readFileSync('public/explore.html','utf8')
   .replace('/arrival.js','/shipment.js').replace('<title>FTLC Garden</title>','<title>One shipment, two visits · FTLC Garden</title>'))
 files.push('shipment.html')
+add('wild.js','public/arrival.js')
+writeFileSync('dist/wild.html',readFileSync('public/explore.html','utf8')
+  .replace('/arrival.js','/wild.js').replace('<title>FTLC Garden</title>','<title>Prairie tracks · FTLC Garden</title>'))
+files.push('wild.html')
 writeFileSync('dist/garden.css',['garden.css',...styles].map(f=>readFileSync('public/'+f,'utf8')).join('\n'))
 for(const [name,weight] of [['fraunces',600],['nunito',700]]){
   const base='node_modules/@fontsource/'+name+'/'
@@ -41,7 +47,7 @@ const manifest={
   revision:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),
   dirty:!!execFileSync('git',['status','--porcelain']).length,
   compiler:'FTLC 0.5.10 / 7233e2ee3a1d51f7301efe9fee13c26480c48b9e',
-  target:'wasm32-wasi',policy:'deterministic utility v1',renderer:'WebGL 2',schema:1,snapshotSchemas:[1,2,3,4,5,6,7,8,9],fixture:42,
+  target:'wasm32-wasi',policy:'resident utility v1, wildlife Q8',wildSpecies:wildlife.cards.length,renderer:'WebGL 2',schema:1,snapshotSchemas:[1,2,3,4,5,6,7,8,9,10],fixture:42,
   assets:Object.fromEntries(entries.map(([k,b])=>[k,digest(b)]))
 }
 const meta=JSON.stringify(manifest,null,2)

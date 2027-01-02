@@ -1,0 +1,11 @@
+{
+  "eat": 1.18,
+  "befriend": 1.18,
+  "defend": 0.23,
+  "hunt": 0.11,
+  "escape": 1.22,
+  "rest": 1.04,
+  "injury": -1.29,
+  "cover": 1.92,
+  "effort": -0.34
+}

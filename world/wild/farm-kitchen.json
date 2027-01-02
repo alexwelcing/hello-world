@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "moves": [
+    {"id":"floorboard","name":"Floorboard slam","attack":"stomp","reach":1870,"power":10,"wind":16,"cool":66},
+    {"id":"cast-iron","name":"Cast iron drop","attack":"pounce","reach":2560,"power":24,"wind":30,"cool":126},
+    {"id":"spoon-bill","name":"Spoon rake","attack":"hook","reach":1950,"power":8,"wind":12,"cool":59},
+    {"id":"pepper-seed","name":"Pepper seed","attack":"spit","reach":4540,"power":12,"wind":18,"cool":77}
+  ],
+  "species": [
+    {"id":17,"name":"Dripping Thief","move":"floorboard","body":"hound","coat":"644532","accent":"d5853d","horn":"d7b18e","scale":0.93,"crest":1,"model":"pilferer","speed":132,"nerve":46,"appetite":86,"habitat":"kitchen","weight":14},
+    {"id":18,"name":"Stovebelly","move":"cast-iron","body":"boar","coat":"353638","accent":"b15030","horn":"d9be91","scale":1.34,"crest":3,"model":"sentinel","speed":67,"nerve":85,"appetite":26,"habitat":"kitchen","weight":7},
+    {"id":19,"name":"Spoonbill Jay","move":"spoon-bill","body":"bird","coat":"465761","accent":"d6b992","horn":"eba457","scale":0.99,"crest":0,"model":"scavenger","speed":148,"nerve":36,"appetite":68,"habitat":"kitchen","weight":16},
+    {"id":20,"name":"Cayenne Jack","move":"pepper-seed","body":"hare","coat":"8a3b2e","accent":"df7234","horn":"442829","scale":0.96,"crest":2,"model":"hunter","speed":123,"nerve":66,"appetite":57,"habitat":"kitchen","weight":10}
+  ]
+}

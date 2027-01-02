@@ -462,10 +462,10 @@ static int advance(int intent) {
     // the same pre-step route signature out before replay, and back in
     // after the policy emits its decisions.
     MailBefore old=mail_before();
-    uint32_t road=caravan_record()^household_record()^mail_record()^yard_record()^consign_record()^help_record();
+    uint32_t road=caravan_record()^household_record()^mail_record()^yard_record()^consign_record()^help_record()^wild_record();
     if(replay)input^=road;
     practice_invalidate();
-    if (!yard_intent(intent) && !mail_intent(intent) && !household_intent(intent) && !market_intent(intent) && !bond_intent(intent) && (intent & 0x60000000)!=0x20000000 && !practice_intent(intent)) interact(intent);
+    if (!wild_intent(intent) && !yard_intent(intent) && !mail_intent(intent) && !household_intent(intent) && !market_intent(intent) && !bond_intent(intent) && (intent & 0x60000000)!=0x20000000 && !practice_intent(intent)) interact(intent);
     if (!bond_active() && !g.walk.site && !g.progress.den_phase) motor();
     if (++g.substep == 3) {
         g.substep = 0;
@@ -493,6 +493,7 @@ static int advance(int intent) {
     if(g.market.day && !g.substep)market_tick();
     physics_step(intent);
     household_step();
+    if(g.wild.ready)wild_step();
     if(!g.substep)yard_tick();
     practice_finish();
     mail_observe(intent,old);
@@ -525,6 +526,7 @@ int garden_replay(int intent, uint32_t record) {
 }
 
 int garden_get(int field) {
+    if (field>=WILD_FIRST)return field<WILD_END?wild_get(field):0;
     if (field>=CONSIGN_BASE)return field<CONSIGN_END?consign_get(field):0;
     if (field>=HELP_BASE)return help_get(field);
     if (field>=YARD_BASE)return yard_get(field);

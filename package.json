@@ -4,6 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "wild:train": "sh tools/train-encounters.sh",
+    "wild:brief": "node tools/wild.mjs --brief",
     "build": "node tools/build.mjs",
     "start": "node tools/serve.mjs",
     "test": "node tests/check.mjs",

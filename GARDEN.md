@@ -1,12 +1,20 @@
 # FTLC Garden
 
-Pip and Brin live on opposite banks of Reed Bend. Raise them together, travel along the estuary and watch what they remember when they return. All decisions run on the device using a deterministic policy. There is no trained controller, cloud inference or player account.
+Pip and Brin live on opposite banks of Reed Bend. Raise them together, travel along the estuary and watch what they remember when they return. All decisions run on the device. Pip and Brin retain their deterministic controller. Wild visitors use four small, offline-trained models. Play requires no account.
 
 ## Play
 
 [Play on your phone](https://ftlc-garden-dev.web.app/explore.html). The development site is public and requires no login. Use the same browser and profile for each visit. If upgrading, close any other garden tab first. The link checks the offline files and opens the garden at the same origin. You can begin exploring immediately.
 
 For local play, the packaged build only needs Node 24. From its extracted folder run `node tools/serve.mjs` and open [the garden](http://127.0.0.1:4173/). Keep the same browser profile, hostname and port for both visits. IndexedDB and the service worker are origin-specific. A current WebGL 2 browser with site storage enabled is required.
+
+### Prairie tracks
+
+[Start at the hay barn](https://ftlc-garden-dev.web.app/wild.html) or [visit a quieter farm kitchen](https://ftlc-garden-dev.web.app/wild.html?wild=379-3965). Locally open [/wild.html](http://127.0.0.1:4173/wild.html). Each starting address has a separate save. **Tracks** also works on farms you reach in the ordinary trading world. **Stand down** returns control to the household and leaves the visitors foraging nearby.
+
+Watch the pantry. A creature scratching at the bins gives you about two seconds to intervene. Tap a visitor to throw fruit. The nearest hungry animal may snatch it first. Trust, hunger and fear follow the same individuals when you come back. A friendly visitor can help a tired companion. Choose Pip or Brin, swipe across an animal to sweep, or hold to guard. At 6 XP, swipe up to vault and land a blow.
+
+The [field guide](world/wild/FIELD.md) covers all 32 visitors and their moves. For a new batch, run `npm run --silent wild:brief -- 15` and give each author one [assignment](world/wild/README.md). To change a motive or create a new role, use the [training workshop](world/wild-goals/README.md). The renderer builds bodies, coats, horns and joint motion procedurally.
 
 ### One shipment, two visits
 

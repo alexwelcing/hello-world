@@ -1,3 +1,4 @@
+import {tracks} from '../wild/controls.js'
 import {steads,stead} from '../plains/stead.js'
 import {district,districts} from '../plains/district.js'
 import {impulse,pickDistance,activeMask} from './playfield.js'
@@ -73,6 +74,7 @@ export function denInterface({view,send,watch,message,pet,resume}){
   // Select the object at pointer-down. A moving ball can leave the
   // fingertip before release. A cancellation must never become a shove.
   const canvas=get('garden')
+  const wild=tracks({view,send,canvas,deck})
   let held,greeting,suppress=false,hinted=false
   function residentAt(x,y){
     const pts=view().points
@@ -158,6 +160,7 @@ export function denInterface({view,send,watch,message,pet,resume}){
     trail.hidden=marker.hidden
     travel.hidden=panel.hidden=!walking||paused
     if(last===8&&!walking)follow(0)
+    const encounter=wild.update(s,subject,paused)
     if(walking){
       if(last!==8){follow(first);first=0}
       const mode=s[136],road=mode===3||mode===5
@@ -166,6 +169,7 @@ export function denInterface({view,send,watch,message,pet,resume}){
       if(rangeText.textContent!==label)rangeText.textContent=label
       range.disabled=mode===2||mode===6
       previous.hidden=!s[1366]&&(!s[143]||(mode!==1&&mode!==4))
+      deck.classList.toggle('hasReturn',!previous.hidden)
       const back=s[1366]?'To farm':'Previous farm'
       if(previous.lastChild.textContent!==back)previous.lastChild.textContent=back
       const mask=s[132+subject],goal=s[126+subject]
@@ -175,7 +179,7 @@ export function denInterface({view,send,watch,message,pet,resume}){
       const words=held?(held>3?'Carrying a '+({6:'broom',9:'mallet',12:'rolling pin'}[s[212+9*(held-4)]]||'branch'):held===1?'Carrying the ball':held===2?'Carrying the apple':'Carrying a load'):
         road?'On the trail · '+s[142]+' m':count&&(s[135]<86||goal===5)?recall:activity[goal]
       const freight=s[608]&&s[0]<freightUntil?'Freight aboard · Return for pay':''
-      const text=yardOutcome(s)||helping(s)||freight||receiptLine(s)||(subject?'Brin':'Pip')+' · '+words
+      const text=encounter||yardOutcome(s)||helping(s)||freight||receiptLine(s)||(subject?'Brin':'Pip')+' · '+words
       if(caption.textContent!==text)caption.textContent=text
     }
     if(owned!==s[117]){
@@ -226,6 +230,7 @@ export function denInterface({view,send,watch,message,pet,resume}){
   function draw(width,height){
     const v=view(),p=v.doorPoint
     camp.draw(width,height)
+    wild.draw(width,height)
     tour.hidden=get('wake').hidden||!!s?.[64]||!!s?.[115]||!!s?.[120]||!v.plains.houses.near
     local.hidden=tour.hidden||!s?.[118]||!v.plains.houses.address||v.plains.world.seed!==42
     if(marker.hidden||hud.hidden)return

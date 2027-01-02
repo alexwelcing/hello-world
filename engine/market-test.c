@@ -116,7 +116,7 @@ static void codec(void) {
     CHECK(!snapshot_schema(CARAVAN_SNAPSHOT+(PATCH_LIMIT+1)*PATCH_BYTES));
     CHECK(snapshot_schema(HOME_MAX)==7 && !snapshot_schema(HOME_MAX+HOME_STRIDE));
     CHECK(snapshot_schema(YARD_MAX)==8 && !snapshot_schema(YARD_MAX+HOME_STRIDE));
-    CHECK(snapshot_schema(MAX_SNAPSHOT)==9 && !snapshot_schema(MAX_SNAPSHOT+HOME_STRIDE));
+    CHECK(snapshot_schema(MAX_SNAPSHOT)==10 && !snapshot_schema(MAX_SNAPSHOT+HOME_STRIDE));
     restore(before,prior);
     CHECK(!garden_get(MARKET_DAY) && !garden_get(DEBT) && !garden_get(CONSIGNOR));
     rejected(n,4,4,prior);

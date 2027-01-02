@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "moves": [
+    {"id":"line-snap","name":"Line snap","attack":"hook","reach":2680,"power":12,"wind":19,"cool":84},
+    {"id":"washwater","name":"Washwater","attack":"spit","reach":3620,"power":14,"wind":22,"cool":91},
+    {"id":"supper-bell","name":"Supper bell","attack":"shriek","reach":3070,"power":8,"wind":15,"cool":94},
+    {"id":"wringer","name":"Wringer rush","attack":"rush","reach":3260,"power":17,"wind":20,"cool":101}
+  ],
+  "species": [
+    {"id":5,"name":"Clothespin","move":"line-snap","body":"hare","coat":"6c7166","accent":"e3cea4","horn":"313c42","scale":0.89,"crest":1,"model":"pilferer","speed":165,"nerve":26,"appetite":69,"habitat":"washhouse","weight":15},
+    {"id":6,"name":"Bluing Hound","move":"washwater","body":"hound","coat":"3e4b56","accent":"8aabac","horn":"e4dfc7","scale":1.08,"crest":0,"model":"scavenger","speed":108,"nerve":41,"appetite":57,"habitat":"washhouse","weight":13},
+    {"id":7,"name":"Boiler Loon","move":"supper-bell","body":"bird","coat":"342f31","accent":"cdc6b3","horn":"df8b43","scale":1.16,"crest":2,"model":"sentinel","speed":101,"nerve":77,"appetite":39,"habitat":"washhouse","weight":10},
+    {"id":8,"name":"Lye Hog","move":"wringer","body":"boar","coat":"867968","accent":"aa7252","horn":"f9e3c0","scale":1.19,"crest":3,"model":"hunter","speed":97,"nerve":63,"appetite":61,"habitat":"washhouse","weight":8}
+  ]
+}

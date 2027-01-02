@@ -155,7 +155,7 @@ export function households({view,canvas,send,message,watch}){
   return {
     update(next,enabled){
       s=next
-      const hide=!enabled||!s[848]||!!s[344]||s[136]===2||s[136]===6
+      const hide=!enabled||!!s[1399]||!s[848]||!!s[344]||s[136]===2||s[136]===6
       if(last!==s[849]||hide&&focused>=0){
         last=s[849];contact=null;pressed=null
         focus(-1)

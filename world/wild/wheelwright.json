@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "moves": [
+    {"id":"wheel-run","name":"Loose wheel","attack":"rush","reach":3850,"power":12,"wind":14,"cool":63},
+    {"id":"tar-spit","name":"Axle tar","attack":"spit","reach":4460,"power":18,"wind":26,"cool":106},
+    {"id":"rivet","name":"Rivet dance","attack":"stomp","reach":1620,"power":7,"wind":12,"cool":49},
+    {"id":"saw-song","name":"Saw song","attack":"shriek","reach":3160,"power":13,"wind":21,"cool":87}
+  ],
+  "species": [
+    {"id":9,"name":"Hubcap Cur","move":"wheel-run","body":"hound","coat":"767673","accent":"a3522b","horn":"d6b078","scale":0.96,"crest":3,"model":"scavenger","speed":146,"nerve":42,"appetite":77,"habitat":"wheelwright","weight":14},
+    {"id":10,"name":"Tarback","move":"tar-spit","body":"boar","coat":"2e2928","accent":"714432","horn":"bdaa93","scale":1.24,"crest":1,"model":"sentinel","speed":83,"nerve":84,"appetite":33,"habitat":"wheelwright","weight":8},
+    {"id":11,"name":"Hobnail Crow","move":"rivet","body":"bird","coat":"273238","accent":"496b73","horn":"eda241","scale":0.86,"crest":0,"model":"pilferer","speed":163,"nerve":38,"appetite":83,"habitat":"wheelwright","weight":17},
+    {"id":12,"name":"Hacksaw Jack","move":"saw-song","body":"hare","coat":"743726","accent":"c18c54","horn":"cca97b","scale":1.11,"crest":2,"model":"hunter","speed":133,"nerve":73,"appetite":59,"habitat":"wheelwright","weight":7}
+  ]
+}
