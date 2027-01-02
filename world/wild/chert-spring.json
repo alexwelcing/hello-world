@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "range": 11,
+  "moves": [
+    {"id":"well-song","name":"Well Song","attack":"shriek","reach":2194,"power":14,"wind":19,"cool":92},
+    {"id":"shake-the-ferns","name":"Shake the Ferns","attack":"buffet","reach":3048,"power":17,"wind":21,"cool":102},
+    {"id":"blue-streak","name":"Blue Streak","attack":"rush","reach":3938,"power":17,"wind":19,"cool":91},
+    {"id":"skipping-flint","name":"Skipping Flint","attack":"ricochet","reach":3926,"power":5,"wind":9,"cool":55},
+    {"id":"sound-the-horn","name":"Sound the Horn","attack":"rally","reach":2278,"power":16,"wind":20,"cool":115},
+    {"id":"thumb-catch","name":"Thumb Catch","attack":"hook","reach":2731,"power":13,"wind":19,"cool":85},
+    {"id":"swallow-hole","name":"Swallow Hole","attack":"burrow","reach":3336,"power":18,"wind":23,"cool":98},
+    {"id":"basin-cracker","name":"Basin Cracker","attack":"stomp","reach":2010,"power":20,"wind":25,"cool":114},
+    {"id":"under-the-falls","name":"Under the Falls","attack":"burrow","reach":3776,"power":14,"wind":20,"cool":95},
+    {"id":"deep-drink","name":"Deep Drink","attack":"siphon","reach":2077,"power":15,"wind":23,"cool":114},
+    {"id":"throw-a-spark","name":"Throw a Spark","attack":"spit","reach":4376,"power":6,"wind":9,"cool":47},
+    {"id":"high-water-mark","name":"High Water Mark","attack":"pounce","reach":3160,"power":19,"wind":21,"cool":98}
+  ],
+  "species": [
+    {"id":285,"name":"Bell Rock","move":"well-song","body":"hound","coat":"283637","accent":"e2e0c8","horn":"776e59","scale":1.14,"crest":1,"pattern":1,"model":"warden","speed":120,"nerve":76,"appetite":59,"habitat":"washhouse","weight":14},
+    {"id":286,"name":"Root Spring","move":"shake-the-ferns","body":"boar","coat":"776e59","accent":"9e5a3c","horn":"e2e0c8","scale":1.33,"crest":0,"pattern":3,"model":"forager","speed":73,"nerve":89,"appetite":78,"habitat":"orchard","weight":10},
+    {"id":287,"name":"Kingfisher","move":"blue-streak","body":"bird","coat":"4a5453","accent":"b5a782","horn":"e2e0c8","scale":1.0,"crest":3,"pattern":4,"model":"sentinel","speed":121,"nerve":46,"appetite":46,"habitat":"general","weight":14},
+    {"id":288,"name":"Quartz Jack","move":"skipping-flint","body":"hare","coat":"e2e0c8","accent":"4a5453","horn":"283637","scale":0.79,"crest":1,"pattern":0,"model":"trickster","speed":156,"nerve":24,"appetite":62,"habitat":"barn","weight":12},
+    {"id":289,"name":"Forked Lance","move":"sound-the-horn","body":"stag","coat":"b5a782","accent":"776e59","horn":"e2e0c8","scale":1.22,"crest":2,"pattern":5,"model":"duelist","speed":110,"nerve":82,"appetite":35,"habitat":"survey","weight":9},
+    {"id":290,"name":"Knuckle Stone","move":"thumb-catch","body":"badger","coat":"4a5453","accent":"283637","horn":"e2e0c8","scale":1.08,"crest":0,"pattern":3,"model":"outcast","speed":102,"nerve":44,"appetite":62,"habitat":"wheelwright","weight":12},
+    {"id":291,"name":"Sinkbird","move":"swallow-hole","body":"heron","coat":"9e5a3c","accent":"4a5453","horn":"b5a782","scale":1.06,"crest":3,"pattern":5,"model":"marshal","speed":126,"nerve":47,"appetite":48,"habitat":"kitchen","weight":13},
+    {"id":292,"name":"Spring Ram","move":"basin-cracker","body":"ram","coat":"776e59","accent":"e2e0c8","horn":"b5a782","scale":1.32,"crest":0,"pattern":1,"model":"gleaner","speed":87,"nerve":72,"appetite":55,"habitat":"washhouse","weight":9},
+    {"id":293,"name":"Cold Nose","move":"under-the-falls","body":"fox","coat":"e2e0c8","accent":"283637","horn":"776e59","scale":0.94,"crest":2,"pattern":4,"model":"nurse","speed":137,"nerve":42,"appetite":57,"habitat":"general","weight":10},
+    {"id":294,"name":"Water Gourd","move":"deep-drink","body":"tortoise","coat":"b5a782","accent":"9e5a3c","horn":"e2e0c8","scale":1.18,"crest":3,"pattern":2,"model":"scavenger","speed":71,"nerve":70,"appetite":38,"habitat":"kitchen","weight":10},
+    {"id":295,"name":"Flint Eye","move":"throw-a-spark","body":"owl","coat":"4a5453","accent":"776e59","horn":"e2e0c8","scale":0.87,"crest":3,"pattern":6,"model":"warden","speed":124,"nerve":54,"appetite":64,"habitat":"orchard","weight":9},
+    {"id":296,"name":"Chert Cat","move":"high-water-mark","body":"lynx","coat":"4a5453","accent":"283637","horn":"e2e0c8","scale":1.27,"crest":1,"pattern":5,"model":"hunter","speed":118,"nerve":90,"appetite":76,"habitat":"barn","weight":3}
+  ]
+}

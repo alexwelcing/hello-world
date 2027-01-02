@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "range": 9,
+  "moves": [
+    {"id":"hurdle-the-kiln","name":"Hurdle the Kiln","attack":"pounce","reach":2688,"power":16,"wind":22,"cool":92},
+    {"id":"breach-the-mold","name":"Breach the Mold","attack":"rush","reach":3834,"power":19,"wind":21,"cool":93},
+    {"id":"dry-throat","name":"Dry Throat","attack":"siphon","reach":2646,"power":9,"wind":21,"cool":92},
+    {"id":"slip-glaze","name":"Slip Glaze","attack":"spit","reach":3660,"power":11,"wind":14,"cool":69},
+    {"id":"clay-stamp","name":"Clay Stamp","attack":"stomp","reach":2341,"power":20,"wind":26,"cool":106},
+    {"id":"kaolin-claw","name":"Kaolin Claw","attack":"hook","reach":1965,"power":12,"wind":11,"cool":78},
+    {"id":"glaze-run","name":"Glaze Run","attack":"rush","reach":3138,"power":17,"wind":15,"cool":77},
+    {"id":"pit-firing","name":"Pit Firing","attack":"burrow","reach":3200,"power":22,"wind":28,"cool":128},
+    {"id":"chip-the-rim","name":"Chip the Rim","attack":"spit","reach":3968,"power":8,"wind":15,"cool":60},
+    {"id":"drop-the-plate","name":"Drop the Plate","attack":"rush","reach":3146,"power":15,"wind":17,"cool":78},
+    {"id":"potter-s-wheel","name":"Potter's Wheel","attack":"wheel","reach":2464,"power":8,"wind":15,"cool":64},
+    {"id":"supper-plates","name":"Supper Plates","attack":"rally","reach":2502,"power":11,"wind":23,"cool":103}
+  ],
+  "species": [
+    {"id":221,"name":"Jug Hound","move":"hurdle-the-kiln","body":"hound","coat":"653226","accent":"48817a","horn":"f6d5a2","scale":1.15,"crest":0,"pattern":3,"model":"forager","speed":108,"nerve":64,"appetite":65,"habitat":"kitchen","weight":13},
+    {"id":222,"name":"Brick Red","move":"breach-the-mold","body":"boar","coat":"a94a2b","accent":"351f1b","horn":"f6d5a2","scale":1.31,"crest":1,"pattern":6,"model":"hunter","speed":74,"nerve":90,"appetite":74,"habitat":"wheelwright","weight":8},
+    {"id":223,"name":"Black Oiler","move":"dry-throat","body":"bird","coat":"351f1b","accent":"a94a2b","horn":"f6d5a2","scale":0.94,"crest":3,"pattern":1,"model":"outcast","speed":136,"nerve":11,"appetite":70,"habitat":"barn","weight":12},
+    {"id":224,"name":"Slipfoot","move":"slip-glaze","body":"hare","coat":"dc9556","accent":"a94a2b","horn":"f6d5a2","scale":0.91,"crest":0,"pattern":7,"model":"scavenger","speed":145,"nerve":21,"appetite":82,"habitat":"orchard","weight":16},
+    {"id":229,"name":"Mud Crown","move":"clay-stamp","body":"stag","coat":"a94a2b","accent":"48817a","horn":"f6d5a2","scale":1.23,"crest":2,"pattern":5,"model":"pilferer","speed":104,"nerve":53,"appetite":59,"habitat":"survey","weight":7},
+    {"id":230,"name":"Pot Hook","move":"kaolin-claw","body":"badger","coat":"f6d5a2","accent":"653226","horn":"351f1b","scale":0.98,"crest":1,"pattern":0,"model":"sentinel","speed":116,"nerve":77,"appetite":43,"habitat":"washhouse","weight":14},
+    {"id":231,"name":"Slipwing","move":"glaze-run","body":"heron","coat":"48817a","accent":"dc9556","horn":"a94a2b","scale":1.13,"crest":2,"pattern":1,"model":"warden","speed":124,"nerve":57,"appetite":43,"habitat":"survey","weight":12},
+    {"id":232,"name":"Redhorn","move":"pit-firing","body":"ram","coat":"653226","accent":"351f1b","horn":"f6d5a2","scale":1.32,"crest":1,"pattern":5,"model":"hunter","speed":83,"nerve":86,"appetite":52,"habitat":"general","weight":8},
+    {"id":233,"name":"Blue Willow","move":"chip-the-rim","body":"fox","coat":"a94a2b","accent":"48817a","horn":"f6d5a2","scale":0.88,"crest":1,"pattern":3,"model":"scavenger","speed":155,"nerve":23,"appetite":74,"habitat":"washhouse","weight":8},
+    {"id":234,"name":"Butter Dish","move":"drop-the-plate","body":"tortoise","coat":"48817a","accent":"653226","horn":"dc9556","scale":1.15,"crest":3,"pattern":0,"model":"forager","speed":63,"nerve":67,"appetite":54,"habitat":"kitchen","weight":13},
+    {"id":235,"name":"Roundeye","move":"potter-s-wheel","body":"owl","coat":"dc9556","accent":"653226","horn":"f6d5a2","scale":0.89,"crest":3,"pattern":5,"model":"pilferer","speed":132,"nerve":28,"appetite":73,"habitat":"barn","weight":9},
+    {"id":236,"name":"Kiln Cricket","move":"supper-plates","body":"lynx","coat":"351f1b","accent":"f6d5a2","horn":"a94a2b","scale":1.25,"crest":2,"pattern":3,"model":"pilferer","speed":124,"nerve":62,"appetite":83,"habitat":"orchard","weight":3}
+  ]
+}

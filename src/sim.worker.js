@@ -41,7 +41,7 @@ function restore(core, bytes, flags, control) {
 
 function publish(events = 0, recipe = false) {
   const { core, flags, rehearsal, revision } = current
-  const s = new Int32Array(core.garden_get(1382)?1520:(core.garden_get(1348)||core.garden_get(1370)||core.garden_get(1360)||core.garden_get(1366)) ? 1382 : core.garden_get(978) ? 1348 : core.garden_get(960) ? 978 : core.garden_get(718) ? 960 : core.garden_get(592) ? 718 : core.garden_get(456) ? 592 : core.garden_get(448) ? 448 : core.garden_get(HANDLING) > 0 ? 336 : core.garden_get(OBJECTS) > 0 ? 208 : 144)
+  const s = new Int32Array(core.garden_get(1382)?1527:(core.garden_get(1348)||core.garden_get(1370)||core.garden_get(1360)||core.garden_get(1366)) ? 1382 : core.garden_get(978) ? 1348 : core.garden_get(960) ? 978 : core.garden_get(718) ? 960 : core.garden_get(592) ? 718 : core.garden_get(456) ? 592 : core.garden_get(448) ? 448 : core.garden_get(HANDLING) > 0 ? 336 : core.garden_get(OBJECTS) > 0 ? 208 : 144)
   for (let i = 0; i < s.length; i++) s[i] = core.garden_get(i)
   s[EVENTS] = events // never reissue a prior award on restore or resume
   const state = { type: 'state', s, events, flags, rehearsal, revision, paused: hidden }
@@ -217,11 +217,38 @@ async function command(msg) {
     self.postMessage({type:msg.type+'Result',accepted,stale})
     return
   }
+  if(msg.type==='rail'){
+    const {core,trace}=current
+    if(hidden||!msg.site||msg.site!==core.garden_get(849)||!core.garden_get(1399)||
+       msg.serial!==core.garden_get(1398)||!core.garden_get(1520))return
+    const address=msg.back?core.garden_get(1526):core.garden_farm(core.garden_get(1522),core.garden_get(1523))
+    if(!address||address===msg.site)return
+    // Replay the two ordinary inputs. The journal never sees the gap
+    // between farms. A full atlas leaves the current visit untouched.
+    const before=snapshot(core),offset=trace.length
+    inputs.length=0
+    let events=0
+    for(const intent of [55,address]){
+      const result=core.garden_step(intent)
+      trace.push(intent,core.garden_record())
+      events|=result
+      if(!(result&ACCEPT))break
+    }
+    if(core.garden_get(849)!==address||!core.garden_get(1382)){
+      restore(core,before,current.flags,current.control)
+      trace.length=offset
+      publish()
+      return
+    }
+    await persist(current,'rail',events)
+    due=performance.now()+motorMs
+    return
+  }
   if(msg.type==='wild'){
     const {core,trace}=current
     const {intent,site,serial}=msg
     if(hidden||!Number.isInteger(intent)||!site||site!==core.garden_get(849)||
-       !(intent===171||intent===172||intent>=180&&intent<228))return
+       !(intent===171||intent===172||intent>=180&&intent<240))return
     if(intent!==171&&serial!==core.garden_get(1398))return
     due+=motorMs
     const events=core.garden_step(intent)

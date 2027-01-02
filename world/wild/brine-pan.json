@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "range": 5,
+  "moves": [
+    {"id":"draw-the-well","name":"Draw the Well","attack":"siphon","reach":2749,"power":13,"wind":23,"cool":116},
+    {"id":"salt-in-the-eye","name":"Salt in the Eye","attack":"shriek","reach":2782,"power":11,"wind":20,"cool":86},
+    {"id":"hard-crust","name":"Hard Crust","attack":"stomp","reach":2619,"power":24,"wind":24,"cool":127},
+    {"id":"fish-the-flats","name":"Fish the Flats","attack":"hook","reach":2246,"power":6,"wind":12,"cool":51},
+    {"id":"split-crystal","name":"Split Crystal","attack":"ricochet","reach":3910,"power":15,"wind":24,"cool":98},
+    {"id":"bitter-pill","name":"Bitter Pill","attack":"spit","reach":4012,"power":6,"wind":10,"cool":51},
+    {"id":"cross-the-flats","name":"Cross the Flats","attack":"rush","reach":3426,"power":11,"wind":10,"cool":60},
+    {"id":"turn-the-tide","name":"Turn the Tide","attack":"wheel","reach":2376,"power":15,"wind":22,"cool":97},
+    {"id":"break-the-crust","name":"Break the Crust","attack":"pounce","reach":3060,"power":18,"wind":17,"cool":78},
+    {"id":"brush-the-sky","name":"Brush the Sky","attack":"buffet","reach":2133,"power":22,"wind":24,"cool":100},
+    {"id":"cry-wolf","name":"Cry Wolf","attack":"rally","reach":2938,"power":9,"wind":20,"cool":106},
+    {"id":"bottom-out","name":"Bottom Out","attack":"burrow","reach":2980,"power":14,"wind":22,"cool":90}
+  ],
+  "species": [
+    {"id":125,"name":"Brine Turtle","move":"draw-the-well","body":"tortoise","coat":"a6afad","accent":"353435","horn":"f2ecdd","scale":1.2,"crest":3,"pattern":1,"model":"warden","speed":60,"nerve":74,"appetite":29,"habitat":"washhouse","weight":6},
+    {"id":126,"name":"White Glare","move":"salt-in-the-eye","body":"lynx","coat":"353435","accent":"f2ecdd","horn":"82674a","scale":1.14,"crest":1,"pattern":1,"model":"sentinel","speed":125,"nerve":90,"appetite":46,"habitat":"kitchen","weight":9},
+    {"id":127,"name":"Salt Lick","move":"hard-crust","body":"boar","coat":"f2ecdd","accent":"82674a","horn":"353435","scale":1.35,"crest":0,"pattern":6,"model":"forager","speed":79,"nerve":77,"appetite":75,"habitat":"general","weight":8},
+    {"id":128,"name":"Ternhook","move":"fish-the-flats","body":"bird","coat":"52595c","accent":"ac5e47","horn":"f2ecdd","scale":0.76,"crest":2,"pattern":3,"model":"forager","speed":161,"nerve":16,"appetite":79,"habitat":"orchard","weight":11},
+    {"id":129,"name":"Rock Candy","move":"split-crystal","body":"ram","coat":"82674a","accent":"f2ecdd","horn":"a6afad","scale":1.32,"crest":1,"pattern":3,"model":"scavenger","speed":79,"nerve":65,"appetite":50,"habitat":"wheelwright","weight":7},
+    {"id":130,"name":"Brine Widow","move":"bitter-pill","body":"owl","coat":"a6afad","accent":"353435","horn":"f2ecdd","scale":0.93,"crest":3,"pattern":5,"model":"outcast","speed":123,"nerve":36,"appetite":58,"habitat":"survey","weight":8},
+    {"id":131,"name":"Snowshoe","move":"cross-the-flats","body":"hare","coat":"a6afad","accent":"52595c","horn":"f2ecdd","scale":0.84,"crest":1,"pattern":2,"model":"duelist","speed":157,"nerve":37,"appetite":55,"habitat":"barn","weight":11},
+    {"id":132,"name":"Mirror Leg","move":"turn-the-tide","body":"heron","coat":"f2ecdd","accent":"a6afad","horn":"353435","scale":1.18,"crest":2,"pattern":4,"model":"trickster","speed":109,"nerve":46,"appetite":43,"habitat":"washhouse","weight":12},
+    {"id":133,"name":"Bitter Root","move":"break-the-crust","body":"badger","coat":"52595c","accent":"353435","horn":"f2ecdd","scale":1.0,"crest":0,"pattern":7,"model":"outcast","speed":121,"nerve":48,"appetite":57,"habitat":"general","weight":12},
+    {"id":134,"name":"White Rack","move":"brush-the-sky","body":"stag","coat":"a6afad","accent":"82674a","horn":"f2ecdd","scale":1.33,"crest":2,"pattern":1,"model":"marshal","speed":104,"nerve":78,"appetite":32,"habitat":"survey","weight":6},
+    {"id":135,"name":"Red Herring","move":"cry-wolf","body":"fox","coat":"ac5e47","accent":"353435","horn":"a6afad","scale":1.04,"crest":0,"pattern":2,"model":"pilferer","speed":130,"nerve":41,"appetite":66,"habitat":"kitchen","weight":12},
+    {"id":136,"name":"Well Dog","move":"bottom-out","body":"hound","coat":"52595c","accent":"a6afad","horn":"f2ecdd","scale":1.09,"crest":1,"pattern":5,"model":"warden","speed":119,"nerve":65,"appetite":46,"habitat":"wheelwright","weight":14}
+  ]
+}

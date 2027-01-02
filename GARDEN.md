@@ -1,6 +1,6 @@
 # FTLC Garden
 
-Pip and Brin live on opposite banks of Reed Bend. Raise them together, travel along the estuary and watch what they remember when they return. All decisions run on the device. Pip and Brin retain their deterministic controller. Wild visitors use four small, offline-trained models. Play requires no account.
+Pip and Brin live on opposite banks of Reed Bend. Raise them together, travel along the estuary and watch what they remember when they return. All decisions run on the device. Pip and Brin retain their deterministic controller. Wild visitors use twelve small, offline-trained models. Play requires no account.
 
 ## Play
 
@@ -8,13 +8,15 @@ Pip and Brin live on opposite banks of Reed Bend. Raise them together, travel al
 
 For local play, the packaged build only needs Node 24. From its extracted folder run `node tools/serve.mjs` and open [the garden](http://127.0.0.1:4173/). Keep the same browser profile, hostname and port for both visits. IndexedDB and the service worker are origin-specific. A current WebGL 2 browser with site storage enabled is required.
 
-### Prairie tracks
+### Twelve ranges
 
-[Start at the hay barn](https://ftlc-garden-dev.web.app/wild.html) or [visit a quieter farm kitchen](https://ftlc-garden-dev.web.app/wild.html?wild=379-3965). Locally open [/wild.html](http://127.0.0.1:4173/wild.html). Each starting address has a separate save. **Tracks** also works on farms you reach in the ordinary trading world. **Stand down** returns control to the household and leaves the visitors foraging nearby.
+[Ride from Red Earth](https://ftlc-garden-dev.web.app/rail.html) or open [the local orchard](http://127.0.0.1:4173/rail.html). Look for Bobbin, the little stag, and toss a fruit at its feet. Another mouth might reach it first. An animal that trusts the pair can help a tired companion. When you take the **Ride to** sign to Salt Fork, use **First stop** to come back and see what they remember.
 
-Watch the pantry. A creature scratching at the bins gives you about two seconds to intervene. Tap a visitor to throw fruit. The nearest hungry animal may snatch it first. Trust, hunger and fear follow the same individuals when you come back. A friendly visitor can help a tired companion. Choose Pip or Brin, swipe across an animal to sweep, or hold to guard. At 6 XP, swipe up to vault and land a blow.
+Each starting address has its own local save. Stay on the same route to build up one history through twelve ranges. **Follow trail** explores nearby farms. The rail sign crosses to another region in an instant. **Stand down** leaves the band foraging while you meet the household. **Tracks** works at trading farms in the ordinary garden too. A [busier hay barn](https://ftlc-garden-dev.web.app/rail.html?wild=694-7) has six visitors.
 
-The [field guide](world/wild/FIELD.md) covers all 32 visitors and their moves. For a new batch, run `npm run --silent wild:brief -- 15` and give each author one [assignment](world/wild/README.md). To change a motive or create a new role, use the [training workshop](world/wild-goals/README.md). The renderer builds bodies, coats, horns and joint motion procedurally.
+Tap to feed, swipe down to offer an open paw, swipe sideways to sweep, or hold to guard. At 6 XP, swipe up to vault. Watch the pantry. Scratching gives you about two seconds to intervene before a raider takes a real piece of the family's fruit.
+
+The [field guide](world/wild/FIELD.md) describes the twelve attack mechanics and their warning signs. The 320 named species share twelve articulated families, eight coat patterns and twelve offline-trained policies. For a new batch, run `npm run --silent wild:brief -- 15` and give each author one [assignment](world/wild/README.md). After building the engine, try `node tools/wild-find.mjs 241` for a real address. The [training workshop](world/wild-goals/README.md) covers motives and fitting models to simulated outcomes.
 
 ### One shipment, two visits
 

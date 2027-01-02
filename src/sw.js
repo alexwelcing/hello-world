@@ -20,7 +20,7 @@ self.addEventListener('install', e => e.waitUntil((async()=>{
 })()))
 self.addEventListener('message',e=>{
   if(e.data==='garden:arrive'&&e.source?.type==='window'&&
-     ['/explore.html','/shipment.html','/wild.html'].includes(new URL(e.source.url).pathname))e.waitUntil(self.skipWaiting())
+     ['/explore.html','/shipment.html','/wild.html','/rail.html'].includes(new URL(e.source.url).pathname))e.waitUntil(self.skipWaiting())
 })
 self.addEventListener('activate', e=>e.waitUntil((async()=>{
   await self.clients.claim()

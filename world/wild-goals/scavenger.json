@@ -6,6 +6,13 @@
   "escape": 1.22,
   "rest": 1.04,
   "injury": -1.29,
-  "cover": 1.92,
-  "effort": -0.34
+  "cover": 2.12,
+  "effort": -0.34,
+  "soothe": 0.16,
+  "care": 0.08,
+  "angle": 0.02,
+  "glean": 0.24,
+  "guard": 0.0,
+  "solitude": 0.0,
+  "duel": 0.0
 }

@@ -4,13 +4,13 @@
 #include "trail.h"
 #include "wild_policy.h"
 #include <string.h>
-typedef struct {int id,model,attack,speed,reach,power,wind,cool,nerve,appetite,habitat,weight;} WildCard;
+typedef struct {int id,model,attack,speed,reach,power,wind,cool,nerve,appetite,habitat,weight,range;} WildCard;
 #include "wild_cards.inc"
 enum { IDLE, RUN, WIND, STRIKE, RECOVER, HURT, EAT, TEND, FLEE, DIG };
-enum { ROAM, CHALLENGE, RAID, RETREAT, ACCOMPANY, BAIT };
-enum { RUSH, POUNCE, STOMP, SPIT, HOOK, SHRIEK };
-enum { EV_TRACKS=1, EV_OFFERED, EV_FED, EV_STOLEN, EV_BRACED, EV_CONTACT, EV_TURNED, EV_FRIEND, EV_SHOO, EV_DODGE, EV_EMPTY, EV_OUTRUN, EV_BINS };
-static const int duration[]={11,14,6,6,7,9};
+enum { ROAM, CHALLENGE, RAID, RETREAT, ACCOMPANY, BAIT, ROUSE, CIRCLE, GLEAN };
+enum { RUSH, POUNCE, STOMP, SPIT, HOOK, SHRIEK, WHEEL, BURROW, BUFFET, RICOCHET, SIPHON, RALLY };
+enum { EV_TRACKS=1, EV_OFFERED, EV_FED, EV_STOLEN, EV_BRACED, EV_CONTACT, EV_TURNED, EV_FRIEND, EV_SHOO, EV_DODGE, EV_EMPTY, EV_OUTRUN, EV_BINS, EV_ROUSE, EV_GLEAN, EV_CALL, EV_DRAIN, EV_CALM, EV_WARY };
+static const int duration[]={11,14,6,6,7,9,12,16,8,6,7,10};
 static int low(int a,int b){return a<b?a:b;}
 static int high(int a,int b){return a>b?a:b;}
 static int clip(int a,int l,int h){return low(h,high(a,l));}
@@ -42,19 +42,30 @@ static void revise(void){g.wild.revision=(g.wild.revision+1)&MAX_TICK;g.events|=
 static void remember(const Pack *p){
     for(int i=0;i<p->count;i++){
         const Critter *b=p->b+i;
-        uint8_t *m=g.wild.memory[p->slot-1][i];
-        m[0]=b->id;m[1]=b->trust;m[2]=b->hunger;m[3]=b->fear;
+        g.wild.memory[p->slot-1][i]=wild_memory(b->id,b->trust,b->hunger,b->fear);
     }
+}
+// The same 40 x 25 county grid as commerce, grouped into twelve ranges.
+// The railway visits neighbouring ranges in a loop. Each stop is a real
+// survey address. Revisits keep the farm's previous band.
+static int province(const Patch *a){
+    int x=(a->i+20*768)/768,z=(a->j+12*768)/768;
+    return 1+x/10+4*(z*3/25);
 }
 // Weighted sampling without replacement. Adding or reordering a shard
 // never changes the occupants or individual pelts of an explored farm.
-static int pick(const Pack *p,int n,int habitat,unsigned roll){
+static int pick(const Pack *p,int n,int habitat,int region,unsigned roll){
     int total=0,weights[WILD_COUNT];
+    const WildCard *chosen[WILD_LIMIT];
+    for(int k=0;k<n;k++)chosen[k]=card(p->b[k].id);
     for(int j=0;j<WILD_COUNT;j++){
         const WildCard *c=wild_cards+j;
         int w=c->weight*(c->habitat==habitat?8:c->habitat==6?3:1);
+        // A local species is strongly favoured. Wanderers and strays
+        // still mix, especially around a suitable working farm.
+        w*=c->range==region?35:c->range?1:5;
         for(int k=0;k<n;k++){
-            const WildCard *a=card(p->b[k].id);
+            const WildCard *a=chosen[k];
             if(a==c)w=0;
             else if(a->model==c->model||a->attack==c->attack)w=(w+3)/4;
         }
@@ -64,6 +75,61 @@ static int pick(const Pack *p,int n,int habitat,unsigned roll){
     for(int j=0;j<WILD_COUNT;j++)if((v-=weights[j])<0)return wild_cards[j].id;
     return wild_cards[0].id;
 }
+static void draw_band(Pack *p,int i,int j,int region){
+    unsigned seed=seeded_draw(g.seed,i,j);
+    int habitat=garden_stead(i,j);
+    p->count=low(WILD_COUNT,3+(int)(seed%4));
+    for(int k=0;k<p->count;k++)
+        p->b[k].id=pick(p,k,habitat,region,seeded_draw(seed,91,k));
+}
+void wild_index(void){
+    Wildlife *w=&g.wild;
+    if(!w->pack.slot)return;
+    static const int circuit[]={1,2,3,4,8,12,11,7,6,10,9,5,1};
+    const Patch *a=&g.atlas.records[w->pack.slot-1];
+    w->region=province(a);
+    w->next=1;
+    for(int k=0;k<12;k++)if(circuit[k]==w->region)w->next=circuit[k+1];
+    int x=(w->next-1)%4,z=(w->next-1)/4;
+    unsigned roll=seeded_draw(g.seed,a->i,a->j);
+    // Rotate the next stop as the atlas fills. Returning to the first
+    // stop can take the pair on a different circuit through the same belt.
+    roll=seeded_draw(roll,711,g.atlas.count);
+    int row=z==0?roll%9u:1+8*z+roll%8u;
+    w->county=1+10*x+(int)(roll/13%10)+40*row;
+    w->farm=1+(int)(roll/137%4096);
+    w->seen=w->first=0;
+    uint32_t found[128]={0};
+    for(int j=0;j<g.atlas.count;j++)for(int i=0;i<WILD_LIMIT;i++){
+        unsigned id=w->memory[j][i]&4095;
+        if(!id)break;
+        if(!w->first)w->first=garden_address(j);
+        unsigned mask=1u<<(id%32);
+        if(!(found[id/32]&mask)){found[id/32]|=mask;w->seen++;}
+    }
+    // When a range is familiar, follow less common tracks. Look ahead
+    // along one 64-farm section, without creating a farm or rerolling
+    // anyone who lives there. A full survey keeps the ordinary route.
+    if(w->seen>=WILD_COUNT||g.atlas.count<12)return;
+    int page=((w->farm-1)/64)*64,offset=w->farm-1-page;
+    for(int t=0;t<16;t++){
+        int number=page+1+(offset+19*t)%64;
+        int address=garden_farm(w->county,number);
+        if(!address)continue;
+        int known=0;
+        for(int j=0;j<g.atlas.count;j++)if(w->memory[j][0]&&garden_address(j)==address){
+            known=1;break;
+        }
+        if(known)continue;
+        int i=((address>>15)&32767)-16384,j=(address&32767)-16384;
+        Pack scout={0};
+        draw_band(&scout,i,j,w->next);
+        for(int b=0;b<scout.count;b++){
+            unsigned id=scout.b[b].id;
+            if(!(found[id/32]&(1u<<(id%32)))){w->farm=number;return;}
+        }
+    }
+}
 static void arrive(int slot){
     Pack *p=&g.wild.pack;
     memset(p,0,sizeof *p);
@@ -71,35 +137,34 @@ static void arrive(int slot){
     p->slot=slot;
     const Patch *a=g.atlas.records+slot-1;
     unsigned seed=seeded_draw((unsigned)g.seed,(unsigned)a->i,(unsigned)a->j);
-    int habitat=garden_stead(a->i,a->j);
-    uint8_t (*memory)[4]=g.wild.memory[slot-1];
+    uint32_t *memory=g.wild.memory[slot-1];
     int n=0;
-    while(n<WILD_LIMIT&&memory[n][0])++n;
-    p->count=n?n:low(WILD_COUNT,3+(int)(seed%4));
+    while(n<WILD_LIMIT&&memory[n])++n;
+    if(n)p->count=n;else draw_band(p,a->i,a->j,province(a));
     // First two flank the path. Subsequent bodies fan out by the gates.
     static const int xs[]={-1530,1510,-2520,2340,-3480,3470};
     static const int zs[]={5070,4990,8710,9180,10110,6660};
     for(int i=0;i<p->count;i++){
         Critter *b=p->b+i;
-        uint8_t *m=memory[i];
+        uint32_t m=memory[i],traits=m>>12;
         unsigned h=seeded_draw(seed,811,i);
-        b->id=n?m[0]:pick(p,i,habitat,seeded_draw(seed,91,i));
+        if(n)b->id=m&4095;
         const WildCard *c=card(b->id);
         b->x=xs[i]+(int)(h%355)-177;b->z=zs[i]+(int)(h/389%371)-185;
         b->variant=(int)(seeded_draw(seed,564,i)%1000);
-        b->trust=m[1];b->fear=n?m[3]:(100-c->nerve)/5;
-        b->hunger=n?m[2]:c->appetite;
+        b->trust=traits%101;b->fear=n?(int)(traits/10201):(100-c->nerve)/5;
+        b->hunger=n?(int)(traits/101%101):c->appetite;
         b->tired=b->variant%16;b->cool=32+i*5;
         b->intent=ROAM;b->choose=i*2;
     }
     p->pressure=38;
-    show(p,EV_TRACKS,0);remember(p);revise();
+    show(p,EV_TRACKS,0);remember(p);wild_index();revise();
 }
 static int open_yard(void){
     return g.homes.active&&!gathering(g.walk.path.phase)&&!travelling(g.walk.path.phase)&&!g.yard.state;
 }
 int wild_intent(int intent){
-    if((intent<WILD_TRACK||intent>WILD_GUARD)&&(intent<WILD_TARGET||intent>=WILD_TARGET+48))return 0;
+    if((intent<WILD_TRACK||intent>WILD_GUARD)&&(intent<WILD_TARGET||intent>=WILD_TARGET+60))return 0;
     if(!open_yard())return 1;
     Pack *p=&g.wild.pack;
     if(intent==WILD_TRACK){
@@ -178,6 +243,9 @@ static void hurt(Critter *b,int force){
     b->cool=high(56,b->cool);b->choose=0;
     b->dig=0;change(b,HURT);
 }
+static int submerged(const Critter *b){
+    return b->phase==STRIKE&&b->age>=2&&b->age<12&&card(b->id)->attack==BURROW;
+}
 static void impact(Pack *p,int i,int who){
     Critter *b=p->b+i;
     const WildCard *c=card(b->id);
@@ -200,6 +268,16 @@ static void impact(Pack *p,int i,int who){
     int d=high(1,range(b,a)),force=c->attack==HOOK?-1150:1040;
     p->hit[who]=12;
     p->pushx[who]=force*(a->x-b->x)/d;p->pushz[who]=force*(a->z-b->z)/d;
+    if(c->attack==WHEEL){
+        int x=p->pushx[who],side=b->variant&1?1:-1;
+        p->pushx[who]=side*p->pushz[who];p->pushz[who]=-side*x;
+    }
+    if(c->attack==SIPHON){
+        // An actual bite can restore the attacker. A block yields nothing.
+        b->hunger=high(0,b->hunger-c->power);
+        b->tired=high(0,b->tired-c->power/2);
+        b->choose=0;show(p,EV_DRAIN,i);return;
+    }
     if(c->attack==SHRIEK){
         for(int k=0;k<p->count;k++)if(k!=i&&within(p->b[k].x-b->x,p->b[k].z-b->z,c->reach)){
             p->b[k].fear=low(100,30+p->b[k].fear);p->b[k].choose=0;
@@ -224,12 +302,28 @@ static void response(Pack *p){
     if(p->swing){
         --p->swing;
         int vault=p->move==2;
+        if(p->move==4&&p->swing==5){
+            // An open paw leaves the resident exposed. A blow already
+            // committed cannot be cancelled with a last-instant gesture.
+            Critter *b=p->b+p->aim;
+            const Walker *a=g.walk.agent+p->who;
+            if(p->hit[p->who]||range(b,a)>2250||b->phase==WIND||b->phase==STRIKE||b->phase==HURT)
+                show(p,EV_WARY,p->aim);
+            else{
+                int old=b->fear;
+                b->fear=high(0,old-27);
+                if(!p->threat&&old<36&&b->hunger<85&&b->trust<42)
+                    b->trust=low(42,b->trust+9);
+                b->choose=0;
+                show(p,EV_CALM,p->aim);g.events|=CHANGE;
+            }
+        }
         if((vault&&p->swing==5)||(p->move==1&&p->swing==10)){
             int hits=0;
             const Walker *a=g.walk.agent+p->who;
             for(int i=0;i<p->count;i++){
                 Critter *b=p->b+i;
-                if(!within(b->x-a->x,b->z-a->z,vault?2110:1730)||b->phase==HURT)continue;
+                if(submerged(b)||!within(b->x-a->x,b->z-a->z,vault?2110:1730)||b->phase==HURT)continue;
                 if(!vault&&p->aim!=i)continue;
                 scare(p,i,p->who,vault?44:62);hits++;
             }
@@ -244,7 +338,7 @@ static void response(Pack *p){
         // when able. Hunters can still engage during the recovery window.
         for(int j=0;j<p->count;j++){
             Critter *b=p->b+j;
-            if(b->phase!=WIND||card(b->id)->wind-b->age>4)continue;
+            if(b->phase!=WIND||card(b->id)->attack==RALLY||card(b->id)->wind-b->age>4)continue;
             int who=b->target;
             if(p->hit[who]||range(b,g.walk.agent+who)>2620||g.residents[who].fatigue>780)continue;
             if((b->variant+p->age/20)%4)continue;
@@ -257,8 +351,8 @@ static void response(Pack *p){
     Critter *b=p->b+p->aim;
     Walker *a=g.walk.agent+who;
     int vault=p->order==2;
-    if(p->hit[who]||a->z<4300||(p->order!=3&&range(b,a)>(vault?1820:1440)))return;
-    p->move=vault&&practice_level(who)<3?1:p->order;
+    if(p->hit[who]||a->z<4300||(p->order!=3&&range(b,a)>(p->order==5||vault?1820:1440)))return;
+    p->move=p->order==5?4:vault&&practice_level(who)<3?1:p->order;
     p->swing=14;p->cool=p->move==2?46:31;p->order=0;p->wait=0;
     Resident *r=g.residents+who;
     r->fatigue=low(1000,r->fatigue+(p->move==2?21:9));
@@ -282,9 +376,23 @@ static int obstruct(int x,int z,int dx,int dz,int radius){
 }
 static void missile(Pack *p,int i){
     Critter *b=p->b+i;
-    b->sx+=b->dx;b->sz+=b->dz;--b->life;
-    if(b->sz<4250||b->sz>11800||abs_i(b->sx)>5100||
-       obstruct(b->sx,b->sz,b->dx/4,b->dz/4,130)){b->life=0;return;}
+    int ricochet=card(b->id)->attack==RICOCHET;
+    int x=b->sx+b->dx,z=b->sz+b->dz;
+    --b->life;
+    if(ricochet){
+        // Bank shots lose speed at the rails. A struck movable body
+        // receives the impulse before the seed recoils.
+        if(abs_i(x)>4030)b->dx=-b->dx*7/8;
+        if(z<4400||z>10800)b->dz=-b->dz*7/8;
+        if(obstruct(b->sx+b->dx,b->sz+b->dz,b->dx/4,b->dz/4,130)){
+            b->dx=-b->dx*3/4;b->dz=-b->dz*3/4;
+        }
+        b->sx=clip(b->sx+b->dx,-4030,4030);b->sz=clip(b->sz+b->dz,4400,10800);
+    }else{
+        b->sx=x;b->sz=z;
+        if(z<4250||z>11800||abs_i(x)>5100||
+           obstruct(x,z,b->dx/4,b->dz/4,130)){b->life=0;return;}
+    }
     for(int j=0;j<2;j++){
         const Walker *a=g.walk.agent+j;
         if(a->z>4200&&within(a->x-b->sx,a->z-b->sz,520)){
@@ -296,9 +404,13 @@ static void launch(Critter *b,const WildCard *c){
     change(b,STRIKE);
     int kind=c->attack;
     int x=b->ax-b->x,z=b->az-b->z,d=high(1,span(x,z));
-    if(kind==SPIT){
-        b->life=16;b->sx=b->x;b->sz=b->z;
+    if(kind==SPIT||kind==RICOCHET){
+        b->life=kind==SPIT?16:27;b->sx=b->x;b->sz=b->z;
         b->dx=340*x/d;b->dz=340*z/d;
+    }else if(kind==BURROW){
+        b->dx=clip(x/11,-410,410);b->dz=clip(z/11,-410,410);
+    }else if(kind==WHEEL){
+        b->dx=135*x/d;b->dz=135*z/d;
     }else if(kind<=POUNCE){
         int v=low(kind==RUSH?410:330,(d+100)/duration[kind]);
         b->dx=v*x/d;b->dz=v*z/d;
@@ -307,27 +419,80 @@ static void launch(Critter *b,const WildCard *c){
     b->cool=c->cool;
     b->tired=low(100,b->tired+13+c->power/2);
 }
+// A buffet has a blind spot. Test the cone against the direction at
+// wind-up rather than retargeting the nearest resident after release.
+static int cone(const Critter *b,int x,int z,int reach){
+    int u=b->ax-b->x,v=b->az-b->z;
+    return within(x,z,reach)&&x*u+z*v>=abs_i(x*v-z*u);
+}
+static void gust(Pack *p,const Critter *b,int reach){
+    int x=b->ax-b->x,z=b->az-b->z,d=high(1,span(x,z));
+    int u=184*x/d,v=184*z/d;
+    if(p->food&&cone(b,p->fx-b->x,p->fz-b->z,reach)){
+        p->fx=clip(p->fx+u*6,-3650,3650);
+        p->fz=clip(p->fz+v*6,4570,10500);
+        for(int k=0;k<p->count;k++)p->b[k].choose=0;
+    }
+    Patch *a=g.atlas.records+p->slot-1;
+    for(int k=0;k<PIECES;k++){
+        Compound *o=a->piece+k;
+        if(!(a->mask&(1<<(ITEMS+k)))||o->z<4200||!cone(b,o->x-b->x,o->z-b->z,reach))continue;
+        int mass=high(1900,compound_mass(o->kind));
+        o->vx=clip(o->vx+u*12700/mass,-4800,4800);
+        o->vz=clip(o->vz+v*12700/mass,-4800,4800);
+    }
+}
 static void attack(Pack *p,int i,const WildCard *c){
     Critter *b=p->b+i;
     int kind=c->attack;
-    if(kind<=POUNCE){
+    if(kind<=POUNCE||kind==WHEEL||(kind==BURROW&&b->age<=11)){
         walk(b,b->dx,b->dz);
-        if(kind==RUSH&&obstruct(b->x,b->z,b->dx,b->dz,265)){
-            change(b,RECOVER);return;
+        if((kind==RUSH||kind==WHEEL)&&obstruct(b->x,b->z,b->dx,b->dz,265)){
+            if(kind==RUSH){change(b,RECOVER);return;}
+            int u=b->dx;b->dx=-b->dz;b->dz=u;
         }
     }
-    for(int j=0;j<2&&kind!=SPIT;j++){
+    if(kind==RALLY&&b->age==5){
+        for(int k=0;k<p->count;k++)if(k!=i){
+            Critter *a=p->b+k;
+            if(!within(a->x-b->x,a->z-b->z,c->reach))continue;
+            a->fear=high(0,a->fear-c->power);
+            a->cool=high(0,a->cool-2*c->power);
+            a->choose=0;
+        }
+        show(p,EV_CALL,i);
+    }
+    if(kind==BUFFET&&b->age==3)gust(p,b,c->reach);
+    for(int j=0;j<2&&kind!=SPIT&&kind!=RICOCHET&&kind!=RALLY;j++){
         const Walker *a=g.walk.agent+j;
         if(a->z<4200)continue;
         int x=a->x-b->x,z=a->z-b->z;
-        if(kind==POUNCE&&b->age<11)continue;
+        if((kind==POUNCE&&b->age<11)||(kind==BURROW&&b->age<12))continue;
         if(kind==HOOK&&(!within(x,z,c->reach)||!within(a->x-b->ax,a->z-b->az,860)))continue;
+        if(kind==BUFFET&&(b->age!=3||!cone(b,x,z,c->reach)))continue;
+        if(kind==SIPHON&&(b->age!=4||j!=b->target||!cone(b,x,z,c->reach)))continue;
         int radius=kind==RUSH?785:kind==POUNCE?1180:c->reach;
+        if(kind==BURROW)radius=low(1460,c->reach/2+240);
+        if(kind==WHEEL)radius=low(1780,c->reach);
         if(kind==STOMP)radius=radius*b->age/duration[kind];
         if(within(x,z,radius))impact(p,i,j);
         if(b->phase!=STRIKE)return;
     }
     if(b->age>=duration[kind])change(b,RECOVER);
+}
+// Helpers notice fatigue as well as fear. Prefer the more distressed
+// neighbour, breaking ties by distance, then by stable band order.
+static int distressed(const Pack *p,int i,int *level){
+    const Critter *b=p->b+i;
+    int best=-1,nearest=3951;
+    *level=0;
+    for(int k=0;k<p->count;k++)if(k!=i){
+        const Critter *a=p->b+k;
+        int d=span(a->x-b->x,a->z-b->z),v=high(a->fear,a->tired);
+        if(d>3950||v<*level||(v==*level&&d>=nearest))continue;
+        best=k;*level=v;nearest=d;
+    }
+    return best;
 }
 static void decide(Pack *p,int i,const WildCard *c){
     Critter *b=p->b+i;
@@ -344,11 +509,18 @@ static void decide(Pack *p,int i,const WildCard *c){
     }
     const Homestead *f=g.homes.records+p->slot-1;
     int offer=p->food?high(1,100-span(b->x-p->fx,b->z-p->fz)/95):0;
+    int distress=0;
+    int peer=distressed(p,i,&distress);
+    int pantry=span(abs_i(b->x)-2780,b->z-7470);
     int features[]={b->hunger,b->fear,b->trust,high(0,100-closest/80),low(100,support),
-        p->raided?0:clip((f->stock[0]-2)*19,0,100),offer,b->tired,p->threat,market_get(WEATHER)*50};
+        p->raided?0:clip((f->stock[0]-2)*19,0,100),offer,b->tired,p->threat,market_get(WEATHER)*50,
+        distress,closest==99999?0:g.residents[b->target].fatigue/10,
+        high(0,100-b->cool),100-clip((pantry-620)/80,0,100)};
     int intent=wild_choose(c->model,features);
     // No one can reach through a door, a missing meal or an empty bin.
-    if((intent==CHALLENGE||intent==ACCOMPANY)&&closest==99999)intent=ROAM;
+    if((intent==ROUSE&&(peer<0||distress<10))||
+       ((intent==ROUSE||intent==GLEAN)&&b->rest))intent=ROAM;
+    if((intent==CHALLENGE||intent==ACCOMPANY||intent==CIRCLE)&&closest==99999)intent=ROAM;
     if((intent==BAIT&&!offer)||(intent==RAID&&!features[5]))intent=ROAM;
     b->intent=intent;
 #ifdef WILD_CAPTURE
@@ -416,11 +588,48 @@ static void act(Pack *p,int i){
         int row=5010+2160*(i/2)+(int)(seeded_draw(b->variant,91,p->age/120)%910);
         travel(p,i,flank*(2910+b->variant%720),row,speed/2);return;
     }
+    if(b->intent==ROUSE&&!b->rest){
+        int level,peer=distressed(p,i,&level);
+        if(peer>=0&&level>=10){
+            Critter *other=p->b+peer;
+            if(!within(other->x-b->x,other->z-b->z,1520)){
+                travel(p,i,other->x,other->z,speed);return;
+            }
+            other->fear=high(0,other->fear-22);
+            other->tired=high(0,other->tired-13);
+            other->choose=0;
+            b->ax=other->x;b->az=other->z;
+            b->tired=low(100,b->tired+6);b->rest=185;
+            change(b,TEND);show(p,EV_ROUSE,i);g.events|=CHANGE;return;
+        }
+        b->choose=0;
+    }
+    if(b->intent==CIRCLE&&a->z>4250){
+        // Approach tangentially. Change hands at the edges of the lot.
+        int x=b->x-a->x,z=b->z-a->z;
+        int sign=(b->variant&1)?1:-1;
+        if(abs_i(b->x)>3200||b->z<4950||b->z>10200)sign=-sign;
+        int gap=clip(c->reach*3/4,1500,2680);
+        int tx=a->x+(x-sign*z)*gap/high(1,d)*7/10;
+        int tz=a->z+(z+sign*x)*gap/high(1,d)*7/10;
+        travel(p,i,clip(tx,-3420,3420),clip(tz,4960,10300),speed);return;
+    }
+    if(b->intent==GLEAN&&!b->rest){
+        // Chaff at the margins is distinct from the family's counted food.
+        int tx=b->x<0?-2230:2230,tz=b->z<7300?4900:9940;
+        if(!within(tx-b->x,tz-b->z,810)){
+            travel(p,i,tx,tz,speed);return;
+        }
+        b->hunger=high(0,b->hunger-19);
+        b->tired=low(100,b->tired+8);b->rest=240;
+        b->ax=tx;b->az=tz;
+        change(b,EAT);show(p,EV_GLEAN,i);g.events|=CHANGE;return;
+    }
     if(b->intent==BAIT&&p->food){
         if(within(p->fx-b->x,p->fz-b->z,630)){
             p->food=0;b->trust=low(100,b->trust+35);b->fear=0;
             b->hunger=high(0,b->hunger-66);
-            change(b,EAT);show(p,EV_FED,i);revise();return;
+            change(b,EAT);show(p,EV_FED,i);g.events|=CHANGE;return;
         }
         travel(p,i,p->fx,p->fz,speed+25);return;
     }
@@ -438,7 +647,7 @@ static void act(Pack *p,int i){
             --h->stock[0];consign_debit(p->slot,0,-1);
             g.homes.serial=(g.homes.serial+1)&MAX_TICK;
             p->raided=520;b->hunger=high(0,b->hunger-62);
-            change(b,EAT);show(p,EV_STOLEN,i);revise();return;
+            change(b,EAT);show(p,EV_STOLEN,i);g.events|=CHANGE;return;
         }
         travel(p,i,x,7470,speed);return;
     }
@@ -457,7 +666,7 @@ static void act(Pack *p,int i){
         if(b->trust>=35&&d<1590&&!b->rest&&g.residents[b->target].fatigue>32){
             g.residents[b->target].fatigue-=32;
             b->tired=low(100,b->tired+11);b->rest=570;
-            change(b,TEND);show(p,EV_FRIEND,i);revise();return;
+            change(b,TEND);show(p,EV_FRIEND,i);g.events|=CHANGE;return;
         }
         int sign=b->variant%2?1:-1;
         travel(p,i,a->x+1050*sign,a->z+510,speed);return;
@@ -482,6 +691,11 @@ void wild_step(void){
 }
 int wild_get(int field){
     const Pack *p=&g.wild.pack;
+    if(field>=WILD_ROUTE){
+        const Wildlife *w=&g.wild;
+        const int route[]={w->region,w->next,w->county,w->farm,w->seen,WILD_COUNT,w->first};
+        return p->slot?route[field-WILD_ROUTE]:0;
+    }
     if(field>=WILD_BODY){
         int n=field-WILD_BODY;
         if(n/20>=p->count)return 0;
@@ -514,15 +728,13 @@ int wild_valid(const Garden *s){
     for(int j=0;j<s->atlas.count;j++){
         int n=0;
         for(int i=0;i<WILD_LIMIT;i++){
-            const uint8_t *m=w->memory[j][i];
-            if(!m[0]){
-                if(m[1]||m[2]||m[3])return 0;
-                continue;
-            }
-            if(n!=i||!s->homes.records[j].visits||!card(m[0])||m[1]>100||m[2]>100||m[3]>100)return 0;
+            uint32_t m=w->memory[j][i];
+            if(!m)continue;
+            if(n!=i||!s->homes.records[j].visits||!card(m&4095)||(m>>12)>=101u*101u*101u)return 0;
             if(j+1==slot){
                 const Critter *b=p->b+i;
-                if(b->id!=m[0]||b->trust!=m[1]||b->hunger!=m[2]||b->fear!=m[3])return 0;
+                if((unsigned)b->id>4095||(unsigned)b->trust>100||(unsigned)b->hunger>100||
+                   (unsigned)b->fear>100||wild_memory(b->id,b->trust,b->hunger,b->fear)!=m)return 0;
             }
             ++n;
         }
@@ -531,10 +743,10 @@ int wild_valid(const Garden *s){
     if(!slot){static const Pack empty;return !memcmp(p,&empty,sizeof *p);}
     if(!between(p->count,1,WILD_LIMIT)||(unsigned)p->age>(unsigned)s->tick||
        (unsigned)p->food>195||!between(p->fx,-4000,4000)||!between(p->fz,0,11000)||
-       (unsigned)p->swing>14||(unsigned)p->who>1||(unsigned)p->move>3||
+       (unsigned)p->swing>14||(unsigned)p->who>1||(unsigned)p->move>4||
        (unsigned)p->aim>=(unsigned)p->count||(unsigned)p->actor>=(unsigned)p->count||
-       (unsigned)p->event>EV_BINS||(unsigned)p->when>(unsigned)p->age||
-       (unsigned)p->threat>100||(unsigned)p->cool>46||(unsigned)p->order>3||
+       (unsigned)p->event>EV_WARY||(unsigned)p->when>(unsigned)p->age||
+       (unsigned)p->threat>100||(unsigned)p->cool>46||p->order==4||(unsigned)p->order>5||
        (unsigned)p->wait>102||!!p->order!=!!p->wait||(unsigned)p->raided>520||
        (unsigned)p->pressure>40)return 0;
     for(int k=0;k<2;k++)if((unsigned)p->hit[k]>12||!between(p->pushx[k],-1150,1150)||
@@ -546,8 +758,8 @@ int wild_valid(const Garden *s){
            !between(b->vx,-2000,2000)||!between(b->vz,-2000,2000)||
            (unsigned)b->phase>DIG||(unsigned)b->age>(unsigned)p->age||(unsigned)b->target>1||
            !between(b->ax,-4000,4000)||!between(b->az,0,11000)||(unsigned)b->tired>100||
-           (unsigned)b->cool>130||(unsigned)b->life>16||!between(b->sx,-6000,6000)||
-           !between(b->sz,0,12500)||(unsigned)b->intent>BAIT||(unsigned)b->variant>999||
+           (unsigned)b->cool>130||(unsigned)b->life>27||!between(b->sx,-6000,6000)||
+           !between(b->sz,0,12500)||(unsigned)b->intent>GLEAN||(unsigned)b->variant>999||
            !between(b->dx,-410,410)||!between(b->dz,-410,410)||(unsigned)b->struck>3||
            (unsigned)b->choose>12||(unsigned)b->rest>570||(unsigned)b->dig>=44)return 0;
     }

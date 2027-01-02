@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "range": 4,
+  "moves": [
+    {"id":"sidewinder","name":"Sidewinder","attack":"wheel","reach":2316,"power":18,"wind":24,"cool":106},
+    {"id":"steam-whistle","name":"Steam Whistle","attack":"shriek","reach":3282,"power":6,"wind":9,"cool":72},
+    {"id":"make-fast","name":"Make Fast","attack":"rush","reach":3778,"power":16,"wind":17,"cool":80},
+    {"id":"roll-call","name":"Roll Call","attack":"rally","reach":2210,"power":13,"wind":25,"cool":106},
+    {"id":"throw-the-line","name":"Throw the Line","attack":"hook","reach":2793,"power":14,"wind":17,"cool":85},
+    {"id":"board-the-scow","name":"Board the Scow","attack":"pounce","reach":2840,"power":13,"wind":17,"cool":64},
+    {"id":"river-grit","name":"River Grit","attack":"spit","reach":4308,"power":13,"wind":16,"cool":80},
+    {"id":"drop-anchor","name":"Drop Anchor","attack":"stomp","reach":2615,"power":22,"wind":24,"cool":116},
+    {"id":"two-banks","name":"Two Banks","attack":"ricochet","reach":4294,"power":5,"wind":13,"cool":66},
+    {"id":"off-the-gauge","name":"Off the Gauge","attack":"siphon","reach":1788,"power":7,"wind":16,"cool":88},
+    {"id":"swing-the-rudder","name":"Swing the Rudder","attack":"buffet","reach":2159,"power":19,"wind":19,"cool":98},
+    {"id":"below-the-levee","name":"Below the Levee","attack":"burrow","reach":3868,"power":13,"wind":21,"cool":87}
+  ],
+  "species": [
+    {"id":113,"name":"Paddle Box","move":"sidewinder","body":"tortoise","coat":"20292d","accent":"ba4c2b","horn":"e4d8c0","scale":1.3,"crest":3,"pattern":2,"model":"marshal","speed":65,"nerve":77,"appetite":32,"habitat":"wheelwright","weight":7},
+    {"id":114,"name":"Wharf Swallow","move":"steam-whistle","body":"bird","coat":"ba4c2b","accent":"20292d","horn":"a58d60","scale":0.8,"crest":3,"pattern":5,"model":"sentinel","speed":143,"nerve":41,"appetite":46,"habitat":"washhouse","weight":12},
+    {"id":115,"name":"Towhead","move":"make-fast","body":"hound","coat":"3c4c50","accent":"69624e","horn":"e4d8c0","scale":1.16,"crest":0,"pattern":5,"model":"nurse","speed":113,"nerve":69,"appetite":50,"habitat":"barn","weight":13},
+    {"id":116,"name":"Sandbar Ghost","move":"roll-call","body":"heron","coat":"e4d8c0","accent":"3c4c50","horn":"20292d","scale":1.24,"crest":1,"pattern":0,"model":"outcast","speed":117,"nerve":34,"appetite":48,"habitat":"general","weight":6},
+    {"id":117,"name":"Fog Buck","move":"throw-the-line","body":"stag","coat":"69624e","accent":"3c4c50","horn":"e4d8c0","scale":1.25,"crest":2,"pattern":3,"model":"nurse","speed":110,"nerve":56,"appetite":28,"habitat":"survey","weight":4},
+    {"id":118,"name":"Deck Hand","move":"board-the-scow","body":"lynx","coat":"20292d","accent":"e4d8c0","horn":"69624e","scale":1.02,"crest":0,"pattern":3,"model":"trickster","speed":145,"nerve":64,"appetite":70,"habitat":"orchard","weight":10},
+    {"id":119,"name":"Bluesnout","move":"river-grit","body":"boar","coat":"3c4c50","accent":"a58d60","horn":"e4d8c0","scale":1.16,"crest":1,"pattern":6,"model":"pilferer","speed":81,"nerve":66,"appetite":78,"habitat":"kitchen","weight":12},
+    {"id":120,"name":"Snag Boat","move":"drop-anchor","body":"ram","coat":"20292d","accent":"3c4c50","horn":"e4d8c0","scale":1.35,"crest":1,"pattern":6,"model":"warden","speed":86,"nerve":90,"appetite":40,"habitat":"wheelwright","weight":7},
+    {"id":121,"name":"Drift Fox","move":"two-banks","body":"fox","coat":"e4d8c0","accent":"a58d60","horn":"20292d","scale":0.84,"crest":3,"pattern":1,"model":"forager","speed":154,"nerve":32,"appetite":74,"habitat":"barn","weight":11},
+    {"id":122,"name":"Boilersuit","move":"off-the-gauge","body":"hare","coat":"3c4c50","accent":"ba4c2b","horn":"e4d8c0","scale":0.85,"crest":2,"pattern":2,"model":"duelist","speed":158,"nerve":34,"appetite":62,"habitat":"survey","weight":14},
+    {"id":123,"name":"River Pilot","move":"swing-the-rudder","body":"owl","coat":"a58d60","accent":"20292d","horn":"e4d8c0","scale":1.15,"crest":3,"pattern":5,"model":"hunter","speed":102,"nerve":64,"appetite":57,"habitat":"general","weight":8},
+    {"id":124,"name":"Bank Robber","move":"below-the-levee","body":"badger","coat":"69624e","accent":"ba4c2b","horn":"e4d8c0","scale":1.0,"crest":1,"pattern":0,"model":"pilferer","speed":101,"nerve":35,"appetite":73,"habitat":"washhouse","weight":11}
+  ]
+}

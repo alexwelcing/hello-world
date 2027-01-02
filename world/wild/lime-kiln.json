@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "range": 1,
+  "moves": [
+    {"id":"breach-the-wall","name":"Breach the Wall","attack":"rush","reach":3770,"power":23,"wind":24,"cool":100},
+    {"id":"double-throw","name":"Double Throw","attack":"ricochet","reach":4002,"power":10,"wind":13,"cool":72},
+    {"id":"down-the-hatch","name":"Down the Hatch","attack":"burrow","reach":3316,"power":13,"wind":24,"cool":88},
+    {"id":"lift-the-smoke","name":"Lift the Smoke","attack":"rally","reach":2546,"power":10,"wind":20,"cool":103},
+    {"id":"douse-the-fire","name":"Douse the Fire","attack":"buffet","reach":2481,"power":13,"wind":17,"cool":65},
+    {"id":"pinch-and-draw","name":"Pinch and Draw","attack":"hook","reach":2140,"power":16,"wind":18,"cool":94},
+    {"id":"hot-ash","name":"Hot Ash","attack":"spit","reach":3984,"power":7,"wind":10,"cool":62},
+    {"id":"furnace-door","name":"Furnace Door","attack":"buffet","reach":2171,"power":15,"wind":17,"cool":78},
+    {"id":"powder-turn","name":"Powder Turn","attack":"wheel","reach":2476,"power":16,"wind":23,"cool":81},
+    {"id":"air-slake","name":"Air Slake","attack":"shriek","reach":3058,"power":13,"wind":23,"cool":93},
+    {"id":"coal-breath","name":"Coal Breath","attack":"siphon","reach":2389,"power":11,"wind":20,"cool":89},
+    {"id":"cinder-leap","name":"Cinder Leap","attack":"pounce","reach":2928,"power":15,"wind":11,"cool":62}
+  ],
+  "species": [
+    {"id":41,"name":"Kiln Master","move":"breach-the-wall","body":"ram","coat":"28282c","accent":"f6ebce","horn":"a18464","scale":1.35,"crest":1,"pattern":4,"model":"warden","speed":67,"nerve":88,"appetite":42,"habitat":"wheelwright","weight":9},
+    {"id":42,"name":"Clinker","move":"double-throw","body":"badger","coat":"c0683c","accent":"28282c","horn":"b6aea5","scale":0.96,"crest":1,"pattern":7,"model":"trickster","speed":104,"nerve":57,"appetite":74,"habitat":"wheelwright","weight":14},
+    {"id":43,"name":"Grubstake","move":"down-the-hatch","body":"boar","coat":"a18464","accent":"b6aea5","horn":"f6ebce","scale":1.19,"crest":0,"pattern":5,"model":"forager","speed":86,"nerve":81,"appetite":90,"habitat":"kitchen","weight":8},
+    {"id":44,"name":"Milk Eye","move":"lift-the-smoke","body":"owl","coat":"504938","accent":"f6ebce","horn":"a18464","scale":1.14,"crest":3,"pattern":3,"model":"nurse","speed":94,"nerve":51,"appetite":39,"habitat":"washhouse","weight":6},
+    {"id":45,"name":"Whitehart","move":"douse-the-fire","body":"stag","coat":"b6aea5","accent":"a18464","horn":"f6ebce","scale":1.01,"crest":2,"pattern":1,"model":"sentinel","speed":136,"nerve":67,"appetite":22,"habitat":"general","weight":9},
+    {"id":46,"name":"Tongs","move":"pinch-and-draw","body":"hound","coat":"504938","accent":"a18464","horn":"f6ebce","scale":1.16,"crest":1,"pattern":6,"model":"outcast","speed":106,"nerve":40,"appetite":52,"habitat":"survey","weight":13},
+    {"id":47,"name":"Spark Hen","move":"hot-ash","body":"bird","coat":"28282c","accent":"c0683c","horn":"f6ebce","scale":0.86,"crest":0,"pattern":3,"model":"pilferer","speed":146,"nerve":14,"appetite":90,"habitat":"barn","weight":11},
+    {"id":48,"name":"Kiln Crane","move":"furnace-door","body":"heron","coat":"f6ebce","accent":"28282c","horn":"a18464","scale":1.02,"crest":3,"pattern":7,"model":"hunter","speed":141,"nerve":60,"appetite":52,"habitat":"washhouse","weight":12},
+    {"id":49,"name":"Quarry Cat","move":"powder-turn","body":"lynx","coat":"a18464","accent":"28282c","horn":"f6ebce","scale":1.1,"crest":2,"pattern":5,"model":"hunter","speed":123,"nerve":76,"appetite":66,"habitat":"orchard","weight":5},
+    {"id":50,"name":"Quicklime","move":"air-slake","body":"tortoise","coat":"b6aea5","accent":"504938","horn":"f6ebce","scale":1.23,"crest":3,"pattern":2,"model":"marshal","speed":60,"nerve":79,"appetite":30,"habitat":"survey","weight":7},
+    {"id":51,"name":"Firebrush","move":"coal-breath","body":"fox","coat":"c0683c","accent":"a18464","horn":"b6aea5","scale":0.96,"crest":1,"pattern":5,"model":"duelist","speed":149,"nerve":61,"appetite":62,"habitat":"wheelwright","weight":13},
+    {"id":52,"name":"Pumice","move":"cinder-leap","body":"hare","coat":"504938","accent":"c0683c","horn":"f6ebce","scale":0.79,"crest":3,"pattern":2,"model":"sentinel","speed":167,"nerve":34,"appetite":43,"habitat":"barn","weight":10}
+  ]
+}

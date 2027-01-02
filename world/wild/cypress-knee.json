@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "range": 12,
+  "moves": [
+    {"id":"broken-leash","name":"Broken Leash","attack":"hook","reach":2235,"power":9,"wind":9,"cool":56},
+    {"id":"slough-fever","name":"Slough Fever","attack":"siphon","reach":2216,"power":11,"wind":24,"cool":104},
+    {"id":"crooked-descent","name":"Crooked Descent","attack":"pounce","reach":3524,"power":21,"wind":24,"cool":91},
+    {"id":"shake-the-moss","name":"Shake the Moss","attack":"buffet","reach":2799,"power":11,"wind":12,"cool":73},
+    {"id":"soft-chorus","name":"Soft Chorus","attack":"rally","reach":2430,"power":16,"wind":21,"cool":108},
+    {"id":"split-the-log","name":"Split the Log","attack":"rush","reach":3282,"power":18,"wind":15,"cool":72},
+    {"id":"hollow-cry","name":"Hollow Cry","attack":"shriek","reach":2358,"power":18,"wind":26,"cool":112},
+    {"id":"mudslide","name":"Mudslide","attack":"burrow","reach":2744,"power":16,"wind":23,"cool":101},
+    {"id":"foxfire","name":"Foxfire","attack":"ricochet","reach":3514,"power":12,"wind":18,"cool":95},
+    {"id":"root-quake","name":"Root Quake","attack":"stomp","reach":1830,"power":21,"wind":24,"cool":102},
+    {"id":"blackwater-turn","name":"Blackwater Turn","attack":"wheel","reach":2808,"power":13,"wind":17,"cool":67},
+    {"id":"cypress-needle","name":"Cypress Needle","attack":"spit","reach":4000,"power":10,"wind":19,"cool":71}
+  ],
+  "species": [
+    {"id":297,"name":"Cypress Cur","move":"broken-leash","body":"hound","coat":"958b56","accent":"1b2420","horn":"d6c7a7","scale":0.94,"crest":1,"pattern":1,"model":"outcast","speed":137,"nerve":32,"appetite":58,"habitat":"barn","weight":12},
+    {"id":298,"name":"Mud Eater","move":"slough-fever","body":"boar","coat":"384638","accent":"d6c7a7","horn":"646348","scale":1.25,"crest":0,"pattern":4,"model":"warden","speed":77,"nerve":90,"appetite":59,"habitat":"washhouse","weight":12},
+    {"id":299,"name":"Green Buzzard","move":"crooked-descent","body":"bird","coat":"1b2420","accent":"384638","horn":"d6c7a7","scale":1.08,"crest":3,"pattern":3,"model":"marshal","speed":130,"nerve":47,"appetite":63,"habitat":"survey","weight":14},
+    {"id":300,"name":"Moss Hopper","move":"shake-the-moss","body":"hare","coat":"958b56","accent":"384638","horn":"d6c7a7","scale":0.93,"crest":1,"pattern":2,"model":"gleaner","speed":152,"nerve":33,"appetite":84,"habitat":"kitchen","weight":14},
+    {"id":301,"name":"Spanish Moss","move":"soft-chorus","body":"stag","coat":"646348","accent":"d6c7a7","horn":"958b56","scale":1.23,"crest":2,"pattern":1,"model":"nurse","speed":105,"nerve":60,"appetite":37,"habitat":"orchard","weight":6},
+    {"id":302,"name":"Stump Digger","move":"split-the-log","body":"badger","coat":"384638","accent":"a24929","horn":"d6c7a7","scale":1.01,"crest":1,"pattern":7,"model":"duelist","speed":101,"nerve":69,"appetite":63,"habitat":"general","weight":13},
+    {"id":303,"name":"Snake Neck","move":"hollow-cry","body":"heron","coat":"1b2420","accent":"646348","horn":"d6c7a7","scale":1.29,"crest":0,"pattern":1,"model":"sentinel","speed":119,"nerve":76,"appetite":23,"habitat":"wheelwright","weight":5},
+    {"id":304,"name":"Bog Ram","move":"mudslide","body":"ram","coat":"d6c7a7","accent":"1b2420","horn":"646348","scale":1.25,"crest":1,"pattern":6,"model":"scavenger","speed":74,"nerve":73,"appetite":66,"habitat":"washhouse","weight":5},
+    {"id":305,"name":"Swamp Lantern","move":"foxfire","body":"fox","coat":"a24929","accent":"384638","horn":"958b56","scale":1.01,"crest":3,"pattern":2,"model":"trickster","speed":140,"nerve":38,"appetite":62,"habitat":"survey","weight":13},
+    {"id":306,"name":"Snapping Log","move":"root-quake","body":"tortoise","coat":"1b2420","accent":"958b56","horn":"d6c7a7","scale":1.22,"crest":3,"pattern":1,"model":"outcast","speed":69,"nerve":55,"appetite":35,"habitat":"kitchen","weight":8},
+    {"id":307,"name":"Barnacle Owl","move":"blackwater-turn","body":"owl","coat":"384638","accent":"958b56","horn":"d6c7a7","scale":0.9,"crest":3,"pattern":5,"model":"pilferer","speed":115,"nerve":24,"appetite":81,"habitat":"orchard","weight":6},
+    {"id":308,"name":"Moss Lynx","move":"cypress-needle","body":"lynx","coat":"646348","accent":"1b2420","horn":"d6c7a7","scale":1.15,"crest":0,"pattern":4,"model":"warden","speed":131,"nerve":78,"appetite":54,"habitat":"barn","weight":10}
+  ]
+}

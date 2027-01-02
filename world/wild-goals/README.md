@@ -1,12 +1,27 @@
 # Train a prairie monster
 
-Decide what this monster values. A hungry pilferer can risk the pantry. A hunter may press closer. A scavenger values company and escape, with a small window for defending its pack. Each [species](../wild/README.md) chooses a role. The role estimates whether to wander, challenge, raid, flee, accompany Pip or Brin, or reach offered food. A challenge uses the species' own move.
+Decide what this monster values. A hungry pilferer can risk the pantry. A hunter may press closer. A scavenger values company and escape, with a small window for defending its pack. Each [species](../wild/README.md) chooses a role. The role scores nine possible intentions. A challenge uses the species' own move, so different monsters can express the same intention in very different ways.
+
+| Goal card | Where to look for its character |
+| --- | --- |
+| [Pilferer](pilferer.json) | Leave a full bin unguarded. This animal values the quick meal. |
+| [Sentinel](sentinel.json) | Approach the pack. Watch the balance between company and defense. |
+| [Scavenger](scavenger.json) | Try a quiet encounter first. Danger to a well-supported pack can provoke a rare challenge. |
+| [Hunter](hunter.json) | Come close while it is hungry and rested. |
+| [Warden](warden.json) | Approach near full household bins, then away from them. |
+| [Gleaner](gleaner.json) | Look at the edge of the yard where leftover grain lies. |
+| [Outcast](outcast.json) | Notice who makes room as the group closes in. |
+| [Marshal](marshal.json) | Watch a frightened or tired animal near a confident bandmate. |
+| [Forager](forager.json) | Compare the effort to reach a full bin, an offering or a windfall. |
+| [Duelist](duelist.json) | Watch it circle between attacks when there are few other animals nearby. |
+| [Nurse](nurse.json) | Compare a tired visitor with a distressed bandmate. Trust helps it tend the visitor. |
+| [Trickster](trickster.json) | Watch for a sideways approach, especially while an attack is cooling down. |
 
 ## Reproduce the field models
 
-With the [FTLC toolchain](../../engine/README.md) ready, run `npm run wild:train` and then `npm run build` from the repository root. The first command compiles the packs, trains four starting policies, runs 128 native visits, trains with their observed outcomes, replaces the shipping weights and rebuilds both engines. It leaves the seed, contacts and evaluation reports under `engine/build`. To include an author's additional outcomes use `npm run wild:train -- --records /path/to/visits.jsonl`.
+With the [FTLC toolchain](../../engine/README.md) ready, run `npm run wild:train` and then `npm run build` from the repository root. The first command compiles the packs, trains the starting policies, runs 512 native visits, fits observed outcomes from 448 of them, reserves the other 64 for calibration, replaces the shipping weights and rebuilds both engines. It leaves the seed, contacts and evaluation reports under `engine/build`. To include an author's additional outcomes use `npm run wild:train -- --records /path/to/visits.jsonl`.
 
-The first 32-species generation collected 1,418 resolved decisions. Synthetic holdout agreement after adding those contacts ranged from 93.0% to 94.5% by role. Three roles moved up slightly and the sentinel moved down slightly. The held-out scores alone cannot tell us which animals are more interesting to live with.
+The trainer writes `base.json` and `adjusted.json` under `engine/build`. Each report includes the nine choices per role on a common sensory sample. Check `closest_roles` and `min_disagreement` to spot roles that too often make the same choice. These indicate overlap in the sample. They cannot tell us how interesting an animal will be to live with.
 
 ## Change one motive
 
@@ -26,7 +41,7 @@ PY
 python3 tools/wild-train.py --goal "$trial/pilferer.json" --out "$trial/social.inc"
 ```
 
-On the same 16,384 held-out sensory states, the base pilferer chose 4,991 raids and 853 peaceful approaches. With the changed goals it chose three raids and 9,276 peaceful approaches. The other three roles' counts were unchanged. This is an intentionally extreme sensitivity demonstration. The distribution of things an animal encounters during play depends on its own and other animals' actions.
+On the same 16,384 held-out sensory states, the base pilferer chose 2,824 raids and 923 peaceful approaches. With the changed goals it chose zero raids and 9,099 peaceful approaches. This is an intentionally extreme sensitivity demonstration. The distribution of things an animal encounters during play depends on its own and other animals' actions.
 
 ## Author in parallel
 
@@ -43,15 +58,23 @@ Each author can work independently on one JSON card using [pilferer.json](pilfer
 | injury | Suffer harm or fear |
 | cover | Respond successfully while the pack is under recent threat |
 | effort | Spend energy moving, fighting or searching |
+| soothe | Reach a distressed bandmate and help it recover |
+| care | Help a tired Pip or Brin, especially after building trust |
+| angle | Get a flanking position, particularly between attacks |
+| glean | Find grain outside the household stock |
+| guard | Win a confrontation near the pantry |
+| solitude | Make space when companions or the pack crowd in |
+| duel | Fight when ready and facing little interference |
+| stand | Confront a recent threat only at close quarters and when ready, especially with little support |
+
+Cards always supply the nine fields from `eat` through `effort`. Later fields are optional and default to zero.
 
 For an existing role, use its filename with `--goal` as above. For a new one, create a local copy of this directory, append the role name to that copy's [roles.json](roles.json), add the matching card and pass the directory with `--goals`. Role names begin with a lowercase letter and can contain lowercase letters, digits and single internal hyphens, up to 32 characters. The index holds up to 64 roles.
 
 At integration, one person appends new names to the shared index in a fixed order. Keep released names and positions stable. Add the approved cards and set the corresponding species' `model` fields. Rebuild the tables once.
 
 ```sh
-python3 tools/wild-train.py
-node tools/wild.mjs
-make -C engine all
+npm run wild:train
 npm run build
 ```
 
@@ -63,25 +86,28 @@ The optional [native recorder](../../engine/wild_capture.c) runs 24-second farm 
 field=$(mktemp -d)
 make -C engine build/wild-capture
 engine/build/wild-capture 64 > "$field/farms.jsonl"
-python3 tools/wild-train.py --records "$field/farms.jsonl" --out "$field/candidate.inc"
+engine/build/wild-capture 16 64 > "$field/reserved.jsonl"
+python3 tools/wild-train.py --records "$field/farms.jsonl" --field "$field/reserved.jsonl" --out "$field/candidate.inc"
 ```
 
-Use 1 to 1,000 visits. The seed policy influences which encounters occur. Keep the records and seed weights together for later comparisons. Rebuilding the recorder against the candidate starts a new generation. To adopt the candidate, repeat the training command without `--out` and rebuild the engine and web distribution.
+Supply the visit count and an optional zero-based starting index. The range must fit in 1,000 visits. Reserve a disjoint range for evaluation. The seed policy influences which encounters occur. Keep the records and seed weights together for later comparisons. Rebuilding the recorder against the candidate starts a new generation. To adopt the candidate, repeat the training command without `--out` and rebuild the engine and web distribution.
 
-The recorder pairs a creature's most recent effective choice with an observed meal, theft, blocked attack, successful hit, scare or act of aid. Hunger, trust, fear and fatigue changes come from the native state. A hit contributes one hunting success, with local support and recent threat as defense and cover signals. Tending contributes one friendship success. Unresolved movement and events displaced by another event in the same tick are omitted. These records favor observable contacts. Compare actual play before promoting a candidate.
+The recorder pairs a creature's most recent effective choice with an observed meal, theft, blocked attack, successful hit, scare or act of aid. Hunger, trust, fear and fatigue changes come from the native state. A hit contributes one hunting success, with local support and recent threat as defense and cover signals. Tending contributes one friendship success. A small sample of movement decisions records changes in energy, distance from the original target or tangential displacement. Aid to a peer uses its distress as a measure of need. The recorder omits events displaced by another event in the same tick. These records favor observable contacts. Compare actual play before promoting a candidate.
 
 Other agents can contribute separate JSON Lines files with repeated `--records` arguments. One possible synthetic observation is shown below.
 
 ```json
-{"model":"sentinel","state":[60,10,0,65,50,60,0,10,0,10],"intent":"challenge","outcomes":{"hunt":1,"defend":0.5,"effort":0.22},"weight":1}
+{"model":"sentinel","state":[60,10,0,65,50,60,0,10,0,10,10,15,100,48],"intent":"challenge","outcomes":{"hunt":1,"defend":0.5,"effort":0.22},"weight":1}
 ```
 
-The ten integers from 0 through 100 are hunger, fear, trust, proximity to the nearest companion, pack support, pantry surplus, proximity to an offering, fatigue, recent threat and weather severity. Zero offering proximity means no food was offered. Intents are `wander`, `challenge`, `raid`, `flee`, `follow` and `offer`. Each reported outcome is between −2 and 2. Omitted outcomes contribute zero. Training updates only the chosen action for this observation. A weight between 1 and 512 gives the repetition count. Total observation weight per role cannot exceed the number of generated training contexts.
+The fourteen integers from 0 through 100 are hunger, fear, trust, proximity to the nearest companion, pack support, pantry surplus, proximity to an offering, fatigue, recent threat, weather severity, nearby peer distress, companion fatigue, attack readiness and pantry proximity. An absent offering scores zero. An old ten-value record gets the final four values 0, 0, 100 and 50. Intents are `wander`, `challenge`, `raid`, `flee`, `follow`, `offer`, `rouse`, `circle` and `glean`. Each reported outcome is between −2 and 2. Omitted outcomes contribute zero. Training updates only the chosen action for this observation. A weight between 1 and 512 gives the repetition count. Total observation weight per role cannot exceed the number of generated training contexts.
 
 ## What the measurements mean
 
-[The trainer](../../tools/wild-train.py) uses a one-decision contextual bandit. A synthetic encounter estimates the chance of a meal, contact, injury or acceptance. For each of 32,768 contexts it samples outcomes for all six choices. Each role has its own weighted return and independently fitted 20-unit ReLU network. Optional field records add observed returns while preserving the order of the original training batches.
+[The trainer](../../tools/wild-train.py) uses a one-decision contextual bandit. A synthetic encounter estimates the chance of a meal, contact, injury or acceptance. For each of 32,768 contexts it samples outcomes for all nine choices. Each role has its own weighted return and independently fitted 24-unit ReLU network. Optional field records add observed returns while preserving the order of the original training batches.
 
 The JSON report evaluates the quantized policy on another 16,384 synthetic contexts. `mean` is the estimated reward of its choices. `fixed` is the best single action across that set. `oracle` is the mean reward from taking the best action separately in each context. `agreement` measures how often the model picks that action. Compare rewards within one goal card. Holdout agreement measures fit to a simplified encounter model, and does not establish long-term survival, play quality or general intelligence.
 
-[Native inference](../../engine/wild_policy.h) uses ten sensory values, two presence flags, one hidden layer and six scores. Each role occupies 772 bytes of signed coefficients with eight fractional bits. A role uses the same frozen weights in FTLC and Wasm. [Physical simulation](../../engine/wild.c) still decides feasibility, timing, collision and the effects on actual inventories. The player device performs no training.
+For a reserved set, `field_mae` measures mean absolute error in reward units for the action actually recorded. This evaluates calibration on seed-policy encounters. It does not estimate the reward from a different action or a whole future trajectory.
+
+[Native inference](../../engine/wild_policy.h) uses fourteen sensory values, two presence flags, one hidden layer and nine scores. Each role occupies 1,266 bytes of signed coefficients with eight fractional bits. A role uses the same frozen weights in FTLC and Wasm. [Physical simulation](../../engine/wild.c) still decides feasibility, timing, collision and the effects on actual inventories. The player device performs no training.

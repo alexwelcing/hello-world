@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "range": 3,
+  "moves": [
+    {"id":"between-the-rows","name":"Between the Rows","attack":"rush","reach":3710,"power":13,"wind":13,"cool":60},
+    {"id":"bread-fan","name":"Bread Fan","attack":"buffet","reach":2502,"power":16,"wind":20,"cool":84},
+    {"id":"catch-the-sheaf","name":"Catch the Sheaf","attack":"hook","reach":2335,"power":12,"wind":15,"cool":71},
+    {"id":"amber-chorus","name":"Amber Chorus","attack":"rally","reach":2798,"power":6,"wind":12,"cool":82},
+    {"id":"bundle-twist","name":"Bundle Twist","attack":"wheel","reach":2612,"power":17,"wind":21,"cool":108},
+    {"id":"crescent-jump","name":"Crescent Jump","attack":"pounce","reach":3644,"power":12,"wind":12,"cool":62},
+    {"id":"flail-the-grain","name":"Flail the Grain","attack":"buffet","reach":2358,"power":17,"wind":22,"cool":88},
+    {"id":"grind-it-fine","name":"Grind It Fine","attack":"ricochet","reach":3414,"power":14,"wind":24,"cool":92},
+    {"id":"straw-chase","name":"Straw Chase","attack":"rush","reach":3194,"power":19,"wind":20,"cool":81},
+    {"id":"under-the-swath","name":"Under the Swath","attack":"burrow","reach":3636,"power":17,"wind":24,"cool":100},
+    {"id":"wheat-chaff","name":"Wheat Chaff","attack":"spit","reach":4408,"power":11,"wind":11,"cool":54},
+    {"id":"suck-the-sap","name":"Suck the Sap","attack":"siphon","reach":2263,"power":10,"wind":21,"cool":98}
+  ],
+  "species": [
+    {"id":77,"name":"Ergot","move":"between-the-rows","body":"hare","coat":"c79b40","accent":"887136","horn":"f4e0ad","scale":0.86,"crest":3,"pattern":5,"model":"scavenger","speed":148,"nerve":11,"appetite":76,"habitat":"barn","weight":13},
+    {"id":78,"name":"Corn Bunting","move":"bread-fan","body":"bird","coat":"484532","accent":"a34c22","horn":"f4e0ad","scale":1.03,"crest":3,"pattern":3,"model":"nurse","speed":133,"nerve":29,"appetite":52,"habitat":"orchard","weight":15},
+    {"id":79,"name":"Rye Beard","move":"catch-the-sheaf","body":"boar","coat":"292a26","accent":"484532","horn":"f4e0ad","scale":1.21,"crest":1,"pattern":3,"model":"outcast","speed":77,"nerve":60,"appetite":70,"habitat":"general","weight":8},
+    {"id":80,"name":"Barley King","move":"amber-chorus","body":"ram","coat":"f4e0ad","accent":"c79b40","horn":"292a26","scale":1.11,"crest":2,"pattern":4,"model":"trickster","speed":100,"nerve":73,"appetite":66,"habitat":"survey","weight":13},
+    {"id":81,"name":"Binder","move":"bundle-twist","body":"badger","coat":"887136","accent":"292a26","horn":"f4e0ad","scale":1.17,"crest":0,"pattern":7,"model":"marshal","speed":89,"nerve":62,"appetite":45,"habitat":"wheelwright","weight":12},
+    {"id":82,"name":"Sickle Tail","move":"crescent-jump","body":"fox","coat":"a34c22","accent":"c79b40","horn":"887136","scale":0.88,"crest":0,"pattern":1,"model":"duelist","speed":160,"nerve":43,"appetite":66,"habitat":"barn","weight":14},
+    {"id":83,"name":"Straw Hat","move":"flail-the-grain","body":"stag","coat":"887136","accent":"a34c22","horn":"f4e0ad","scale":1.2,"crest":2,"pattern":6,"model":"warden","speed":115,"nerve":67,"appetite":36,"habitat":"orchard","weight":7},
+    {"id":84,"name":"Quern","move":"grind-it-fine","body":"tortoise","coat":"c79b40","accent":"f4e0ad","horn":"887136","scale":1.26,"crest":3,"pattern":2,"model":"pilferer","speed":60,"nerve":74,"appetite":50,"habitat":"kitchen","weight":5},
+    {"id":85,"name":"Winnower","move":"straw-chase","body":"hound","coat":"484532","accent":"292a26","horn":"f4e0ad","scale":1.11,"crest":0,"pattern":5,"model":"sentinel","speed":120,"nerve":74,"appetite":37,"habitat":"washhouse","weight":9},
+    {"id":86,"name":"Stalk Sneak","move":"under-the-swath","body":"lynx","coat":"a34c22","accent":"292a26","horn":"c79b40","scale":1.08,"crest":1,"pattern":1,"model":"hunter","speed":128,"nerve":80,"appetite":78,"habitat":"general","weight":7},
+    {"id":87,"name":"Flour Moth","move":"wheat-chaff","body":"owl","coat":"c79b40","accent":"484532","horn":"f4e0ad","scale":0.94,"crest":1,"pattern":5,"model":"scavenger","speed":122,"nerve":29,"appetite":61,"habitat":"kitchen","weight":11},
+    {"id":88,"name":"Bent Stalk","move":"suck-the-sap","body":"heron","coat":"484532","accent":"a34c22","horn":"f4e0ad","scale":1.12,"crest":2,"pattern":3,"model":"forager","speed":120,"nerve":37,"appetite":65,"habitat":"survey","weight":10}
+  ]
+}

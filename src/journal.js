@@ -11,6 +11,7 @@ let db
 // Schema 8 adds a 4,092-byte yard block, distinct modulo the HOME stride.
 // Schema 9 reserves the same yard range and adds the claim and labor record.
 // Schema 10 holds one live band and four memory bytes per animal per site.
+// The WLD2 subrecord widens species to 12 bits within those four bytes.
 // Bound the copy into Wasm first. The reactor checks the count and contents.
 export function validSnapshotSize(size) {
   const base=512+2*65536

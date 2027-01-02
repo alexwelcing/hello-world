@@ -3,13 +3,23 @@
 // Grounding uses the sockets produced here, including different leg lengths.
 import {tailor,sides,ink,linen,ochre} from '../traders/forge.js'
 
+import {familyCrown,familyFace,familyBody,familyTail,markings} from './families.js'
+
 const {cos,sin,PI}=Math
 const profiles=[
   // hip height, flank width, half length, eye height, forward reach, head width
   [.46,.193,.265,.74,.422,.172], // gaunt, long-backed
   [.39,.298,.272,.587,.483,.243], // high shoulder and low snout
   [.51,.207,.155,.937,.203,.148], // keel and neck
-  [.38,.183,.211,.681,.304,.166] // tucked forequarters
+  [.38,.183,.211,.681,.304,.166], // tucked forequarters
+  [.674,.204,.31,.984,.443,.151], // stag
+  [.296,.237,.302,.442,.449,.183], // badger
+  [.666,.177,.172,1.184,.296,.125], // heron
+  [.469,.269,.26,.774,.401,.188], // ram
+  [.411,.161,.249,.664,.389,.148], // fox
+  [.25,.335,.277,.401,.532,.153], // tortoise
+  [.472,.249,.129,.862,.133,.241], // owl
+  [.502,.188,.281,.703,.37,.188] // lynx
 ]
 
 function shade(a,b,f){
@@ -34,6 +44,8 @@ function crown(g,m){
   const {crest,eye:y,head:z,cheek:w,coat,accent,horn,rust,shade:dark,variation:v}=m
   g.set(2)
   for(const s of sides){
+    g.set(2)
+    if(familyCrown(g,m,s,blade))continue
     const p=(a,b,c)=>[s*a*w,y+b,z+c]
     if(crest===0){
       for(let i=0;i<6;i++){
@@ -69,19 +81,25 @@ function crown(g,m){
 
 function skull(g,m){
   const {bird,hare,boar,cheek:w,eye:y,head:z,accent,coat,horn,shade:dark,rust,variation:v}=m
-  const nose=bird?.364:hare?.212:boar?.348:.328
+  const nose=bird?.364:hare||m.lynx?.212:boar?.348:m.tortoise?.237:m.fox?.309:.328
   g.set(2)
   g.loft((_,a,row)=>[dark,coat,coat,coat,rust][row],
     [[y-.155,.51*w,.086,z+.02],[y-.093,w,.183,z+.014],[y+.027,w,.169,z],
       [y+.103,w*.86,.122,z-.026],[y+.149,.4*w,.084,z-.037]],11)
-  if(bird){
+  if(m.heron){
+    g.rod(horn,[0,y-.035,z+.101],[0,y-.031,z+.633],.062,.002,6)
+    g.set(3)
+    g.rod(ochre,[0,y-.069,z+.115],[0,y-.042,z+.591],.048,.002,5)
+  }else if(m.owl){
+    hook(g,[0,y-.028,z+.167],[0,y-.061,z+.231],[0,y-.153,z+.218],.046,horn,ink)
+  }else if(bird){
     // Hooked upper bill, slate gape and nostril cuts.
     g.loft(rust,[[y-.076,.094,.105,z+.197],[y-.045,.104,.129,z+.195],[y+.021,.067,.108,z+.147]],8)
     hook(g,[0,y-.042,z+.239],[0,y-.081,z+.32],[0,y-.181,z+nose],.065,horn,ink)
     g.set(3)
     g.loft(ochre,[[y-.142,.055,.051,z+.153],[y-.092,.083,.104,z+.177]],7)
   }else{
-    const wide=boar?.159:hare?.081:.107
+    const wide=boar?.159:hare||m.fox||m.lynx?.081:.107
     g.loft(boar?rust:coat,[[y-.112,.78*wide,.099,z+nose-.145],[y-.049,wide,.136,z+nose-.133],
       [y+.005,wide*.89,.134,z+nose-.151],[y+.053,wide*.87,.08,z+.091]],9)
     g.oval(boar?0x713e37:ink,0,y-.05,z+nose-.012,wide*.92,boar?.091:.053,.055,9,4)
@@ -103,6 +121,8 @@ function skull(g,m){
   for(const s of sides){
     const p=(x,h,f)=>[s*w*x,y+h,z+f]
     g.set(2)
+    familyFace(g,m,s,blade)
+    if(m.owl)continue
     // Cheek guard below the eye, ring of soot and a heavy swept upper lid.
     blade(g,horn,rust,p(.52,-.046,.136),p(1.47,-.12,-.136),[s*.037,.047,-.012])
     const size=hare?.059:bird?.054:boar?.049:.05
@@ -112,17 +132,23 @@ function skull(g,m){
       [[1,.022,ink],[.67,.036,ink],[0,.042,ink]],10,1)
     g.rod(accent,p(.36,.031,.163),p(1.06,.097,.067),.031,.041,6)
     blade(g,accent,rust,p(.85,.062,.085),p(1.58,.118,-.089),[s*.033,.042,.01])
-    if(bird){
+    if(bird&&!m.heron){
       g.oval(ink,s*.069,y-.024,z+.249,.019,.012,.019,5,3)
     }
     g.set(s<0?4:5)
-    const h=hare?.51+.129*v:boar?.136:.198
+    if(m.tortoise||m.ram||m.heron)continue
+    const h=hare?.51+.129*v:boar?.136:m.badger?.069:m.lynx?.246:m.fox?.301:.198
     const tip=bird?p(1.23,h+.039,-.296):p(hare?1.71:1.28,h+.111,-.105-.059*v)
     const front=p(.57,.051,.04),back=p(.872,.035,-.148),rim=p(1.31,.083,-.014)
     g.poly(dark,front,tip,back,rim)
     g.poly(coat,rim,tip,back)
     g.poly(accent,front,tip,rim)
     g.poly(horn,p(.89,.126,.014),tip,p(1.11,.12,-.003))
+    if(m.lynx||m.fox){
+      g.rod(coat,p(.77,.039,-.028),tip,.091,.026,6)
+      blade(g,horn,accent,p(.63,.102,.068),tip,[.046*s,.018,.027])
+      g.rod(ink,tip,[tip[0]+.03*s,tip[1]+(m.lynx?.128:.057),tip[2]-.065],.027,.002,4)
+    }
     if(hare){
       const t=p(1.23,h*.61,-.04)
       g.rod(dark,p(.86,.055,-.04),t,.07,.086,7)
@@ -133,7 +159,7 @@ function skull(g,m){
   // A blaze between the eyes breaks up the forehead, the largest plane
   // seen from above. Feather shafts lead back into the raised mane.
   g.set(2)
-  for(let j=-2;j<=2;j++){
+  if(!m.badger&&!m.tortoise&&!m.owl)for(let j=-2;j<=2;j++){
     const a=j*.23
     const tip=[w*a*1.57,y+.207+.079*cos(a*5),z-.152-.035*v]
     blade(g,j%2?accent:rust,j%2?dark:horn,[w*a,y+.105,z+.04],tip,[w*.254,.017,0])
@@ -145,7 +171,8 @@ function skull(g,m){
 
 function mantle(g,m){
   const {width:w,hip:y,length:l,head:z,eye:t,coat,accent,horn,rust,shade:dark,boar,hound,hare,bird,variation:v}=m
-  const h=boar?.354:.238
+  if(familyBody(g,m,blade))return
+  const h=boar?.354:m.ram?.327:m.badger?.188:.238
   g.set(0)
   g.loft((_,a,i)=>[dark,rust,coat,coat,dark][i],[
     [y-.151,w*.62,l+.054,-.01],[y-.061,w,l+.15,0],[y+.073,w*1.09,l+.166,.024],
@@ -215,7 +242,7 @@ function wings(g,m){
     for(let j=0;j<10;j++){
       const u=j/9
       const start=[s*(.302+.127*u),h+.136,-.104]
-      const end=[s*(.293+.568*u),h+.051,-.754+.11*u+.232*u*u]
+      const end=[s*(.293+.568*u),h+.051-.102*sin(PI*u)+.071*u,-.754+.11*u+.232*u*u]
       blade(g,j%3?dark:rust,j%2?coat:accent,start,end,[s*.093,.013,.042])
       blade(g,j%2?accent:rust,j%3?horn:coat,start,
         [s*(.337+.363*u),h+.115,-.486+.221*u],[s*.082,.037,.039])
@@ -227,6 +254,7 @@ function tail(g,m){
   const {hip:h,length:l,accent,rust,coat,horn,shade:dark,variation:v}=m
   const root=[0,h+.074,-l],end=[0,h+.125,-l-.246]
   g.set(18)
+  if(familyTail(g,m,root,end,blade))return
   if(m.hare){
     g.oval(horn,0,h+.121,-l-.181,.126,.144,.177)
     for(const s of sides)blade(g,coat,rust,root,[.113*s,h+.07,-l-.324],[s*.059,.092,.008])
@@ -256,28 +284,32 @@ function paws(g,m){
   const legs=[]
   for(let i=0;i<(m.bird?2:4);i++){
     const s=i%2?1:-1,rear=i<2
-    const x=w*(rear?.813:.87)*s,z=m.bird?0:rear?-l:l
-    const thick=m.boar?.112:m.bird?.061:m.hare&&rear?.118:.079
-    const flex=m.bird?.162:rear?.12:-.113
+    const x=w*(m.tortoise?.94:rear?.813:.87)*s,z=m.bird?0:rear?-l:l
+    const thick=m.boar||m.tortoise?.112:m.heron?.044:m.bird||m.stag?.061:
+      m.hare&&rear?.118:m.badger||m.ram?.096:.079
+    const flex=m.bird?.162:(rear?1:-1)*(m.tortoise||m.badger?.084:m.stag?.151:.117)
     const top=[x,h+.008,z],knee=[x,h*.57,z+flex],foot=[x,.074,z]
     legs.push({top,knee,foot,upper:Math.hypot(top[1]-knee[1],flex),lower:Math.hypot(knee[1]-foot[1],flex)})
     g.set(6+i)
     g.oval(coat,x,h+.006,z,thick*1.21,thick*1.49,thick*1.46,7,4)
     g.rod(m.bird?dark:coat,top,knee,thick,thick*.66,7)
     g.set(10+i)
-    g.rod(m.bird?accent:dark,knee,foot,thick*.601,.035,6)
+    g.rod(m.bird?accent:dark,knee,foot,thick*.601,m.heron?.024:thick*.473,6)
     g.oval(m.bird?rust:accent,...knee,thick*.71,thick*.68,thick*.71,7,3)
     g.set(14+i)
     const size=m.hare&&rear?.143:m.boar?.093:.079
     g.oval(dark,x,.066,z+size*.41,thick*.82,.067,size,7,4)
-    if(m.boar){
+    if(m.badger||m.tortoise){
+      g.oval(m.badger?rust:coat,x,.069,z+.095,.111,.064,.099,8,4)
+    }
+    if(m.hoof){
       for(const side of sides){
         const u=x+side*.043
         g.loft(ink,[[.009,.042,.078,z+.072,u],[.071,.036,.054,z+.081,u]],5)
         g.rod(horn,[u,.072,z+.091],[u,.026,z+.168],.031,.005,4)
       }
     }else for(let k=-1;k<=1;k++){
-      const u=x+.033*k,t=z+size
+      const u=x+.033*k,t=z+size+(m.badger?.056:0)
       hook(g,[u,.054,t-.012],[u+.018*k,.068,t+.038],[u+.031*k,.013,t+.097-.027*k*k],.023,m.bird?ochre:rust,horn)
     }
   }
@@ -288,12 +320,17 @@ export function skin(card,variant){
   const [hip,width,length,eye,head,cheek]=profiles[card.body]
   const v=variant*.001
   const m={...card,hip,width:width*(.947+.106*v),length,eye,head,cheek,variation:v,
-    hound:card.body===0,boar:card.body===1,bird:card.body===2,hare:card.body===3,
+    hound:card.body===0,boar:card.body===1,bird:[2,6,10].includes(card.body),hare:card.body===3,
+    stag:card.body===4,badger:card.body===5,heron:card.body===6,ram:card.body===7,
+    fox:card.body===8,tortoise:card.body===9,owl:card.body===10,lynx:card.body===11,
+    hoof:[1,4,7].includes(card.body),
     rust:shade(card.coat,card.accent,.57),shade:shade(card.coat,ink,.55)}
   const g=tailor(card.id*1000+variant)
   mantle(g,m)
   skull(g,m)
   if(m.bird)wings(g,m)
   tail(g,m)
-  return {m,legs:paws(g,m),geometry:g.finish()}
+  const legs=paws(g,m),geometry=g.finish()
+  markings(geometry,m)
+  return {m,legs,geometry}
 }

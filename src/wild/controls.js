@@ -1,3 +1,4 @@
+import {railway} from './rail.js'
 import {cards} from './cards.js'
 
 const get=id=>document.getElementById(id)
@@ -14,6 +15,7 @@ export function tracks({view,send,canvas,deck}){
   mark.innerHTML='<b></b><small></small>'
   mark.hidden=true
   deck.append(track,mark)
+  const rail=railway(deck,send,canvas)
   get('walkHide').before(guard)
   let s,who=0,down,focus=-1,active=false,until=0,hot=-1
   const post=(intent,serial=s[1398])=>send('wild',{intent,site:s[849],serial})
@@ -51,7 +53,7 @@ export function tracks({view,send,canvas,deck}){
     down=null
     if(!legal()||s[849]!==a.site||a.serial!==s[1398])return
     const x=e.clientX-a.x,y=e.clientY-a.y
-    const move=Math.hypot(x,y)>24?(y< -Math.abs(x)?1:0):e.timeStamp-a.t>360?2:3
+    const move=Math.hypot(x,y)>24?(y< -Math.abs(x)?1:y>Math.abs(x)?4:0):e.timeStamp-a.t>360?2:3
     post(180+12*move+6*a.who+a.i,a.serial)
   },true)
   for(const type of ['lostpointercapture','pointercancel'])canvas.addEventListener(type,()=>{down=null})
@@ -63,6 +65,7 @@ export function tracks({view,send,canvas,deck}){
     track.hidden=!farm
     write(track.lastChild,active?'Stand down':'Tracks')
     deck.classList.toggle('tracking',active)
+    rail(s,active)
     guard.hidden=!active
     if(!active){down=null;mark.hidden=true;return ''}
     let alert=-1
@@ -76,10 +79,13 @@ export function tracks({view,send,canvas,deck}){
       const a=s[key(i)+7]
       return ['','','Fruit on the ground',name+' took the fruit',name+' raided the pantry',
         names[s[1388]]+' blocked '+name,name+' hit '+names[s[1391]?0:s[1392]?1:a],
-        names[s[1388]]+' drove off '+name,name+' steadied '+names[a],'','Missed!','Out of fruit','Out of reach',name+' is at the bins'][s[1393]]
+        names[s[1388]]+' drove off '+name,name+' steadied '+names[a],'','Missed!','Out of fruit','Out of reach',name+' is at the bins',
+        name+' helped a packmate',name+' found chaff',name+' rallied the band',name+' fed on the bite',
+        name+' eased up',name+' shied away'][s[1393]]
     }
     const k=336+who*56
     if(s[k+20]&&s[k+21]<140)return names[who]+' · '+s[k+10]+' XP'+(s[k+10]>=6?' · Vault ready':' · Vault at 6')
+    if(s[1383]%336>=224)return 'Swipe down to offer a paw'
     if(!s[70])return 'Swipe to sweep · Hold to guard'
     if(s[1383]%224<112)return 'Tap to feed · Swipe to sweep'
     return (s[346+56*who]>=6?'Swipe up to slam':'Hold to guard')+' · '+s[70]+' fruit'
@@ -92,7 +98,7 @@ export function tracks({view,send,canvas,deck}){
     mark.classList.toggle('danger',danger)
     write(mark.firstChild,c.name)
     write(mark.lastChild,danger?c.move:s[k+5]===9?'Scratching':s[k+5]===6?'Eating':s[k+10]>=48?'Spooked':s[k+11]>=35?'Friendly':
-      ['Watching','Closing in','After the bins','Fleeing','Curious','After fruit'][s[k+18]])
+      ['Watching','Closing in','After the bins','Fleeing','Curious','After fruit','Helping','Circling','Foraging'][s[k+18]])
     const x=Math.max(74,Math.min(w-74,p.x)),y=Math.max(h>520?170:86,Math.min(h-130,p.y-Math.max(30,p.r*1.75)))
     mark.style.translate=Math.round(x)+'px '+Math.round(y)+'px'
   }

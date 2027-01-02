@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "range": 2,
+  "moves": [
+    {"id":"gather-the-strays","name":"Gather the Strays","attack":"rally","reach":2662,"power":15,"wind":24,"cool":117},
+    {"id":"short-lariat","name":"Short Lariat","attack":"hook","reach":1933,"power":13,"wind":19,"cool":82},
+    {"id":"thin-the-stew","name":"Thin the Stew","attack":"siphon","reach":2704,"power":9,"wind":15,"cool":83},
+    {"id":"last-watch","name":"Last Watch","attack":"shriek","reach":2874,"power":9,"wind":11,"cool":79},
+    {"id":"gate-buster","name":"Gate Buster","attack":"rush","reach":2930,"power":20,"wind":26,"cool":98},
+    {"id":"mud-sling","name":"Mud Sling","attack":"spit","reach":4748,"power":5,"wind":9,"cool":45},
+    {"id":"hide-in-hoofprints","name":"Hide in Hoofprints","attack":"burrow","reach":3552,"power":12,"wind":15,"cool":80},
+    {"id":"barrel-race","name":"Barrel Race","attack":"wheel","reach":3044,"power":16,"wind":21,"cool":102},
+    {"id":"hoof-thunder","name":"Hoof Thunder","attack":"stomp","reach":2137,"power":18,"wind":21,"cool":99},
+    {"id":"hat-trick","name":"Hat Trick","attack":"buffet","reach":1953,"power":14,"wind":14,"cool":63},
+    {"id":"cut-the-herd","name":"Cut the Herd","attack":"pounce","reach":3296,"power":20,"wind":19,"cool":94},
+    {"id":"silver-spur","name":"Silver Spur","attack":"ricochet","reach":3494,"power":7,"wind":13,"cool":84}
+  ],
+  "species": [
+    {"id":53,"name":"Trail Boss","move":"gather-the-strays","body":"stag","coat":"53402f","accent":"c49b55","horn":"f7dcb0","scale":1.29,"crest":2,"pattern":5,"model":"marshal","speed":97,"nerve":86,"appetite":30,"habitat":"general","weight":4},
+    {"id":54,"name":"Ropejaw","move":"short-lariat","body":"hound","coat":"2f2824","accent":"53402f","horn":"f7dcb0","scale":1.19,"crest":1,"pattern":4,"model":"marshal","speed":106,"nerve":81,"appetite":46,"habitat":"barn","weight":7},
+    {"id":55,"name":"Chuckwagon Kit","move":"thin-the-stew","body":"fox","coat":"a84629","accent":"90623e","horn":"c49b55","scale":0.89,"crest":0,"pattern":1,"model":"pilferer","speed":159,"nerve":25,"appetite":87,"habitat":"kitchen","weight":9},
+    {"id":56,"name":"Night Drover","move":"last-watch","body":"owl","coat":"2f2824","accent":"90623e","horn":"f7dcb0","scale":0.96,"crest":3,"pattern":5,"model":"gleaner","speed":121,"nerve":45,"appetite":69,"habitat":"survey","weight":7},
+    {"id":57,"name":"Long Yoke","move":"gate-buster","body":"ram","coat":"c49b55","accent":"53402f","horn":"f7dcb0","scale":1.34,"crest":1,"pattern":7,"model":"warden","speed":81,"nerve":88,"appetite":52,"habitat":"barn","weight":7},
+    {"id":58,"name":"Creek Runner","move":"mud-sling","body":"heron","coat":"53402f","accent":"f7dcb0","horn":"90623e","scale":0.9,"crest":1,"pattern":2,"model":"scavenger","speed":147,"nerve":32,"appetite":65,"habitat":"washhouse","weight":7},
+    {"id":59,"name":"Jackrabbit Cut","move":"hide-in-hoofprints","body":"hare","coat":"c49b55","accent":"2f2824","horn":"f7dcb0","scale":0.92,"crest":0,"pattern":1,"model":"outcast","speed":144,"nerve":10,"appetite":68,"habitat":"general","weight":12},
+    {"id":60,"name":"Roundup","move":"barrel-race","body":"tortoise","coat":"90623e","accent":"c49b55","horn":"f7dcb0","scale":1.18,"crest":3,"pattern":5,"model":"duelist","speed":79,"nerve":78,"appetite":29,"habitat":"wheelwright","weight":8},
+    {"id":61,"name":"Saddleback","move":"hoof-thunder","body":"boar","coat":"2f2824","accent":"a84629","horn":"f7dcb0","scale":1.27,"crest":1,"pattern":2,"model":"sentinel","speed":77,"nerve":90,"appetite":46,"habitat":"orchard","weight":9},
+    {"id":62,"name":"Skirtwing","move":"hat-trick","body":"bird","coat":"90623e","accent":"2f2824","horn":"f7dcb0","scale":0.82,"crest":3,"pattern":4,"model":"trickster","speed":157,"nerve":38,"appetite":64,"habitat":"wheelwright","weight":10},
+    {"id":63,"name":"Remuda Lynx","move":"cut-the-herd","body":"lynx","coat":"53402f","accent":"2f2824","horn":"f7dcb0","scale":1.11,"crest":0,"pattern":7,"model":"hunter","speed":136,"nerve":69,"appetite":73,"habitat":"general","weight":7},
+    {"id":64,"name":"Spur Heel","move":"silver-spur","body":"badger","coat":"f7dcb0","accent":"90623e","horn":"2f2824","scale":1.01,"crest":1,"pattern":6,"model":"forager","speed":114,"nerve":47,"appetite":83,"habitat":"survey","weight":14}
+  ]
+}

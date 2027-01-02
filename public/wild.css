@@ -11,3 +11,16 @@
 #wildSign.danger small{color:#ffe9ce}
 @media(max-width:375px){#wildTrack{font-size:14px;padding:0 7px}#wildTrack svg{display:none}.tracking #walkCaption{font-size:14px}}
 @media(max-height:520px){#wildTrack{top:auto;bottom:calc(var(--gap) + env(safe-area-inset-bottom))}.tracking #walkCaption{left:0;bottom:59px}}
+#railPost{position:absolute;bottom:calc(var(--gap) + 111px + env(safe-area-inset-bottom));left:max(var(--gap),env(safe-area-inset-left));right:max(var(--gap),env(safe-area-inset-right));display:flex;align-items:center;justify-content:space-between;gap:6px;font:600 16px/1.15 Garden,Georgia,serif;color:#ffefd0;text-shadow:0 1px 3px #170e08;pointer-events:none}
+#railPost button{pointer-events:auto;font:inherit}
+#railPost small{display:block;color:#ecd09b;font:700 12px/1.25 Nunito,system-ui,sans-serif}
+#railPost .station{background:linear-gradient(90deg,#201910ce,transparent);padding:7px 15px 7px 8px;border-left:2px solid #d9b178}
+#railPost b{font-weight:600}
+#railPost #takeRail{position:relative;display:flex;gap:10px;align-items:center;text-align:left;padding:7px 22px 7px 11px;background:repeating-linear-gradient(2deg,#36271655 0 2px,#5f472d42 3px 4px),#3c2a19fa;clip-path:polygon(0 0,calc(100% - 13px) 0,100% 50%,calc(100% - 13px) 100%,0 100%);border-block:2px solid #be965b;box-shadow:inset 1px 0 #be965b}
+#takeRail svg{width:36px;height:32px;stroke:#f2cf91}
+#takeRail small{text-transform:uppercase;letter-spacing:.14em;font-size:10px}
+#railPost #firstStop{position:absolute;right:0;bottom:calc(100% + 4px);display:flex;align-items:center;gap:6px;font:600 13px Garden,Georgia,serif;background:linear-gradient(270deg,#201910ce,transparent);padding-inline:13px}
+#firstStop svg{width:17px}
+@media(max-width:389px){#railPost{font-size:14px}#railPost .station{padding-right:4px}#railPost #takeRail{gap:5px;padding-left:6px}#takeRail svg{width:26px}}
+@media(max-height:670px){#railPost{bottom:calc(var(--gap) + 97px + env(safe-area-inset-bottom))}#railPost #firstStop{right:auto;left:0;bottom:100%}}
+@media(max-height:520px){#railPost{left:auto;bottom:auto;top:calc(var(--gap) + 56px + env(safe-area-inset-top))}#railPost .station{display:none}#railPost #firstStop{left:auto;right:0;bottom:auto;top:100%}}

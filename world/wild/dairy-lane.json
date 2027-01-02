@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "range": 3,
+  "moves": [
+    {"id":"churn-song","name":"Churn Song","attack":"rally","reach":3190,"power":13,"wind":18,"cool":114},
+    {"id":"come-home","name":"Come Home","attack":"rally","reach":3158,"power":11,"wind":13,"cool":95},
+    {"id":"cream-separator","name":"Cream Separator","attack":"wheel","reach":2356,"power":17,"wind":27,"cool":109},
+    {"id":"tin-whistle","name":"Tin Whistle","attack":"spit","reach":4136,"power":11,"wind":13,"cool":57},
+    {"id":"cowbell","name":"Cowbell","attack":"shriek","reach":3022,"power":17,"wind":20,"cool":101},
+    {"id":"skim-the-top","name":"Skim the Top","attack":"buffet","reach":2804,"power":16,"wind":17,"cool":69},
+    {"id":"pail-snatch","name":"Pail Snatch","attack":"hook","reach":2456,"power":13,"wind":18,"cool":85},
+    {"id":"under-the-fence","name":"Under the Fence","attack":"burrow","reach":3392,"power":16,"wind":19,"cool":92},
+    {"id":"stanchion-kick","name":"Stanchion Kick","attack":"stomp","reach":2399,"power":22,"wind":28,"cool":116},
+    {"id":"milk-teeth","name":"Milk Teeth","attack":"siphon","reach":2223,"power":14,"wind":18,"cool":112},
+    {"id":"milkstone","name":"Milkstone","attack":"ricochet","reach":3742,"power":8,"wind":11,"cool":75},
+    {"id":"skip-the-bucket","name":"Skip the Bucket","attack":"pounce","reach":2776,"power":11,"wind":15,"cool":52}
+  ],
+  "species": [
+    {"id":89,"name":"Butter Crock","move":"churn-song","body":"tortoise","coat":"a58561","accent":"f8ecd7","horn":"b2c0b5","scale":1.22,"crest":3,"pattern":7,"model":"gleaner","speed":68,"nerve":60,"appetite":47,"habitat":"kitchen","weight":10},
+    {"id":90,"name":"Cream Hound","move":"come-home","body":"hound","coat":"f8ecd7","accent":"2e2824","horn":"a58561","scale":1.03,"crest":1,"pattern":3,"model":"nurse","speed":129,"nerve":54,"appetite":45,"habitat":"barn","weight":13},
+    {"id":91,"name":"Pennyworth","move":"cream-separator","body":"boar","coat":"2e2824","accent":"f8ecd7","horn":"a58561","scale":1.34,"crest":0,"pattern":2,"model":"scavenger","speed":72,"nerve":86,"appetite":82,"habitat":"washhouse","weight":10},
+    {"id":92,"name":"Milk Cap","move":"tin-whistle","body":"bird","coat":"f8ecd7","accent":"2e2824","horn":"a58561","scale":0.83,"crest":2,"pattern":1,"model":"trickster","speed":156,"nerve":23,"appetite":64,"habitat":"wheelwright","weight":15},
+    {"id":93,"name":"Bell Wether","move":"cowbell","body":"stag","coat":"5c453a","accent":"b2c0b5","horn":"f8ecd7","scale":1.29,"crest":2,"pattern":7,"model":"warden","speed":106,"nerve":77,"appetite":30,"habitat":"general","weight":3},
+    {"id":94,"name":"Curd Crane","move":"skim-the-top","body":"heron","coat":"b2c0b5","accent":"f8ecd7","horn":"a58561","scale":1.07,"crest":3,"pattern":0,"model":"sentinel","speed":119,"nerve":61,"appetite":29,"habitat":"washhouse","weight":14},
+    {"id":95,"name":"Whey Thief","move":"pail-snatch","body":"fox","coat":"994c35","accent":"b2c0b5","horn":"a58561","scale":1.07,"crest":1,"pattern":1,"model":"pilferer","speed":136,"nerve":35,"appetite":78,"habitat":"kitchen","weight":13},
+    {"id":96,"name":"Midden Mitt","move":"under-the-fence","body":"badger","coat":"5c453a","accent":"f8ecd7","horn":"a58561","scale":0.96,"crest":0,"pattern":7,"model":"outcast","speed":106,"nerve":32,"appetite":73,"habitat":"orchard","weight":9},
+    {"id":97,"name":"Holstein","move":"stanchion-kick","body":"ram","coat":"2e2824","accent":"f8ecd7","horn":"a58561","scale":1.35,"crest":1,"pattern":7,"model":"duelist","speed":69,"nerve":90,"appetite":52,"habitat":"survey","weight":4},
+    {"id":98,"name":"Barn Shadow","move":"milk-teeth","body":"lynx","coat":"5c453a","accent":"2e2824","horn":"f8ecd7","scale":1.14,"crest":2,"pattern":7,"model":"sentinel","speed":131,"nerve":89,"appetite":42,"habitat":"barn","weight":9},
+    {"id":99,"name":"Little Dipper","move":"milkstone","body":"owl","coat":"f8ecd7","accent":"a58561","horn":"2e2824","scale":0.94,"crest":0,"pattern":4,"model":"forager","speed":121,"nerve":46,"appetite":80,"habitat":"kitchen","weight":7},
+    {"id":100,"name":"Cotton Sock","move":"skip-the-bucket","body":"hare","coat":"b2c0b5","accent":"f8ecd7","horn":"a58561","scale":0.83,"crest":3,"pattern":1,"model":"nurse","speed":158,"nerve":20,"appetite":69,"habitat":"wheelwright","weight":14}
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "range": 8,
+  "moves": [
+    {"id":"fire-in-the-hole","name":"Fire in the Hole","attack":"rush","reach":3586,"power":22,"wind":25,"cool":105},
+    {"id":"jump-the-track","name":"Jump the Track","attack":"pounce","reach":2720,"power":13,"wind":20,"cool":77},
+    {"id":"fault-song","name":"Fault Song","attack":"shriek","reach":2578,"power":13,"wind":22,"cool":100},
+    {"id":"bring-the-sun","name":"Bring the Sun","attack":"rally","reach":3154,"power":10,"wind":15,"cool":100},
+    {"id":"blast-cap","name":"Blast Cap","attack":"ricochet","reach":3898,"power":9,"wind":19,"cool":79},
+    {"id":"lifeline","name":"Lifeline","attack":"hook","reach":1944,"power":10,"wind":15,"cool":72},
+    {"id":"two-kicks","name":"Two Kicks","attack":"wheel","reach":2820,"power":13,"wind":20,"cool":82},
+    {"id":"fan-the-lamp","name":"Fan the Lamp","attack":"buffet","reach":1859,"power":15,"wind":19,"cool":62},
+    {"id":"cave-in","name":"Cave In","attack":"stomp","reach":1891,"power":20,"wind":25,"cool":110},
+    {"id":"low-air","name":"Low Air","attack":"siphon","reach":1996,"power":12,"wind":21,"cool":103},
+    {"id":"lights-out","name":"Lights Out","attack":"burrow","reach":3260,"power":19,"wind":25,"cool":109},
+    {"id":"slag-shower","name":"Slag Shower","attack":"spit","reach":3520,"power":18,"wind":22,"cool":91}
+  ],
+  "species": [
+    {"id":197,"name":"Powder Mole","move":"fire-in-the-hole","body":"badger","coat":"1f2227","accent":"453d35","horn":"ccc9b4","scale":1.2,"crest":1,"pattern":4,"model":"hunter","speed":99,"nerve":62,"appetite":60,"habitat":"wheelwright","weight":6},
+    {"id":198,"name":"Pit Fox","move":"jump-the-track","body":"fox","coat":"453d35","accent":"1f2227","horn":"ccc9b4","scale":0.97,"crest":0,"pattern":5,"model":"sentinel","speed":145,"nerve":56,"appetite":46,"habitat":"general","weight":12},
+    {"id":199,"name":"Black Diamond","move":"fault-song","body":"tortoise","coat":"453d35","accent":"9c815f","horn":"ccc9b4","scale":1.27,"crest":3,"pattern":0,"model":"gleaner","speed":60,"nerve":67,"appetite":39,"habitat":"survey","weight":4},
+    {"id":200,"name":"Lamp Lighter","move":"bring-the-sun","body":"heron","coat":"9c815f","accent":"ccc9b4","horn":"695246","scale":1.12,"crest":2,"pattern":1,"model":"forager","speed":126,"nerve":38,"appetite":61,"habitat":"washhouse","weight":10},
+    {"id":201,"name":"Coal Eye","move":"blast-cap","body":"lynx","coat":"1f2227","accent":"453d35","horn":"ccc9b4","scale":1.11,"crest":1,"pattern":3,"model":"warden","speed":121,"nerve":72,"appetite":67,"habitat":"barn","weight":8},
+    {"id":202,"name":"Rescue Canary","move":"lifeline","body":"bird","coat":"b86535","accent":"1f2227","horn":"9c815f","scale":0.86,"crest":0,"pattern":5,"model":"nurse","speed":134,"nerve":25,"appetite":67,"habitat":"kitchen","weight":12},
+    {"id":203,"name":"Iron Heel","move":"two-kicks","body":"hound","coat":"453d35","accent":"695246","horn":"ccc9b4","scale":1.13,"crest":1,"pattern":3,"model":"pilferer","speed":125,"nerve":57,"appetite":67,"habitat":"wheelwright","weight":11},
+    {"id":204,"name":"Lamp Jack","move":"fan-the-lamp","body":"hare","coat":"ccc9b4","accent":"695246","horn":"1f2227","scale":0.92,"crest":2,"pattern":6,"model":"marshal","speed":150,"nerve":40,"appetite":53,"habitat":"orchard","weight":12},
+    {"id":205,"name":"Slate Tusk","move":"cave-in","body":"boar","coat":"1f2227","accent":"453d35","horn":"ccc9b4","scale":1.35,"crest":0,"pattern":7,"model":"duelist","speed":66,"nerve":90,"appetite":55,"habitat":"general","weight":4},
+    {"id":206,"name":"Carbon Crown","move":"low-air","body":"stag","coat":"695246","accent":"b86535","horn":"ccc9b4","scale":1.21,"crest":2,"pattern":5,"model":"gleaner","speed":115,"nerve":52,"appetite":38,"habitat":"barn","weight":6},
+    {"id":207,"name":"Night Shift","move":"lights-out","body":"owl","coat":"453d35","accent":"1f2227","horn":"ccc9b4","scale":1.13,"crest":3,"pattern":3,"model":"trickster","speed":93,"nerve":55,"appetite":49,"habitat":"survey","weight":7},
+    {"id":208,"name":"Tailings","move":"slag-shower","body":"ram","coat":"ccc9b4","accent":"9c815f","horn":"1f2227","scale":1.28,"crest":1,"pattern":4,"model":"scavenger","speed":80,"nerve":70,"appetite":52,"habitat":"kitchen","weight":5}
+  ]
+}

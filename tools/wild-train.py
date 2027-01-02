@@ -13,64 +13,83 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 FIRST = ("pilferer", "sentinel", "scavenger", "hunter")
-ACTIONS = ("wander", "challenge", "raid", "flee", "follow", "offer")
-GOALS = ("eat", "befriend", "defend", "hunt", "escape", "rest", "injury", "cover", "effort")
+ACTIONS = ("wander", "challenge", "raid", "flee", "follow", "offer", "rouse", "circle", "glean")
+GOALS = ("eat", "befriend", "defend", "hunt", "escape", "rest", "injury", "cover", "effort",
+         "soothe", "care", "angle", "glean", "guard", "solitude", "duel", "stand")
+SENSES, WIDTH = 14, 24
 
 
 def sample(rng, n):
     # Include strangers, encounters in progress, and homes with empty bins.
-    x = rng.integers(0, 101, (n, 10))
-    x[:, 2] *= rng.random(n) < .48
-    x[:, 5] *= rng.random(n) < .86
-    x[:, 6] *= rng.random(n) < .25
+    x = rng.integers(0, 101, (n, SENSES))
+    x[:, 2] *= rng.random(n) < .41
+    x[:, 4] = (x[:, 4] + 12) // 25 * 25
+    x[:, 5] *= rng.random(n) < .69
+    x[:, 6] *= rng.random(n) < .21
     x[:, 8] *= rng.random(n) < .46
+    x[:, 10] *= rng.random(n) < .75
+    x[:, 12] = np.where(rng.random(n)<.55, 100, x[:, 12])
     fresh = slice(0, n // 3)
     x[fresh, 0] = rng.integers(20, 91, n // 3)
     x[fresh, 1] %= 21
     x[fresh, 2] = 0
     x[fresh, 7] %= 21
     x[fresh, 8] = 0
-    # Packmates sensing an attack directed at a neighbour can still
-    # approach when the animal hit by the blow has already fled.
+    x[fresh, 10] %= 21
+    x[fresh, 11] %= 33
     x[n//4:n//3, 8] = rng.integers(20, 100, n//3-n//4)
     return x
 
 
 def outcomes(x, rng=None):
     """One uncertain counterfactual per action. Validation uses expectations."""
-    h, fear, trust, near, pack, bins, offer, tired, danger, dust = x.T / 100
+    h, fear, trust, near, pack, bins, offer, tired, danger, dust, need, worn, ready, close = x.T / 100
 
     def event(chance):
         p = np.clip(chance, 0, 1)
         return p if rng is None else (rng.random(len(x)) < p)
 
-    def returns(eat=0, befriend=0, defend=0, hunt=0, escape=0, rest=0, injury=0, cover=0, effort=0):
-        return np.stack(np.broadcast_arrays(eat, befriend, defend, hunt, escape,
-                                             rest, injury, cover, effort), axis=1)
+    def returns(**terms):
+        result = np.zeros((len(x), len(GOALS)))
+        for k, v in terms.items():
+            result[:, GOALS.index(k)] = v
+        return result
 
-    # These are estimates of how much a short attempt will change the
-    # creature's circumstances. No runtime action labels are supplied.
     exposure = (.18 + .82*near) * (.92 - .36*pack)
     alarm = (.67*fear + .68*danger) * (.48 + .52*near)
     work = .24 + .34*tired + .13*dust
     rest = returns(rest=.14 + .50*tired + .085*dust,
                    injury=event(exposure*danger*.64))
-    win = event((.28+.72*near)*(.77+.22*pack)*(1-.65*tired)*(1-.58*fear)*(1-.25*danger))
+    win = event((.28+.72*near)*(.77+.22*pack)*(1-.65*tired)*(1-.58*fear)*
+                (1-.25*danger)*(.48+.52*ready))
     fight = returns(defend=win*(.4+.56*pack+.85*danger)*(1-trust),
                     cover=win*danger*(.25+.75*pack)*(1-trust),
+                    guard=win*close*(.45+.55*bins)*(1-trust),
+                    # Close danger can outweigh the urge to run for a
+                    # rested animal. A familiar face still lowers that urge.
+                    stand=near*danger*ready*(1-trust)*(1-.6*fear)*(1-.4*tired)*(1.22-.32*pack),
+                    duel=win*(1-.78*pack)*ready*(1-trust),
                     hunt=win*(.69+.65*h)*(1-trust),
                     injury=event(.06+.20*(1-pack)+.30*danger+.22*fear), effort=work*.68)
-    pantry = event((bins>0)*(.18+.80*np.sqrt(bins))*(1-.33*dust))
+    pantry = event((bins>0)*(.18+.80*np.sqrt(bins))*(1-.33*dust)*(.62+.38*close))
     raid = returns(eat=pantry*(h+.08), befriend=-.45*trust,
-                   injury=event(.05+exposure*(.17+.55*danger+.29*fear)), effort=work*.62)
-    flee = returns(escape=alarm*(1.12-.38*pack), effort=work*.54)
+                   injury=event(.05+exposure*(.17+.55*danger+.29*fear)), effort=work*(1.1-.65*close))
+    flee = returns(escape=alarm*(1.12-.38*pack), solitude=(.77*near+.48*pack)*(1-trust), effort=work*.54)
     accepted = event((.55+.38*near)*(1-.72*danger)*(1-.40*fear))
-    follow = returns(befriend=accepted*(.51+.96*trust), effort=work*.46,
+    follow = returns(befriend=accepted*(.51+.96*trust), care=accepted*worn*(.22+.78*trust), effort=work*.46,
                      injury=event(exposure*(.10+.71*danger)*(1-trust)))
     gift = event((offer>0)*(.77+.23*offer)*(1-.33*danger))
     feed = returns(eat=gift*(h+.16), befriend=gift*.47, effort=work*.33,
                    injury=event(.06*exposure*danger))
-    return np.stack((rest, fight, raid, flee, follow, feed), axis=1)
+    # A distressed nearby peer may be too frightened to count as support.
+    settle = event((need>0)*(.68+.25*pack)*(1-.48*danger)*(1-.25*tired))
+    rouse = returns(soothe=settle*need, effort=work*.35, injury=event(.18*danger*near))
+    flank = event((.45+.5*near)*(1-.5*fear)*(1-.40*tired))
+    circle = returns(angle=flank*(.35+.62*(1-ready)+.37*worn)*(1-.72*trust),
+                     effort=work*.41, injury=event(exposure*.23*danger))
+    windfall = event((.81-.40*dust)*(1-.24*tired))
+    glean = returns(eat=windfall*h*.38, glean=windfall*(.17+.64*h), effort=work*.48)
+    return np.stack((rest, fight, raid, flee, follow, feed, rouse, circle, glean), axis=1)
 
 
 def encode(x):
@@ -91,9 +110,9 @@ def fit(rng, features, rewards, records):
         # or shuffle order of any synthetic training batch.
         extra_rng = np.random.default_rng(612)
     x = encode(features) / 100
-    w = rng.normal(size=(13, 20)) * .29
+    w = rng.normal(size=(x.shape[1], WIDTH)) * .29
     w[-1] = .15
-    v = rng.normal(size=(21, 6)) * .12
+    v = rng.normal(size=(WIDTH+1, len(ACTIONS))) * .12
     a, b = np.zeros_like(w), np.zeros_like(v)
     c, d = np.zeros_like(w), np.zeros_like(v)
     for epoch in range(24):
@@ -122,11 +141,11 @@ def fit(rng, features, rewards, records):
     return tuple(np.rint(m.T * 256).astype(np.int64) for m in (w, v))
 
 
-def infer(x, weights):
+def values(x, weights):
     w, v = weights
     h = np.maximum(0, encode(x) @ w.T + 64) // 128
     scores = np.column_stack((h, np.full(len(x), 200))) @ v.T
-    return scores.argmax(axis=1)
+    return scores / (200 * 256)
 
 
 def render(roles, weights):
@@ -169,10 +188,10 @@ def read_goals(folder, overrides):
     profiles = {}
     for role, path in files.items():
         goals = json.loads(path.read_text())
-        if (not isinstance(goals, dict) or set(goals) != set(GOALS)
+        if (not isinstance(goals, dict) or not set(GOALS[:9]) <= set(goals) <= set(GOALS)
                 or any(not bounded(g, -3, 3) for g in goals.values())):
             raise ValueError(f"Invalid goals for {role}")
-        profiles[role] = np.array([goals[k] for k in GOALS])
+        profiles[role] = np.array([goals.get(k,0) for k in GOALS])
     return profiles
 
 
@@ -190,13 +209,15 @@ def observations(paths, profiles, limit):
                 role, state, act = row["model"], row["state"], row["intent"]
                 changes, n = row["outcomes"], row["weight"]
                 if (not isinstance(role, str) or role not in profiles or act not in ACTIONS or
-                        not isinstance(state, list) or len(state)!=10 or
+                        not isinstance(state, list) or len(state) not in (10, SENSES) or
                         any(type(v) is not int or not 0<=v<=100 for v in state) or
                         not isinstance(changes, dict) or not changes or
                         not set(changes).issubset(GOALS) or
                         any(not bounded(v, -2, 2) for v in changes.values()) or
                         type(n) is not int or not 1<=n<=512 or used[role]+n>limit):
                     raise ValueError(f"Invalid or excessive observation at {path}:{i}")
+                if len(state) == 10:
+                    state.extend((0,0,100,50))
                 used[role] += n
                 score = np.full(len(ACTIONS), np.nan)
                 signal = [changes.get(k,0) for k in GOALS]
@@ -212,6 +233,7 @@ def main():
     parser.add_argument("--goals", type=Path, default=ROOT/"world/wild-goals")
     parser.add_argument("--goal", type=Path, action="append", default=[], help="Override one role by filename")
     parser.add_argument("--records", type=Path, action="append", default=[], help="Optional JSONL outcomes")
+    parser.add_argument("--field", type=Path, help="Separate native JSONL visits reserved for calibration")
     parser.add_argument("--out", type=Path, default=ROOT/"engine/wild_weights.inc")
     args = parser.parse_args()
     if not 1024 <= args.samples <= 262144 or args.seed < 0:
@@ -219,6 +241,9 @@ def main():
     try:
         profiles = read_goals(args.goals, args.goal)
         records = observations(args.records, profiles, args.samples)
+        if args.field and any(args.field.resolve() == path.resolve() for path in args.records):
+            raise ValueError("Keep field visits separate from training records")
+        field = observations([args.field] if args.field else [], profiles, args.samples)
     except (OSError, ValueError) as e:
         parser.error(str(e))
 
@@ -229,10 +254,13 @@ def main():
     expected = outcomes(hold)
     models = []
     report = {}
+    predictions = []
+    errors = []
     for i, (role, value) in enumerate(profiles.items()):
         weights = fit(np.random.default_rng(args.seed+i+1), examples, train @ value, records[role])
         models.append(weights)
-        actions = infer(hold, weights)
+        actions = values(hold, weights).argmax(axis=1)
+        predictions.append(actions)
         reward = expected @ value
         score = reward[np.arange(len(hold)), actions]
         report[role] = {
@@ -241,10 +269,25 @@ def main():
             "fixed": round(float(reward.mean(axis=0).max()), 4),
             "oracle": round(float(reward.max(axis=1).mean()), 4),
             "agreement": round(float(np.mean(actions==reward.argmax(axis=1))), 4),
-            "choices": dict(zip(ACTIONS, np.bincount(actions,minlength=6).tolist())),
+            "choices": dict(zip(ACTIONS, np.bincount(actions,minlength=len(ACTIONS)).tolist())),
         }
+        if field[role]:
+            # A recorded interaction only observes one of the possible outcomes.
+            # Compare the selected value to that outcome, never to imagined alternatives.
+            states, targets, _ = zip(*field[role])
+            diff = np.abs(values(np.array(states), weights) - targets)
+            observed = diff[np.isfinite(diff)]
+            errors.extend(observed)
+            report[role]["field"] = len(observed)
+            report[role]["field_mae"] = round(float(observed.mean()), 4)
+    nearest = min((round(float(np.mean(predictions[i]!=predictions[j])),4),a,b)
+                  for i,a in enumerate(profiles) for j,b in enumerate(profiles) if j<i)
+    info = {"seed":args.seed, "training":args.samples, "holdout":len(hold), "models":report,
+            "closest_roles":nearest[1:], "min_disagreement":nearest[0]}
+    if errors:
+        info.update(field=len(errors), field_mae=round(float(np.mean(errors)), 4))
     args.out.write_text(render(list(profiles), models))
-    print(json.dumps({"seed":args.seed,"training":args.samples,"holdout":len(hold),"models":report}))
+    print(json.dumps(info))
 
 
 if __name__ == "__main__":

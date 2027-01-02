@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "range": 10,
+  "moves": [
+    {"id":"tin-can-kick","name":"Tin Can Kick","attack":"ricochet","reach":4230,"power":9,"wind":17,"cool":79},
+    {"id":"shallow-bed","name":"Shallow Bed","attack":"burrow","reach":3620,"power":15,"wind":19,"cool":95},
+    {"id":"hard-pavement","name":"Hard Pavement","attack":"stomp","reach":2251,"power":17,"wind":20,"cool":86},
+    {"id":"last-crust","name":"Last Crust","attack":"siphon","reach":1735,"power":7,"wind":12,"cool":77},
+    {"id":"race-the-frost","name":"Race the Frost","attack":"rush","reach":3270,"power":16,"wind":17,"cool":96},
+    {"id":"freight-train-blues","name":"Freight Train Blues","attack":"rally","reach":3130,"power":17,"wind":26,"cool":127},
+    {"id":"midnight-cough","name":"Midnight Cough","attack":"shriek","reach":2478,"power":16,"wind":23,"cool":109},
+    {"id":"cool-the-soup","name":"Cool the Soup","attack":"buffet","reach":3027,"power":17,"wind":21,"cool":97},
+    {"id":"bridge-out","name":"Bridge Out","attack":"pounce","reach":2580,"power":15,"wind":22,"cool":77},
+    {"id":"sweep-the-tent","name":"Sweep the Tent","attack":"buffet","reach":2318,"power":16,"wind":23,"cool":84},
+    {"id":"campfire-stomp","name":"Campfire Stomp","attack":"stomp","reach":1975,"power":14,"wind":15,"cool":72},
+    {"id":"hub-and-spoke","name":"Hub and Spoke","attack":"wheel","reach":2224,"power":15,"wind":18,"cool":77}
+  ],
+  "species": [
+    {"id":261,"name":"Hub Dog","move":"tin-can-kick","body":"hound","coat":"634b3e","accent":"342728","horn":"e7d2ac","scale":1.14,"crest":0,"pattern":5,"model":"gleaner","speed":108,"nerve":49,"appetite":76,"habitat":"wheelwright","weight":9},
+    {"id":262,"name":"Shovel Hog","move":"shallow-bed","body":"boar","coat":"a36e42","accent":"c1a56c","horn":"e7d2ac","scale":1.16,"crest":0,"pattern":4,"model":"sentinel","speed":87,"nerve":90,"appetite":59,"habitat":"general","weight":11},
+    {"id":263,"name":"Jackhammer","move":"hard-pavement","body":"bird","coat":"342728","accent":"8e4432","horn":"e7d2ac","scale":0.97,"crest":3,"pattern":1,"model":"trickster","speed":140,"nerve":43,"appetite":66,"habitat":"survey","weight":14},
+    {"id":264,"name":"Scrap Rabbit","move":"last-crust","body":"hare","coat":"e7d2ac","accent":"634b3e","horn":"342728","scale":0.82,"crest":2,"pattern":3,"model":"nurse","speed":156,"nerve":33,"appetite":67,"habitat":"kitchen","weight":11},
+    {"id":265,"name":"Fruit Picker","move":"race-the-frost","body":"stag","coat":"c1a56c","accent":"342728","horn":"e7d2ac","scale":1.24,"crest":2,"pattern":4,"model":"forager","speed":96,"nerve":71,"appetite":43,"habitat":"orchard","weight":7},
+    {"id":266,"name":"Banjo Bear","move":"freight-train-blues","body":"badger","coat":"634b3e","accent":"a36e42","horn":"e7d2ac","scale":1.22,"crest":1,"pattern":5,"model":"marshal","speed":84,"nerve":65,"appetite":39,"habitat":"barn","weight":6},
+    {"id":267,"name":"Bedroll","move":"midnight-cough","body":"heron","coat":"e7d2ac","accent":"8e4432","horn":"342728","scale":1.25,"crest":0,"pattern":1,"model":"outcast","speed":123,"nerve":36,"appetite":48,"habitat":"washhouse","weight":5},
+    {"id":268,"name":"Bread Wagon","move":"cool-the-soup","body":"ram","coat":"a36e42","accent":"e7d2ac","horn":"c1a56c","scale":1.25,"crest":3,"pattern":0,"model":"nurse","speed":88,"nerve":84,"appetite":52,"habitat":"kitchen","weight":11},
+    {"id":269,"name":"Red Flag","move":"bridge-out","body":"fox","coat":"8e4432","accent":"634b3e","horn":"c1a56c","scale":1.07,"crest":1,"pattern":7,"model":"marshal","speed":124,"nerve":61,"appetite":52,"habitat":"wheelwright","weight":13},
+    {"id":270,"name":"Dustpan","move":"sweep-the-tent","body":"tortoise","coat":"634b3e","accent":"342728","horn":"e7d2ac","scale":1.17,"crest":3,"pattern":2,"model":"forager","speed":76,"nerve":70,"appetite":47,"habitat":"washhouse","weight":8},
+    {"id":271,"name":"Smokestack","move":"campfire-stomp","body":"owl","coat":"342728","accent":"e7d2ac","horn":"a36e42","scale":0.89,"crest":0,"pattern":6,"model":"scavenger","speed":119,"nerve":37,"appetite":67,"habitat":"general","weight":4},
+    {"id":272,"name":"Tinker Cat","move":"hub-and-spoke","body":"lynx","coat":"c1a56c","accent":"342728","horn":"e7d2ac","scale":1.02,"crest":1,"pattern":1,"model":"forager","speed":142,"nerve":61,"appetite":81,"habitat":"barn","weight":8}
+  ]
+}

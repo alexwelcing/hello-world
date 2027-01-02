@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "range": 12,
+  "moves": [
+    {"id":"turn-the-capstan","name":"Turn the Capstan","attack":"wheel","reach":2912,"power":17,"wind":22,"cool":98},
+    {"id":"landfall","name":"Landfall","attack":"pounce","reach":3472,"power":16,"wind":15,"cool":74},
+    {"id":"head-of-steam","name":"Head of Steam","attack":"buffet","reach":2003,"power":16,"wind":16,"cool":72},
+    {"id":"short-haul","name":"Short Haul","attack":"hook","reach":2119,"power":12,"wind":14,"cool":66},
+    {"id":"all-hands","name":"All Hands","attack":"rally","reach":2890,"power":11,"wind":18,"cool":100},
+    {"id":"below-deck","name":"Below Deck","attack":"burrow","reach":3576,"power":13,"wind":23,"cool":101},
+    {"id":"drown-the-light","name":"Drown the Light","attack":"siphon","reach":2682,"power":12,"wind":25,"cool":109},
+    {"id":"chain-rattle","name":"Chain Rattle","attack":"ricochet","reach":3490,"power":18,"wind":20,"cool":102},
+    {"id":"last-crossing","name":"Last Crossing","attack":"rush","reach":4006,"power":12,"wind":11,"cool":70},
+    {"id":"fog-signal","name":"Fog Signal","attack":"shriek","reach":2734,"power":11,"wind":16,"cool":78},
+    {"id":"beacon-flash","name":"Beacon Flash","attack":"spit","reach":4252,"power":9,"wind":11,"cool":66},
+    {"id":"footfall","name":"Footfall","attack":"stomp","reach":2434,"power":16,"wind":22,"cool":91}
+  ],
+  "species": [
+    {"id":309,"name":"Ferryman","move":"turn-the-capstan","body":"hound","coat":"182126","accent":"b59257","horn":"d7ceb5","scale":1.23,"crest":2,"pattern":5,"model":"nurse","speed":117,"nerve":67,"appetite":55,"habitat":"washhouse","weight":7},
+    {"id":310,"name":"Riverbank Pig","move":"landfall","body":"boar","coat":"36404a","accent":"b59257","horn":"d7ceb5","scale":1.14,"crest":0,"pattern":6,"model":"gleaner","speed":91,"nerve":71,"appetite":88,"habitat":"barn","weight":15},
+    {"id":311,"name":"Deck Swift","move":"head-of-steam","body":"bird","coat":"ac442e","accent":"66584e","horn":"b59257","scale":0.89,"crest":3,"pattern":0,"model":"duelist","speed":144,"nerve":47,"appetite":56,"habitat":"orchard","weight":13},
+    {"id":312,"name":"Bellrope","move":"short-haul","body":"hare","coat":"d7ceb5","accent":"36404a","horn":"182126","scale":0.81,"crest":1,"pattern":2,"model":"outcast","speed":160,"nerve":14,"appetite":61,"habitat":"wheelwright","weight":10},
+    {"id":313,"name":"Port Light","move":"all-hands","body":"stag","coat":"66584e","accent":"36404a","horn":"d7ceb5","scale":1.19,"crest":2,"pattern":5,"model":"marshal","speed":103,"nerve":81,"appetite":20,"habitat":"general","weight":8},
+    {"id":314,"name":"Toll Keeper","move":"below-deck","body":"badger","coat":"36404a","accent":"182126","horn":"d7ceb5","scale":1.07,"crest":0,"pattern":7,"model":"trickster","speed":95,"nerve":65,"appetite":69,"habitat":"survey","weight":15},
+    {"id":315,"name":"Bilge Bird","move":"drown-the-light","body":"heron","coat":"36404a","accent":"ac442e","horn":"d7ceb5","scale":1.25,"crest":3,"pattern":3,"model":"hunter","speed":120,"nerve":72,"appetite":55,"habitat":"kitchen","weight":10},
+    {"id":316,"name":"Brass Knuckle","move":"chain-rattle","body":"ram","coat":"182126","accent":"d7ceb5","horn":"66584e","scale":1.33,"crest":0,"pattern":2,"model":"sentinel","speed":66,"nerve":90,"appetite":39,"habitat":"wheelwright","weight":3},
+    {"id":317,"name":"Night Runner","move":"last-crossing","body":"fox","coat":"ac442e","accent":"182126","horn":"b59257","scale":0.91,"crest":1,"pattern":2,"model":"outcast","speed":152,"nerve":27,"appetite":65,"habitat":"general","weight":14},
+    {"id":318,"name":"Whistle Pot","move":"fog-signal","body":"tortoise","coat":"36404a","accent":"b59257","horn":"d7ceb5","scale":1.12,"crest":3,"pattern":6,"model":"scavenger","speed":78,"nerve":59,"appetite":39,"habitat":"washhouse","weight":14},
+    {"id":319,"name":"Dock Watch","move":"beacon-flash","body":"owl","coat":"b59257","accent":"36404a","horn":"d7ceb5","scale":0.89,"crest":3,"pattern":0,"model":"marshal","speed":132,"nerve":55,"appetite":52,"habitat":"barn","weight":7},
+    {"id":320,"name":"Fare Dodger","move":"footfall","body":"lynx","coat":"182126","accent":"66584e","horn":"d7ceb5","scale":1.09,"crest":2,"pattern":5,"model":"pilferer","speed":134,"nerve":48,"appetite":83,"habitat":"orchard","weight":7}
+  ]
+}

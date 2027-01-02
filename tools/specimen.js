@@ -27,7 +27,7 @@ function art(card,x,y,j){
  a.mesh.scale.setScalar(scale);a.floor=0
  a.yaw=a.mesh.rotation.y=[.74,1.25,.86,1.02][j]
  a.stride=.18
- const s=new Int32Array(23),times=[0,0,.89*card.wind,[4,7,3,3,4,5][card.attack]]
+ const s=new Int32Array(23),times=[0,0,.89*card.wind,[4,7,3,3,4,5,6,12,3,3,4,5][card.attack]]
  s[5]=j
  a.speed=j===1?1.4:0
  animate(a,s,0,2.14*card.id,times[j],()=>0,daylight(146),false)
@@ -75,7 +75,7 @@ export async function draw({fonts,rows}){
  rule(81,199,W-81,199,1,ink)
  const col=j=>608+372*j,top=271,row=359
  const phases=['AT REST','RUN','WARNING','STRIKE']
- const verbs=['Rush','Pounce','Stomp','Spit','Hook','Shriek']
+ const verbs=['Rush','Pounce','Stomp','Spit','Hook','Shriek','Wheel','Burrow','Buffet','Ricochet','Siphon','Rally']
  text('SPECIMEN',234,247,23,red,'F','center',2.5)
  for(let j=0;j<4;j++)text(phases[j],col(j),247,24,red,'F','center',3.4)
  for(const [i,c] of rows.entries()){

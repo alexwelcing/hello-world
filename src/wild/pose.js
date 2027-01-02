@@ -6,7 +6,7 @@ import {dayCoat} from '../character-light.js'
 
 const {atan2,sin,cos,PI,hypot,min,max,abs,sqrt}=Math
 const tau=2*PI
-const duration=[11,14,6,6,7,9]
+const duration=[11,14,6,6,7,9,12,16,8,6,7,10]
 const matrix=new T.Matrix4(),offset=new T.Matrix4(),angles=new T.Euler(),rotation=new T.Quaternion()
 const hip=new T.Vector3(),knee=new T.Vector3(),ankle=new T.Vector3(),line=new T.Vector3(),axis=new T.Vector3()
 const a=new T.Vector3(),b=new T.Vector3()
@@ -60,64 +60,88 @@ export function animate(animal,s,k,time,age,ground,light,reduced){
   const chew=phase===6?ramp(0,4,age):dig*(.74+.22*f*cos(age*1.26))
   const aid=phase===7?1:0
   const leap=attack===1?sin(PI*progress):0
-  const rear=attack===2?prep:0
+  const wheel=attack===6?stroke:0
+  const spin=attack===6&&!reduced?tau*2*progress:0
+  const burrow=phase===3&&attack===7
+  const buried=burrow&&s[k+6]>=2&&s[k+6]<12
+  const dive=burrow?ramp(0,2,age)*ramp(13,11,age):0
+  const erupt=burrow?sin(PI*clamp((age-12)/4)):0
+  const gust=attack===8?stroke:0
+  const bite=attack===10?stroke:0
+  const swallow=attack===10?slump:0
+  const call=attack===11?stroke:0
+  const rear=attack===2?prep:.56*call+.62*erupt
+  mesh.visible=!buried
+  mesh.rotation.y=yaw+spin
   const blast=attack===5?stroke:0
   const lash=attack===4?stroke:0
-  const recoil=attack===3?stroke:0
+  const recoil=attack===3||attack===9?stroke:0
   const flex=attack===2||attack===5?0:prep
   const gait=clamp(animal.speed*.69)*f
   const run=cos(stride*tau)*gait,trot=cos(2*stride*tau)*gait
   const beat=sin(t*2.61)*f
-  const glide=m.bird?gait*.127:0
-  const lift=leap*(reduced?.32:.92)+glide
-  const forward=.069*stroke-.114*impact-.069*flex+.05*chew
-  const bob=.011*beat-.038*gait+.024*trot-.093*flex-(m.hare?.021:m.boar?.037:.061)*chew-.04*slump+.115*rear-.05*impact
-  const pitch=.036*run-.075*impact-.48*rear+.133*flex+.19*chew+.18*stroke-.34*blast-.25*recoil
+  const low=m.tortoise||m.badger
+  const glide=m.bird?gait*(m.heron?.037:m.owl?.198:.127):0
+  const lift=leap*(reduced?.32:.92)+glide+.52*erupt*f-.87*dive+.113*wheel*f
+  const forward=.069*stroke-.114*impact-.069*flex+.05*chew+.129*bite-.081*swallow+.079*gust
+  const bob=(.011*beat-.038*gait+.024*trot-.093*flex-(m.hare?.021:m.boar?.037:.061)*chew-.04*slump+.115*rear-.05*impact)*(low?.49:m.hare?.78:1)
+  const pitch=(.036*run-.075*impact-.48*rear+.133*flex+.19*chew+.18*stroke-.34*blast-.25*recoil+.26*dive-.21*wheel-.12*swallow)*(low?.48:1)
   mesh.position.y=animal.floor+lift
-  p[0].makeRotationFromEuler(angles.set(pitch,.091*run+.49*lash,.038*run+.22*impact))
+  const sway=m.tortoise?.137:m.badger?.084:m.stag?.023:.038
+  p[0].makeRotationFromEuler(angles.set(pitch,.091*run+.49*lash+.41*gust,sway*run+.22*impact+.19*wheel))
     .setPosition(.022*run,h+bob,forward).multiply(offset.makeTranslation(0,-h,0))
-  const nod=chew*((m.boar?.165:m.bird?.994:m.hare?.414:.49)+.091*cos(t*13.7))+.16*aid
+  const dip=low?.016:m.boar?.165:m.heron?.873:m.bird?.994:m.hare?.386:m.stag?.86:m.fox?.412:.49
+  const nod=chew*(dip+(low?.029:.091)*cos(t*13.7))+.16*aid
   const work=attack===2?.28*stroke:attack===3?.28*prep:.081*stroke
-  hinge(p,1,0,0,h+.051,l*.38,nod+work-.57*blast-.084*run-.27*recoil)
+  hinge(p,1,0,0,h+.051,l*.38,nod+work-.57*blast-.084*run-.27*recoil-.18*gust-.24*swallow-.21*call)
   const curious=phase===0?.325*sin(t*1.1)*f:aid*.19*sin(t*4.19)*f
   hinge(p,2,1,0,y-.106,z-.09,-.34*pitch+.05*beat+.18*flex-.24*blast-.17*impact+.42*lash+.12*nod,
-    curious-.111*run-.52*lash,aid*.26+.08*beat)
-  hinge(p,3,2,0,y-.091,z+.076,.053+.191*prep+.656*blast+.353*stroke+.25*impact+.214*chew*(1+.76*cos(t*14)))
+    curious*(m.owl?2.26:1)-.111*run-.52*lash-.75*gust,aid*.26+.08*beat+.142*swallow)
+  // The jaw shuts halfway through the bite and works during recovery.
+  const gape=.053+.191*prep+.656*blast+.353*stroke+.25*impact+.214*(chew+swallow)*(1+.76*cos(t*14))
+  const clampDown=bite*(.51-.97*ramp(.21,.54,progress))
+  hinge(p,3,2,0,y-.091,z+.076,max(.016,gape+clampDown+.53*call+.374*gust))
   for(let i=0;i<2;i++){
     const side=i?1:-1
     const twitch=f*max(0,cos(t*1.87+side*1.2))**14
     hinge(p,4+i,2,side*cheek*.73,y+.052,z-.033,-.57*flex-.227*gait+.19*beat+.42*twitch,side*(.14*beat-.23*impact),
       side*(.186*aid+.12*prep-.38*twitch-.19*impact))
     if(m.bird){
-      const flap=f*sin(t*17.3)*(.49*gait+.12*prep+.33*stroke)
+      const beatRate=m.heron?10.4:m.owl?13.6:17.3
+      const flap=f*(sin(t*beatRate)*(.49*gait+.12*prep+.33*stroke)+gust*cos(progress*PI)*1.46)
       const spread=clamp(.66*gait+prep+stroke+.33*impact+.14*aid)
-      hinge(p,21+i,0,side*.117,h+.141,.086,.12*beat,-side*.49*spread,side*(flap-.422+.663*spread))
+      hinge(p,21+i,0,side*.117,h+.141,.086,.12*beat,-side*.49*spread,side*(flap-(m.owl?.251:.422)+.663*spread))
       hinge(p,23+i,21+i,side*.4,h+.136,-.151,-.28+.269*spread,-side*.56*spread,side*(.29*flap-.069))
     }
   }
-  const wave=.313*beat+.285*run+.28*aid
-  hinge(p,18,0,0,h+.074,-l,-.29+.16*beat+.57*prep+.214*gait,wave)
+  const wave=(.313*beat+.285*run+.28*aid)*(m.fox?1.54:m.tortoise?.24:1)
+  hinge(p,18,0,0,h+.074,-l,(m.fox?.183:-.29)+.16*beat+.57*prep+.214*gait,wave)
   hinge(p,19,18,0,h+.125,-l-.246,-.069-.19*beat,.45*wave)
   hinge(p,20,19,0,h+.208,-l-.469,.34*beat,.65*wave)
-  const x=mesh.position.x,u=mesh.position.z,c=cos(yaw),d=sin(yaw)
+  const x=mesh.position.x,u=mesh.position.z,c=cos(yaw+spin),d=sin(yaw+spin)
   for(let i=0;i<legs.length;i++){
     const leg=legs[i],side=i%2?1:-1
-    const q=(stride+(m.hare?(i<2?.42:0)+(i%2)*.079:((i===0||i===3)?.5:0)))%1
+    const bound=m.hare||m.stag||m.ram
+    const beatOffset=bound?(i<2?.42:0)+(i%2)*(m.stag?.158:.079):
+      m.tortoise?i*.25:(i===0||i===3)?.5:0
+    const q=(stride+beatOffset)%1
     const up=max(0,sin(q*tau))*gait
-    const reach=(q<.5?-cos(q*tau):3-4*q)*gait*(m.boar?.117:.187)
+    const reach=(q<.5?-cos(q*tau):3-4*q)*gait*(low?.082:m.boar?.117:m.stag||m.heron?.24:.187)
     // Plant one paw while the other reaches, then pull through the dust.
     const scratch=i<2||m.bird?0:rake*side
     const dz=reach+.124*scratch*cos(age*.63)+.046*chew+(i<2?-.152*leap:.146*leap+.106*rear)
     const spread=side*(.046*flex+.059*slump)
     const dx=(leg.foot[0]+spread)*scale,dz0=(leg.foot[2]+dz)*scale
     const grade=clamp((ground(x+c*dx+d*dz0,u+c*dz0-d*dx)-animal.floor)/scale,-.142,.142)
-    const pad=grade+max(0,-scratch*sin(age*.63))*.096+.125*up+.11*leap+(i>=2?.29*rear:0)
+    const pad=grade+max(0,-scratch*sin(age*.63))*.096+(low?.067:m.heron?.208:.125)*up+.11*leap+(i>=2?.29*rear:0)
     solve(p,i,leg,pad,dz,.27*up+.41*leap,spread)
   }
   uniforms.eyes.value.set(clamp(.91*impact+.55*chew+f*max(0,1-abs(t%3.83-.54)*11)),curious*2)
-  animal.lift=lift
+  animal.lift=max(0,lift)
+  animal.buried=buried
   animal.tell=phase===2?.34+.66*prep:0
-  animal.dust=reduced?0:phase===3&&(attack===2||attack===5)?clamp((age+.5)/duration[attack]):
+  animal.dust=reduced?0:burrow?clamp((age-11.5)/4.5):
+    phase===3&&(attack===2||attack===5||attack===6||attack===8||attack===11)?clamp((age+.5)/duration[attack]):
     phase===4&&(attack===0||attack===1)?clamp((age+.5)/8):0
 }
 
@@ -158,6 +182,28 @@ export function defend(s,story,pose,actors,sub,reduced,out){
       a.altitude+=rise
     }
     const side=i?1:-1
+    if(move===4){
+      // Settle on the rear hocks, then show the pads of the lead paw.
+      // A light MIX keeps the hand IK active. The other paw stays planted.
+      const kneel=ramp(0,5,age)*fade,offer=ramp(3,9,age)*fade
+      out[k]=kneel*216
+      out[k+1]-=kneel*208
+      out[k+2]-=kneel*72
+      out[k+3]-=kneel*141
+      out[k+5]+=side*kneel*126
+      out[k+6]+=kneel*144
+      out[k+7]-=offer*187
+      out[k+10]-=kneel*285
+      out[k+12]+=kneel*259
+      out[k+21]+=kneel*66
+      out[k+23]-=offer*603
+      if(!s[269+11*i]){
+        a.reach=offer
+        const x=side*.134,z=.769,c=cos(a.yaw),d=sin(a.yaw)
+        a.grasp=[a.pos[0]+x*c+z*d,a.pos[1]+.311,a.pos[2]+z*c-x*d]
+      }
+      continue
+    }
     out[k]=weight*990
     out[k+1]-=guard?143*weight:slam?202*snap:117*weight
     out[k+2]+=guard?-70*weight:181*snap

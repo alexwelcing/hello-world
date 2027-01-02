@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "range": 4,
+  "moves": [
+    {"id":"reed-straw","name":"Reed Straw","attack":"siphon","reach":2090,"power":14,"wind":25,"cool":124},
+    {"id":"part-the-pond","name":"Part the Pond","attack":"stomp","reach":2335,"power":19,"wind":23,"cool":113},
+    {"id":"skipper","name":"Skipper","attack":"pounce","reach":3396,"power":11,"wind":12,"cool":65},
+    {"id":"snare-the-reed","name":"Snare the Reed","attack":"hook","reach":2426,"power":10,"wind":13,"cool":73},
+    {"id":"bottle-note","name":"Bottle Note","attack":"shriek","reach":3010,"power":10,"wind":12,"cool":82},
+    {"id":"fan-the-rushes","name":"Fan the Rushes","attack":"buffet","reach":2170,"power":10,"wind":16,"cool":63},
+    {"id":"dive-for-roots","name":"Dive for Roots","attack":"burrow","reach":2940,"power":13,"wind":18,"cool":83},
+    {"id":"draw-the-flock","name":"Draw the Flock","attack":"rally","reach":2486,"power":11,"wind":22,"cool":93},
+    {"id":"run-the-bank","name":"Run the Bank","attack":"rush","reach":3766,"power":16,"wind":21,"cool":79},
+    {"id":"spatterdash","name":"Spatterdash","attack":"spit","reach":4048,"power":15,"wind":22,"cool":85},
+    {"id":"twist-the-sedge","name":"Twist the Sedge","attack":"wheel","reach":2772,"power":18,"wind":23,"cool":95},
+    {"id":"skimming-stone","name":"Skimming Stone","attack":"ricochet","reach":3890,"power":10,"wind":21,"cool":80}
+  ],
+  "species": [
+    {"id":101,"name":"Black Bittern","move":"reed-straw","body":"heron","coat":"212c27","accent":"dadbc5","horn":"767745","scale":1.22,"crest":2,"pattern":2,"model":"marshal","speed":106,"nerve":55,"appetite":41,"habitat":"washhouse","weight":6},
+    {"id":102,"name":"Moss Plate","move":"part-the-pond","body":"tortoise","coat":"414833","accent":"965326","horn":"dadbc5","scale":1.29,"crest":0,"pattern":3,"model":"sentinel","speed":67,"nerve":82,"appetite":10,"habitat":"general","weight":5},
+    {"id":103,"name":"Rabbit Rush","move":"skipper","body":"hare","coat":"767745","accent":"dadbc5","horn":"b2905d","scale":0.77,"crest":1,"pattern":1,"model":"forager","speed":156,"nerve":14,"appetite":90,"habitat":"barn","weight":12},
+    {"id":104,"name":"Rush Whisker","move":"snare-the-reed","body":"hound","coat":"414833","accent":"212c27","horn":"dadbc5","scale":1.06,"crest":1,"pattern":3,"model":"scavenger","speed":132,"nerve":59,"appetite":63,"habitat":"washhouse","weight":16},
+    {"id":105,"name":"Marsh Lamp","move":"bottle-note","body":"owl","coat":"767745","accent":"414833","horn":"dadbc5","scale":0.96,"crest":3,"pattern":3,"model":"trickster","speed":120,"nerve":56,"appetite":63,"habitat":"survey","weight":6},
+    {"id":106,"name":"Red Epaulet","move":"fan-the-rushes","body":"bird","coat":"965326","accent":"212c27","horn":"b2905d","scale":0.88,"crest":3,"pattern":5,"model":"pilferer","speed":146,"nerve":12,"appetite":81,"habitat":"orchard","weight":11},
+    {"id":107,"name":"Muskrat","move":"dive-for-roots","body":"badger","coat":"414833","accent":"767745","horn":"dadbc5","scale":0.99,"crest":0,"pattern":4,"model":"gleaner","speed":119,"nerve":55,"appetite":79,"habitat":"kitchen","weight":12},
+    {"id":108,"name":"Sedge Crown","move":"draw-the-flock","body":"ram","coat":"767745","accent":"b2905d","horn":"dadbc5","scale":1.24,"crest":2,"pattern":6,"model":"warden","speed":79,"nerve":74,"appetite":54,"habitat":"general","weight":11},
+    {"id":109,"name":"Mud Lynx","move":"run-the-bank","body":"lynx","coat":"212c27","accent":"414833","horn":"dadbc5","scale":1.11,"crest":1,"pattern":5,"model":"hunter","speed":135,"nerve":87,"appetite":84,"habitat":"wheelwright","weight":9},
+    {"id":110,"name":"Bog Rooter","move":"spatterdash","body":"boar","coat":"dadbc5","accent":"212c27","horn":"767745","scale":1.34,"crest":0,"pattern":7,"model":"outcast","speed":71,"nerve":75,"appetite":66,"habitat":"survey","weight":6},
+    {"id":111,"name":"Ditch Fox","move":"twist-the-sedge","body":"fox","coat":"965326","accent":"767745","horn":"b2905d","scale":1.09,"crest":2,"pattern":3,"model":"duelist","speed":140,"nerve":55,"appetite":60,"habitat":"orchard","weight":8},
+    {"id":112,"name":"Bulrush Buck","move":"skimming-stone","body":"stag","coat":"b2905d","accent":"414833","horn":"dadbc5","scale":1.2,"crest":2,"pattern":4,"model":"nurse","speed":107,"nerve":65,"appetite":31,"habitat":"barn","weight":7}
+  ]
+}

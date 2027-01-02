@@ -154,17 +154,19 @@ export function wildlife(company,plains){
       a.yaw=snap||reduced?heading:a.yaw+wheel(a.yaw,heading)*(1-exp(-dt*(lock?23:12)))
       a.mesh.rotation.y=a.yaw
       a.speed=hypot(vx,vz)*.02
-      a.stride=snap?a.m.variation:(a.stride+dt*min(3.65,a.speed/(a.scale*(a.m.boar?.49:.75))))%1
+      a.stride=snap?a.m.variation:(a.stride+dt*min(3.65,a.speed/(a.scale*(a.m.tortoise||a.m.badger?.332:a.m.boar?.49:a.m.stag?.942:.75))))%1
       animate(a,s,k,time,age,ground,light,reduced)
-      const width=a.scale*(a.m.boar?.48:.376)
-      marks.mark(x,a.floor,z,a.yaw,width,a.m.eye*a.scale,a.lift,a.tell,a.dust)
+      const width=a.scale*(a.m.tortoise?.512:a.m.boar||a.m.ram?.48:.376)
+      marks.mark(x,a.floor,z,a.yaw,width,a.m.eye*a.scale,a.lift,a.tell,a.dust,card.attack,a.buried)
       a.shot.visible=s[k+17]>0
       if(a.shot.visible){
         const flying=previous[k+17]>s[k+17]
         const u=flying?sample(k+15):s[k+15]*.001,v=flying?sample(k+16):s[k+16]*.001
-        a.shot.position.set(u,ground(u,v)+.5,v)
+        const skip=card.attack===9&&!reduced
+        const hop=skip?.133+.541*Math.abs(sin((s[k+17]-sub)*PI/6)):.5
+        a.shot.position.set(u,ground(u,v)+hop,v)
         const angle=flying?atan2(s[k+15]-previous[k+15],s[k+16]-previous[k+16]):a.yaw
-        a.shot.rotation.set(0,angle,reduced?0:time*19,'YXZ')
+        a.shot.rotation.set(skip?time*14:0,angle,reduced?0:time*19,'YXZ')
       }
     }
     if(s[1399])composePack(story,n,reset,dt,reduced)
@@ -176,8 +178,8 @@ export function wildlife(company,plains){
     const frame=story.site.frame
     for(let i=0;i<latest[1382];i++){
       const a=animals[i]
-      if(!a?.mesh.visible)continue
       const point=points[i]
+      if(!a?.mesh.visible){point.shown=false;continue}
       v.copy(a.mesh.position)
       v.y+=a.scale*(a.m.hip+.098)
       company.localToWorld(v)

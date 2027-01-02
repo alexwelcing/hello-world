@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "range": 1,
+  "moves": [
+    {"id":"stone-age","name":"Stone Age","attack":"stomp","reach":2167,"power":25,"wind":30,"cool":119},
+    {"id":"antler-comb","name":"Antler Comb","attack":"hook","reach":2126,"power":17,"wind":20,"cool":93},
+    {"id":"second-skip","name":"Second Skip","attack":"ricochet","reach":3786,"power":6,"wind":12,"cool":72},
+    {"id":"find-the-seam","name":"Find the Seam","attack":"rush","reach":3926,"power":16,"wind":21,"cool":81},
+    {"id":"sinkhole","name":"Sinkhole","attack":"burrow","reach":3656,"power":17,"wind":24,"cool":107},
+    {"id":"high-lonesome","name":"High Lonesome","attack":"shriek","reach":2930,"power":5,"wind":9,"cool":69},
+    {"id":"jawbreaker","name":"Jawbreaker","attack":"stomp","reach":2261,"power":21,"wind":22,"cool":100},
+    {"id":"broken-clam","name":"Broken Clam","attack":"spit","reach":4472,"power":8,"wind":17,"cool":69},
+    {"id":"shell-spiral","name":"Shell Spiral","attack":"wheel","reach":2752,"power":11,"wind":17,"cool":64},
+    {"id":"ragged-breath","name":"Ragged Breath","attack":"siphon","reach":2575,"power":14,"wind":21,"cool":95},
+    {"id":"hide-the-prize","name":"Hide the Prize","attack":"burrow","reach":2800,"power":19,"wind":27,"cool":102},
+    {"id":"the-old-call","name":"The Old Call","attack":"rally","reach":3150,"power":14,"wind":21,"cool":119}
+  ],
+  "species": [
+    {"id":29,"name":"Ledgerback","move":"stone-age","body":"tortoise","coat":"685645","accent":"efe5ca","horn":"988166","scale":1.29,"crest":3,"pattern":2,"model":"warden","speed":60,"nerve":84,"appetite":22,"habitat":"survey","weight":7},
+    {"id":30,"name":"Elk of Teeth","move":"antler-comb","body":"stag","coat":"988166","accent":"efe5ca","horn":"c6ae88","scale":1.28,"crest":2,"pattern":1,"model":"hunter","speed":101,"nerve":88,"appetite":44,"habitat":"general","weight":9},
+    {"id":31,"name":"Pebble Finch","move":"second-skip","body":"bird","coat":"35312f","accent":"c6ae88","horn":"efe5ca","scale":0.86,"crest":1,"pattern":5,"model":"forager","speed":141,"nerve":22,"appetite":77,"habitat":"barn","weight":14},
+    {"id":32,"name":"Tooth Hound","move":"find-the-seam","body":"hound","coat":"efe5ca","accent":"988166","horn":"35312f","scale":1.12,"crest":0,"pattern":6,"model":"gleaner","speed":113,"nerve":66,"appetite":65,"habitat":"survey","weight":11},
+    {"id":33,"name":"Marl Digger","move":"sinkhole","body":"badger","coat":"685645","accent":"35312f","horn":"efe5ca","scale":1.12,"crest":0,"pattern":5,"model":"outcast","speed":106,"nerve":50,"appetite":64,"habitat":"general","weight":9},
+    {"id":34,"name":"Bone Whistler","move":"high-lonesome","body":"lynx","coat":"988166","accent":"92523d","horn":"efe5ca","scale":0.97,"crest":0,"pattern":3,"model":"trickster","speed":142,"nerve":58,"appetite":75,"habitat":"orchard","weight":9},
+    {"id":35,"name":"Flintspar","move":"jawbreaker","body":"ram","coat":"efe5ca","accent":"c6ae88","horn":"35312f","scale":1.26,"crest":1,"pattern":4,"model":"marshal","speed":84,"nerve":90,"appetite":39,"habitat":"survey","weight":9},
+    {"id":36,"name":"Shell Picker","move":"broken-clam","body":"heron","coat":"c6ae88","accent":"35312f","horn":"efe5ca","scale":1.08,"crest":3,"pattern":1,"model":"pilferer","speed":132,"nerve":40,"appetite":70,"habitat":"washhouse","weight":11},
+    {"id":37,"name":"Fossil Jack","move":"shell-spiral","body":"hare","coat":"c6ae88","accent":"988166","horn":"efe5ca","scale":0.84,"crest":1,"pattern":1,"model":"forager","speed":158,"nerve":23,"appetite":76,"habitat":"barn","weight":11},
+    {"id":38,"name":"Marrow Owl","move":"ragged-breath","body":"owl","coat":"35312f","accent":"efe5ca","horn":"988166","scale":1.08,"crest":3,"pattern":7,"model":"nurse","speed":101,"nerve":47,"appetite":46,"habitat":"kitchen","weight":10},
+    {"id":39,"name":"Drybone Reynard","move":"hide-the-prize","body":"fox","coat":"92523d","accent":"685645","horn":"c6ae88","scale":1.12,"crest":2,"pattern":6,"model":"duelist","speed":124,"nerve":73,"appetite":59,"habitat":"orchard","weight":8},
+    {"id":40,"name":"Chalk Snout","move":"the-old-call","body":"boar","coat":"685645","accent":"988166","horn":"efe5ca","scale":1.32,"crest":1,"pattern":3,"model":"sentinel","speed":71,"nerve":90,"appetite":45,"habitat":"wheelwright","weight":10}
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "range": 6,
+  "moves": [
+    {"id":"face-the-gale","name":"Face the Gale","attack":"wheel","reach":2540,"power":16,"wind":27,"cool":97},
+    {"id":"sheet-lightning","name":"Sheet Lightning","attack":"ricochet","reach":3970,"power":11,"wind":18,"cool":78},
+    {"id":"prime-the-air","name":"Prime the Air","attack":"buffet","reach":2236,"power":17,"wind":24,"cool":102},
+    {"id":"penny-screech","name":"Penny Screech","attack":"shriek","reach":2486,"power":11,"wind":12,"cool":75},
+    {"id":"crank-pull","name":"Crank Pull","attack":"hook","reach":2763,"power":15,"wind":18,"cool":98},
+    {"id":"noonday-bell","name":"Noonday Bell","attack":"rally","reach":2514,"power":7,"wind":13,"cool":94},
+    {"id":"ground-wire","name":"Ground Wire","attack":"siphon","reach":2801,"power":15,"wind":24,"cool":121},
+    {"id":"steal-the-wind","name":"Steal the Wind","attack":"hook","reach":2123,"power":11,"wind":12,"cool":59},
+    {"id":"drop-of-oil","name":"Drop of Oil","attack":"spit","reach":3668,"power":12,"wind":12,"cool":65},
+    {"id":"outrun-the-squall","name":"Outrun the Squall","attack":"rush","reach":3342,"power":14,"wind":14,"cool":75},
+    {"id":"stamp-the-floor","name":"Stamp the Floor","attack":"stomp","reach":2806,"power":21,"wind":23,"cool":102},
+    {"id":"drill-deep","name":"Drill Deep","attack":"burrow","reach":2836,"power":16,"wind":25,"cool":102}
+  ],
+  "species": [
+    {"id":149,"name":"Wind Vane","move":"face-the-gale","body":"bird","coat":"49545b","accent":"c06035","horn":"d9d9ca","scale":1.13,"crest":3,"pattern":0,"model":"warden","speed":114,"nerve":55,"appetite":45,"habitat":"general","weight":7},
+    {"id":150,"name":"Galvanized","move":"sheet-lightning","body":"tortoise","coat":"232b32","accent":"d9d9ca","horn":"78796a","scale":1.06,"crest":1,"pattern":3,"model":"marshal","speed":79,"nerve":84,"appetite":22,"habitat":"wheelwright","weight":15},
+    {"id":151,"name":"Pump Handle","move":"prime-the-air","body":"heron","coat":"9c8876","accent":"49545b","horn":"d9d9ca","scale":1.23,"crest":2,"pattern":5,"model":"nurse","speed":109,"nerve":44,"appetite":41,"habitat":"washhouse","weight":6},
+    {"id":152,"name":"Tin Whistler","move":"penny-screech","body":"fox","coat":"c06035","accent":"78796a","horn":"9c8876","scale":0.91,"crest":0,"pattern":6,"model":"pilferer","speed":157,"nerve":33,"appetite":84,"habitat":"kitchen","weight":14},
+    {"id":153,"name":"Wellhead","move":"crank-pull","body":"ram","coat":"49545b","accent":"c06035","horn":"d9d9ca","scale":1.35,"crest":1,"pattern":2,"model":"pilferer","speed":81,"nerve":71,"appetite":75,"habitat":"barn","weight":4},
+    {"id":154,"name":"Yard Tom","move":"noonday-bell","body":"lynx","coat":"78796a","accent":"232b32","horn":"d9d9ca","scale":1.03,"crest":0,"pattern":7,"model":"gleaner","speed":143,"nerve":62,"appetite":87,"habitat":"orchard","weight":8},
+    {"id":155,"name":"Lightning Rod","move":"ground-wire","body":"stag","coat":"d9d9ca","accent":"9c8876","horn":"232b32","scale":1.26,"crest":2,"pattern":0,"model":"duelist","speed":96,"nerve":84,"appetite":40,"habitat":"survey","weight":5},
+    {"id":156,"name":"Storm Reader","move":"steal-the-wind","body":"owl","coat":"232b32","accent":"49545b","horn":"d9d9ca","scale":0.9,"crest":3,"pattern":2,"model":"sentinel","speed":117,"nerve":64,"appetite":48,"habitat":"general","weight":7},
+    {"id":157,"name":"Grease Cap","move":"drop-of-oil","body":"badger","coat":"78796a","accent":"9c8876","horn":"d9d9ca","scale":0.96,"crest":1,"pattern":5,"model":"scavenger","speed":117,"nerve":39,"appetite":77,"habitat":"wheelwright","weight":12},
+    {"id":158,"name":"Weather Ear","move":"outrun-the-squall","body":"hare","coat":"9c8876","accent":"d9d9ca","horn":"78796a","scale":0.95,"crest":2,"pattern":0,"model":"outcast","speed":142,"nerve":23,"appetite":66,"habitat":"survey","weight":13},
+    {"id":159,"name":"Roughneck","move":"stamp-the-floor","body":"hound","coat":"232b32","accent":"78796a","horn":"d9d9ca","scale":1.22,"crest":0,"pattern":1,"model":"marshal","speed":109,"nerve":70,"appetite":44,"habitat":"barn","weight":9},
+    {"id":160,"name":"Augerback","move":"drill-deep","body":"boar","coat":"49545b","accent":"9c8876","horn":"d9d9ca","scale":1.21,"crest":1,"pattern":5,"model":"forager","speed":94,"nerve":81,"appetite":88,"habitat":"washhouse","weight":13}
+  ]
+}

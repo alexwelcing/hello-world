@@ -4,25 +4,26 @@
 
 Count the apples when you come through the gate. Count them again when you leave. Between those two figures lies most of what you'll learn about your company.
 
-At a farm, follow the **tracks**. Look for three to six visitors. The same band comes back to that address. They carry their hunger, fear and trust from one visit to the next.
+At a farm, tap **Tracks**. Look for three to six visitors. The same band comes back to that address. They carry their hunger, fear and trust from one visit to the next.
 
 ## One apple, two paws
 
-**Tap a visitor** to toss one fruit short of its feet. Another mouth can get there first. Watch who eats. A meal eases hunger, clears fear and builds trust. Come back with a tired companion. A visitor that trusts the pair may fall in beside one of them and ease the work of the road.
+**Tap a visitor** to toss one fruit short of its feet. Another mouth can get there first. Watch who eats. Taking your fruit eases hunger, clears fear and builds trust. Come back with a tired companion. A visitor that trusts the pair may fall in beside one of them and ease the work of the road.
 
 **Mind the pantry.** A raider at the bins can take one fruit if the house has more than two. Turn it with a sweep or try a fruit of your own. The household keeps its last two against a raid.
 
-**Watch the dirt.** Two ochre scratches mark a wind-up. Holding a guard too early can leave you standing bare when the blow lands.
+**Watch the dirt.** Two ochre scratches mark a wind-up. A guard lasts less than a second. Throw it too early and you may be standing bare when the blow lands.
 
 | Gesture on a visitor | What to expect |
 | --- | --- |
-| Hold | A short guard. One monster can cover the other within 2.35 metres. |
+| Hold and release, or tap **Guard** | A short guard. One monster can cover the other within 2.35 metres. |
+| Swipe down | Offer an open paw. A quiet animal may lose its fear and learn to trust you. A paw won’t stop a blow already under way. |
 | Swipe sideways | A close sweep against that visitor. A clean hit can stop a wind-up. |
 | Swipe up | At 6 XP, a vault and a landing blow against nearby visitors. Below 6 XP the monster sweeps. |
 
 Pip and Brin need room to close in and time to recover. A swing can miss. Driving a visitor off costs trust and frightens it. Watch a while before using a heavy paw.
 
-## Six ways to get caught
+## Twelve ways to read the dirt
 
 | Sign | Best chance |
 | --- | --- |
@@ -32,8 +33,33 @@ Pip and Brin need room to close in and time to recover. A swing can miss. Drivin
 | Spit | A bright seed flies straight. Solid furniture can catch it. Guard late at long range. |
 | Hook | The animal aims at a spot and drags a caught monster closer. Guard as the wind-up ends. |
 | Shriek | A hit can spook the rest of the band. Cover both companions if they're close enough. |
+| Wheel | A glancing charge knocks you sideways. A crate can turn it through a right angle. Watch the second line. |
+| Burrow | Save the sweep. Your paw will pass over the digger. Guard the moment it comes up. |
+| Buffet | A gust straight ahead can blow your apple away and shove the furniture. Wait to toss until the dust has settled. |
+| Ricochet | That seed can bank off the yard edge or bounce back off a bench. Watch it after the first miss. |
+| Siphon | A bite feeds the attacker and restores some of its strength. Block it and the creature goes hungry. |
+| Rally | Save your guard for the next animal. A call settles frightened neighbours and can bring them back into the fight sooner. |
 
-## Where to look
+## Round trip on the branch line
+
+On the station sign, **Ride to** takes you to a farm in the next range. **First stop** takes you back to the original tracks. The count records different species seen on this save. There are 24 local kinds in each range and 32 that roam the whole line. A stray may ride farther than you do.
+
+| Range in travel order | One to watch for |
+| --- | --- |
+| 1 · Chalk Bluffs | [Ledgerback](fossil-bed.json), a brown tortoise striped with chalk. Watch the long wind-up of *Stone Age*. |
+| 2 · Shortgrass | [Trail Boss](cattle-trace.json), a buck that can call the scattered company back to courage. |
+| 3 · Black Loam | [Butter Crock](dairy-lane.json), a piebald tortoise. Look for it gleaning by the kitchen yard. |
+| 4 · Oxbow | [Paddle Box](towboat.json) turns like a side-wheel steamer. Look near the wheelwright’s. |
+| 8 · Coal Creek | [Coal Eye](coal-drift.json), a lynx with a bank shot called *Blast Cap*. |
+| 12 · Cypress Bottom | [Ferryman](night-ferry.json), a masked hound at the washhouse. Watch which tired soul gets its attention. |
+| 11 · Osage Breaks | [Hedge Apple](hedge-row.json), a tortoise that can send a seed bouncing round the kitchen yard. |
+| 7 · Elevator Country | [Switch Pig](switchyard.json) can pull a traveller in close. Look at the wheelwright’s. |
+| 6 · Windmill Belt | [Barker](county-fair.json) carries a red coat and a rallying call. Try the survey office. |
+| 10 · Blowouts | [Black Gale](black-duster.json). Watch what happens to a loose apple in front of this hound. |
+| 9 · Red Earth | [Carder](cotton-gin.json), a dark badger that stamps like a cotton press. |
+| 5 · Salt Fork | [Plumfoot](sandhill-plum.json), a red fox in the orchard. Keep clear of its *Jam Press*. |
+
+## The open-country thirty-two
 
 A **pilferer** often makes for the bins. A **sentinel** is bolder with company. A **scavenger** may trail a friendly paw. A **hunter** is more apt to press a challenge. Even a hunter can be hungry enough to take supper.
 

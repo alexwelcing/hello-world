@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "range": 9,
+  "moves": [
+    {"id":"gin-whine","name":"Gin Whine","attack":"shriek","reach":2778,"power":9,"wind":20,"cool":86},
+    {"id":"bale-drop","name":"Bale Drop","attack":"pounce","reach":2864,"power":19,"wind":25,"cool":99},
+    {"id":"spindle-run","name":"Spindle Run","attack":"rush","reach":3998,"power":10,"wind":11,"cool":66},
+    {"id":"draw-the-thread","name":"Draw the Thread","attack":"hook","reach":1722,"power":13,"wind":17,"cool":85},
+    {"id":"spindle-dart","name":"Spindle Dart","attack":"spit","reach":3620,"power":15,"wind":22,"cool":79},
+    {"id":"beat-the-boll","name":"Beat the Boll","attack":"stomp","reach":2554,"power":23,"wind":29,"cool":122},
+    {"id":"lift-the-lint","name":"Lift the Lint","attack":"hook","reach":1965,"power":19,"wind":18,"cool":99},
+    {"id":"cotton-breath","name":"Cotton Breath","attack":"buffet","reach":2134,"power":15,"wind":21,"cool":78},
+    {"id":"first-picking","name":"First Picking","attack":"rally","reach":2502,"power":8,"wind":13,"cool":78},
+    {"id":"biscuit-toss","name":"Biscuit Toss","attack":"pounce","reach":3120,"power":16,"wind":22,"cool":80},
+    {"id":"loom-race","name":"Loom Race","attack":"rush","reach":3890,"power":14,"wind":11,"cool":58},
+    {"id":"snarl-the-yarn","name":"Snarl the Yarn","attack":"hook","reach":2398,"power":11,"wind":16,"cool":75}
+  ],
+  "species": [
+    {"id":237,"name":"Boll Howler","move":"gin-whine","body":"hound","coat":"675849","accent":"342d31","horn":"f2eaca","scale":1.16,"crest":1,"pattern":5,"model":"duelist","speed":123,"nerve":69,"appetite":49,"habitat":"barn","weight":14},
+    {"id":238,"name":"Press Hog","move":"bale-drop","body":"boar","coat":"948466","accent":"805a68","horn":"f2eaca","scale":1.35,"crest":1,"pattern":0,"model":"warden","speed":68,"nerve":90,"appetite":55,"habitat":"wheelwright","weight":6},
+    {"id":239,"name":"Lintbird","move":"spindle-run","body":"bird","coat":"f2eaca","accent":"675849","horn":"342d31","scale":0.83,"crest":3,"pattern":2,"model":"marshal","speed":149,"nerve":29,"appetite":60,"habitat":"general","weight":11},
+    {"id":240,"name":"Cotton Fang","move":"draw-the-thread","body":"hare","coat":"805a68","accent":"bd935d","horn":"948466","scale":0.96,"crest":2,"pattern":1,"model":"hunter","speed":146,"nerve":47,"appetite":78,"habitat":"survey","weight":14},
+    {"id":241,"name":"Bobbin","move":"spindle-dart","body":"stag","coat":"675849","accent":"bd935d","horn":"f2eaca","scale":1.23,"crest":2,"pattern":6,"model":"forager","speed":115,"nerve":55,"appetite":48,"habitat":"orchard","weight":8},
+    {"id":242,"name":"Carder","move":"beat-the-boll","body":"badger","coat":"342d31","accent":"f2eaca","horn":"948466","scale":1.16,"crest":1,"pattern":6,"model":"warden","speed":98,"nerve":77,"appetite":57,"habitat":"wheelwright","weight":10},
+    {"id":243,"name":"White Tongs","move":"lift-the-lint","body":"heron","coat":"f2eaca","accent":"948466","horn":"342d31","scale":1.22,"crest":1,"pattern":3,"model":"gleaner","speed":111,"nerve":55,"appetite":49,"habitat":"washhouse","weight":8},
+    {"id":244,"name":"Thistledown","move":"cotton-breath","body":"ram","coat":"bd935d","accent":"f2eaca","horn":"948466","scale":1.24,"crest":0,"pattern":1,"model":"outcast","speed":94,"nerve":64,"appetite":55,"habitat":"kitchen","weight":11},
+    {"id":245,"name":"Ginner","move":"first-picking","body":"fox","coat":"805a68","accent":"342d31","horn":"bd935d","scale":0.94,"crest":1,"pattern":1,"model":"hunter","speed":156,"nerve":44,"appetite":65,"habitat":"general","weight":11},
+    {"id":246,"name":"Seed Cake","move":"biscuit-toss","body":"tortoise","coat":"675849","accent":"948466","horn":"f2eaca","scale":1.13,"crest":3,"pattern":7,"model":"scavenger","speed":70,"nerve":57,"appetite":40,"habitat":"orchard","weight":13},
+    {"id":247,"name":"Dusk Hawk","move":"loom-race","body":"owl","coat":"bd935d","accent":"948466","horn":"f2eaca","scale":0.93,"crest":3,"pattern":4,"model":"warden","speed":121,"nerve":50,"appetite":57,"habitat":"barn","weight":9},
+    {"id":248,"name":"Tabby Weave","move":"snarl-the-yarn","body":"lynx","coat":"f2eaca","accent":"675849","horn":"342d31","scale":1.1,"crest":0,"pattern":4,"model":"scavenger","speed":133,"nerve":57,"appetite":85,"habitat":"kitchen","weight":9}
+  ]
+}

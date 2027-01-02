@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "range": 7,
+  "moves": [
+    {"id":"drop-chute","name":"Drop Chute","attack":"pounce","reach":2776,"power":13,"wind":17,"cool":75},
+    {"id":"tip-the-scale","name":"Tip the Scale","attack":"stomp","reach":2691,"power":19,"wind":24,"cool":122},
+    {"id":"nickel-change","name":"Nickel Change","attack":"ricochet","reach":4170,"power":10,"wind":10,"cool":76},
+    {"id":"draw-the-load","name":"Draw the Load","attack":"hook","reach":2445,"power":16,"wind":23,"cool":94},
+    {"id":"hammer-mill","name":"Hammer Mill","attack":"wheel","reach":3052,"power":13,"wind":23,"cool":93},
+    {"id":"last-bushel","name":"Last Bushel","attack":"rally","reach":3062,"power":6,"wind":14,"cool":82},
+    {"id":"open-the-doors","name":"Open the Doors","attack":"buffet","reach":1969,"power":13,"wind":17,"cool":74},
+    {"id":"pocket-the-toll","name":"Pocket the Toll","attack":"siphon","reach":2850,"power":11,"wind":16,"cool":104},
+    {"id":"stitch-in-time","name":"Stitch in Time","attack":"spit","reach":3880,"power":6,"wind":9,"cool":57},
+    {"id":"five-o-clock","name":"Five O'Clock","attack":"shriek","reach":2138,"power":13,"wind":19,"cool":96},
+    {"id":"bin-collapse","name":"Bin Collapse","attack":"burrow","reach":3352,"power":22,"wind":26,"cool":114},
+    {"id":"run-the-tally","name":"Run the Tally","attack":"rush","reach":3670,"power":13,"wind":11,"cool":58}
+  ],
+  "species": [
+    {"id":173,"name":"Granary Ghost","move":"drop-chute","body":"owl","coat":"d4ab57","accent":"694837","horn":"e7dab8","scale":1.0,"crest":3,"pattern":2,"model":"hunter","speed":126,"nerve":59,"appetite":66,"habitat":"barn","weight":11},
+    {"id":174,"name":"Weighmaster","move":"tip-the-scale","body":"hound","coat":"2a2725","accent":"694837","horn":"e7dab8","scale":1.28,"crest":1,"pattern":6,"model":"marshal","speed":112,"nerve":81,"appetite":57,"habitat":"wheelwright","weight":6},
+    {"id":175,"name":"Wheat Penny","move":"nickel-change","body":"hare","coat":"9f763e","accent":"2a2725","horn":"e7dab8","scale":0.82,"crest":1,"pattern":5,"model":"gleaner","speed":156,"nerve":25,"appetite":78,"habitat":"orchard","weight":10},
+    {"id":176,"name":"Scale Beam","move":"draw-the-load","body":"stag","coat":"694837","accent":"9f763e","horn":"e7dab8","scale":1.26,"crest":2,"pattern":5,"model":"warden","speed":106,"nerve":74,"appetite":38,"habitat":"survey","weight":6},
+    {"id":177,"name":"Meal Belly","move":"hammer-mill","body":"boar","coat":"875338","accent":"d4ab57","horn":"9f763e","scale":1.22,"crest":0,"pattern":1,"model":"forager","speed":78,"nerve":69,"appetite":86,"habitat":"kitchen","weight":8},
+    {"id":178,"name":"Choir Sparrow","move":"last-bushel","body":"bird","coat":"e7dab8","accent":"2a2725","horn":"9f763e","scale":0.82,"crest":0,"pattern":4,"model":"scavenger","speed":143,"nerve":33,"appetite":87,"habitat":"general","weight":10},
+    {"id":179,"name":"Loft Cat","move":"open-the-doors","body":"lynx","coat":"2a2725","accent":"694837","horn":"e7dab8","scale":1.14,"crest":2,"pattern":3,"model":"duelist","speed":123,"nerve":77,"appetite":54,"habitat":"barn","weight":9},
+    {"id":180,"name":"Rat Catcher","move":"pocket-the-toll","body":"badger","coat":"d4ab57","accent":"e7dab8","horn":"9f763e","scale":1.03,"crest":1,"pattern":2,"model":"forager","speed":108,"nerve":48,"appetite":84,"habitat":"wheelwright","weight":13},
+    {"id":181,"name":"Sack Needle","move":"stitch-in-time","body":"heron","coat":"e7dab8","accent":"2a2725","horn":"9f763e","scale":1.02,"crest":3,"pattern":1,"model":"nurse","speed":128,"nerve":47,"appetite":51,"habitat":"washhouse","weight":7},
+    {"id":182,"name":"Bell Tower","move":"five-o-clock","body":"ram","coat":"694837","accent":"875338","horn":"e7dab8","scale":1.28,"crest":1,"pattern":6,"model":"sentinel","speed":87,"nerve":90,"appetite":25,"habitat":"general","weight":10},
+    {"id":183,"name":"Old Silage","move":"bin-collapse","body":"tortoise","coat":"9f763e","accent":"694837","horn":"e7dab8","scale":1.3,"crest":0,"pattern":5,"model":"outcast","speed":63,"nerve":65,"appetite":34,"habitat":"kitchen","weight":7},
+    {"id":184,"name":"Straw Boss","move":"run-the-tally","body":"fox","coat":"875338","accent":"9f763e","horn":"d4ab57","scale":0.88,"crest":1,"pattern":5,"model":"trickster","speed":155,"nerve":40,"appetite":72,"habitat":"orchard","weight":13}
+  ]
+}

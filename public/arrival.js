@@ -22,8 +22,9 @@ async function arrive() {
 }
 const yard=new URLSearchParams(location.search).get('yard')
 const shipment=new URLSearchParams(location.search).get('shipment')
-const tracks=location.pathname==='/wild.html'
+const rail=location.pathname==='/rail.html'
+const tracks=rail||location.pathname==='/wild.html'
 const locationKey=new URLSearchParams(location.search).get('wild')
-const farm=/^\d{1,4}-\d{1,4}$/.test(locationKey)?locationKey:'379-3963'
+const farm=/^\d{1,4}-\d{1,4}$/.test(locationKey)?locationKey:rail?'684-2':'379-3963'
 const enter=()=>location.replace(tracks?'/?wild='+farm:['seen','unseen','forget'].includes(shipment)?'/?shipment='+shipment:yard==='1'||yard==='practice'?'/?yard='+yard:'/')
 arrive().then(enter,enter)

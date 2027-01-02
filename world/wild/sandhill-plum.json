@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "range": 5,
+  "moves": [
+    {"id":"jam-press","name":"Jam Press","attack":"stomp","reach":1712,"power":16,"wind":21,"cool":86},
+    {"id":"pit-and-run","name":"Pit and Run","attack":"ricochet","reach":3578,"power":7,"wind":9,"cool":68},
+    {"id":"spoonful","name":"Spoonful","attack":"hook","reach":2449,"power":13,"wind":20,"cool":89},
+    {"id":"bees-come-home","name":"Bees Come Home","attack":"rally","reach":2710,"power":8,"wind":13,"cool":87},
+    {"id":"swallowtail","name":"Swallowtail","attack":"wheel","reach":2700,"power":13,"wind":17,"cool":89},
+    {"id":"heel-tunnel","name":"Heel Tunnel","attack":"burrow","reach":3688,"power":18,"wind":22,"cool":103},
+    {"id":"wrinkle","name":"Wrinkle","attack":"siphon","reach":2530,"power":13,"wind":22,"cool":97},
+    {"id":"apron-wave","name":"Apron Wave","attack":"buffet","reach":2288,"power":15,"wind":21,"cool":88},
+    {"id":"leap-the-bramble","name":"Leap the Bramble","attack":"pounce","reach":3556,"power":11,"wind":16,"cool":69},
+    {"id":"thicket-cry","name":"Thicket Cry","attack":"shriek","reach":3086,"power":10,"wind":16,"cool":93},
+    {"id":"thorn-cast","name":"Thorn Cast","attack":"spit","reach":4224,"power":18,"wind":19,"cool":85},
+    {"id":"lickety-split","name":"Lickety Split","attack":"rush","reach":3190,"power":9,"wind":12,"cool":55}
+  ],
+  "species": [
+    {"id":137,"name":"Plumfoot","move":"jam-press","body":"fox","coat":"ab3847","accent":"865044","horn":"b18954","scale":0.91,"crest":1,"pattern":5,"model":"gleaner","speed":160,"nerve":34,"appetite":59,"habitat":"orchard","weight":9},
+    {"id":138,"name":"Stonebill","move":"pit-and-run","body":"heron","coat":"eedaa6","accent":"66403e","horn":"2f292d","scale":0.93,"crest":3,"pattern":0,"model":"hunter","speed":142,"nerve":37,"appetite":70,"habitat":"washhouse","weight":11},
+    {"id":139,"name":"Jam Pot","move":"spoonful","body":"tortoise","coat":"2f292d","accent":"ab3847","horn":"eedaa6","scale":1.2,"crest":3,"pattern":3,"model":"trickster","speed":73,"nerve":82,"appetite":36,"habitat":"kitchen","weight":8},
+    {"id":140,"name":"Plum Blossom","move":"bees-come-home","body":"hare","coat":"865044","accent":"eedaa6","horn":"b18954","scale":0.89,"crest":2,"pattern":1,"model":"forager","speed":163,"nerve":24,"appetite":73,"habitat":"orchard","weight":11},
+    {"id":141,"name":"Purple Martin","move":"swallowtail","body":"bird","coat":"66403e","accent":"ab3847","horn":"eedaa6","scale":1.0,"crest":3,"pattern":3,"model":"scavenger","speed":140,"nerve":38,"appetite":77,"habitat":"barn","weight":13},
+    {"id":142,"name":"Sand Flea","move":"heel-tunnel","body":"hound","coat":"66403e","accent":"2f292d","horn":"eedaa6","scale":1.16,"crest":0,"pattern":5,"model":"outcast","speed":121,"nerve":41,"appetite":71,"habitat":"general","weight":9},
+    {"id":143,"name":"Prune Owl","move":"wrinkle","body":"owl","coat":"ab3847","accent":"66403e","horn":"b18954","scale":1.01,"crest":1,"pattern":2,"model":"duelist","speed":111,"nerve":62,"appetite":43,"habitat":"survey","weight":9},
+    {"id":144,"name":"Jelly Belly","move":"apron-wave","body":"boar","coat":"eedaa6","accent":"865044","horn":"2f292d","scale":1.3,"crest":2,"pattern":7,"model":"nurse","speed":76,"nerve":73,"appetite":64,"habitat":"wheelwright","weight":10},
+    {"id":145,"name":"Sweetbriar","move":"leap-the-bramble","body":"stag","coat":"b18954","accent":"66403e","horn":"eedaa6","scale":1.01,"crest":2,"pattern":0,"model":"sentinel","speed":130,"nerve":74,"appetite":29,"habitat":"orchard","weight":5},
+    {"id":146,"name":"Plum Cougar","move":"thicket-cry","body":"lynx","coat":"2f292d","accent":"865044","horn":"eedaa6","scale":1.22,"crest":3,"pattern":5,"model":"marshal","speed":116,"nerve":75,"appetite":56,"habitat":"general","weight":4},
+    {"id":147,"name":"Briar Horn","move":"thorn-cast","body":"ram","coat":"66403e","accent":"ab3847","horn":"eedaa6","scale":1.28,"crest":1,"pattern":6,"model":"duelist","speed":75,"nerve":90,"appetite":38,"habitat":"kitchen","weight":9},
+    {"id":148,"name":"Sugar Bandit","move":"lickety-split","body":"badger","coat":"ab3847","accent":"b18954","horn":"865044","scale":0.88,"crest":0,"pattern":1,"model":"pilferer","speed":117,"nerve":41,"appetite":84,"habitat":"barn","weight":8}
+  ]
+}

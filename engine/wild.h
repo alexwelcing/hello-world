@@ -4,7 +4,7 @@
 // Survey addresses own band membership. The active farm additionally owns
 // fixed-step movement, attacks and observations. No render-frame inputs.
 enum { WILD_TRACK=171, WILD_LEAVE, WILD_FEED, WILD_GUARD, WILD_TARGET=180,
-       WILD_LIMIT=6, WILD_FIRST=1382, WILD_BODY=1400, WILD_END=1520 };
+       WILD_LIMIT=6, WILD_FIRST=1382, WILD_BODY=1400, WILD_ROUTE=1520, WILD_END=1527 };
 #define PACK_FIELDS(F) F(slot) F(count) F(age) F(food) F(fx) F(fz) F(swing) F(who) F(move) F(aim) \
  F(hit[0]) F(hit[1]) F(event) F(actor) F(when) F(threat) F(cool) F(order) F(wait) F(raided) \
  F(pressure) F(pushx[0]) F(pushx[1]) F(pushz[0]) F(pushz[1])
@@ -22,8 +22,16 @@ typedef struct {
 typedef struct {
     int32_t ready,following,revision;
     Pack pack;
-    uint8_t memory[PATCH_LIMIT][WILD_LIMIT][4]; // species, trust, hunger, fear
+    uint32_t memory[PATCH_LIMIT][WILD_LIMIT];
+    // Derived on arrival and restore, never serialized.
+    int32_t region,next,county,farm,seen,first;
 } Wildlife;
+// Three independent values 0..100 have 1,030,301 possible states. A
+// 12-bit identity still fits in the same four bytes as the old 8-bit id.
+static inline uint32_t wild_memory(int id,int trust,int hunger,int fear){
+    return (uint32_t)id+4096u*(trust+101u*(hunger+101u*fear));
+}
+void wild_index(void);
 int wild_intent(int intent);
 void wild_step(void);
 int wild_get(int field);

@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "range": 6,
+  "moves": [
+    {"id":"step-right-up","name":"Step Right Up","attack":"rally","reach":2674,"power":15,"wind":23,"cool":99},
+    {"id":"clear-the-rail","name":"Clear the Rail","attack":"pounce","reach":2900,"power":20,"wind":26,"cool":98},
+    {"id":"three-for-a-cent","name":"Three for a Cent","attack":"ricochet","reach":3966,"power":7,"wind":13,"cool":66},
+    {"id":"pink-cloud","name":"Pink Cloud","attack":"spit","reach":4216,"power":9,"wind":9,"cool":47},
+    {"id":"win-the-cake","name":"Win the Cake","attack":"hook","reach":2818,"power":19,"wind":20,"cool":100},
+    {"id":"by-a-nose","name":"By a Nose","attack":"rush","reach":3830,"power":14,"wind":16,"cool":70},
+    {"id":"take-the-purse","name":"Take the Purse","attack":"siphon","reach":2263,"power":14,"wind":22,"cool":118},
+    {"id":"two-step","name":"Two Step","attack":"buffet","reach":1987,"power":10,"wind":16,"cool":59},
+    {"id":"calliope","name":"Calliope","attack":"shriek","reach":2974,"power":9,"wind":11,"cool":62},
+    {"id":"round-the-maypole","name":"Round the Maypole","attack":"wheel","reach":2360,"power":19,"wind":26,"cool":94},
+    {"id":"drop-the-tent","name":"Drop the Tent","attack":"stomp","reach":2494,"power":23,"wind":29,"cool":105},
+    {"id":"fire-eater","name":"Fire Eater","attack":"spit","reach":3784,"power":9,"wind":14,"cool":60}
+  ],
+  "species": [
+    {"id":161,"name":"Barker","move":"step-right-up","body":"fox","coat":"a63a31","accent":"f7e4c0","horn":"d09e4e","scale":1.05,"crest":3,"pattern":3,"model":"duelist","speed":125,"nerve":64,"appetite":52,"habitat":"survey","weight":15},
+    {"id":162,"name":"Prize Buck","move":"clear-the-rail","body":"ram","coat":"f7e4c0","accent":"92743f","horn":"322426","scale":1.35,"crest":0,"pattern":1,"model":"sentinel","speed":84,"nerve":89,"appetite":32,"habitat":"barn","weight":9},
+    {"id":163,"name":"Pitch Penny","move":"three-for-a-cent","body":"badger","coat":"322426","accent":"f7e4c0","horn":"92743f","scale":0.99,"crest":1,"pattern":4,"model":"duelist","speed":112,"nerve":66,"appetite":58,"habitat":"general","weight":12},
+    {"id":164,"name":"Sugar Floss","move":"pink-cloud","body":"owl","coat":"92743f","accent":"604332","horn":"f7e4c0","scale":0.88,"crest":3,"pattern":0,"model":"gleaner","speed":127,"nerve":43,"appetite":59,"habitat":"orchard","weight":9},
+    {"id":165,"name":"Cakewalk","move":"win-the-cake","body":"tortoise","coat":"a63a31","accent":"92743f","horn":"d09e4e","scale":1.23,"crest":2,"pattern":5,"model":"nurse","speed":66,"nerve":77,"appetite":29,"habitat":"kitchen","weight":10},
+    {"id":166,"name":"Rabbit Derby","move":"by-a-nose","body":"hare","coat":"d09e4e","accent":"604332","horn":"f7e4c0","scale":0.87,"crest":0,"pattern":5,"model":"pilferer","speed":165,"nerve":15,"appetite":90,"habitat":"wheelwright","weight":13},
+    {"id":167,"name":"Blue Ribbon","move":"take-the-purse","body":"boar","coat":"604332","accent":"322426","horn":"f7e4c0","scale":1.35,"crest":1,"pattern":7,"model":"marshal","speed":70,"nerve":85,"appetite":61,"habitat":"barn","weight":7},
+    {"id":168,"name":"Fan Dancer","move":"two-step","body":"heron","coat":"f7e4c0","accent":"322426","horn":"92743f","scale":1.02,"crest":3,"pattern":2,"model":"scavenger","speed":139,"nerve":30,"appetite":61,"habitat":"washhouse","weight":8},
+    {"id":169,"name":"Tin Canary","move":"calliope","body":"bird","coat":"322426","accent":"a63a31","horn":"f7e4c0","scale":0.84,"crest":1,"pattern":3,"model":"hunter","speed":151,"nerve":49,"appetite":85,"habitat":"general","weight":13},
+    {"id":170,"name":"Ribbon Pole","move":"round-the-maypole","body":"stag","coat":"d09e4e","accent":"a63a31","horn":"f7e4c0","scale":1.22,"crest":2,"pattern":1,"model":"outcast","speed":108,"nerve":47,"appetite":42,"habitat":"orchard","weight":8},
+    {"id":171,"name":"Canvas King","move":"drop-the-tent","body":"lynx","coat":"322426","accent":"604332","horn":"f7e4c0","scale":1.23,"crest":3,"pattern":5,"model":"warden","speed":120,"nerve":90,"appetite":59,"habitat":"survey","weight":6},
+    {"id":172,"name":"Chili Dog","move":"fire-eater","body":"hound","coat":"604332","accent":"d09e4e","horn":"f7e4c0","scale":1.06,"crest":1,"pattern":6,"model":"scavenger","speed":117,"nerve":54,"appetite":81,"habitat":"kitchen","weight":11}
+  ]
+}
