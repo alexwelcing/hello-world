@@ -21,6 +21,13 @@ static int local_route(const Post *p){
     for(int i=0;i<p->done[0];i++)if(p->rounds[i]<4)return i;
     return -1;
 }
+// A standing job can earn a stamp alongside the pinned letter. Each
+// observes the same accepted trade. Neither can charge it a second time.
+static int work_route(const Post *p){
+    if(p->done[0]<MAIN_COUNT&&p->work[p->done[0]]<5)return p->done[0];
+    for(int i=0;i<p->done[0];i++)if(p->work[i]<5)return i;
+    return -1;
+}
 static const Task *active(int arm){
     if(g.post.track==3){
         int i=g.post.local;
@@ -66,7 +73,7 @@ MailBefore mail_before(void){
         g.progress.den_phase,g.progress.result,g.market.loaded};
 }
 int mail_intent(int intent){
-    if(intent<OPEN_POST||intent>LOCAL_POST)return 0;
+    if(intent<OPEN_POST||intent>FILE_WORK)return 0;
     Post *p=&g.post;
     if(g.flags)return 1;
     if(intent==OPEN_POST){
@@ -76,7 +83,11 @@ int mail_intent(int intent){
         if(!g.caravan.ready)return 1;
         p->track=1;p->start=g.market.day;
     }else if(!p->track)return 1;
-    else if(intent==LOCAL_POST){
+    else if(intent==FILE_WORK){
+        int job=work_route(p);
+        if(job<0||p->work[job]!=4)return 1;
+        ++p->work[job];
+    }else if(intent==LOCAL_POST){
         if(p->track==2)return 1;
         if(p->track==3){p->track=1;p->local=0;}
         else{
@@ -152,13 +163,29 @@ static int matches(const Task *t,int arm,int input,MailBefore old){
     case DO_WINCROSSING:return course==CROSSING&&g.progress.result==1;
     case DO_MEAL:case DO_PUMP:case DO_LAMP:return m>=0&&m%5==2&&m/10==t->kind-DO_MEAL;
     case DO_HAUL:return m>=0&&m%5==3&&old.loaded;
+    case DO_PERFECT:return course==BASKET&&garden_get(CATCH_COUNT)==3;
+    case DO_TEACH:case DO_BOUT:{
+        int bid=t->kind==DO_TEACH?TEACH:BOUT;
+        return ok&&(input==PIP_BID+bid-1||input==BRIN_BID+bid-1);
+    }
+    case DO_SALE:return ok&&input>=FIRST_FARM_ORDER+4&&input<=LAST_FARM_ORDER;
+    case DO_EXCHANGE:return ok&&input>=FIRST_FARM_ORDER&&input<FIRST_FARM_ORDER+4;
+    case DO_FEED:return finished==FEED;
     case DO_DAWN:return g.market.day>old.day;
     default:return 0;
     }
 }
 void mail_observe(int input,MailBefore old){
-    if(!g.post.track||(input>=OPEN_POST&&input<=LOCAL_POST))return;
+    if(!g.post.track||(input>=OPEN_POST&&input<=FILE_WORK))return;
     if(!(g.events&(ACCEPT|CHANGE|AWARD|RESOLVED))&&old.legs==g.walk.path.legs)return;
+    int job=work_route(&g.post);
+    if(job>=0&&g.post.work[job]<4){
+        Task work={.kind=shifts[job][g.post.work[job]]};
+        if(matches(&work,0,input,old)){
+            ++g.post.work[job];
+            stamp();
+        }
+    }
     for(int i=0;i<2;i++){
         const Task *t=active(i);
         if(t&&matches(t,i,input,old)){resolve(i);return;}
@@ -195,7 +222,8 @@ int mail_valid(const Post *p){
     for(int i=0;i<MAIN_COUNT;i++){
         if(p->rounds[i]>4||(i>p->done[0]&&p->rounds[i]))return 0;
         for(int j=0;j<p->rounds[i];j++)parcels+=rounds[i].stops[j].amount;
-        minimum+=p->rounds[i];
+        if(p->work[i]>5||(i>p->done[0]&&p->work[i]))return 0;
+        minimum+=p->rounds[i]+p->work[i];
     }
     return parcels==p->delivered&&p->serial>=minimum;
 }
@@ -216,6 +244,8 @@ int mail_get(int field){
     case POST_LOCAL:return local_route(p)+1;
     case POST_LOCAL_STEP:{int i=local_route(p);return i<0?0:p->rounds[i];}
     case POST_AID:return p->aid;
+    case POST_JOB:return work_route(p)+1;
+    case POST_WORK:{int i=work_route(p);return i<0?0:p->work[i];}
     case POST_ECHOES:{
         // Exactly one fork per main letter. An entire chapter must have
         // closed before the keeper of its book can write back.

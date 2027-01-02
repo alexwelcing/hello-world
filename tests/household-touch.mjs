@@ -33,8 +33,13 @@ async function touchHost(i){
 async function offer(id,i){
   const k=864+32*i
   await wait(j=>!gardenProbe().s[j+30],k)
-  const s=await read()
+  // A resident can work, eat or offer a gift during the animation
+  // before Playwright actually presses. Compare the offer at contact.
+  await p.locator('#'+id).evaluate(button=>button.addEventListener('pointerdown',()=>{
+    window.atContact=gardenProbe().s
+  },{once:true,capture:true}))
   await tap(id)
+  const s=await p.evaluate(()=>window.atContact)
   await wait(([j,n])=>gardenProbe().s[j]>n,[k+17+(id==='hostWave'?1:0),s[k+17+(id==='hostWave'?1:0)]])
   return s
 }

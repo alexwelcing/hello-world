@@ -274,7 +274,7 @@ try {
     family.stop()
     const postman=client()
     const letter=(await postman.send({type:'init',hidden:true})).s
-    check(letter.length===976&&letter[960]===3&&letter[965]===2&&letter[972]===1&&letter[967]>0,
+    check(letter.length===978&&letter[960]===3&&letter[965]===2&&letter[972]===1&&letter[967]>0,
       'Mail • the active local request and address survive an IndexedDB restart')
     postman.stop()
     db.close()

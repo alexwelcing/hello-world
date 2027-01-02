@@ -32,3 +32,8 @@
  #letter{top:calc(10px + env(safe-area-inset-top));max-height:calc(100% - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));width:min(70vw,480px);padding:12px 15px 10px}
  #dispatch,#reply{font-size:16px}#postTitle{font-size:20px}
 }
+
+#shift:not(:empty){margin-top:8px;border-top:1px dashed #885f31;padding:9px 0 0;font:italic 16px/1.22 Georgia,serif;color:#604223}
+#shift b{display:block;font:600 16px/1.15 Garden,serif;color:#79371c}
+#shift p{font:700 14px/1.2 Nunito,sans-serif;color:#254442;margin:5px 0}
+#postFile{display:block;width:100%;background:#284645;color:#fff2d6;padding:6px;margin-top:9px;font:600 16px/1.15 Garden,serif}

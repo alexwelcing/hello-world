@@ -13,13 +13,27 @@ const routes={
   meal:['Ada Pike','Feed two at Mercy Switch'],lamp:['Moth Bell','Light rail at Mercy Switch'],
   pump:['Orris Vane','Fix pump at Mercy Switch'],haul:['Waybill','Return a load to the Switch'],dawn:['Tomorrow','Hold the sun at the Switch']
 }
+const shiftTips={
+  freight:'At Mercy Switch take a waybill, collect its load and return it.',
+  kitchen:'Work at Ada’s hatch with two fruit.',well:'Bring Orris two reeds and one fiber for his pump.',
+  lamp:'Bring Moth one oil to light the signal.',race:'Win a Basket Run.',gates:'Clear all three gates at Dusk Crossing.',
+  perfect:'Catch three parcels in a single Basket Run.',trail:'Follow a trail all the way to another yard.',
+  teach:'Bring the pair together. Drag up on a monster to offer a lesson.',
+  bout:'Bring the pair together. Drag up and away from the other to offer a bout.',
+  sale:'Sell one lot at a county price tag.',shop:'Buy a specialty from a farm worker.',
+  exchange:'Buy one lot at a county price tag.',make:'Weave in Moonwood.',find:'Gather light at Lantern Shoals.',
+  gather:'Pick fruit at Honey Orchard.',pip:'Greet a farm worker as Pip.',brin:'Greet a farm worker as Brin.',
+  apple:'Share a fruit with any farm worker.',den:'Enter the den.',feed:'Feed a hungry monster at the Bend.',
+  rest:'Hold a name to rest.',hop:'Jump on the training ground.',sweep:'Sweep sideways on the training ground.',
+  play:'Toss the ball at the Bend.',join:'Bring the pair together at the Bend.'
+}
 const icon='<svg viewBox="0 0 62 44" aria-hidden="true"><path fill="#b8915a" d="M1 1h60v42H1z"/><path fill="#ecd5a5" d="m1 42 26-25h8l26 25z"/><path fill="#f8e4bd" d="M1 1h60L31 27z"/><circle cx="31" cy="25" r="8" fill="#963820"/><path d="m29 29 5-9m-4 7-1-5m3 3 4-1" stroke="#f0c990" stroke-width="1.6"/></svg>'
 export function postbag({send,message,market}){
   const bag=document.createElement('div')
   bag.id='postbag'
   bag.innerHTML='<button id="postmark" aria-label="Mail from Mercy Switch" aria-expanded="false">'+icon+'<small>Mail</small></button>'+
     '<article id="letter" hidden><button id="fold" aria-label="Fold letter">×</button><div id="postHead"></div><h2 id="postTitle"></h2>'+
-    '<div aria-live="polite"><div id="reply"></div><div id="dispatch"></div></div><div id="ink"></div><div id="threads"></div><div id="kitchen"></div><div id="margins"></div></article>'
+    '<div aria-live="polite"><div id="reply"></div><div id="dispatch"></div></div><div id="ink"></div><div id="threads"></div><div id="kitchen"></div><div id="shift"></div><div id="margins"></div></article>'
   document.getElementById('hud').append(bag)
   const el=id=>bag.querySelector('#'+id)
   const flap=el('postmark'),sheet=el('letter'),ink=el('ink'),threads=el('threads')
@@ -31,6 +45,22 @@ export function postbag({send,message,market}){
     return {title,steps:stops.map(([code,line])=>[code.includes('.')?'drop.'+at+'.'+code:sites[code]?code+'.'+at:code,line]),
       end:'The wagon knows this address. When there is fruit to spare, this house can send a lot to the kitchen.'}
   }))
+  const work=script.flatMap(ch=>ch.shifts)
+  function workSlip(){
+    const paper=el('shift')
+    const entry=work[s[976]-1],step=s[977]
+    paper.replaceChildren()
+    if(!entry)return
+    const heading=document.createElement('b'),tip=document.createElement('p')
+    heading.textContent='The long way · '+entry[0]+' · '+step+'/4'
+    if(step===4){
+      paper.append(heading,entry[6])
+      sign(paper,'postFile','Sign the slip','Close this job',()=>post(158))
+    }else{
+      tip.textContent=shiftTips[entry[2+step]]
+      paper.append(heading,tip,entry[1])
+    }
+  }
   function fold(value){
     open=value
     flap.hidden=value
@@ -137,6 +167,7 @@ export function postbag({send,message,market}){
     ink.replaceChildren();threads.replaceChildren()
     const ledger=track&&(local||s[974])?'Wagon to Ada · '+s[974]+(s[974]===1?' lot':' lots'):''
     el('kitchen').textContent=[schedule(),ledger].filter(Boolean).join('   /   ')
+    workSlip()
     margins(!track||local||other?-1:m,pos===0)
     if(!track){
       sign(ink,'postBegin','Break the seal','Follow the road from Mercy Switch',()=>post(152))

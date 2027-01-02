@@ -41,7 +41,7 @@ function restore(core, bytes, flags) {
 
 function publish(events = 0, recipe = false) {
   const { core, flags, rehearsal, revision } = current
-  const s = new Int32Array(core.garden_get(960) ? 976 : core.garden_get(718) ? 960 : core.garden_get(592) ? 718 : core.garden_get(456) ? 592 : core.garden_get(448) ? 448 : core.garden_get(HANDLING) > 0 ? 336 : core.garden_get(OBJECTS) > 0 ? 208 : 144)
+  const s = new Int32Array(core.garden_get(960) ? 978 : core.garden_get(718) ? 960 : core.garden_get(592) ? 718 : core.garden_get(456) ? 592 : core.garden_get(448) ? 448 : core.garden_get(HANDLING) > 0 ? 336 : core.garden_get(OBJECTS) > 0 ? 208 : 144)
   for (let i = 0; i < s.length; i++) s[i] = core.garden_get(i)
   s[EVENTS] = events // never reissue a prior award on restore or resume
   const state = { type: 'state', s, events, flags, rehearsal, revision, paused: hidden }
@@ -200,7 +200,7 @@ async function command(msg) {
     const {core, trace} = current
     let accepted=false
     if (!hidden && !current.rehearsal && !current.flags && Number.isInteger(intent) &&
-        intent>=152 && intent<=157 && serial===core.garden_get(965) &&
+        intent>=152 && intent<=158 && serial===core.garden_get(965) &&
         site===core.garden_get(849)) {
       due+=motorMs
       const events=core.garden_step(intent)

@@ -52,7 +52,7 @@ static_assert(PHYS_WORDS>0 && PHYS_DATA+4*PHYS_WORDS<=PHYSICAL_SNAPSHOT);
 static_assert(HAND_COUNT>0 && HAND_DATA+4*HAND_COUNT<=HANDLING_SNAPSHOT);
 static_assert(ATLAS_DATA+4*ATLAS_WORDS<=ATLAS_SNAPSHOT);
 static_assert(12+4*MARKET_WORDS<=512);
-static_assert(COUNTY_END+4+POST_WORDS*4+LETTER_COUNT+MAIN_COUNT<=CARAVAN_SNAPSHOT);
+static_assert(COUNTY_END+4+POST_WORDS*4+LETTER_COUNT+2*MAIN_COUNT<=CARAVAN_SNAPSHOT);
 static_assert(COUNTY_BYTES==8 && (int)COUNTY_END<=CARAVAN_SNAPSHOT);
 static_assert(sizeof(g.caravan.county)/sizeof(g.caravan.county[0])==ROAD_COUNTIES);
 static_assert(sizeof(g.caravan.trader)/sizeof(g.caravan.trader[0])==ROAD_TRADERS);
@@ -302,6 +302,7 @@ int garden_save(void) {
 #undef SAVE_POST
                 copy(bytes+k,g.post.choices,LETTER_COUNT);k+=LETTER_COUNT;
                 copy(bytes+k,g.post.rounds,MAIN_COUNT);k+=MAIN_COUNT;
+                copy(bytes+k,g.post.work,MAIN_COUNT);k+=MAIN_COUNT;
             }
             while(k<CARAVAN_SNAPSHOT)bytes[k++]=0;
         }
@@ -471,6 +472,7 @@ int garden_load(int length) {
 #undef READ_POST
                 copy(staging.post.choices,bytes+k,LETTER_COUNT);k+=LETTER_COUNT;
                 copy(staging.post.rounds,bytes+k,MAIN_COUNT);k+=MAIN_COUNT;
+                copy(staging.post.work,bytes+k,MAIN_COUNT);k+=MAIN_COUNT;
                 if(staging.flags||!staging.post.track||!mail_valid(&staging.post)||
                    staging.post.start>staging.market.day||staging.post.aid>=staging.market.day)return 0;
             }
@@ -558,7 +560,7 @@ const char *wire_field(int offset) {
             return i<CARAVAN_WORDS ? road[i] : trader[(i-CARAVAN_WORDS)%TRADER_WORDS];
         }
         if(offset<COUNTY_END)return county[(offset-COUNTY_START)%COUNTY_BYTES];
-        return offset<COUNTY_END+4+POST_WORDS*4+LETTER_COUNT+MAIN_COUNT?"correspondence":"caravan padding";
+        return offset<COUNTY_END+4+POST_WORDS*4+LETTER_COUNT+2*MAIN_COUNT?"correspondence":"caravan padding";
     }
     if (offset>=HANDLING_SNAPSHOT) {
         if (offset<ATLAS_DATA) return "atlas header";

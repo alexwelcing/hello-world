@@ -27,6 +27,7 @@ try{
   await tap('#postmark');await shot('letter')
   await tap('#postBegin');await at(960,1)
   await shot('start')
+  assert.match(await p.locator('#shift').textContent(),/Bowl with a Foot.*0\/4/)
   await tap('#postLocal');await at(960,3)
   await shot('rural')
   await tap('#postLocal');await at(960,1)
@@ -34,6 +35,7 @@ try{
   await tap('[data-do=go25]');await at(963,1)
   await tap('#cross');await at(64,0)
   await tap('#postmark');await shot('two-bowls')
+  assert.match(await p.locator('#shift').textContent(),/1\/4Share a fruit/)
   for(const [width,height] of [[320,568],[844,390],[390,844]]){
     await p.setViewportSize({width,height})
     await p.waitForFunction(([w,h])=>innerWidth===w&&innerHeight===h,[width,height])
@@ -52,6 +54,7 @@ try{
   await tap('#host0');await tap('#hostFruit');await at(963,2);await at(966,2)
   assert.equal(await p.evaluate(()=>gardenProbe().s[70]),stock-1)
   await tap('#postmark');await shot('reply')
+  assert.match(await p.locator('#shift').textContent(),/2\/4Weave/)
   assert.match(await p.locator('#reply').textContent(),/quarters/)
   assert.equal(await p.locator('dialog,[role=menu]').count(),0)
   assert.deepEqual(report.errors,[])

@@ -57,7 +57,10 @@ static void branches(void) {
     enter(3);
     int serial = g.post.serial;
     accept(FIRST_HOUSEHOLD + 1);
-    CHECK(g.post.serial == serial && g.post.step[0] == 1);
+    // The independent pot mender wants a shared apple in any yard.
+    // The household below is still the wrong yard for Ada's fork.
+    CHECK(g.post.serial == serial + 1 && g.post.work[0] == 2 && g.post.step[0] == 1);
+    reject(FILE_WORK);
     accept(END_WALK);
     enter(1);
     fruit = g.progress.bag[0];
@@ -153,6 +156,7 @@ static void reload(void) {
     forge(size, header + offsetof(Post, delivered), g.post.delivered + 1);
     forge(size, header + offsetof(Post, choices), 0x80);
     forge(size, header + offsetof(Post, rounds), 5);
+    forge(size, header + offsetof(Post, work), 6);
 }
 // A clean EOF is valid only between complete intent and decision pairs.
 static int read_word(uint32_t *word) {
