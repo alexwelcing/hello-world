@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clatter Yard · FTLC field study</title>
+<style>
+*{box-sizing:border-box}
+:root{--coal:#2b291e;--rust:#963d20;--pine:#22564f;--sand:#f1e6ca;--thin:#938364}
+body{margin:0;background:#ded1af;color:var(--coal);font:17px/1.4 Georgia,'Times New Roman',serif}
+main{max-width:1110px;margin:auto;background:var(--sand);padding:19px clamp(12px,3.2vw,37px);box-shadow:0 0 60px #47331828;min-height:100vh}
+.mono,button,summary,output{font:700 12px/1.25 'Courier New',monospace;text-transform:uppercase;letter-spacing:.075em}
+.top,.row,.legend,.transport,.counts,footer{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.top{padding:5px 0 9px;border-bottom:4px double}.top strong{color:var(--rust)}
+h1,h2,p,figure{margin:0}h1{letter-spacing:-.055em;font-size:clamp(46px,6vw,78px);line-height:1}
+header{display:flex;justify-content:space-between;gap:12px;align-items:center;margin:17px 0 23px}
+header p{font-style:italic;font-size:clamp(17px,2.2vw,22px);margin-top:5px}
+header svg{width:clamp(140px,18vw,221px);color:#3e3223;flex-shrink:0}
+section{display:grid;grid-template-columns:1.5fr 1fr;gap:clamp(18px,3vw,36px)}
+canvas{display:block;width:100%;height:auto;aspect-ratio:1;border:1px solid;outline:1px solid #776442;outline-offset:3px}
+figure{margin:4px}
+.legend{padding-top:12px;font-size:14px;gap:6px;flex-wrap:wrap}
+.legend i{font-style:normal;font-weight:bold;font-family:Arial,sans-serif;margin-right:3px}
+.pair{color:var(--pine)}.brood{color:var(--rust)}
+aside{display:flex;flex-direction:column;gap:15px}
+div.kicker{border-bottom:1px solid var(--thin);padding-bottom:7px;color:var(--rust);display:flex;justify-content:space-between;gap:4px}
+button{border:1px solid #897a5c;padding:8px 4px;min-height:44px;background:transparent;color:inherit;cursor:pointer;touch-action:manipulation}
+button[aria-pressed=true],#play{color:var(--sand);background:var(--pine);border-color:var(--pine)}
+button:hover{border-color:var(--rust);box-shadow:inset 0 -3px #b96536}button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #16728f;outline-offset:2px}
+.path,.sizes{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.sizes{grid-template-columns:repeat(4,1fr)}.sizes button{font-size:17px}
+#brief{min-height:4.3em}
+#caption{font-style:italic;min-height:2.85em}
+.transport{gap:14px}.transport button{min-width:84px}
+input{accent-color:var(--pine);height:44px;flex:1;min-width:0;margin:0;cursor:pointer}output{white-space:nowrap}
+.counts{border-top:4px double;border-bottom:1px solid var(--thin);padding:10px 1px}
+.counts b{display:block;font: bold 35px/1.1 Georgia,serif;letter-spacing:-.03em}
+.counts span:nth-child(3) b{color:var(--rust)}
+#scale{font-weight:normal;letter-spacing:.01em}
+details{margin:23px 0 12px;border-top:1px solid var(--thin);font-size:16px}summary{padding:16px 0;cursor:pointer}
+details p{margin:6px 0 10px;max-width:79ch}
+footer{font-size:14px;margin:2px 0 6px}
+@media(max-width:825px){main{max-width:610px;padding-top:10px}section{display:block}aside{margin-top:15px;gap:9px;display:grid;grid-template-columns:1fr}
+header{margin:10px 0 14px;position:relative}header svg{width:24%;position:absolute;right:0;top:-4px}
+header h1{font-size:clamp(37px,11.5vw,56px)}header p{font-size:16px;line-height:1.16;margin-top:7px}
+.transport{grid-row:1}.counts{grid-row:2;padding:7px 0}.counts b{display:inline-block;margin-right:5px;font-size:24px;vertical-align:middle}
+#caption{grid-row:3;min-height:2.4em}#brief{min-height:0}body{font-size:16px;line-height:1.3}
+.mono,summary,button,output{font-size:11px;letter-spacing:.04em}.legend{font-size:13px;gap:2px}footer{font-size:12px}.top{padding-bottom:6px}
+}
+@media(max-width:370px){.mono,summary,button,output{font-size:10px}.legend{font-size:12px}.top span{display:none}.counts b{font-size:20px}}
+</style>
+<main>
+<div class="top mono"><strong>FTLC Garden <span> / Field studies</span></strong><div>County 921 &nbsp; • &nbsp; No. 01</div></div>
+<header><div><h1>Clatter Yard</h1><p>Three hired claws, one crate of fruit, and a hillside full of teeth.</p></div>
+<svg viewBox="0 0 230 100" aria-label="A rattleback with a plated spine and digging claws" role="img">
+<g fill="none" stroke="currentColor" stroke-linejoin="round">
+<path d="M1 89h199m-156 4h68m12-1h71M23 86l-9-14 13 12-2-9 6 10m165 2 15-12-5 9 14-3m-141 14h74" stroke-width="1.4"/>
+<path fill="currentColor" d="M15 48Q49 82 70 51L64 38 78 42 80 27 92 33 101 16 113 23 122 11 130 22 146 13 150 24 164 19 165 33 181 27 177 41Q185 37 193 35L189 48Q202 52 209 64L223 66 214 74 190 77 182 74 171 78 182 85 192 87 159 87 154 77 146 74 134 80 145 86 119 86 114 76 100 77 99 82 113 87 72 87 81 75 65 69Q30 76 15 48Z"/>
+<g stroke="#f1e6ca" stroke-width="2">
+<path d="M65 60Q72 36 88 51M78 43Q107 28 104 57M91 32Q120 21 119 55M111 24Q137 14 135 57M131 23Q153 21 151 56M151 29Q166 29 163 53M165 38L176 47Q178 38 189 38L182 52M187 60l9-3-4 4zM208 69l-16 2M70 65Q83 58 91 62L82 77M89 78l5-8M153 64l8 11M161 63l7 10M167 61l6 9M179 54l-6 5M104 63l-2 6m9-7-1 7m8-8v8m6-9 2 8m5-9 2 6m5-6 3 8m4-11 4 8M23 57Q47 75 66 59"/>
+<path stroke-width="1" d="M92 39q7-1 9 6m5-13q8 1 10 10m4-17q10 1 12 16m4-15q7-2 12 14m5-7q6 2 7 10m-35 4 3 8m-19-6 3 8m-31-1 7-3m85 25 6 7m-9-6 4 6"/>
+</g><path d="M201 66l26-10m-24 12 23-6m-23 8 26 5M9 49l-6-8m14 1-3-10m6 9 3-6"/>
+</g></svg></header>
+<section>
+<figure>
+<canvas width="1200" height="1200" id="map" role="img" aria-label="Plan of a 30 metre yard. The trail is on the left. A plowshare hangs beside the gap in a slat fence. The crate lies beyond it."></canvas>
+<figcaption class="legend"><span class="pair"><i>●</i>Pip &amp; Brin</span><span><i>◆</i>Hired crew</span><span class="brood"><i>▲</i>Rattlebacks</span><span>┝━┥ 5 m</span></figcaption>
+</figure>
+<aside>
+<div class="kicker mono">Approach <span>Design study</span></div>
+<div class="path" role="group" aria-label="Approach">
+<button>Walk past</button><button>Rush the gap</button><button>Hush the iron</button><button>Throw fruit</button>
+</div>
+<p id="brief"></p>
+<div class="kicker mono">Colony size <span id="scale"></span></div>
+<div class="sizes" role="group" aria-label="Colony size"><button>24</button><button>48</button><button>96</button><button>192</button></div>
+<div class="transport"><button id="play">▶ Play</button><input id="time" type="range" min="0" max="240" value="90" aria-label="Seconds into the approach, in tenths"><output id="clock" for="time"></output></div>
+<div class="counts mono"><span><b id="awake"></b>Awake</span><span><b id="gate"></b>At gap</span><span><b id="close"></b>Near pair</span></div>
+<p id="caption"></p>
+</aside>
+</section>
+<details><summary>How to read this study</summary>
+<p><b>Start with Rush the gap.</b> Slide to 16 seconds, then try Throw fruit at the same instant. A different distribution of bodies can buy room to bring a crate through. Walk past is the quiet control.</p>
+<p><b>Scale.</b> Select 24 for the first prototype. 192 deliberately puts the whole colony in one yard to expose crowding. The proposed game keeps part of a colony that large in reserve.</p>
+<p><b>Survey.</b> The route and tree come from FTLC at Farm 4. Thin lines mark 25 cm of elevation. The ground falls to the right. The fence, wagon, shelter and creatures are proposals. Symbols and the lone tree canopy are enlarged for reading.</p>
+<p><b>Illustration only.</b> This is a reversible sketch of a single approach. It assumes the crew holds position, the pair follows the dotted line, and a given signal wakes each brood. Throw fruit assumes wind toward the two eastern burrows. Rattlebacks steer around fixed objects toward a sound or fruit. They can overlap. Counts show bodies within 2 m of the gap or either partner, including sleepers. The two areas can overlap. No combat, theft, physics, learned behavior or phone performance is measured here. The game and its saves are untouched.</p>
+</details>
+<footer class="mono"><span>Farm 4 · 30 × 30 m</span><span>Design plate · 1935</span></footer>
+</main>
+<script type="application/json" id="survey">
+{"leg":[-15318,8506,-15316,8501],"metresLeft":207,"origin":[-490163,272072],
+"marks":[[11.622,24.524,5.950,0.907,0.907]],
+"anchors":[[-7.000,97.469],[-5.483,67.931],[4.000,41.141],[12.186,-15.186],[33.205,-36.205]],
+"trail":[[4.000,32.521],[4.000,30.440],[4.000,28.360],[4.000,26.279],[4.000,24.198],[4.000,22.118],[4.000,20.037],[4.000,17.956],[4.000,15.875],[4.000,13.795],[4.000,11.714],[4.000,9.633],[4.000,7.552],[4.000,5.472],[4.000,3.391],[4.000,1.310],[4.000,-0.770],[4.000,-2.851]],
+"cm":[
+[610,603,589,588,587,582,575,566,553,549,544,539,530,520,513,504,496,496,489,484,482,472,469,467,457,451,443,432,436,431,427],
+[616,609,597,593,595,586,582,574,560,555,551,542,543,531,522,518,504,492,492,487,489,484,472,477,463,460,458,441,436,426,421],
+[615,610,603,593,597,589,580,579,564,560,556,548,541,540,525,523,511,492,492,487,491,490,479,478,473,458,456,449,436,428,422],
+[618,608,611,602,594,593,581,581,573,562,556,550,535,538,525,523,512,502,493,494,497,488,485,469,466,459,451,447,437,431,430],
+[619,611,607,607,595,596,592,577,579,571,556,546,537,533,534,521,518,506,496,504,498,492,486,468,466,461,454,449,445,435,433],
+[621,614,606,609,598,593,594,582,579,571,556,550,545,536,536,526,518,514,501,502,505,496,491,474,466,466,457,449,448,436,431],
+[613,616,605,602,604,592,594,583,573,569,562,550,549,542,536,536,523,512,506,501,501,497,488,479,473,464,460,448,448,442,435],
+[612,609,611,601,602,597,590,581,569,567,561,552,550,546,540,535,522,512,513,502,498,499,483,487,480,467,466,456,447,446,435],
+[618,610,613,601,601,602,591,582,574,567,559,557,546,553,545,535,531,517,511,513,497,500,491,480,482,470,460,455,447,445,446],
+[622,613,613,605,599,604,594,582,576,568,559,558,548,549,548,538,534,527,517,515,504,499,492,481,478,469,457,461,452,445,442],
+[623,615,607,610,603,603,600,583,573,566,555,557,550,547,555,544,542,539,525,516,508,493,491,483,474,472,458,451,455,443,441],
+[621,619,610,604,606,600,597,586,571,572,560,555,551,546,549,546,537,535,528,517,510,497,490,482,474,471,466,455,455,454,444],
+[626,623,613,606,603,593,586,584,572,568,565,557,557,550,545,542,536,526,527,511,510,502,489,489,481,470,465,458,452,458,446],
+[631,618,618,605,598,590,582,578,576,566,572,564,554,551,537,536,527,522,517,509,500,504,494,490,489,478,466,466,456,457,449],
+[635,620,616,608,596,594,584,580,575,568,568,566,556,555,542,531,530,522,516,511,503,500,498,492,489,481,470,463,459,457,456],
+[626,623,615,615,600,592,591,580,576,571,563,563,555,550,553,538,529,524,517,513,512,501,503,491,487,484,467,463,464,458,457],
+[625,624,615,615,608,592,592,580,571,573,566,563,556,552,554,547,530,523,518,512,515,503,499,500,487,481,474,461,464,460,456],
+[620,624,619,610,608,598,589,585,571,571,566,560,558,552,548,549,537,524,523,509,511,507,501,500,491,483,477,465,461,466,455],
+[623,614,616,603,604,602,592,591,581,569,569,559,557,560,553,548,540,521,523,522,516,518,505,502,498,486,472,467,461,463,453],
+[624,611,612,605,603,608,600,587,583,572,570,563,554,556,554,544,537,526,518,523,516,517,509,500,499,489,471,472,463,457,454],
+[629,615,610,611,603,603,598,586,581,575,570,566,557,553,552,546,540,531,518,526,520,516,511,499,497,492,476,475,466,457,453],
+[629,623,611,610,606,595,595,587,580,577,571,568,566,552,548,542,534,535,523,526,525,515,506,496,492,490,487,474,472,459,455],
+[630,627,616,610,603,589,590,588,582,581,577,573,572,555,543,542,533,532,529,521,526,519,504,497,486,487,491,479,475,469,456],
+[628,625,623,614,605,596,587,588,581,576,579,568,564,558,546,543,540,532,531,527,516,519,506,496,493,487,485,486,473,467,464],
+[627,622,624,618,611,605,593,585,581,573,570,569,556,557,554,546,544,527,524,525,513,513,505,500,502,490,484,481,476,469,464],
+[628,623,626,626,615,611,602,584,580,573,563,568,556,558,556,547,539,536,521,521,514,508,512,504,499,493,484,479,476,467,465],
+[626,626,624,621,613,605,602,587,580,577,568,568,564,558,559,546,537,538,525,521,517,510,508,503,499,499,489,480,480,471,471],
+[622,626,617,614,609,599,595,589,581,579,572,565,564,554,550,550,536,531,530,520,526,518,514,507,501,497,499,488,488,483,472],
+[623,621,618,607,605,595,591,594,583,577,576,568,561,556,549,548,541,526,527,529,526,530,513,512,505,498,503,494,492,492,483],
+[629,619,621,613,606,602,590,590,587,577,577,571,564,563,552,546,540,532,530,530,531,526,522,513,509,507,504,499,491,488,487],
+[633,620,619,610,603,601,594,587,592,584,578,578,563,567,562,549,547,542,532,536,529,526,529,516,512,511,502,503,495,481,482]]}
+</script>
+<script>
+'use strict'
+const $=id=>document.getElementById(id), site=JSON.parse($('survey').textContent)
+const ctx=$('map').getContext('2d'), ink='#382e1d', paper='#f5e8c5', red='#953915', green='#16574f'
+const base=document.createElement('canvas')
+base.width=base.height=1200
+const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])
+const gap=[12.75,16.65], food=[16,23.5], load=[17,12], iron=[10.25,18.55]
+const obstacles=[[12.6,9,.3,6],[12.6,18.3,.3,3.2],[14,6,4,3],[21,10,5,4]]
+const tree=site.marks[0]
+const dens=[[8.2,6.8],[24,5.4],[24.3,23.5]]
+const modes=[
+ ['Walk past','Stay in the wheel ruts. The crew can keep loading. The trail remains open even if neither monster knows a power move.'],
+ ['Rush the gap','The lookout strikes the plowshare. All three broods converge on the narrow way back. Can both monsters still get the crate out?'],
+ ['Hush the iron','Sweep the striker loose before the lookout swings. The scrape of the crate still carries to the nearest brood.'],
+ ['Throw fruit','Spend one fruit on the far side of the tree. Two broods follow the scent. The brood by the trail still answers the iron.']
+]
+const travel=[[0,4,26],[4,8.6,20.3],[6,10.9,17],[8,...gap],[11,...load],[13,...load],[16,...gap],[20,8,21],[24,4,26]]
+const routes=[[[0,4,26],[24,4,2]],travel,travel,travel]
+function point(route,t) {
+  if(t<=0)return route[0].slice(1)
+  for(let i=1;i<route.length;i++) {
+    const [s,x,z]=route[i-1], [end,u,v]=route[i]
+    if(t<=end)return [x+(u-x)*(t-s)/(end-s),z+(v-z)*(t-s)/(end-s)]
+  }
+  return route.at(-1).slice(1)
+}
+function random(seed) {
+  return ()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+}
+// Coarse planning model. Fixed yard, 50 cm cells, one distance field per stimulus.
+function clear(x,y) {
+  return x>.25&&x<29.75&&y>.25&&y<29.75 && dist([x,y],tree)>.75 &&
+    !obstacles.some(([a,b,w,h])=>x>a-.25&&x<a+w+.25&&y>b-.25&&y<b+h+.25)
+}
+function field(target) {
+  const cells=new Uint16Array(3600).fill(65535)
+  const queue=[Math.floor(target[1]*2)*60+Math.floor(target[0]*2)]
+  cells[queue[0]]=0
+  for(let i=0;i<queue.length;i++){
+    const k=queue[i]
+    for(const n of [k+60,k-60,k-1,k+1]){
+      if(cells[n]===65535 && clear((n%60+.5)/2,(Math.floor(n/60)+.5)/2)){
+        cells[n]=cells[k]+1
+        queue.push(n)
+      }
+    }
+  }
+  return {target,cells}
+}
+const fields=[gap,food,load].map(field)
+function response(mode,den,t){
+  if(mode===0)return -1
+  if(mode===2)return den===0&&t>=11 ? 2 : -1
+  if(mode===3&&den!==0)return t>=5 ? 1 : -1
+  return t>=6 ? 0 : -1
+}
+function sketch(mode,count) {
+  const rand=random(92104), frames=[]
+  let bodies=[]
+  for(let i=0;i<count;i++){
+    const den=i%3,[x,y]=dens[den]
+    let p,attempts=0
+    do {
+      if(++attempts>1000)throw Error("No room around this den")
+      const a=rand()*Math.PI*2,r=Math.sqrt(rand())*3.6
+      p=[x+Math.cos(a)*r,y+Math.sin(a)*r]
+    }while(!clear(...p)||bodies.some(b=>dist(p,b.p)<.49))
+    bodies.push({den,p,speed:1.45+rand()*.84,facing:rand()*6.28})
+  }
+  for(let step=0;step<=240;step++){
+    const time=step/10, path=routes[mode]
+    const pair=[point(path,time),point(path,time-.95)]
+    if(time<1)pair[1][1]+=1.4*(1-time)
+    if(mode && time>10.5)pair[1][0]+=Math.min(1,(time-10.5)*2)*1.12
+    const frame={pair,bodies,awake:0,close:0,gate:0}
+    for(const b of bodies){
+      if(response(mode,b.den,time)>=0)frame.awake++
+      if(dist(gap,b.p)<=2)frame.gate++
+      if(pair.some(p=>dist(p,b.p)<=2))frame.close++
+    }
+    frames.push(frame)
+    bodies=bodies.map(b=>{
+      const f=fields[response(mode,b.den,time)]
+      if(!f)return b
+      const [x,y]=b.p
+      let best=Infinity,goal=f.target
+      if(dist(b.p,goal)>1){
+        const col=Math.floor(x*2),row=Math.floor(y*2)
+        for(let j=row-1;j<=row+1;j++)for(let i=col-1;i<=col+1;i++){
+          const p=[(i+.5)/2,(j+.5)/2],cost=f.cells[j*60+i]+dist(p,f.target)*.2
+          if(cost<best && cost<65535 && clear((x+p[0])*.5,(y+p[1])*.5)){
+            best=cost; goal=p
+          }
+        }
+      }
+      let a=Math.atan2(goal[1]-y,goal[0]-x)
+      let vx=Math.cos(a),vy=Math.sin(a)
+      for(const other of bodies) {
+        const dx=x-other.p[0],dy=y-other.p[1],d2=dx*dx+dy*dy
+        if(d2>0&&d2<.64){
+          const d=Math.sqrt(d2),scale=(.8-d)*2.5/d
+          vx+=dx*scale;vy+=dy*scale
+        }
+      }
+      const r=b.speed*.1/Math.max(1,Math.hypot(vx,vy))
+      const p=[x+vx*r,y+vy*r]
+      if(!clear(...p))return b
+      return {...b,p,facing:a}
+    })
+  }
+  return frames
+}
+// All ink coordinates below are in metres in the survey frame.
+let c
+function path(points,color=ink,w=.05,fill=null,dash=[]){
+  c.beginPath()
+  for(let i=0;i<points.length;i++)c[i?'lineTo':'moveTo'](...points[i])
+  if(fill){c.closePath();c.fillStyle=fill;c.fill()}
+  if(w){c.strokeStyle=color;c.lineWidth=w;c.setLineDash(dash);c.stroke()}
+}
+function oval(x,y,w,h,color,stroke=ink,width=.05,angle=0){
+  c.beginPath(); c.ellipse(x,y,w,h,angle,0,Math.PI*2)
+  if(color){c.fillStyle=color;c.fill()}
+  if(width){c.lineWidth=width;c.strokeStyle=stroke;c.setLineDash([]);c.stroke()}
+}
+function box(x,y,w,h,color,edge=ink,weight=.07){
+  path([[x,y],[x+w,y],[x+w,y+h],[x,y+h]],edge,weight,color)
+}
+function label(str,x,y,size=.61,color=ink){
+  c.font='bold '+size+'px Georgia,serif'
+  c.fillStyle=color;c.strokeStyle=paper;c.textBaseline='middle';c.textAlign='center'
+  c.setLineDash([]);c.lineWidth=.22
+  c.strokeText(str,x,y);c.fillText(str,x,y)
+}
+function relief(){
+  const randomInk=random(1935)
+  const wash=c.createLinearGradient(0,1,30,9)
+  wash.addColorStop(0,'#ebd69f')
+  wash.addColorStop(.44,'#f1e2bf')
+  wash.addColorStop(1,'#cfb785')
+  box(0,0,30,30,wash,ink,0)
+  // March triangles so saddle cells never join unrelated contours.
+  for(let z=0;z<30;z++)for(let x=0;x<30;x++){
+    const v=[[x,z],[x+1,z],[x+1,z+1],[x,z+1]].map(([u,w])=>[u,w,site.cm[w][u]])
+    for(let h=425;h<=625;h+=25)for(const t of [[0,1,2],[2,3,0]]){
+      const cross=[]
+      for(let n=0;n<3;n++){
+        const a=v[t[n]],b=v[t[(n+1)%3]]
+        if((a[2]<h)!==(b[2]<h)){
+          const f=(h-a[2])/(b[2]-a[2])
+          cross.push([a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f])
+        }
+      }
+      if(cross.length===2)path(cross,h%100?'#7d572542':'#845c3073',h%100 ? .038 : .068)
+    }
+  }
+  for(let i=0;i<185;i++){
+    const x=randomInk()*30,y=randomInk()*30
+    for(let j=0;j<6;j++){
+      const a=x+randomInk(),b=y+randomInk()*.4
+      path([[a,b],[a+.1+randomInk()*.23,b-.05-randomInk()*.19]],'#926c3485',.029)
+    }
+  }
+  for(let i=0;i<65;i++){
+    const x=randomInk()*30,y=randomInk()*30
+    for(let j=0;j<7;j++)path([[x,y],[x+randomInk()*.85-.4,y-randomInk()*.42]],'#564d29a6',.038)
+  }
+  const ruts=site.trail
+  path(ruts,'#ac8256',2.1);path(ruts,'#f4e4bd',2)
+  for(const d of [-.68,.68]){
+    for(let k=0;k<5;k++)path(ruts.map(([x,y])=>[x+d+randomInk()*.24-.12,y]),'#70422580',.04,null,[.7+randomInk(),.06+randomInk()*.3])
+    const track=[[4+d,27],[6+d,23],[10+d,18],[14+d,16],[16+d,13],[16+d,8]]
+    path(track,'#aa79384a',.32);path(track,'#795a328f',.066,null,[.59,.2])
+  }
+  for(const [x,y] of dens){
+    for(let j=0;j<4;j++){
+      const a=x+randomInk()*1.8-.9,b=y+randomInk()*1.6-.8
+      oval(a,b,.68,.34,'#bd9358','#8a6237')
+      oval(a,b-.03,.48,.2,'#624022')
+    }
+  }
+  // Wagon timbers and two pairs of iron tyres.
+  path([[14,9],[17.95,6],[19.1,7.2],[19,10],[15.1,10]],ink,0,'#6241205c')
+  for(let x of [14.6,17.4])for(let y of [5.94,9.06]){
+    box(x-.56,y-.17,1.12,.34,ink);box(x-.47,y-.04,.94,.055,paper,ink,0)
+  }
+  box(14,6,4,3,'#9e613a',ink,.14)
+  for(let y=6.14;y<8.85;y+=.35)box(14.14,y,3.72,.34,'#c58c53',ink,.042)
+  for(let x of [14.36,17.43])box(x,6.06,.2,2.87,'#7a4927')
+  for(let y of [6.24,8.76])for(let x of [14.46,17.53])oval(x,y,.065,.065,paper)
+  for(let y of [6.9,8.1])path([[14,y],[11.9,y]],ink,.135)
+  // Canvas slope, staked guy ropes, two low slat fences.
+  path([[21,14],[26,10],[27.1,11],[27,15],[22.4,15.1]],ink,0,'#6241205c')
+  box(21,10,5,4,'#efe0b5')
+  path([[21,10],[23.45,10.15],[23.5,14.1],[21,14]],ink,.1,'#ab7041')
+  for(let i=0;i<19;i++)path([[21.1,10+i*.22],[22.2+randomInk()*1.1,10.1+i*.21]],'#6d472b',.047)
+  for(let j=0;j<4;j++)path([[23.5,10.4+j],[25.6,10.3+j]],'#9b7a46',.06)
+  for(let x of [21,26])for(let y of [10,14]){
+    const a=x+(x<23?-.62:.62),b=y+(y<11?-.59:.59)
+    path([[x,y],[a,b]],ink);oval(a,b,.085,.085,ink)
+  }
+  for(const [x,y,w,h] of obstacles.slice(0,2)){
+    box(x+.45,y+.42,w,h,'#72532b80',ink,0)
+    box(x,y,w,h,'#c5955b',ink,.09)
+    for(let a=y;a<y+h+.1;a+=.45)path([[x,a],[x+w,a+.08]],ink)
+    for(let j=0;j<=2;j++)box(x-.08,y+h*j/2-.14,.46,.28,'#664730')
+  }
+  // A single surveyed trunk. Leafless limbs and a long eastward shadow.
+  const [tx,ty]=tree
+  for(let i=0;i<26;i++){
+    const a=randomInk()*6.28,r=.75+randomInk()*1.1
+    const x=tx+Math.cos(a)*r,y=ty+Math.sin(a)*r
+    path([[tx,ty],[x+2.4,y+.7]],'#75583661',.12)
+    path([[tx,ty],[tx+(x-tx)*.67,y],[x,y-.3]],ink,.067)
+    path([[tx+(x-tx)*.67,y],[x+.02,y+.1]],'#84612e',.05)
+  }
+  oval(tx,ty,.46,.46,'#6a4625')
+  // Plowshare struck with a hanging length of chain.
+  const [ax,ay]=iron
+  path([[ax-.8,ay-.3],[ax+.65,ay-.57],[ax+.28,ay+.45],[ax-.4,ay+.72]],ink,.1,'#6a6b58')
+  path([[ax-.64,ay-.16],[ax+.24,ay+.33]],paper,.07)
+  path([[ax-.75,ay-.48],[ax+.96,ay-.48]],ink,.16)
+  box(ax+.16,ay-.65,.19,1.18,'#c47a39')
+  // Fruit visible in an open slat crate.
+  box(16.38,11.55,1.65,1.44,'#60402183',ink,0)
+  box(16.14,11.33,1.72,1.34,'#a2773e',ink,.1)
+  for(const x of [16.52,17,17.48])for(const y of [11.75,12.26]){
+    oval(x,y,.228,.235,'#bb5125',ink,.048);oval(x-.06,y-.08,.064,.052,paper,ink,0)
+  }
+  // Scale and north arrow. North is decreasing local Z on the plate.
+  path([[22.9,28.35],[27.9,28.35]],ink,.12)
+  for(let i=0;i<=5;i++)path([[22.9+i,28.12],[22.9+i,28.52]],ink,.085)
+  label('5 m',25.4,27.73,.64)
+  label('N',1.44,1.22,.78)
+  path([[1.44,1.82],[1.86,3.5],[1.44,3.1],[1,3.5]],ink,.06,ink)
+  c.save();c.translate(2.28,14.6);c.rotate(-Math.PI/2)
+  label('F A R M   T R A I L',0,0,.81);c.restore()
+  label('WAGON',16,4.86,.94)
+  label('LEAN-TO',23.5,15.92,.92)
+  label('FRUIT',19.35,12.69,.84)
+  label('IRON',7.15,17.5,.89)
+  label('GAP',15.1,19.2,.91)
+  const grain=c.getImageData(0,0,1200,1200)
+  for(let i=0;i<grain.data.length;i+=4){
+    const q=(randomInk()-.5)*26
+    for(let j=0;j<3;j++)grain.data[i+j]+=q
+  }
+  c.putImageData(grain,0,0)
+}
+function draw(frame,time){
+  c.drawImage(base,0,0,30,30)
+  const pathPoints=routes[mode].map(p=>p.slice(1))
+  path(pathPoints,paper,.26)
+  path(pathPoints,green,.128,null,[.29,.21])
+  if(mode===3&&time>=5){
+    path([[9,19],food],'#97421a',.08,null,[.16,.23])
+    oval(...food,.42,.42,'#c84d27',ink,.09)
+    label('LURE',15.9,24.74,.71)
+  }
+  if(mode===2&&time>=5){
+    const [x,y]=iron
+    for(const i of [-1,1])path([[x-.66,y+i*.71],[x+.66,y-i*.71]],red,.18)
+  }
+  if((mode===1||mode===3)&&time>=6&&time<12){
+    for(let j=0;j<3;j++)oval(...iron,.97+(time+j)%3,.97+(time+j)%3,null,red,.075)
+  }
+  if(frame.awake)oval(...gap,2,2,'#a84f2120','#963d2077',.056)
+  for(const b of frame.bodies){
+    const [x,y]=b.p
+    c.save();c.translate(x,y);c.rotate(b.facing)
+    const awake=response(mode,b.den,time)>=0
+    path([[-.53,0],[-.19,-.08],[.04,0]],ink,.067)
+    oval(-.07,0,.356,.259,awake?red:'#a55d39',ink,.064)
+    path([[.08,-.25],[.51,0],[.08,.25]],ink,.06,awake?red:'#a55d39')
+    for(let j of [-.2,-.07,.06])path([[j,-.17],[j+.045,.02],[j,.16]],'#f1ca91',.042)
+    c.restore()
+  }
+  for(const [x,y] of [[11.55,16.35],[15.25,16.08],[18.9,10.19]]){
+    path([[x,y-.73],[x+.62,y],[x,y+.73],[x-.62,y]],paper,.12,ink)
+    path([[x-.23,y],[x+.23,y]],paper,.11)
+  }
+  const offsets=dist(...frame.pair)<1.35?[.34,-.34]:[0,0]
+  if(frame.pair[0][0]<frame.pair[1][0])offsets.reverse()
+  frame.pair.forEach(([x,y],k)=>{
+    x+=offsets[k]
+    oval(x,y,.68,.68,k?'#234855':green,paper,.11)
+    c.fillStyle=paper;c.textAlign='center';c.textBaseline='middle';c.font='bold .86px Georgia,serif'
+    c.fillText(k?'B':'P',x,y+.026)
+  })
+}
+let frames,mode=1,size=48,playing=false,last=0,elapsed=0,request=0
+const pathBtns=[...document.querySelectorAll('.path button')],sizeBtns=[...document.querySelectorAll('.sizes button')]
+function update(){
+  const t=Number($('time').value),frame=frames[t]
+  draw(frame,t/10)
+  $('time').setAttribute('aria-valuetext',(t/10).toFixed(1)+' seconds')
+  $('clock').textContent=(t/10).toFixed(1)+' s'
+  for(const name of ['awake','gate','close'])$(name).textContent=frame[name]
+  $('caption').textContent=mode===0?'The colony stays quiet. Watch the crew and leave the load where it is.':
+    t<50?'The first warning is the lookout’s raised paw. There is still time to turn back.':
+    mode===2?(t<110?'The chain falls in the dirt. The burrow mouths stay quiet.':'The slats scrape. Only the brood nearest the trail hears the crate.'):
+    mode===3?(t<60?'The fruit lands beyond the bare tree. Two broods turn toward it.':'The iron calls one brood to the opening. The scent draws the others downhill.'):
+    t<60?'The lookout takes hold of the chain. The way back is still clear.':
+    t<130?'The plowshare rings. Three broods run for the same break in the fence.':
+    'Pip and Brin need the gap again. How much room is left to carry a load?'
+  $('play').textContent=playing?'Ⅱ Pause':t===240?'↻ Again':'▶ Play'
+}
+function choose(){
+  playing=false
+  for(let i=0;i<4;i++){
+    pathBtns[i].setAttribute('aria-pressed',mode===i)
+    sizeBtns[i].setAttribute('aria-pressed',size===Number(sizeBtns[i].textContent))
+  }
+  $('scale').textContent=({24:'First trial',48:'Second trial',96:'Stretch target',192:'Stress only'})[size]
+  $('brief').textContent=modes[mode][1]
+  frames=sketch(mode,size)
+  update()
+}
+function advance(now){
+  if(!playing)return
+  elapsed+=Math.min(250,now-last)
+  last=now
+  if(elapsed>=100){
+    $('time').value=Number($('time').value)+Math.floor(elapsed/100)
+    elapsed%=100
+    if(Number($('time').value)===240)playing=false
+    update()
+  }
+  if(playing)request=requestAnimationFrame(advance)
+}
+pathBtns.forEach((b,i)=>b.onclick=()=>{mode=i;choose()})
+sizeBtns.forEach(b=>b.onclick=()=>{size=Number(b.textContent);choose()})
+$('time').oninput=()=>{playing=false;update()}
+$('play').onclick=()=>{
+  if(playing){playing=false;update();return}
+  if(Number($('time').value)===240)$('time').value=0
+  cancelAnimationFrame(request);playing=true;elapsed=0;last=performance.now();update()
+  request=requestAnimationFrame(advance)
+}
+for(const surface of [base,$('map')]){
+  c=surface.getContext('2d')
+  c.scale(40,40);c.lineJoin='round';c.lineCap='round'
+  if(surface===base)relief()
+}
+choose()
+</script>
+</html>
