@@ -1,0 +1,394 @@
+{
+  "title": "The Hatch at Mercy Switch",
+  "county": 501,
+  "main": [
+    {
+      "title": "Two Bowls",
+      "steps": [
+        [
+          "orchard",
+          "An apple has come down in the dust. Pip nudges it into the grass where Brin can see the red."
+        ],
+        [
+          "meal|give.501.1",
+          "The bank padlocked the elevator. Ada Pike is at the kitchen hatch, holding two bowls to the light.",
+          "Ada spoons fruit into both bowls. The claws on the sill stop scraping.",
+          "A neighbor quarters the apple and carries the pieces to Ada on an enamel lid."
+        ],
+        [
+          "visit.501.3",
+          "Ada has seen nobody from the Tan place for four days. Their bowl is clean enough to put away."
+        ],
+        [
+          "greet.501.3",
+          "A neighbor has stood the fallen mailbox upright with a stone. The Tans' letters are inside her coat."
+        ],
+        [
+          "give.501.3",
+          "She has been minding the post while her own dinner cools. She unbuttons one pocket with her teeth."
+        ]
+      ],
+      "end": "Ada wedges the shutter open with a spoon. A third bowl, upside down, has TAN scratched into its foot."
+    },
+    {
+      "title": "The Red Thread",
+      "steps": [
+        [
+          "visit.501.4",
+          "A letter for the Tans came folded around a red thread. Ada knows an old sorter who can read the seam."
+        ],
+        [
+          "brin.501.4|pip.501.4",
+          "The sorter sits shelling peas through a hole in her glove. One claw catches the thread.",
+          "Brin holds the loose thread taut while she picks out the original stitch.",
+          "Pip puts a paw under hers. She lays the whole seam over his knuckles."
+        ],
+        [
+          "orchard",
+          "Planting wheat. The sorter saw the Tans bring their last sack in, though they had almost nothing to eat."
+        ],
+        [
+          "drop.501.4.fruit.1",
+          "Her granddaughter takes the empty bowl out of the sorter's lap and scrapes pea skins from the glove."
+        ],
+        [
+          "greet.501.4",
+          "With her hands empty she can show where the freight receipt was nailed. There is a hole right through it."
+        ]
+      ],
+      "end": "The old sorter leaves the flattened sack nail with Ada. She hooks the spare bowl on it by its handle."
+    },
+    {
+      "title": "The Meal Column",
+      "steps": [
+        [
+          "visit.501.2",
+          "The torn receipt has a weight on one half. Ada sends the pair to the neighbor who watched it weighed."
+        ],
+        [
+          "greet.501.2|give.501.2",
+          "The neighbor takes a clean plate down before she opens the door. She keeps receipts under the stack.",
+          "She props the door with the plate and draws a folded slip out from under the crockery.",
+          "She sets the apple on the plate to hold a curling slip flat."
+        ],
+        [
+          "walk",
+          "The slip lists the Tans' seed under meals paid. Ada needs a neighbor who saw what went up the stairs."
+        ],
+        [
+          "visit.501.5",
+          "A creature who washed the stair treads was paid a bowl for each flight. The seventh bowl was never filled."
+        ],
+        [
+          "drop.501.5.fruit.1",
+          "The washer has a split lip and a good memory. She keeps dipping bread in a cup of hot water."
+        ],
+        [
+          "greet.501.5",
+          "She points to the specks of red lint in her cuff. The sack went up whole, with a nail hole in its tag."
+        ]
+      ],
+      "end": "Ada tacks the witness slip inside the hatch. It gives the weight of the sack and the address it came from."
+    },
+    {
+      "title": "A Smaller Coat",
+      "steps": [
+        [
+          "visit.501.6",
+          "The washer found a child's coat under the stairs. Its cuffs smell of the lye at the next yard."
+        ],
+        [
+          "brin.501.6|pip.501.6",
+          "The washhouse worker turns it to show a row of holes where she let the sleeves out last week.",
+          "She puts the sleeve beside Brin's foreleg to show how little cloth she had to spare.",
+          "Pip noses an inside flap open. Her stitches end short of the torn lining."
+        ],
+        [
+          "weave",
+          "A cold wind pushes the small sleeve straight out. None of the drying cloths has a wall behind it."
+        ],
+        [
+          "drop.501.6.reeds.1",
+          "The worker can put up a mat of her own if she has something stiff enough to brace the bottom."
+        ],
+        [
+          "greet.501.6",
+          "With the coat in her lap she remembers the Tan child sitting dry by the stove, drawing on a matchbox."
+        ]
+      ],
+      "end": "The washhouse worker turns out the coat pockets. A stove matchbox holds a scrap marked Farm 7."
+    },
+    {
+      "title": "A Light at Seven",
+      "steps": [
+        [
+          "visit.501.7",
+          "The matchbox house has a roof with one slope much longer than the other. Farm 7 has the same crooked roof."
+        ],
+        [
+          "shoals",
+          "A streak of stove light shows under its long eave. A child inside is trying to find a cup by touch."
+        ],
+        [
+          "give.501.7|drop.501.7.oil.1",
+          "Three coats hang from a nail. The Tan child's sleeve ends at the elbow and her tin cup has no handle.",
+          "The child comes back with four uneven pieces of apple cradled in her apron.",
+          "The host lights a wick. The child finds her cup under a chair and rinses it in the new light."
+        ],
+        [
+          "rest",
+          "Pip sits close to the stove. A grown Tan brings him a rag for the dust caught between his toes."
+        ],
+        [
+          "greet.501.7",
+          "The family came here when their stovepipe fell. They ask whether the red seam on their sack is still shut."
+        ]
+      ],
+      "end": "The Tans have room at the hearth until the dust drops. The child lends Pip the tin cup so he can carry their reply."
+    },
+    {
+      "title": "Back Stair",
+      "steps": [
+        [
+          "visit.501.5",
+          "The tin cup carries a slip asking after the seed. The stair washer knows why Ada quit using the back flight."
+        ],
+        [
+          "greet.501.5",
+          "The bank has the front key. The back stair is clear, but its latch won't lift with a bowl in one's paws."
+        ],
+        [
+          "sweep|jump",
+          "Brin studies the reed that used to prop the shutter. The loose length looks about right for a simple catch.",
+          "The reed rolls against Brin's toes. The washer cuts it where the dry end has split.",
+          "Pip lands beside the reed and pins it in the dirt. The washer cuts the sound part free."
+        ],
+        [
+          "drop.501.5.fiber.1",
+          "She can bind the catch on without a nail. The last of her own cord holds her stovepipe to the ceiling."
+        ],
+        [
+          "visit.501.7",
+          "The washer wraps the new catch in a flour rag and leaves a narrow path for feet beside the stair rail."
+        ]
+      ],
+      "end": "Ada hangs the new catch. The Tans can reach their seed with the next trip up the stairs."
+    },
+    {
+      "title": "Half the Ledger",
+      "steps": [
+        [
+          "visit.501.3",
+          "The Tans send a note in the tin cup. Who will see their name when Ada takes the first receipt down?"
+        ],
+        [
+          "greet.501.3",
+          "The letter keeper has seen names sold with bad accounts. She brings a board wide enough for a list of weights."
+        ],
+        [
+          "pip.501.3|brin.501.3",
+          "She has wiped the name column off an old slate. Chalk sticks in the little pits along the edge.",
+          "Pip steadies the slate while she rubs out the last corner of a name.",
+          "Brin tilts the slate into the sun. The keeper washes a letter still caught in a pit."
+        ],
+        [
+          "visit.501.2",
+          "The weight on the slip has worn thin. A scale witness can tell Ada where the needle rested."
+        ],
+        [
+          "greet.501.2",
+          "The neighbor lays a thumb where the number stood, then slips the board under her arm to go with the pair."
+        ]
+      ],
+      "end": "The Tan child gets the small board for a slate. Beside Ada's tally she draws a row of bowls with handles."
+    },
+    {
+      "title": "Upstairs Weight",
+      "steps": [
+        [
+          "visit.501.4",
+          "The sorter can match the old nail hole to the seed ticket. The stairs will take her a while."
+        ],
+        [
+          "rest",
+          "She stops at the first tread and sits down beside Pip. The glove with the split thumb goes into her pocket."
+        ],
+        [
+          "haul|greet.501.4",
+          "The loft is crowded enough to turn a sack sideways. Ada could use a pair of paws to see the load clear.",
+          "A returned load comes off the freight cart. Ada rolls the empty cart to the foot of the stairs.",
+          "The sorter calls to a yard worker, who comes over with a handcart squeaking at every turn."
+        ],
+        [
+          "visit.501.7",
+          "The sorter fits the ticket to the hole. The seed travels downhill with the family walking beside it."
+        ],
+        [
+          "greet.501.7",
+          "The Tan adults pull the cloth straight and leave the seam alone. The ground is too dry for planting today."
+        ]
+      ],
+      "end": "The Tans take their sack out on a handcart. Ada puts a clean cloth over the seed for the ride back to Farm 7."
+    },
+    {
+      "title": "The First Ladle",
+      "steps": [
+        [
+          "visit.501.1",
+          "Ada has a hatch again and no meal counted from seed. The neighbor at the first yard has a pot to spare."
+        ],
+        [
+          "greet.501.1",
+          "The neighbor sets the pot down carefully. The lid fits only if the black handle faces the door."
+        ],
+        [
+          "orchard",
+          "The Tan child walks with the empty tin cup knocking against her knee. Cord through the old handle hole keeps it from falling."
+        ],
+        [
+          "meal|drop.501.1.fruit.2",
+          "Nobody has put a price on the pot. Ada and the neighbor have laid a clean board across two boxes.",
+          "Ada softens two apples in the pot. The good lid holds the steam in.",
+          "The neighbor cuts the apples on the board. She puts the thin slices within reach of the shortest paws."
+        ],
+        [
+          "give.501.7",
+          "The host has been up since the stove was cold. The child wants the first bowl taken to her before the line forms."
+        ]
+      ],
+      "end": "The first serving goes out in a borrowed mug. The child holds Ada's hatch open so the next paws can get through."
+    },
+    {
+      "title": "The Wet Cuff",
+      "steps": [
+        [
+          "visit.501.7",
+          "The Tans mean to turn a strip beside the house when there is water. The seed sack is up on two bricks."
+        ],
+        [
+          "greet.501.7",
+          "The child sets her tin cup beside the strip. A little mark inside shows what she can spare from her own drink."
+        ],
+        [
+          "drop.501.7.reeds.1|together",
+          "Wind is lifting the edges of the cloth over the sack. The child has only one brick left to weigh it down.",
+          "The host threads a stiff reed through the hem. The tightening cloth settles over the seam.",
+          "Pip tucks the cloth while Brin steadies the sack. The child sets her last brick on the folded corner."
+        ],
+        [
+          "visit.501.1",
+          "A messenger takes a parcel off his shoulder near the hatch. Dark spots show through the wrapping."
+        ],
+        [
+          "greet.501.1",
+          "Ada makes a dry place on the board. There's a County 11 postmark and a line in Orris Vane's hand."
+        ]
+      ],
+      "end": "Orris sent a cuff of wet canvas from County 11. The wet stops halfway up the cloth, in a clean line."
+    }
+  ],
+  "side": [
+    {
+      "title": "The Short Peg",
+      "steps": [
+        [
+          "visit.501.8",
+          "A farmhand has fastened a cup peg too high for the smallest child. The wall below is full of nail holes."
+        ],
+        [
+          "jump",
+          "Pip can reach the old peg, but the child sets her bare heel against the wall and slips."
+        ],
+        [
+          "greet.501.8",
+          "The farmhand crouches and looks along the height of the child's hand. She is holding it as high as it goes."
+        ]
+      ],
+      "end": "The worker parks a barrow under the new peg. The child can hang the cup without standing on its wheel."
+    },
+    {
+      "title": "Five Good Bristles",
+      "steps": [
+        [
+          "visit.501.9",
+          "Two children run a broom race each evening. One broom is down to a knot and five good bristles."
+        ],
+        [
+          "sweep",
+          "Brin's broad sweep clears a neat patch. The smallest child makes a much larger patch by spinning with the broom."
+        ],
+        [
+          "drop.501.9.fiber.1",
+          "Their sister can bind a bundle of straw if she can spare what she meant to use to mend a handle."
+        ]
+      ],
+      "end": "The worker wraps one handle in flour cloth. Her little brother gets a turn sweeping without a splinter."
+    },
+    {
+      "title": "No More Rattle",
+      "steps": [
+        [
+          "walk",
+          "A mother carries a sleeping child out to the ditch when a loose roof tin begins its morning rattle."
+        ],
+        [
+          "visit.501.10",
+          "She meant to quiet it yesterday. The little one woke each time she set him down to fetch the stool."
+        ],
+        [
+          "greet.501.10",
+          "She has a loop of cord around one wrist. The loose tin taps just above the top of her good stool."
+        ],
+        [
+          "rest",
+          "Pip settles by the stool. The child lets go of the mother's apron and curls a paw into Pip's fur."
+        ]
+      ],
+      "end": "The worker ties off the tin lid. For the first time all morning the little one sleeps through a gust."
+    },
+    {
+      "title": "The Borrowed Seam",
+      "steps": [
+        [
+          "visit.501.11",
+          "A boy has lost a mitten. His aunt has the nail he hung it on and the scrap it was cut from."
+        ],
+        [
+          "greet.501.11",
+          "The lining is made from a feed tag. She folds the old scrap to find the crease that marked the thumb."
+        ],
+        [
+          "play",
+          "The boy rolls a rag ball in his good paw. It catches once and he learns how to roll it with the heel."
+        ],
+        [
+          "drop.501.11.fiber.1",
+          "His aunt has enough cloth for the body. Two little thumb pieces wait beside a needle with an empty eye."
+        ]
+      ],
+      "end": "The two mittens ride home on a string. One thumb points backward and the boy keeps trying it on that hand."
+    },
+    {
+      "title": "Crate Supper",
+      "steps": [
+        [
+          "visit.501.12",
+          "A family has laid three plates on an upturned crate. One short corner tips the plates toward the yard."
+        ],
+        [
+          "basket",
+          "A child rolls a green apple around the rim of her plate. It keeps running to the same low corner."
+        ],
+        [
+          "greet.501.12",
+          "The worker puts a hand under the lip and feels where the board lifts. There are two spare wedges by the door."
+        ],
+        [
+          "give.501.12",
+          "The child has her plate level at last. The green apple went bruised on the corner where it fell."
+        ]
+      ],
+      "end": "The worker tucks a rag beneath each tin spoon. The wood stops wobbling and nobody spills into the dust."
+    }
+  ]
+}

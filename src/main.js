@@ -1,3 +1,4 @@
+import {postbag} from './letters.js'
 import {households} from './households/interface.js'
 import {exchange} from './switch.js'
 import {companions} from './bonds.js'
@@ -38,6 +39,7 @@ const den=denInterface({...shared,pet})
 const pair=companions(shared)
 const market=exchange({...shared,canvas})
 const family=households({...shared,canvas})
+const mail=postbag({...shared,market})
 function pet(i){
   if(!ready||paused||lost||s?.[449]||s?.[64]||s?.[78])return
   view?.framing.pick(i)
@@ -241,6 +243,7 @@ function update(){
   pair.update(s,ready&&!paused&&!lost&&!session.rehearsal)
   family.update(s,ready&&!paused&&!lost&&!session.rehearsal)
   market.update(s,ready&&!paused&&!lost&&!session.rehearsal)
+  mail.update(s,ready&&!paused&&!lost&&!session.rehearsal&&!session.flags)
   if(s[449]||s[64])return
   const phase=s[4],who=names[s[2]-1]
   let mode='cue',title='Point to seed',glyph='eye',caption=''
@@ -330,6 +333,7 @@ function frame(now){
   submitted=true
 }
 worker.onmessage=({data})=>{
+  if(data.type==='postResult')return mail.done(data.accepted)
   if(data.type==='householdResult')return family.done(data)
   if(data.type==='marketResult')return market.done(data.accepted,data.stale)
   if(data.type==='survey')return world.survey(data)

@@ -1,9 +1,12 @@
+import {chapters,compile} from './roads.mjs'
 import {stead} from '../src/plains/stead.js'
 import {build} from 'esbuild'
 import {readFileSync,writeFileSync,copyFileSync,mkdirSync,readdirSync} from 'node:fs'
 import {createHash} from 'node:crypto'
 import {gzipSync} from 'node:zlib'
 import {execFileSync} from 'node:child_process'
+const post=chapters()
+if(compile(post)!==readFileSync('engine/letters.inc','utf8'))throw Error('Run node tools/roads.mjs and rebuild the native engine.')
 const digest=b=>createHash('sha256').update(b).digest('hex')
 mkdirSync('dist',{recursive:true})
 const files=[]
@@ -11,7 +14,7 @@ function add(name,src) {
   if(src)copyFileSync(src,'dist/'+name)
   files.push(name)
 }
-const styles=['trails.css','gesture.css','bank.css','street.css','households.css']
+const styles=['trails.css','gesture.css','bank.css','street.css','households.css','letters.css']
 for(const name of readdirSync('public'))if(!styles.includes(name))add(name,'public/'+name)
 writeFileSync('dist/garden.css',['garden.css',...styles].map(f=>readFileSync('public/'+f,'utf8')).join('\n'))
 for(const [name,weight] of [['fraunces',600],['nunito',700]]){
@@ -25,7 +28,7 @@ add('garden.wasm','engine/build/garden.wasm')
 const records=JSON.parse(readFileSync('world/objects/editions/work-01.json')).objects
 const directory=records.filter(o=>o.slot===7).map(o=>stead(...o.site)).join('')
 if(!/^[0-5]{1000}$/.test(directory))throw Error('Incomplete working farm index')
-await build({define:{WORK_DIRECTORY:JSON.stringify(directory)},entryPoints:{garden:'src/main.js',sim:'src/sim.worker.js'},bundle:true,minify:true,outdir:'dist',target:'es2020',legalComments:'none'})
+await build({define:{FTLC_POST:JSON.stringify(post),WORK_DIRECTORY:JSON.stringify(directory)},entryPoints:{garden:'src/main.js',sim:'src/sim.worker.js'},bundle:true,minify:true,outdir:'dist',target:'es2020',legalComments:'none'})
 add('garden.js');add('sim.js')
 const entries=files.map(f=>[f,readFileSync('dist/'+f)])
 const manifest={

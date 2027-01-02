@@ -1,0 +1,390 @@
+{
+  "title": "Six Feet of Water",
+  "county": 11,
+  "main": [
+    {
+      "title": "The damp cuff",
+      "steps": [
+        [
+          "visit.11.2",
+          "Orris Vane sends a cuff of wet canvas. It came off the pump in his paw and still smells of the well."
+        ],
+        [
+          "pip.11.2",
+          "At the wheelwright's shop, Pip can see the cuff's twin under a coffee tin of hoop nails."
+        ],
+        [
+          "give.11.2|sweep",
+          "Ida Sill has grit on the bench, a dry cough, and the thin iron hoop Orris sent for.",
+          "Ida wipes pear juice off her thumb and takes the hoop down herself.",
+          "The grit slides off the bench. Ida sets the hoop down in the clean space."
+        ],
+        [
+          "jump",
+          "The old cuff has stretched. A smaller hoop that might fit the new one hangs above the sawhorse."
+        ],
+        [
+          "drop.11.2.reeds.2",
+          "The second hoop fits. Ida needs two straight reeds to hold the cuff open inside it while it soaks."
+        ]
+      ],
+      "end": "Ida sets a hoop over the soaking cuff and writes Orris's name on the bench in chalk."
+    },
+    {
+      "title": "A mark on the dipper",
+      "steps": [
+        [
+          "visit.11.1",
+          "A water order goes up at the wheelwright's. The school has been moved below the teams that haul water."
+        ],
+        [
+          "brin.11.1",
+          "Etta Quill brings the school dipper to the porch. A crescent filed in the rim marks a full serving."
+        ],
+        [
+          "give.11.1|rest",
+          "Her sleeve is still wet from fetching the morning pail. Pip's eyes keep closing in the shade.",
+          "Etta cuts the fruit on the porch step and wraps half in the school towel.",
+          "Pip settles under the step. Etta hangs the wet sleeve out of the dust while she waits."
+        ],
+        [
+          "together",
+          "The twins on the school route drag their pails in the road. Etta wants to see how two might carry together."
+        ],
+        [
+          "drop.11.1.fiber.1",
+          "A length of cord through two handles would let the twins split the load. Etta has a knife to cut it."
+        ]
+      ],
+      "end": "Etta hangs her marked dipper where the smallest creatures can reach it. Today the school draws first."
+    },
+    {
+      "title": "The line on the bill",
+      "steps": [
+        [
+          "visit.11.4",
+          "Gil Hush has the auction bill that wrapped the last seals. Orris marked the depth on its back."
+        ],
+        [
+          "greet.11.4",
+          "The rain barrel stands on an iron axle stub. A pie tin on top keeps the auction bill from blowing away."
+        ],
+        [
+          "give.11.4|sweep",
+          "Gil loosens the tin with one paw. Dust lies thick in the impressions where Orris kept his pencil.",
+          "Gil puts the fruit's flat side down on the paper to stop it blowing away.",
+          "Dust skates off the tin. Gil lays the bill flat under the cleared rim."
+        ],
+        [
+          "visit.7.2",
+          "Orris took the reading from the lip of the casing. Gil sends the bill to the survey office for the old figure."
+        ],
+        [
+          "pip.7.2",
+          "The surveyor's duplicate records depth from the same lip. Pip brings his dusty nose right down to the line."
+        ]
+      ],
+      "end": "Gil pins his father's old water reading beside yesterday's. Water still stands six feet deep in the well."
+    },
+    {
+      "title": "A second price",
+      "steps": [
+        [
+          "visit.11.3",
+          "Someone has put a price on the water order. Amos Reed says it buys grease and keeps the wagon going."
+        ],
+        [
+          "greet.11.3",
+          "One wheel has a strip of belt leather nailed over a crack. The grease kettle has been scraped clean."
+        ],
+        [
+          "buy.11.3|give.11.3",
+          "Amos keeps one paw on the price board. His supper is cold on the wagon step.",
+          "A sale puts a shell in Amos's grease tin. The coin knocks against the bottom.",
+          "He puts the fruit beside his bread in the folded shirt he uses to wrap it."
+        ],
+        [
+          "visit.11.2",
+          "Ida can replace the cracked spoke in return for a load of water. Amos wants to know who pays for the next one."
+        ],
+        [
+          "drop.11.2.fiber.2",
+          "A cord wrap will hold the wheel until it can be lifted. Ida's last hank is spoken for."
+        ]
+      ],
+      "end": "The painted price stays one shell a trip. Amos chalks another column for households that can pay in work."
+    },
+    {
+      "title": "What the seal takes",
+      "steps": [
+        [
+          "orchard",
+          "The seal patch will take reeds and fiber. Orris has set out his father's spanner and a shallow pan."
+        ],
+        [
+          "shoals",
+          "A second reed is needed to stiffen the fiber. In the pan, the old leather has curled up like a dead leaf."
+        ],
+        [
+          "weave",
+          "The seam needs fiber fine enough to lie flat. A strand from a shelter braid is about the right thickness."
+        ],
+        [
+          "pump|drop.11.2.reeds.2",
+          "Orris's patch can hold if the pipe sits straight. Ida has cleared a place for a spare cuff.",
+          "Orris works the patch down the pipe. The handle comes up against water.",
+          "Ida braces the spare cuff on two reeds. Orris borrows her square for the pipe."
+        ],
+        [
+          "brin.11.2",
+          "Ida holds the old seal sideways to the light. Brin can see the white grit set in it."
+        ]
+      ],
+      "end": "Orris lays the failed seal open. Sand has cut across it in one place, where the pipe takes a sideways load."
+    },
+    {
+      "title": "The crooked shoe",
+      "steps": [
+        [
+          "visit.11.2",
+          "Orris found the pump shoe sunk on one side. Ida brings a square heel off a junked wagon."
+        ],
+        [
+          "brin.11.2",
+          "The heel rests beside a nail cut short enough to stay clear of the pipe. Ida draws around the iron."
+        ],
+        [
+          "jump|sweep",
+          "A chalked line runs across the boards and ends at a heap of bent nails beside the sawhorse.",
+          "Brin lands above the heap. From the bench the little offset in the chalk line is plain.",
+          "The nails skitter under the sawhorse. The chalk line bends at an old saw cut."
+        ],
+        [
+          "visit.11.4",
+          "Gil saved a flat strip cut from the old well cover. Ida sends word before he uses it to patch the barrel."
+        ],
+        [
+          "drop.11.4.reeds.1",
+          "The barrel needs a peg. Gil puts the steel strip aside and gets his gimlet for the reed."
+        ]
+      ],
+      "end": "Ida packs a folded shim beneath the pump foot. Orris puts the spanner on the bench to keep both paws free."
+    },
+    {
+      "title": "Two places to wait",
+      "steps": [
+        [
+          "visit.11.3",
+          "With the pump braced, the wagon can fill its barrel again. Amos has parked where the old line used to form."
+        ],
+        [
+          "pip.11.3",
+          "The team stands ready. The school pails would be under its feet if it pulled out now."
+        ],
+        [
+          "play|give.11.3",
+          "The smallest runner rolls her rag ball flat in her lap. Amos keeps looking down the road.",
+          "Pip noses the ball to the girl along the far side of the wagon. She gets up to fetch it.",
+          "Amos puts the fruit on the tailboard. The girl follows it around the back of the wagon."
+        ],
+        [
+          "visit.11.1",
+          "Etta has a plank to seat the little ones. It will fit in the shelter of the wagon if the pails move first."
+        ],
+        [
+          "drop.11.1.fruit.2",
+          "One twin brought both pails this time. Etta has two saucers out for the children waiting in the lee."
+        ]
+      ],
+      "end": "Amos turns the wagon across the ruts to make a windbreak. The school pails stand along its leeward wheel."
+    },
+    {
+      "title": "The blank account",
+      "steps": [
+        [
+          "visit.11.2",
+          "Ida's bench bill lists iron, canvas and grease. Orris's line has a thumbprint ground deep into the paper."
+        ],
+        [
+          "greet.11.2",
+          "Ida has folded Orris's good coat into a cushion where he keeps sitting down between trips."
+        ],
+        [
+          "orchard",
+          "Ada sends an empty dish down with the last water pail. There is a little flour caught in its chipped lip."
+        ],
+        [
+          "meal|drop.11.2.fruit.2",
+          "Two fruit will fill Ada's hatch order or give Orris something while he waits at the bench.",
+          "Ada halves the fruit into two chipped bowls. She slides the larger half back toward Orris.",
+          "Ida cuts the fruit over Ada's empty dish. Orris cups both paws around it."
+        ],
+        [
+          "rest",
+          "There's a bench made low enough for Pip and plenty of room below it. Orris puts his spanner away."
+        ]
+      ],
+      "end": "Ada sets out a bowl by the hatch. Orris takes one spoonful standing and sits down with the rest."
+    },
+    {
+      "title": "The work beside it",
+      "steps": [
+        [
+          "visit.11.3",
+          "Amos's new work column is mostly blank. Two of the creatures on it can't lift a water barrel."
+        ],
+        [
+          "brin.11.3",
+          "A thimble sits on the work sheet. Amos found it in the bottom of a leaking pail after its owner went home."
+        ],
+        [
+          "give.11.3|sweep",
+          "The pail seam drips beside Amos's heel. The loose board under it keeps rocking.",
+          "Amos sets the fruit on the board to weigh it down and feels for the drips with his free paw.",
+          "Brin sweeps the loose board flat. Amos can see where the drips hit now."
+        ],
+        [
+          "visit.11.1",
+          "Etta brings cloth for the seam and offers to mend three more while the children copy their sums."
+        ],
+        [
+          "greet.11.1",
+          "The twins have left their cord between the pails. They can bring the repaired ones back in pairs."
+        ]
+      ],
+      "end": "The first work marks go beside three households. Amos draws a ring around the empty spaces for next week."
+    },
+    {
+      "title": "Three crossed stops",
+      "steps": [
+        [
+          "visit.11.2",
+          "Ida hangs the dried cuff by its hoop as a pattern. Moth arrives with the old county book under her wing."
+        ],
+        [
+          "greet.11.2",
+          "The book puts a red stroke through a stop as soon as the train quits calling. Ida points to three in a row."
+        ],
+        [
+          "shoals",
+          "A wet fingerprint blurs the names. Under lamplight the farther mileposts might still be made out."
+        ],
+        [
+          "lamp|drop.11.2.oil.1",
+          "Moth wants light at the siding. If the signal is already burning, Ida can set some aside for her hand lamp.",
+          "The signal throws light across the rail. Moth holds the book open against the lamp stand.",
+          "Ida tips oil into the hand lamp. Moth leans in close enough to warm her beak."
+        ],
+        [
+          "visit.11.4",
+          "Gil still sharpens fence stakes for the road beyond the last pencilled stop. He knows who asks for them."
+        ],
+        [
+          "brin.11.4",
+          "He lays three stakes across the barrel. Moth pulls twine from her pocket and measures it against the first."
+        ]
+      ],
+      "end": "Moth sends her twine toward County 35. One knot for each of the three stops crossed out in the county book."
+    }
+  ],
+  "side": [
+    {
+      "title": "The wheel on its side",
+      "steps": [
+        [
+          "visit.11.2",
+          "Kit Sill wagered a penny that his toy hoop would beat the flour wagon. It's been under the bench all morning."
+        ],
+        [
+          "play",
+          "Pip bats a ball along the wall. Kit watches it come back each time and sets his bent hoop on edge."
+        ],
+        [
+          "greet.11.2",
+          "Ida lets him use the end of the bench for an anvil. He can reach it from an upside-down nail box."
+        ]
+      ],
+      "end": "Kit's ring wobbles the length of the wall. Ida hangs a dish below the nail for his next wager."
+    },
+    {
+      "title": "Red on the white rag",
+      "steps": [
+        [
+          "visit.11.4",
+          "Gil hung a white rag on the fence to signal his daughter. She only saw it after she hit the gate."
+        ],
+        [
+          "orchard",
+          "In the bottom of his wash pan a berry stain stayed red through three rinses."
+        ],
+        [
+          "drop.11.4.fruit.1",
+          "Gil sets his old tin mug beneath a handful of clothespins. He wants to stain a strip before supper."
+        ]
+      ],
+      "end": "The patch dries pink. Gil stitches it onto the side of his coat that faces the road."
+    },
+    {
+      "title": "The other fiddle",
+      "steps": [
+        [
+          "visit.11.5",
+          "Moss Dial's sister kept the good fiddle. He took the one with the warped neck and still takes it down after chores."
+        ],
+        [
+          "greet.11.5",
+          "The lowest string moves in the wind at the edge of the porch. It came untwisted when he tried to tune it."
+        ],
+        [
+          "weave",
+          "Moss shows how his sister rolled spare strands along her leg to twist them tight."
+        ],
+        [
+          "drop.11.5.fiber.1",
+          "There's enough room beside the bridge to bind the frayed end. Moss holds it down with his thumbnail."
+        ]
+      ],
+      "end": "The string holds for half of the dance tune. At the break, Moss plays the rest by drumming the fiddle's back."
+    },
+    {
+      "title": "An iron apron",
+      "steps": [
+        [
+          "visit.11.3",
+          "Amos's apron lifts in the wind and keeps covering the bill he is trying to fill out."
+        ],
+        [
+          "jump",
+          "A salvaged iron washer sits high on the wagon spring. He keeps forgetting it's there."
+        ],
+        [
+          "greet.11.3",
+          "The washer leaves a round red print on the bill. Amos takes a needle from the seam of his cap."
+        ]
+      ],
+      "end": "Amos lets the washer cool and sews it through the hem. The apron stays down for the first time all week."
+    },
+    {
+      "title": "The short letters",
+      "steps": [
+        [
+          "visit.11.1",
+          "Etta's niece reads three letters every night. She wrote two of them herself and left room for the replies."
+        ],
+        [
+          "greet.11.1",
+          "Her writing gets cramped at the bottom where she has to lean into the light. The wick is nearly dry."
+        ],
+        [
+          "shoals",
+          "Etta would like an extra spoonful in the lamp. She has never heard how the girl means to end the third letter."
+        ],
+        [
+          "drop.11.1.oil.1",
+          "Two saucers hold the corners of the sheet flat. The pen waits on a fold of blotting paper."
+        ]
+      ],
+      "end": "Etta sets the saucers beside the lamp. Her niece finishes the last word with a full stop."
+    }
+  ]
+}

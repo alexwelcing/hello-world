@@ -1,0 +1,166 @@
+{
+  "title": "The Weight in the Shade",
+  "county": 80,
+  "main": [
+    {
+      "title": "The Date Comes Due",
+      "steps": [
+        ["visit.80.1", "Gert’s joined notice hangs on the wagon board. Nell Rusk pins the names from the claims below their due date."],
+        ["greet.80.1", "Nell has set an empty sack below each name. The stoat from County 921 brings the two baskets she promised."],
+        ["jump|sweep", "The balance stands crooked in a patch of cracked clay. The maker wants to see where its short leg comes to rest.", "A landing breaks a curl of clay. The short leg settles onto the flat stone beneath.", "Brin sweeps a crust of dirt off the stone. The maker slides it flush beneath the short leg."],
+        ["drop.80.1.reeds.2", "The stoat's basket has started to split at the bottom. The clerk needs two stays before he can lift it to the scale."],
+        ["pip.80.1", "At a second name there is no basket at all. A fox unbuttons his coat and takes out one stalk with its roots bare."]
+      ],
+      "end": "Nell sets the second sack on the scale. The beam barely rises when the fox lays his stalk inside."
+    },
+    {
+      "title": "The Other Half",
+      "steps": [
+        ["visit.80.3", "The fox walks his north field with an old cutting hook. It slides over clay without taking anything in its teeth."],
+        ["trail|greet.80.3", "The clerk has brought a map with both halves the same color. A strip of stubble shows where the south half begins.", "The pair follow the break in the field. At the next yard the cut stalks barely cover their toes.", "The fox sets the clerk's map along the break. He follows the clay line with a knuckle."],
+        ["orchard", "The fox's daughter has hauled water out to the field. She comes back carrying a pail that knocks against both knees."],
+        ["drop.80.3.fruit.3", "She takes her father's bread tin out from under a board. The half they wrapped at breakfast is still there."],
+        ["brin.80.3", "The clerk pulls a live shoot from the south strip and sets it by the dead one on his book. Only one has grain."]
+      ],
+      "end": "On the back of the claim the clerk draws the edge of the clay. The line goes down the middle of the acreage."
+    },
+    {
+      "title": "Benches in the Shade",
+      "steps": [
+        ["visit.80.2", "The county chair, a mule named Beth Pell, carries her wash bench out under the awning. She brings three pencils."],
+        ["together", "Pip and Brin pick a low patch of shade beside the bench. Beth moves her chair so the waiting children can sit there too."],
+        ["weave|rest", "A corner of the awning keeps tearing loose. Each time it jerks, the edges of the claims brush Beth's inkwell.", "Fresh binding holds the torn corner. Beth moves the inkwell back into reach.", "Brin settles against the loose edge. Beth pins the claims under a stone in the stillness."],
+        ["drop.80.2.fiber.2", "Beth wants to keep each grower's copy with Nell's until she can look at both. The first pair has already come apart."],
+        ["greet.80.2", "The stoat comes in holding her receipt by a corner. Beth takes the papers first and sets a bowl on the empty bench."]
+      ],
+      "end": "Beth puts one signature over the other and holds them to the light. A thumb mark from the grower's copy shows through both."
+    },
+    {
+      "title": "First Out of the Crop",
+      "steps": [
+        ["greet.80.2", "The clerk reads the short line above the signatures. The bank has first call on grain that comes off the ground."],
+        ["visit.80.3", "The fox's daughter has swept the small harvest into a flour cloth. Her father wants the clerk to feel how little it weighs."],
+        ["sweep|jump", "The scoop is buried in the drift under the empty hopper. A strip of handle is all that shows.", "Brin draws the scoop out through the dust. The girl keeps the cloth shut until the air clears.", "Pip lands on a low tread and jars the scoop free. The girl sets it across the flour cloth."],
+        ["drop.80.3.fiber.1", "The girl has a short length of string for the seed she needs in the spring. It will not go around her father's bundle."],
+        ["visit.80.2", "Beth sets the small bundle next to Nell's sacks. The clerk has a second copy of the line that lists next year's seed."]
+      ],
+      "end": "Beth leaves Nell's signed claims on the board. Nell initials a stay on the failed acres and slides the seed bundle back to the girl."
+    },
+    {
+      "title": "The Same Long Letter",
+      "steps": [
+        ["visit.921.3", "Walt has saved the boy's rubbed cloth over his pit. He says the bank wheels came through with two different carrier names."],
+        ["greet.921.3", "One name is on a waybill from County 80. The other is on a receipt addressed to the storeroom in County 975."],
+        ["shoals|jump", "Walt cannot see the raised stamp from his seat. A spare wheel is hung just above the line of the low window.", "Light runs round the hub and shows the same long letter the boy rubbed into cloth.", "The spare wheel turns on its peg after a landing. Walt catches sight of the long letter above a spoke."],
+        ["drop.921.3.reeds.1", "The soot rubs loose whenever the cloth folds. Walt wants a stay to hold it flat on his old slate."],
+        ["pip.921.3", "He taps once on the rim and then on the mark. Two bills can name different carriers and still send the same wheel."]
+      ],
+      "end": "Walt puts the slate between the bills and ties the stack. So far both papers carry only a sender's mark."
+    },
+    {
+      "title": "A Scale Ticket in Wicker",
+      "steps": [
+        ["visit.15.2", "Clem spreads his wicker book over a bale. One invoice has the same split-star mark as Walt's two freight tickets."],
+        ["weave", "A strand in the sample basket has lifted. Clem picks at the torn end and finds a scale ticket folded under the weave."],
+        ["haul|greet.15.2", "Clem wants to know whether the separate bills bought two loads or just paid for two legs of one trip.", "A returned waybill has a fresh receiver's mark. Clem puts it next to the blank place on the old bill.", "Clem brings his maker's copy out of the drawer. Both charges follow one scale weight on separate lines."],
+        ["drop.15.2.fiber.1", "The sample will go on the wagon as evidence. Clem needs a whole strand in the side where he lifted the scale ticket."],
+        ["brin.15.2", "Clem puts his nail on the receiver's line. The last bay on the load was promised to the kitchen in County 975."]
+      ],
+      "end": "The two charges match one scale ticket. Clem ties a dry copy to the inside of the sample basket where the next maker can find it."
+    },
+    {
+      "title": "A Spoon and a Seal",
+      "steps": [
+        ["visit.80.2", "Ada Pike takes a place at the benches. By the time she has taken out her papers, the boy with the soot cloth is asleep."],
+        ["orchard", "Ada hears him move when somebody says supper. She reaches down and puts the lower end of her apron over his feet."],
+        ["meal|give.80.2", "The chairs stand where the shade is thinnest now. There is still room on the long bench if someone moves the tickets.", "Two portions go out from Ada's hatch. At the bench she lines up the old tickets clear of the bowl rings.", "Ada splits the fruit over a clean paper. The boy keeps the dry half of the sheet for his rubbing."],
+        ["drop.80.2.fruit.2", "Beth asks the nearest child to carry the plate down the bench. The clerk moves the ink before the food comes by."],
+        ["greet.80.2", "Ada compares the freight seal with her kitchen book. She remembers a delivery turned away for want of a receiving name."]
+      ],
+      "end": "Ada leaves her own food ticket on the blank receiver's line. Beth weighs it down with the clerk's pen."
+    },
+    {
+      "title": "One Load in Two Books",
+      "steps": [
+        ["greet.80.2", "The duplicate tickets bear two carrier names. The soot and the scale ticket show they describe the same load."],
+        ["drop.80.2.oil.1", "The side light has gone. Beth wants enough lamp to set both tickets alongside the room receipt without a shadow between."],
+        ["basket|rest", "Beth measures the sample against the stencil on the old papers. The wicker has to sit square for the marks to line up.", "After the pair finish the run, the clerk sets the sample in the same shallow cradle. The marks meet.", "Pip lies alongside the crooked basket. Beth props its base flat with her folded cuff."],
+        ["brin.80.2", "The entry for County 975 says the cargo is in storage. There is a carrier's stamp where the keeper should have signed."],
+        ["visit.80.1", "Nell's driver has a hook under the tarpaulin. He puts the bill for that cargo in the same pocket as the key."]
+      ],
+      "end": "Beth marks the cargo in transit on both tickets. Nell keeps the key while a copy goes out to the only keeper named in the books."
+    },
+    {
+      "title": "The Clean Shelf",
+      "steps": [
+        ["visit.975.1", "The storeroom keeper has gravel in the padlock to keep it from rattling. Bringing supplies used to take both of her sons."],
+        ["greet.975.1", "She opens the door on bare boards. There are no hamper marks in the dust, only grooves from where the shelves stand."],
+        ["drop.975.1.fruit.3", "A girl brings a covered dish out of the room next door. The keeper makes space for it on the end of the bench."],
+        ["sweep|shoals", "A paper tack still hangs in the dispatch box. A scrap of the keeper's old note has caught on the underside.", "Dust clears under the box. The keeper fishes the scrap free with the point of the tack.", "Light finds a thin edge under the box lid. The girl pinches the scrap and lifts it flat."],
+        ["pip.975.1", "The note names the basket maker and its weight. Below them the keeper had left a space for her sons to sign on arrival."]
+      ],
+      "end": "The blank receipt matches Clem's copy. The keeper marks the room empty, puts her key by the door and signs for a load still on the road."
+    },
+    {
+      "title": "A Receipt at Each End",
+      "steps": [
+        ["visit.80.2", "Beth lays out the empty-room receipt in the shade. Nell puts her paw down where the keeper's mark has dried."],
+        ["crossing|together", "The third wagon returns without its wet canvas. The driver has room to take the bank's cargo after it is weighed.", "Brin braces against Pip after the run. The driver asks for the same steady spacing at the scale.", "The monsters brace a plank together. The clerk brings his beam down without jolting the weights."],
+        ["drop.80.1.fiber.2", "The bowls are stacked and the wagon bed is bare. The driver wants cord strong enough to tie the load above the ruts."],
+        ["pip.80.1", "Nell unlocks the yard and gets a fresh dispatch entry for each hamper. The clerk leaves the seed sacks on the bench."],
+        ["greet.80.2", "Clem's copy goes inside the lead basket. Beth leaves the other copy on her bench, open at the keeper's mark."]
+      ],
+      "end": "The third wagon rolls for County 975 with one load and two signed records. A girl keeps the storeroom key in her apron until it comes."
+    }
+  ],
+  "side": [
+    {
+      "title": "A Shallow First Cut",
+      "steps": [
+        ["visit.80.4", "A mole's daughter has sharpened a cutting hook down to a third of its old width. The blade still catches on her apron."],
+        ["sweep", "Dust comes off the bench to show a faint mark where her father used to lay a thumb over the blade."],
+        ["greet.80.4", "He brings a scrap of felt with a fold in it. She sets the hook down and measures how far the felt has to go."]
+      ],
+      "end": "The daughter slides felt over the new edge. Her father hangs the hook low enough for her to reach without walking on the bench."
+    },
+    {
+      "title": "The Last Name on the List",
+      "steps": [
+        ["greet.80.5", "A jackrabbit has made a list of everyone who can sit at her table. She has spelled her new neighbor's name three ways."],
+        ["orchard", "She wants to take out a bowl while she asks. There are two chairs outside and one of them still has a price tied on."],
+        ["drop.80.5.fruit.2", "The good fruit goes into a bowl she has washed twice. A wind curls the bottom of her list toward the ground."],
+        ["brin.80.5", "The neighbor brings her own pencil and a dishcloth. The jackrabbit lifts a corner of the list up against the chair back."]
+      ],
+      "end": "The neighbor writes her whole name and hangs the dishcloth on the spare chair. They eat outside until the room cools."
+    },
+    {
+      "title": "Three Small Ladders",
+      "steps": [
+        ["visit.80.6", "A young ferret builds a ladder for a beetle. By the time he gets the top rung in, the beetle is already on the roof."],
+        ["jump", "A little leap would do the work of all his rungs. He takes the ladder off the wall and looks for a harder place to reach."],
+        ["drop.80.6.reeds.1", "His baby cousin has rolled a marble behind a barrel. The ladder needs one longer rail to reach into the gap."],
+        ["pip.80.6", "The ferret ties the last rung on a slant. His cousin puts both paws over the near end while he lowers the far side."]
+      ],
+      "end": "The marble comes out in a loop on the bottom rung. The beetle flies down and walks under the barrel."
+    },
+    {
+      "title": "The Brush Full of Hair",
+      "steps": [
+        ["visit.80.7", "A shrew has dropped the teeth from her hairbrush into the wash water. She is trying to find them by feel."],
+        ["weave", "Her chosen splinter for a new tooth is as wide as a finger. She pulls off one shaving and compares it to her braid."],
+        ["drop.80.7.fiber.1", "What remains is thin enough to fit. She needs a binding to stop the brush back from splitting under a fresh tooth."],
+        ["greet.80.7", "Her sister brings the tub out into the sun. The missing teeth are caught under a little lip where the handle fits."]
+      ],
+      "end": "The shrew saves every recovered tooth. She keeps the new one in place and packs the others in a twist of newspaper."
+    },
+    {
+      "title": "A Blue Side Up",
+      "steps": [
+        ["visit.80.8", "A small cow has left a cheap blue saucer face down on the fence. Her brother turns it over each time he goes by."],
+        ["play", "The pair's ball has a blue patch and a bare seam. The children count which side comes up after a short roll."],
+        ["brin.80.8", "Her brother brings the saucer near the patched ball. A blue ring is rubbed clear right through to the clay."]
+      ],
+      "end": "They agree to leave the saucer blue side up if there is enough milk for a little to spare. This evening it stays upside down."
+    }
+  ]
+}

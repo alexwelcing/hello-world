@@ -1,0 +1,168 @@
+{
+  "title": "A Fair in Stubble",
+  "county": 15,
+  "main": [
+    {
+      "title": "Down to the Roots",
+      "steps": [
+        ["visit.15.2", "At the hay barn a buyer measures the stubble with his thumb. The stalks hardly reach the first joint."],
+        ["greet.15.2", "Edie Sprat, a stoat who carts hay, has pinned her overdue axle bill to the barn door with a hay fork."],
+        ["give.15.2|sweep", "The buyer walks the yard to count how much his rake can take. Edie sits where the barn wall catches the dust.", "Edie eats the fruit in three bites and wraps the core in the axle bill.", "Brin's tail clears a patch at Edie's feet. A whole wheat crown lies on the boards, roots and all."],
+        ["visit.15.1", "The bill comes due on fair day. Edie points out the field's low end, where the owner's fence has gone slack."],
+        ["pip.15.1", "The soil is a finger lower on the raked side of the fence. A wet sack flaps on the wire by the porch."]
+      ],
+      "end": "Inside the sack is a pinch of grass seed and a wet tag from County 112. The porch keeper spreads both on a plate."
+    },
+    {
+      "title": "How It Held in 112",
+      "steps": [
+        ["visit.112.1", "The tag bears the name of Willa Simm. Her County 112 lane still has fence wire curled around a cottonwood."],
+        ["brin.112.1", "Willa, a mule, fetches a pan of seed saved from the storm. There are flakes of somebody's green roof in it."],
+        ["shoals|orchard", "Willa culls grit from the seeds beside a cracked window. A young mule waits with an empty tin on his knees.", "Willa tilts the light to spot seed hulls among the roofing flakes.", "Willa's boy rolls a fruit to hold the seed cloth flat, then asks if he can eat his paperweight."],
+        ["drop.112.1.reeds.1", "The green roof used to shade her seed trays. Willa starts mending the slats with strips from an old blind."],
+        ["greet.112.1", "Under the window is a strip where grass caught a ridge of silt. Willa presses a heel into it."]
+      ],
+      "end": "Willa marks a wet rag with a straight furrow and folds her seed sample inside. She sends it back to Edie with a sack for sowing."
+    },
+    {
+      "title": "A Pocket for the Seed",
+      "steps": [
+        ["visit.15.1", "County 15 has no stubble deep enough to hide a seed on the knoll. Edie takes Willa's sack down to the ditch."],
+        ["weave", "A reed screen would take the first blow from the road. Edie lays its old stakes along the lip of the ditch."],
+        ["drop.15.1.fiber.1", "The stakes have gone grey but their tips are sound. The porch keeper sorts twine into lengths at the gate."],
+        ["pump|give.15.1", "The tray of test soil is already pulling away from its sides. Edie sets a dipper on the sill.", "Word of Orris's repair comes back with a cart driver. Edie sets out her second water can.", "The keeper halves the fruit and gives Edie the soft side. They save dishwater for the tray."],
+        ["brin.15.1", "Edie has laid the seed out by pinches. The little pile for the knoll keeps blowing back toward the sack."]
+      ],
+      "end": "Edie folds the knoll's seed into a pocket sewn in her cuff. The first pinch goes below the new screen."
+    },
+    {
+      "title": "The Weight of Air",
+      "steps": [
+        ["visit.15.2", "A week later the buyer's man brings a spring scale. Edie asks him to weigh a bundle left from the wheat harvest."],
+        ["greet.15.2", "The hook comes up with three old stalks. The man names a price for the field that barely pays the axle bill."],
+        ["buy.15.2|sweep", "The scale has a groove where the hook rides. A quarter of the last bundle is still sitting in the groove.", "The counter wraps the purchase. Edie keeps the short length of cord to bind her sample.", "The dust clears under the scale. There is an old stamped weight in the sweepings."],
+        ["visit.15.1", "The buyer agrees to pay by the load if the fair scale is used. He wants the ditch cut, too. Edie brings him down."],
+        ["greet.15.1", "Edie shows him the first folded blades behind the screen. The owner's paw goes over the ditch on the sale map."]
+      ],
+      "end": "The buyer gets the upper field. Edie must raise the difference for the ditch strip by sundown on fair day."
+    },
+    {
+      "title": "Bring Your Own Spoon",
+      "steps": [
+        ["orchard", "Edie puts up a fair bill with the gate price left blank. A child asks how much blank costs."],
+        ["visit.15.2", "The barn has cups for drinks and no spoons. A family walks in carrying a good kitchen spoon wrapped in a sock."],
+        ["meal|give.15.2", "A field hand leaves his lunch pail under the bench. Its lid keeps rattling every time somebody shuts the door.", "A carrier from Ada's hatch leaves bowls on the bench. The field hand sets his pail out to take one home.", "The fruit goes into the pail. The field hand holds the lid steady while a pup chooses a piece."],
+        ["drop.15.2.fruit.2", "The cook wants a taste on every plate. Two empty preserving jars stand on the washboard beside a knife."],
+        ["play", "Some children have come in before the judges. They inventory the exhibits and find a ball in a sack of toys."]
+      ],
+      "end": "Every child who helps slice fruit gets to ring the fair bell once. The gate price stays blank."
+    },
+    {
+      "title": "The Wheel Comes Home",
+      "steps": [
+        ["visit.11.2", "The hay cart's fair wheel is at the wheelwright's. Old racers Pru Dart and Sedge Mull stand on either side of it."],
+        ["greet.11.2", "Pru, a hare, says Sedge's lane had a downhill bend. Sedge the badger says every bend looks downhill from second."],
+        ["haul|jump", "The hoop wants setting before fair day. Each racer is waiting to see which of them the other will ask first.", "A freight driver carries the hoop back on his bed. Both racers have to run to keep up.", "The sawhorse rattles when Pip lands. Both racers grab the loose hoop and knock knuckles."],
+        ["shoals", "The rim fits with a shiver of iron. The two agree to finish the work after dark if the bench lamp will burn."],
+        ["drop.11.2.oil.1", "The shop has left one lamp on the bench. Pru slides the wick up with the end of a hairpin."],
+        ["together", "Sedge paints a stripe on each side of the wheel. Pru insists the wheel will have to race against itself."]
+      ],
+      "end": "They make two lanes out of the same wheel track. Their race will be run in turns and judged by a child."
+    },
+    {
+      "title": "Pru Against the Wheel",
+      "steps": [
+        ["visit.15.2", "The rules say the wheel must cross upright. Pru has brought shoes with laces long enough to tie Sedge to a post."],
+        ["greet.15.2", "Sedge brings a stool for the judge. The judge puts it on the finish line and demands to be brought down at once."],
+        ["winbasket|crossing", "The fair starts with a course exhibition. The young judge puts down her pencil to watch how Pip and Brin manage.", "The judge claps hard enough to lose her pencil. Sedge gives her a stub from behind his ear.", "The judge marks where the last attempt ends. Pru promises to keep her own feet on dry ground."],
+        ["sweep", "Pru starts well, then steps on a lace. The wheel overtakes her and rolls into the display of patched drawers."],
+        ["jump", "Sedge takes the lane over a low bale. His wheel keeps its feet, but his hat beats both of them to the finish."],
+        ["pip.15.2", "A pair of patched drawers hangs on the wheel like a flag. The judge draws three lines on the scorecard."]
+      ],
+      "end": "The hat is ruled first across and unable to pay its entry. Pru and Sedge split the ribbon and use it to tie Pru's shoes."
+    },
+    {
+      "title": "A Bid in the Dark",
+      "steps": [
+        ["visit.15.2", "At dusk Edie sets the fair scale on a barrel. The buyer has his rakes lined along the fence with their tines up."],
+        ["lamp|shoals", "The pan has gone grey in the evening light. The wheelwright props the weight beside the smallest fair jar.", "Moth's signal brings the night clerk with his hand lamp. He sets it beside the weight.", "The shoal light catches the rim of the pan. Edie pulls the jar clear so nothing touches the scale."],
+        ["brin.15.2", "The buyer wants his full strip for the price on the ticket. The judge empties her apron on the barrel."],
+        ["visit.15.1", "There are enough shells in fair takings to buy back the ditch. The buyer wants the owner to see the price paid."],
+        ["greet.15.1", "Edie holds out the shells. Pru sets her half ribbon on the sale map, right along the ditch line."]
+      ],
+      "end": "The owner initials the ditch in Edie's name. The rakes take the rest by dark. Sedge fetches a broom for the dirt under the sills."
+    },
+    {
+      "title": "First Rake Wind",
+      "steps": [
+        ["visit.15.1", "The raked ground moves in sheets at ankle height. Dirt from the upper field piles up on the first grass blades."],
+        ["orchard", "The old screen still stands. Edie finds three stakes in the grass holding mud on the side that faces the wind."],
+        ["drop.15.1.reeds.1", "The high end needs a short screen set crossways. Pru measures the gap with her shoe and marks it with a nail."],
+        ["dawn|rest", "Edie presses her cuff shut with a hatpin. The seed for the next clear spell still has a place to wait.", "A pale fan of dirt shows where the new screen has turned the wind.", "From the lee of the porch, the edges of the new screen show where drifting dirt has caught."],
+        ["visit.15.2", "The shop bill is settled. Edie comes back to unpin it and finds the wood behind it paler than the rest of the door."]
+      ],
+      "end": "A nail near the hay fork has worked loose. Edie shakes the old door pocket and hears paper slide behind the boards."
+    },
+    {
+      "title": "Signed for Fruit",
+      "steps": [
+        ["greet.15.2", "Pru and Sedge ease a slat out of the door pocket. What drops through is folded as tight as a flower press."],
+        ["den|weave", "The corner shows a purple stain and a stem flattened into the fold. The paper needs a dry place to open.", "Edie lays the fold flat on a dry board and holds down the corners with spare hinges.", "She lays the fold on a spare strip of dry weave where the little stem won't roll away."],
+        ["pip.15.2", "Pru reads the first line over Edie's shoulder. Each ticket is for fruit somebody took with a promise to pay."],
+        ["visit.15.1", "Edie takes the tickets down to the ditch. The judge's grandmother used to sort mail and knows the writing."],
+        ["brin.15.1", "The old mail sorter rubs dust from the bottom line with her sleeve. She asks the judge to fetch her spectacles."]
+      ],
+      "end": "The sorter reads out County 961. Every note bears the same signature for fruit, so Edie slips the whole bundle into one envelope."
+    }
+  ],
+  "side": [
+    {
+      "title": "A Button Too Proud",
+      "steps": [
+        ["visit.15.2", "Ola Finch brings her best coat to the hay barn. Its one good button catches in the rough door every time."],
+        ["weave", "She measures a loop around a reed. The button stands out so far she could hang a spoon on it."],
+        ["drop.15.2.fiber.1", "Ola cuts a small circle from a flattened sack. A stitch at its rim would hold the button snug against the coat."]
+      ],
+      "end": "She gives the bright button to the children and goes home wearing a sack button that clears the door."
+    },
+    {
+      "title": "The Long Leg",
+      "steps": [
+        ["visit.15.1", "A visitor named Kit Penner props up his milking stool with a letter. One leg has already worn through his address."],
+        ["jump", "He sets the stool on the boards to show how it skates. Every creature he asks says a different leg is short."],
+        ["greet.15.1", "One of the porch boards sags under Kit. He takes the stool to the step and lifts all four paws off the ground."]
+      ],
+      "end": "The stool sits flat on the step. Kit puts the letter back in his coat. He has enough of the address left to send an answer."
+    },
+    {
+      "title": "A Place for the Misses",
+      "steps": [
+        ["visit.15.2", "A shy ferret named Dulcie brings an empty basket to the barn. Its bottom is worn thin from fishing out drops."],
+        ["basket", "Dulcie watches the course with both paws on the rim. She makes a little noise at each piece that gets past."],
+        ["orchard", "She leaves the basket outside when the other children come. Her brother has pinned his winning ribbon above it."],
+        ["drop.15.2.fruit.1", "There is a spare fruit shaped like a boot. Dulcie slips its stem through a gap in the rim to see if it fits."]
+      ],
+      "end": "She hangs the boot in her basket and labels it 'mostly a pear.' The children put their odd specimens beside hers."
+    },
+    {
+      "title": "A Seat on the Road",
+      "steps": [
+        ["walk", "A freight rider stops in the yard with a square of sacking tied over his shoulder. His elbows have worn it thin."],
+        ["trail", "At the next gate he walks beside the load. He heaves the sacking over a nail where the tailboard used to hang."],
+        ["visit.15.2", "The rider comes looking for a strip of padding at the barn. Vesta Pell has kept the corners of an old ticking sack."],
+        ["give.15.2", "Vesta holds the edges while the rider sews. He has to keep stopping to bite the end of his thread clean."]
+      ],
+      "end": "The rider wraps the padding around the nail and sits on the tail of it. Vesta takes the first ride as far as the fence."
+    },
+    {
+      "title": "The Mouse Door",
+      "steps": [
+        ["visit.15.1", "Nim Dobbs leaves the barn cat a dish in the yard. She eats under his feet and leaves his seed tins alone."],
+        ["sweep", "There are new husks in the doorway. Nim finds the crease where the mice have been pulling seeds through a gap."],
+        ["shoals", "He holds his coat to the gap and asks for a light. There is a small scratching sound inside the wall."],
+        ["greet.15.1", "The old porch keeper fetches an empty nail barrel. Nim sets it under the hole and waits in the yard with the cat."]
+      ],
+      "end": "Three mice drop into the barrel. Nim carries it past the cold frame and tips it over in a drift of dead leaves."
+    }
+  ]
+}

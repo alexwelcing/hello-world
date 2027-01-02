@@ -1,0 +1,202 @@
+[
+  [
+    "Bess's leather thimble",
+    201,
+    [
+      "weave",
+      "Bess wraps her thumb in a rag before she stitches her pail strap. The needle goes through both."
+    ],
+    [
+      "fiber.2",
+      "The rag has slipped off. Bess wants to wind a thicker guard over a square of leather."
+    ],
+    [
+      "pip",
+      "The stitch goes through clean. Bess is trying it on the pail with water in it now."
+    ],
+    [
+      "rest",
+      "Her daughter will carry the pail tonight. Bess leaves the thumb guard where she can reach it."
+    ]
+  ],
+  [
+    "Afton at the shelf",
+    202,
+    [
+      "greet",
+      "Afton can reach the school cups on tiptoe. The smallest boy keeps setting his in the dust below."
+    ],
+    [
+      "jump",
+      "They want to see if lifting the shelf high would clear a water spot on the wall."
+    ],
+    [
+      "reeds.2",
+      "Two pegs at a lower height would leave room for the pails. Afton has measured a boy's reach with string."
+    ],
+    [
+      "brin",
+      "The boy has put his cup in with the big ones now. Afton waits to see if he can take it down without help."
+    ]
+  ],
+  [
+    "Ely's cool brick",
+    203,
+    [
+      "shoals",
+      "Ely saves one cool brick for the pantry box. He checks the cracks at night to see where the air gets in."
+    ],
+    [
+      "oil.1",
+      "His lamp runs low before he reaches the bottom joint. He has put a wick aside for the work."
+    ],
+    [
+      "sweep",
+      "Under the brick a line of dirt mounds up where mice have been getting through."
+    ],
+    [
+      "greet",
+      "Ely closes the gap with the brick and sets his milk inside. The mice have left a clean seed on the floor."
+    ]
+  ],
+  [
+    "Sammy's chalk wages",
+    204,
+    [
+      "greet",
+      "Sammy knows how much he ought to earn fetching water. He has written it on a gate where the rain reaches."
+    ],
+    [
+      "reeds.1",
+      "His sister has a dry slat. It needs a reed loop to hang it beneath the eaves."
+    ],
+    [
+      "together",
+      "They both grip the pail handle for one trip. Sammy wants to know how to chalk down the shared work."
+    ],
+    [
+      "give",
+      "Sammy chalks two even marks. His sister tries to fit the first thing they can split between them."
+    ]
+  ],
+  [
+    "Fern's sandy pie",
+    205,
+    [
+      "orchard",
+      "Fern flips a pie crust on the sill. The clean side catches a little drift blowing through a pane."
+    ],
+    [
+      "fruit.2",
+      "She rolls the crust again indoors. Both children will know if the pan goes in lighter than it came out."
+    ],
+    [
+      "sweep",
+      "The sill is white with flour where the sand starts. Her son has a board he can hold over the gap."
+    ],
+    [
+      "pip",
+      "Fern hands out the corner that tore. Her son eats it standing with one foot against the board."
+    ]
+  ],
+  [
+    "Roy's crooked rocker",
+    206,
+    [
+      "reeds.2",
+      "Roy needs a pair of new wedges. A single one under the rocker keeps throwing the seat toward the wall."
+    ],
+    [
+      "play",
+      "The neighbor sends a ball under the rocker. Roy watches which way it runs when he lets up on the seat."
+    ],
+    [
+      "brin",
+      "The ball runs through. Roy's neighbor has been standing a long while with both paws on the sill."
+    ],
+    [
+      "rest",
+      "Roy brings her his mended rocker and takes the kitchen stool. He leans back without looking for the wall."
+    ]
+  ],
+  [
+    "Addie's wagon shade",
+    207,
+    [
+      "trail",
+      "Addie's pail has a warm handle on one side and a cold one on the other. She keeps changing hands."
+    ],
+    [
+      "fiber.1",
+      "One corner of her bonnet has come loose. The sun gets to the skin just above her whiskers."
+    ],
+    [
+      "crossing",
+      "The cart has to turn the narrow way to throw shade over both stools. Addie stands clear of its tailboard."
+    ],
+    [
+      "greet",
+      "She has left room for her brother where the cart stops. He comes down the road holding two wet cups."
+    ]
+  ],
+  [
+    "Sol's bottom bowl",
+    208,
+    [
+      "give",
+      "Sol eats supper out of a cracked bowl so he can lend the sound one when his sister comes by."
+    ],
+    [
+      "weave",
+      "He lays a coarse strip of cloth around the base. It slides whenever he puts a spoon down."
+    ],
+    [
+      "fiber.2",
+      "A loop under the foot keeps the cloth still. Sol wants to bind the ends while the bowl is empty."
+    ],
+    [
+      "greet",
+      "His sister brings soup and looks for the cracked bowl. Sol has put it at her place with its new cloth."
+    ]
+  ],
+  [
+    "Trina's double handle",
+    209,
+    [
+      "basket",
+      "The empty pails stack neatly, but Trina cannot carry both without pinching a finger."
+    ],
+    [
+      "reeds.2",
+      "She wants a crosspiece that will keep the handles apart without making her fingers stretch."
+    ],
+    [
+      "sweep",
+      "The first crosspiece drops below the bench. The pails have left two clean rings among the crumbs."
+    ],
+    [
+      "pip",
+      "Her little cousin picks up the other end of the new bar. Both can carry a pail without touching elbows."
+    ]
+  ],
+  [
+    "Kit's quiet bell",
+    210,
+    [
+      "shoals",
+      "Kit checks the school bell by lamplight. It fell on its side and the clapper rings against the wall."
+    ],
+    [
+      "oil.1",
+      "Lower down there is a second bolt. Kit wants to see all of its threads before he turns it."
+    ],
+    [
+      "jump",
+      "The lower bolt holds. The bell has swung up high enough to catch the edge of the eaves."
+    ],
+    [
+      "greet",
+      "Kit lifts the bell pull off its hook for the boy. The last pail has almost gone around."
+    ]
+  ]
+]

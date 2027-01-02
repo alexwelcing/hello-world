@@ -1,0 +1,202 @@
+[
+  [
+    "Ruth at the stove",
+    101,
+    [
+      "greet",
+      "Ruth holds a cup up to the window. A crack runs from the handle nearly to her thumb."
+    ],
+    [
+      "orchard",
+      "She has one good saucer and a child who still wants a place laid when his father works late."
+    ],
+    [
+      "fruit.2",
+      "One fruit can wait on the saucer. The other would last her through the evening shift."
+    ],
+    [
+      "rest",
+      "Ruth's boy yawns into his good cuff. He leaves the lamp on low so his father can find his place."
+    ]
+  ],
+  [
+    "Merrit's red cuff",
+    102,
+    [
+      "sweep",
+      "Merrit drops a red button between the steps. It was the only one that fit his father's coat."
+    ],
+    [
+      "fiber.1",
+      "The button is safe in his pocket now. The red thread he brought is too short to knot."
+    ],
+    [
+      "pip",
+      "He has sewn the button on where there was never a hole. He needs somebody to hold the coat closed."
+    ],
+    [
+      "play",
+      "Merrit's father hangs it up with the red side out. His little brother tries to button his own coat."
+    ]
+  ],
+  [
+    "Joanie's good pencil",
+    103,
+    [
+      "greet",
+      "Joanie keeps her father's tally pencil in a tin. All the writing on her shopping list is in charcoal."
+    ],
+    [
+      "reeds.1",
+      "The pencil is too short to hold. A reed with an open end might take the last inch of it."
+    ],
+    [
+      "jump",
+      "The bright little pencil rolls onto a high shelf. Joanie can just see the yellow paint from below."
+    ],
+    [
+      "brin",
+      "Her father reads the quiet new line on the list. Joanie put his name down for a birthday pear."
+    ]
+  ],
+  [
+    "Paulie's long buttons",
+    104,
+    [
+      "fiber.2",
+      "Paulie's coat belonged to an otter with much longer arms. Her aunt is ready to take up both sleeves."
+    ],
+    [
+      "den",
+      "The girl wants to see how a sleeve fits when both paws are free to pick things up."
+    ],
+    [
+      "greet",
+      "Her aunt has left room inside the turned cloth for a dry handkerchief. The girl has only a wet one."
+    ],
+    [
+      "give",
+      "Paulie holds her own parcel for the first time. Her aunt keeps both paws to herself."
+    ]
+  ],
+  [
+    "Egbert's wick trimmer",
+    105,
+    [
+      "shoals",
+      "Egbert's lamp dims whenever his son reads the good part. The wick has burned down to a bent nub."
+    ],
+    [
+      "oil.1",
+      "Egbert coaxes the last wet thread out of the tube. The burner is sound and the bottle is empty."
+    ],
+    [
+      "sweep",
+      "The trimmer fell into the hearth. Egbert puts the coals in the iron pan so his son can search."
+    ],
+    [
+      "pip",
+      "The son opens the book at the sooty place in the margin. His father keeps the spare lamp ready."
+    ]
+  ],
+  [
+    "Cora's spoon hook",
+    106,
+    [
+      "together",
+      "Cora cannot fit the spoon behind the kettle. Pip and Brin find a cool patch beside her."
+    ],
+    [
+      "reeds.2",
+      "She needs two slender supports to hold the spoon up like a gate until her brother can find a hook."
+    ],
+    [
+      "trail",
+      "Her brother lent his last hook to a neighbor. The stout spoon leaves a wet line on her apron."
+    ],
+    [
+      "greet",
+      "The neighbor has made a smaller hook from a nail. Cora lets him choose which wall the spoon will hang on."
+    ]
+  ],
+  [
+    "Ibbie's address book",
+    107,
+    [
+      "fiber.1",
+      "Ibbie's address book is coming apart down the middle. Her aunt's page is hanging by one thread."
+    ],
+    [
+      "pip",
+      "The pages are held by a binding now. Ibbie needs a witness to read her aunt's last address aloud."
+    ],
+    [
+      "walk",
+      "There is a gate at that address, though the matching name has been scraped off the board."
+    ],
+    [
+      "give",
+      "The new tenant knows where the aunt moved. She says anybody can use her step while they wait for word."
+    ]
+  ],
+  [
+    "Mora's handcart",
+    108,
+    [
+      "crossing",
+      "Mora has set one wheel of her handcart on a flat stone. She wants to see what a load does on a turn."
+    ],
+    [
+      "reeds.3",
+      "She wedges one corner of the crate and leaves a gap under it for any water that gets in."
+    ],
+    [
+      "greet",
+      "The first load is a borrowed pot. Its owner waits on the step with her apron folded over an arm."
+    ],
+    [
+      "rest",
+      "The cart stands level. Mora wipes grease off her knuckles before the pot's owner calls her in."
+    ]
+  ],
+  [
+    "Nellie and the tin",
+    109,
+    [
+      "orchard",
+      "Nellie can slice three apples with her pocketknife before her brother gets the lunch tin open."
+    ],
+    [
+      "fruit.3",
+      "Today her brother says he is going to get it open first. He wants to fill it himself for their mother."
+    ],
+    [
+      "play",
+      "The latch slips like a ball on a wet board. Nellie finds a dry square of cloth for the boy's palm."
+    ],
+    [
+      "brin",
+      "The tin shuts on the first try. One whole apple sits inside. Neither child wants to cut it."
+    ]
+  ],
+  [
+    "Harlan's wet feet",
+    110,
+    [
+      "trail",
+      "Harlan leaves one set of prints down the middle of the road where the ditch leaks through the bank."
+    ],
+    [
+      "reeds.2",
+      "He wants two dry pieces to hang his stockings on. The wire he used this morning left rust on them."
+    ],
+    [
+      "rest",
+      "Harlan has one dry blanket over his knees. The cat beside him keeps moving until it finds his cold feet."
+    ],
+    [
+      "greet",
+      "The stockings stiffen by the stove. Harlan wants to warm them on his hands before going back out."
+    ]
+  ]
+]

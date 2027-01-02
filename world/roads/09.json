@@ -1,0 +1,167 @@
+{
+  "title": "Change for Seven",
+  "county": 961,
+  "main": [
+    {
+      "title": "To the Lip",
+      "steps": [
+        ["visit.961.1", "A fruit wagon is backing away from the north road. One basket has worn a pale ring on the wagon bed."],
+        ["greet.961.1", "Eda Fenn, a vole who keeps the store, holds a coin over the open till. It rocks on the rim."],
+        ["buy.961.1|sweep", "The fruit has been out long enough for the boards under it to take on the smell of cut apples.", "Eda catches the shell in her apron. The till lid still stands open.", "A strip of sacking lifts. Three more baskets are waiting under the bench."],
+        ["visit.921.1", "The coin goes back north in the driver's glove. A little finger pokes through the other glove."],
+        ["pip.921.1", "At the north yard a stoat counts the returning coins into a cup. Her boy brings out the breakfast pail."]
+      ],
+      "end": "The stoat puts the money back on its shelf. Her boy keeps the pail beside the stove, with its lid up."
+    },
+    {
+      "title": "What Will Fit",
+      "steps": [
+        ["orchard", "The pail has dents where a spoon has gone around it. There is room for a meal at the bottom."],
+        ["give.921.1", "The boy rolls the fruit against his wrist before his mother cuts it. There are two more bowls on the sill."],
+        ["drop.921.1.fruit.2", "She cuts around the bruise and lays that piece on her own plate. The small bowls are still empty."],
+        ["jump|rest", "A loose brick props the stove door. Dust comes down the flue while the stoat coaxes a fire.", "From the high step Pip sees a slat over the flue. The stoat pulls it down with a hook.", "Brin lies by the brick. The stoat steps over him and fits a rag into the draft at the door."],
+        ["greet.921.1", "At the table the stoat takes a folded slip from her cuff. She needs five baskets to open the cookhouse."]
+      ],
+      "end": "The slip is a fruit note for seven baskets, signed in County 15. The stoat offers it to carry back to Eda."
+    },
+    {
+      "title": "The Coin Comes Home",
+      "steps": [
+        ["visit.961.1", "The driver has brought fruit dry enough for the school stove. He asks what he should stack for the cookhouse."],
+        ["brin.961.1", "Eda lays the seven note on her scale. It buys fruit here, but her drawer has no note small enough for change."],
+        ["shoals|weave", "The basket maker's bill hangs off the till on a greasy string. Its bottom corner is buckling.", "Light through the grease shows a second address under the first.", "A fresh tie holds the bill flat. Eda can read the address below the fold."],
+        ["visit.961.2", "The basket maker lives along the yard road. Eda sends the bill back with a question pencilled over the price."],
+        ["greet.961.2", "The maker brings out his copies beside a pile of split wicker. He issued the first notes in County 15."]
+      ],
+      "end": "He sets out two signed notes worth one and four baskets. County 15 has the only book that can cancel and reissue a note."
+    },
+    {
+      "title": "A Basket for Returns",
+      "steps": [
+        ["visit.15.2", "The delivery road to County 15 runs along the fence tops. The maker's book travels inside a bale wrapper."],
+        ["pip.15.2", "A jackrabbit named Clem opens the wrapper. He kept the book dry, but a page was torn out with its binding."],
+        ["basket|sweep", "Below the loose shelf a woven basket holds returns. Loose buckles lie in its shade.", "When the light basket tips, something round knocks against the weave and rolls toward Clem.", "Dust runs out between the strands. Clem sees a bright bow caught where a willow strip has cracked."],
+        ["shoals", "The round thing is a pocket watch small enough to close in a child's fist. Clem turns it over by a black wick."],
+        ["drop.15.2.oil.1", "The lamp shows a chipped star on the back of the watch. Clem brings the seven note up to the glass."]
+      ],
+      "end": "An impression of the same star marks the seven. Clem finds the missing page folded under the watch in the basket lining."
+    },
+    {
+      "title": "Clem's Half of the Bill",
+      "steps": [
+        ["brin.15.2", "The missing page sets out what Eda owes for wicker. Clem runs his nail down to a line already paid in fruit."],
+        ["orchard", "Clem sets the bill by an untasted heel of bread. He skips supper when there is writing to finish."],
+        ["give.15.2", "He pins the corner with a slice of apple. Every basket he signs away comes off the debt Eda owes him."],
+        ["rest|jump", "Clem wants a look at the old impressions under the watch. The high window shade has wound itself shut.", "The room goes still long enough for Clem to set out his good lamp and clean the glass.", "Pip lands against the sill. The loose shade unrolls far enough for Clem to catch its cord."],
+        ["drop.15.2.reeds.1", "Clem ties the returned watch to the book. His one and four are marked with the same star as the seven."]
+      ],
+      "end": "Clem lends the one and four as patterns. He will replace the stoat's seven if she sends it with a receipt for five."
+    },
+    {
+      "title": "Two Piles on a Board",
+      "steps": [
+        ["visit.921.1", "The stoat puts up a board beside the stove. There is a nail for a bill paid and a nail for a bill still due."],
+        ["greet.921.1", "Her boy counts seven stones into a row. His mother draws a line to divide supper from change."],
+        ["drop.921.1.fruit.1|drop.921.1.fruit.4", "Clem's signed patterns lie under two empty dishes. The boy has written a different number on each rim.", "One fruit goes in the little dish. The boy touches the one note and counts four places left to fill.", "Four fruit go in the wide dish. The boy touches the four note and leaves a place for one more."],
+        ["together", "The boy squares the papers together under his paw. His mother leaves the five stones apart from the other two."],
+        ["brin.921.1", "A new two note would let her spend the rest later. She rubs the old fold out of the seven before giving it up."]
+      ],
+      "end": "She sends both patterns with the seven and signs a receipt to be opened when the cookhouse counts five baskets."
+    },
+    {
+      "title": "A Light Under Glass",
+      "steps": [
+        ["shoals", "Clem's return letter has oil soaked into one edge. His lamp gave out before he could put the star on the two."],
+        ["lamp|weave", "Moth Bell has a tin at the switch. The north wind has made a fist of the wick in her signal.", "The signal shows through the dust. Moth pours oil from the tall tin into a flask.", "Moth soaks the new braid in her tin. She wraps the wet wick around a stopper for Clem."],
+        ["drop.15.2.oil.1", "Clem holds the new paper over his lamp to dry. He has drawn a circle around the two so he can find it by touch."],
+        ["greet.15.2", "His watch leaves the same chipped star on the fresh note. On the seven he draws a black line through the star."],
+        ["visit.961.1", "The canceled seven travels with a letter for Eda. Clem has taken five baskets off her wicker bill."]
+      ],
+      "end": "Eda lowers five empty baskets to the floor to be filled. She sets the new two apart in the stoat's own envelope."
+    },
+    {
+      "title": "The Bend at the Spoke",
+      "steps": [
+        ["visit.961.2", "A wheel leans against the maker's fence. The iron rim has worked up a curl sharp enough to cut sacking."],
+        ["crossing|sweep", "The maker has been looking for the knock he hears on a loaded turn. He stands by the hub with a thumb out.", "The wheel bucks under a shifting load. His thumb stops at a spoke that sinks when it comes round.", "Dust lifts from the crooked rim. He finds a line of clean wood where one spoke has been working."],
+        ["weave", "He has a wedge for the spoke. The baskets will need lashing around the rim so they cannot shift into the rut."],
+        ["drop.961.2.fiber.1", "He rubs a finger over a bare spot on the pin and wraps it before he draws the lashing across."],
+        ["pip.961.2", "Eda brings out the five filled baskets. One smells of bruised fruit, and the maker sets it nearest the tailboard."]
+      ],
+      "end": "The wheel makes a whole turn without a knock. Eda ties the receipt packet where the cook can reach it before unloading."
+    },
+    {
+      "title": "A Key at the Gate",
+      "steps": [
+        ["visit.961.1", "Nell Rusk, the bank receiver, waits beside the full wagon. The long marten warms the store key in her palm."],
+        ["greet.961.1", "She asks to see the seven. Eda shows the crossed star and lays the receipt packet against the till."],
+        ["haul|rest", "Nell runs one nail along the canceled note. Outside, a teamster has been sitting on the same rail since noon.", "A freight return rattles past the gate. The teamster stands and catches the swinging latch.", "The teamster hangs his coat over the rail. Its shadow makes a thin strip of shade for Brin."],
+        ["drop.961.1.reeds.1", "Dust keeps lifting the receipt packet. Nell puts a split reed over its fold and asks for a string."],
+        ["brin.961.1", "Nell puts the figures side by side. The wicker bill is five baskets lighter and the till has taken no coin."]
+      ],
+      "end": "Nell lifts the bar from the wagon gate. She asks Eda for chalk and walks once around the load."
+    },
+    {
+      "title": "Two White Marks",
+      "steps": [
+        ["visit.921.1", "At the cookhouse the boy has drawn five squares on a board. His mother has brought the long knife out."],
+        ["drop.921.1.fruit.3", "She fills a shallow pan for the creatures waiting at the stove. The north road is still quiet."],
+        ["give.921.1|play", "The boy lifts his board over his head. He cannot see past it to tell what is moving in the road.", "He lowers the board to hold the apple steady. His mother watches over his shoulder.", "The ball rolls along the fence. He props his board against a post to go after it."],
+        ["visit.961.1", "At the other end of the road, Nell tests the chalk on the patch inside her sleeve. It leaves a clean line."],
+        ["pip.961.1", "Eda gives the stoat's envelope to the driver. Nell crouches by the near wheel and waits for it to stop."]
+      ],
+      "end": "Nell Rusk marks both wagon wheels. The white strokes turn away from the gate, headed north across the road to County 921."
+    }
+  ],
+  "side": [
+    {
+      "title": "A Spring for a Spoon",
+      "steps": [
+        ["visit.921.2", "A field mouse makes a cradle from a drawer. The spring in its rocking foot has come out in his paw."],
+        ["weave", "He searches under the flour tin for something to lash around the foot. The baby pulls at his cuff."],
+        ["drop.921.2.fiber.1", "He fits the cord over the crack and sways the drawer once. The hook keeps slipping toward the floor."]
+      ],
+      "end": "He sets the hook through an old spoon handle. The spoon ticks against the wood each time the baby rocks."
+    },
+    {
+      "title": "Between the Slats",
+      "steps": [
+        ["visit.961.3", "Two sisters have tied a shed shut with a shoelace. A hen and her chicks are working at the bottom slat."],
+        ["sweep", "The smaller sister sticks one paw through. The chicks peck at the dust where she has scratched the board."],
+        ["drop.961.3.reeds.1", "The bigger sister holds a gap open with her heel. She wants a little step the chicks can get over."],
+        ["greet.961.3", "She slides a reed along the sill and waits, still holding the lace up out of reach."]
+      ],
+      "end": "The chicks go over one at a time. The hen takes the long way through the door and steps on the lace."
+    },
+    {
+      "title": "The Painted Comb",
+      "steps": [
+        ["visit.15.1", "A hare named Kit has put half a comb on a stump. Three teeth still have the blue paint his sister laid on."],
+        ["shoals", "The other half fell in the ditch after the wash. Kit has already scratched his wrists in the dry bottom."],
+        ["drop.15.1.oil.1", "He sets a lamp low among the ditch weeds. A little blue tooth catches the light under his shoe."],
+        ["play", "The two halves will never hold together. Kit's sister comes from the yard with both pockets full of ribbon."]
+      ],
+      "end": "She keeps one blue tooth and ties the good half into Kit's fur with ribbon. The ball goes home in his empty pocket."
+    },
+    {
+      "title": "Apron Full of Buttons",
+      "steps": [
+        ["visit.961.4", "A fox named Orla keeps a jar of spare buttons by the gate. A child has bought one with a bright pebble."],
+        ["orchard", "The fox turns the pebble in the sun. The child has another in his mouth and a shirt that hangs open."],
+        ["drop.961.4.fruit.2", "He gives the pebble up for a slice. Orla sorts her largest buttons on the hem of her apron."],
+        ["pip.961.4", "One button is yellow glass. The child has stopped looking at the jar and is watching that one."]
+      ],
+      "end": "Orla threads the yellow button through the shirt with a shoelace. The bright pebble holds her apron down in the wind."
+    },
+    {
+      "title": "The Little Window",
+      "steps": [
+        ["visit.921.3", "A mole named Walt paints barn numbers on a scrap of tin. His granddaughter holds the nails between her teeth."],
+        ["jump", "The shed nails have been pulled out at paw height. She looks up at a narrow bare board above the door."],
+        ["greet.921.3", "Walt sets the tin against the board. There is a gap above it that lets a strip of sun reach his cot."],
+        ["drop.921.3.reeds.1", "He wants a blind that can roll up. His granddaughter holds the tin steady while he checks how much it covers."]
+      ],
+      "end": "She nails the number below the gap. The first clear strip of morning will still fall across Walt's pillow."
+    }
+  ]
+}

@@ -1,0 +1,170 @@
+{
+  "title": "The Weight of a Name",
+  "county": 975,
+  "main": [
+    {
+      "title": "Half a Harvest",
+      "steps": [
+        ["visit.975.1", "The new load comes off at County 975. The keeper counts each hamper and signs Gert’s copy before opening the old claims."],
+        ["greet.975.1", "The rubbing shows the same broken stamp on both freight routes. A red pencil divides the fields along the ridge."],
+        ["trail|sweep", "A fawn walks the tribunal clerk's old path. He stops at the ridge where the pencil line ends.", "The next yard has a young strip by its wall. Across the ridge the old planting lies bare.", "A tail clears the upper step. A dry wheat root lies in the dust with its seed still on."],
+        ["visit.975.1", "The clerk's tally says half the ground won't bear this year. The store charged some farms for seed twice anyway."],
+        ["brin.975.1", "The third wagon's driver, Gert Moss, lays both freight slips side by side. She needs the store's counterfoils."]
+      ],
+      "end": "The clerk weighs the two slips down with the same iron weight. The store book, which should hold the stubs, is gone."
+    },
+    {
+      "title": "The Last Shelf",
+      "steps": [
+        ["visit.975.1", "Storekeeper Tern Vale, a magpie, has left his shelves bare enough to show each pale circle where a tin stood."],
+        ["orchard", "A girl stands at the counter with a jar. She had been told there would be drippings if she came early."],
+        ["meal|give.975.1", "Tern checks beneath the counter without bending his head far enough to see. The girl holds the jar up again.", "The girl brings her jar out to Ada's carrier. A scoop of stewed fruit leaves a warm ring on the glass.", "Tern sets the fruit in the jar. The girl screws the lid on loosely so it won't bruise."],
+        ["drop.975.1.fruit.1", "One shelf still has a dividing board. Tern sets the girl's jar where nobody can take it for store stock."],
+        ["jump", "The shelf near the floor is scuffed across the back. From higher up, a strip of faded paint shows behind it."]
+      ],
+      "end": "Tern slides out the last shelf. It is the store sign, turned painted side down. Pages rustle between its boards."
+    },
+    {
+      "title": "A False Bottom",
+      "steps": [
+        ["shoals", "Tern holds the sign with the sharp edge up. His old store hours are showing through a thick layer of flour."],
+        ["drop.975.1.oil.1", "The girl with the jar offers the store lantern. It hangs over the sign from a hook bent down out of the jamb."],
+        ["sweep|rest", "A nail has lifted in the damp. Tern puts his thumb under the edge and waits for the board to settle.", "Dust slips out in a white seam. Tern spots the loose nail and eases it up with the edge of a spoon.", "Tern stops pressing on the nail. When his paws quit shaking, the girl lifts the loose edge with a spoon."],
+        ["pip.975.1", "The old book comes free without its cover. Two copies of the same route are nested inside the back page."],
+        ["greet.975.1", "Tern wipes flour from his signature. A little space at the bottom shows where the other carrier was due to sign."]
+      ],
+      "end": "Tern hid the book when he sold the fittings to pay the clerk. The clerk takes out her pay slip to mark the day it went in."
+    },
+    {
+      "title": "Open the Account",
+      "steps": [
+        ["visit.975.2", "The clerk borrows a desk at the survey office. Tern has lined the slips up by date. The farmers know them by gate."],
+        ["greet.975.2", "On the sheet one stroke stands for two journeys. The clerk needs a carrier and a farmer beside the same account."],
+        ["haul|brin.975.2", "The clerk opens the book flat and puts a fresh sheet under the first claim. One copy must stay with the growers.", "A freight clerk brings a current waybill. Tern matches the old stubs to the boxes on the new slip.", "A farmer unfolds her own receipt at Brin's feet. Tern matches its torn edge to the stub in the book."],
+        ["weave", "There are loose copies enough to stick to a damp sleeve. The clerk leaves a pair of ties beside the desk."],
+        ["drop.975.2.fiber.1", "The clerk fastens each receipt to its corrected account. Tern leaves his own first copy right on top."],
+        ["visit.975.1", "The farmers queue where the flour tins used to be. An old ewe watches for her farm number to clear the doorway."]
+      ],
+      "end": "One copy travels with each household. The clerk strikes the extra journey from the store book and leaves the paid freight leg visible."
+    },
+    {
+      "title": "What Went Out Dry",
+      "steps": [
+        ["visit.975.2", "Two narrow slips have no crop claim under them. Both authorize the release of seed someone else already paid for."],
+        ["greet.975.2", "Wheat is written in blue pencil. Folded into each slip is red thread snipped from the seam after weighing."],
+        ["basket|play", "Tern's daughter has seen the slips before. She says a man kept the matching tags in something that would roll.", "She fetches a bushel basket and shakes the loose hoops. A seed tag rattles to the bottom.", "She takes a child's ball from a hollow tin. A seed tag is stuck to the inside with old paste."],
+        ["visit.975.1", "Tern is packing the sign clear of the wall. The tag is marked for a second weighing down the road in County 501."],
+        ["brin.975.1", "Gert holds up a dry box for the papers. The clerk asks her to take the two slips to the families who own the seed."]
+      ],
+      "end": "The last two red-stitched sacks were carried off the store books as seed. Gert packs their slips above the wagon springs."
+    },
+    {
+      "title": "Weight Off the Springs",
+      "steps": [
+        ["visit.975.1", "The third wagon stands a finger lower on one side. Gert thinks the old brake block has shifted under the hamper."],
+        ["weave", "She sets the paper box down in the dry. Cal's drawing gives the right height for the corner that settles first."],
+        ["drop.975.1.fiber.1", "The cleat is sound. The hamper strap has worn nearly through where it runs against the tail gate pin."],
+        ["buy.975.1|jump", "The store has no food to spare. The yard keeps tools for the families still hauling their own loads.", "Gert puts the wrapped purchase beneath the seat. Tern holds up the hamper while she reties it.", "Pip springs up beside the bed. The jolt shows where the loose hamper rocks against the gate."],
+        ["trail", "Gert marks the spring with chalk and lets the wagon roll to the next gate. She keeps one eye on the new strap."],
+        ["rest", "At the gate the chalk lines meet and the paper box lies flat. Gert wants to see them stay that way after a stop."]
+      ],
+      "end": "The strap holds on the second roll. Gert wraps the chain on the gate pin so the next rattle will mean something new."
+    },
+    {
+      "title": "Take the Inside Track",
+      "steps": [
+        ["visit.975.2", "The survey clerk circles a dry crossing. A man just in from there stands on sacking until his socks quit dripping."],
+        ["greet.975.2", "He says the water has cut the side nearest the fence. The third wagon can still pass with its bed emptied."],
+        ["crossing|jump", "Gert stands at the near bank. The ledge she is looking for goes out of sight below a notch in the grass.", "The far wake shows a patch of firm stone. Gert follows it with her eyes back to the bend.", "From the upper bank the notch lines up with a ripple. Gert marks the turn before she climbs down."],
+        ["together", "The farmers carry the papers high and walk ahead. Gert needs a second pair of eyes beside the downhill wheel."],
+        ["crossing", "The axle goes under to the hub. Gert feels the brake through her glove and asks the bank party to keep the rope slack."],
+        ["visit.501.7", "The far track climbs toward County 501. Gert keeps the wagon walking until the last water runs out of the hubs."]
+      ],
+      "end": "The third wagon stops on dry ground at Farm 7 with four wheels and the gate still pinned. A Tan child brings a rag for the hubs."
+    },
+    {
+      "title": "Where the First Went",
+      "steps": [
+        ["greet.501.7", "The Tan child points to the shed where her family's seed used to sit on two bricks. Only the bricks are there."],
+        ["orchard", "She brings her tin cup out beside the south wall. The line she marked for drinking water is still inside."],
+        ["drop.501.7.fruit.2", "Her family worked past their usual meal yesterday. Two thin clean furrows run from the wall to the end of the yard."],
+        ["pump|give.501.7", "The child's cup will do for the row ends, she says. Her aunt leans down to see where the last row ends.", "Word of Orris's repair brings the aunt down with a pail. The child saves her own cup for a drink.", "The aunt cuts the fruit on the step. The child sits beside her with the cup between her paws."],
+        ["pip.501.7", "The child fetches a snip of red seam from under the brick. Her aunt takes out the empty sack to match it."]
+      ],
+      "end": "The first of the two sacks went into the Tans' south strip at Farm 7. The empty sack has their second weighing tag."
+    },
+    {
+      "title": "Where the Second Went",
+      "steps": [
+        ["visit.501.4", "The second sack came through the washhouse loft. Its number is pencilled onto a curl of dry soap near the sill."],
+        ["brin.501.4", "The sorter has the grower's mark for it. She sets out two little cloths for the half loads taken from the loft."],
+        ["drop.501.4.reeds.1", "One cloth hangs loose from a broken clip. The sorter wants the marks dry and flat enough to travel with the paper."],
+        ["shoals|sweep", "The grower's mark has a stroke through it. The sorter tips the cloth toward the window.", "Low light shows a second line stitched into the cloth. The sorter sets the two halves together.", "The thin dust on the back comes away. The two halves carry one name on opposite sides of the seam."],
+        ["visit.501.1", "Both half loads went to the low field behind the first farm. The grower has marked two planting days on the fence."],
+        ["greet.501.1", "Two rows near the fence show a fold of fresh soil. The grower takes a red seam from his seed barrow."]
+      ],
+      "end": "The second sack went into the first farm's low field, half at a time. Ada's porter takes both sowing slips to the wire."
+    },
+    {
+      "title": "Paid Word by Word",
+      "steps": [
+        ["visit.501.1", "The porter comes back from the wire with dust on his cap and no paper. The telegraph clerk couldn't read the return address."],
+        ["brin.501.1", "The store book's correction has an address the clerk can read. Gert spreads it beside the two weighed seed slips."],
+        ["lamp|shoals", "A light goes out at the siding. The porter has set his satchel on the step but keeps the slips under his cuff.", "Moth's lamp comes up. The porter sees the signal from the road and picks up his satchel.", "The shoal light catches the post cap. The porter takes his satchel round by the dry walk."],
+        ["drop.501.1.oil.1", "A late clerk tends the light above the hatch. There is room on the ledge for a wire when it comes."],
+        ["greet.501.1", "The telegraph boy runs up with a yellow fold under his cap. Gert waits for him to get his breath back."]
+      ],
+      "end": "Ada's telegram reads 'SPRING PLANTING BEGUN.' Gert sets it on the bench and takes a rack of empty seed barrows off the wagon."
+    }
+  ],
+  "side": [
+    {
+      "title": "The Shop Window",
+      "steps": [
+        ["visit.975.1", "A weasel called May Pipp marks her height on the shop window. The line from last year is still there in wax."],
+        ["jump", "She borrows a crate to stand nearer the top. In the clean part she can see the reflection of her aunt behind her."],
+        ["greet.975.1", "Her aunt works a lock of hair out from under May's cap. May pulls the cap down to make sure it counts."]
+      ],
+      "end": "The new mark is scarcely higher. May writes the date beside it anyway. Her aunt leaves the crate by the window."
+    },
+    {
+      "title": "A Collar in the Dust",
+      "steps": [
+        ["visit.975.2", "A coyote named Merit tips a box of survey pegs onto the bench. There should be a spare buckle under the pegs."],
+        ["sweep", "Her little brother needs the buckle for his first good collar. He has already painted his name inside it."],
+        ["weave", "The old buckle has lost its tongue. Merit slips a narrow piece of fresh stock through the empty loop."],
+        ["brin.975.2", "The new tongue holds when the boy sucks his chest in. He breathes out and asks Merit to loosen it by a hole."]
+      ],
+      "end": "Merit saves the broken buckle in her pocket. Her brother makes the long way home so the teacher can see his collar."
+    },
+    {
+      "title": "Sideways Skittle",
+      "steps": [
+        ["visit.975.1", "A child has borrowed six empty bottles. Only one will stand up on the porch without a wedge under it."],
+        ["play", "The ball gets halfway down the porch and turns for the road. The child puts his fingers in every hollow in the board."],
+        ["greet.975.1", "The neighbor lends six flat buttons, each a different thickness. The child puts one under the ball first."]
+      ],
+      "end": "The bottles win their first round. The child moves the start mark sideways and hits one just before the supper call."
+    },
+    {
+      "title": "The Cool Ledge",
+      "steps": [
+        ["visit.975.1", "Eve Noll brings her Sunday cup to the well shelf. The shelf is warm where the wood has lost its paint."],
+        ["shoals", "She remembers drinking out of a jar with a wet wrapping. The cup is too small to wrap in her good apron."],
+        ["drop.975.1.reeds.1", "Eve pulls a damp strip of towel through a narrow loop. The towel stays put while she lifts the cup."],
+        ["rest", "She takes a drink with both paws. A neighbor has brought a jug and waits to see whether the towel will fit."]
+      ],
+      "end": "Eve leaves the loop tied round the jug. She carries the cup home dry so her grandson can use it without wetting his coat."
+    },
+    {
+      "title": "A Button on the Wire",
+      "steps": [
+        ["visit.975.2", "Fen Olm, a rabbit, wears one suspender pinned with wire. He says the missing button should be somewhere under the desk."],
+        ["jump", "A glint by the foot of the desk turns out to be an old penny. Fen lets the smallest child crawl in after it."],
+        ["drop.975.2.fruit.1", "The child finds the button too. Fen turns it over against the fruit and sees it came off a better pair of trousers."],
+        ["pip.975.2", "Fen takes the wire out of his suspender and passes it twice through the lost button so the owner can spot it."]
+      ],
+      "end": "The button waits on the wire over the desk. Fen goes home holding up his pants with the hand that used to carry the box."
+    }
+  ]
+}

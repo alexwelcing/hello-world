@@ -8,6 +8,7 @@
 #include "market.h"
 #include "caravan.h"
 #include "household.h"
+#include "letters.h"
 
 // One list is shared by the codec and checkpoint mismatch reporter. Wire fields
 // have fixed widths. Their order must stay frozen for save version 1.
@@ -89,6 +90,7 @@ typedef struct {
     Market market;
     Caravan caravan;
     Households homes;
+    Post post;
     Atlas atlas;
 } Garden;
 #undef DECLARE

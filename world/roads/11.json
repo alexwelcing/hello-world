@@ -1,0 +1,170 @@
+{
+  "title": "The Third Set of Tracks",
+  "county": 420,
+  "main": [
+    {
+      "title": "One More Team",
+      "steps": [
+        ["visit.420.1", "At Black Mesa the yard ends in two long ruts. A third pair stops short under a wagon with its wheels off."],
+        ["greet.420.1", "The bank can release both working wagons. Nell's form asks for first call on the next crop in the same breath."],
+        ["brin.420.1|pip.420.1", "The former wagon crew meets at the bench. Cal Hobb, a tortoise, puts an empty axle box in front of Pip and Brin.", "Cal gives Brin the round end to hold. It leaves a black circle on the bench.", "Cal gives Pip the square end to hold. A ring of old grease sticks to the wood."],
+        ["jump", "Cal says a running board ought to carry a courier at a leap. He's got his old one laid across two bricks."],
+        ["greet.420.1", "Gert Moss, a fox, holds up a board covered with old freight stamps. She says it was always the lucky side."]
+      ],
+      "end": "Cal and Gert agree to rebuild their wagon if somebody young can climb it and somebody old can make it stop."
+    },
+    {
+      "title": "Call It a Bench",
+      "steps": [
+        ["visit.420.1", "Nobody in the crew will say the word wagon until both axles are under it. Gert has been calling it a bench."],
+        ["orchard", "Sol Datch, the crew's toad carpenter, turns an empty paste jar out on the bench. Three screws tumble into his lap."],
+        ["drop.420.1.fruit.2", "Sol used to set oak after supper. Before he opens the oak pile now, he sets three plates around the paste jar."],
+        ["sweep|give.420.1", "Gert asks to see the old brake shoe. Sol is sitting on it with his eyes closed and one paw in his saucer.", "The cleared bench makes room for Sol's plate. He shifts the brake shoe out from under his hip.", "Sol puts the fruit in his lap and slides the brake shoe across without getting up."],
+        ["pip.420.1", "Sol runs a nail down the brake shoe and listens. The nail vanishes into a seam at the heel."]
+      ],
+      "end": "Sol makes a pattern from the sound part and sets the split shoe beside his plate. In his sleep he still reaches for it."
+    },
+    {
+      "title": "Oak and Ash",
+      "steps": [
+        ["visit.11.2", "Gert brings the old axle ends to the wheelwright. Each is wrapped in a sock. She has marked which foot goes where."],
+        ["greet.11.2", "There is enough seasoned wood for new axles. The shop can spare it if the crew binds and fetches the offcuts."],
+        ["weave", "The offcuts are too short for wheels and just long enough for a stove. The shop hand puts them up on the horse."],
+        ["drop.11.2.fiber.1", "The old cord parts where it rubs a sharp corner. The offcuts spill flat on the dusty boards."],
+        ["buy.11.2|jump", "Gert has the pattern she needs. The shop hand has set a spare strip on the horse to see how it bends.", "The shop folds the bought piece in paper. Gert tucks her pattern under the same twine.", "Pip's landing makes the strip hum. The shop hand turns it over to show Gert the grain."],
+        ["visit.420.1", "The shop sets the new axles aside for the crew. Gert carries the empty socks back to the bench in her pocket."]
+      ],
+      "end": "Sol finds his old auger in a crate he marked for sale. Gert tears the price off with her teeth and sets him a place."
+    },
+    {
+      "title": "The Unlucky Fourth",
+      "steps": [
+        ["shoals", "Cal won't put the fourth wheel on while anyone is counting. Gert waits for evening and runs a cloth over the hubs."],
+        ["drop.420.1.oil.1", "The bench lamp burns low. Cal can't see the thin line where an old hub split and was once bound in iron."],
+        ["weave|rest", "The good wheel is propped against the wall by its broken mate. Both cast the same shadow across the bench.", "Cal uses a scrap of the weave as a shim until the older wheel stops leaning into the good one.", "Cal sets both wheels down with the faces up. Sitting beside them gives him a look at the split."],
+        ["visit.420.1", "Cal leaves the split wheel out of the set. The clean rim from the shop is the same width but carries no freight marks."],
+        ["greet.420.1", "Gert leaves a saucer on the bench with the old wheel's iron nails in it. Sol brings over the mallet."]
+      ],
+      "end": "The new rim gets one square nail from the old wheel in its hub cap. Nobody counts the wheels as they lower the wagon."
+    },
+    {
+      "title": "Foot to Board",
+      "steps": [
+        ["jump", "Pip clears the practice brick but clips the board on the way down. Cal brings a second brick and stacks it crooked."],
+        ["together", "Brin approaches from the high side. Gert sets the bricks the other way to give Pip the same chance."],
+        ["sweep|play", "Sol puts chalk on the edge of the board. He wants to see what strikes it before he changes the height.", "The loose chalk goes out in a fan. A fresh pale mark shows on the end of a tail.", "The ball bounces off the lower brick. Sol sees how much room the board leaves underneath."],
+        ["visit.420.1", "The running board fits one hole lower. Gert drills it there and asks for a dry run before Sol puts away the auger."],
+        ["jump", "A fresh chalk line crosses the board. It should come back on a sole this time. The wheels are still blocked."],
+        ["brin.420.1", "Gert turns the board over to bring the old freight stamps down where a jump won't wear them off."]
+      ],
+      "end": "Brin leaves a new print on top. Gert keeps both holes in the iron so the next courier can set it to suit their own legs."
+    },
+    {
+      "title": "A Roll Without Cargo",
+      "steps": [
+        ["visit.420.1", "Cal keeps his gloves in the wagon brake box. The lining is a letter from the last spring he drove a full route."],
+        ["drop.420.1.reeds.1", "Gert lays two reed markers along the yard. Cal asks for a third where he used to begin taking up the slack."],
+        ["pump|greet.420.1", "Cal works the brake while the other two rock the bed. The empty washing basin jumps against the gate.", "Orris brings water back to the pump. Gert wets a cloth and wipes out the grit that fell in the basin.", "Cal shows the yard keeper the brake linkage. The keeper wipes grit from the basin and holds it still."],
+        ["trail", "For the first roll Gert chooses the short lane between farms. Cal sits beside her with the gloves in his lap."],
+        ["rest", "The new shoes smoke faintly at the far gate. Cal waits a full minute before trying to get down."]
+      ],
+      "end": "Cal gives the gloves to Gert. He stays on the seat a little longer and tells Sol how straight their tracks look from up there."
+    },
+    {
+      "title": "The Chalk Cargo",
+      "steps": [
+        ["visit.420.1", "Nell's sample contract remains under the bench weight. Gert sets an empty waybill over it to see what shines through."],
+        ["brin.420.1", "A grower wants a freight price before harvest. He brings sacks of local chalk to stand in for the weight of grain."],
+        ["haul|basket", "The sacks will tell them how the bed rides. Gert has a sketched route and no settled charge for the first load.", "A driver comes through with a paid waybill. Gert copies the weight he carried beside the sum he earned.", "A laden basket pulls to one side. Gert marks two places on the bed for the heaviest sacks."],
+        ["drop.420.1.fiber.1", "The borrowed chalk will go back as lumps if they can keep the sacks tied. Gert tests the corner rings one by one."],
+        ["greet.420.1", "The grower sets down a shell for the test. He wants his payment on a slip he can carry home to his family."]
+      ],
+      "end": "Gert puts the shell in a match tin and writes 'for carriage' on the slip. The blank for the next crop stays empty."
+    },
+    {
+      "title": "The Fast Part",
+      "steps": [
+        ["visit.420.1", "The chalk load heads for a low crossing. Cal sees the first wheel take a rut and pushes both his feet against the floor."],
+        ["jump", "The wagon lurches. A sack leans against the tail gate. From the low board a courier can see the pin walk up its slot."],
+        ["sweep|jump", "Chalk spills along the track. Gert pulls up on the reins and calls for room to bring the wheel around the washout.", "Brin clears loose chalk off the narrow ledge. Gert sees its edge and puts the wheel inboard.", "Pip clears the spilled sack. From the other side, a scrape on the stone shows where the wheel has room."],
+        ["crossing", "Beyond the washout a fast tongue of water makes the far turn look closer than it is. The downhill wheel lifts."],
+        ["visit.420.1", "The shafts come level on the far apron. Gert brings the load back by the longer hill so Cal can feel the brake hold."],
+        ["greet.420.1", "Sol kneels at the axle end. Gert keeps her paws on the rail until he gives the iron one small tap."]
+      ],
+      "end": "The axles are cool. Chalk clings to three wheels. Cal takes the loose gate pin to a smith for an eye and chain."
+    },
+    {
+      "title": "First Carriage Paid",
+      "steps": [
+        ["orchard", "The grower comes back with a real load. The crate lid is sprung and there is a child walking beside it without a lunch."],
+        ["give.420.1", "A small paw slips through the slat. The child tries to hold the lid down from below while Gert reties it."],
+        ["lamp|shoals", "A clerk waits up to see whether the old wagon arrives. From the bench the dark looks solid enough to lean on.", "Moth's signal lights the siding. The clerk walks out with his book when he hears the wheels.", "A light from the shoals sits low on the bench. Sol can make out the clerk's pencil marks under it."],
+        ["pip.420.1", "The clerk has marked the first payment as an advance. The grower puts his earlier slip beside the open book."],
+        ["drop.420.1.fruit.1", "The child sorts a bruised fruit into a spare tray. Gert puts a good one next to it for the walk home."]
+      ],
+      "end": "The clerk heads the new page 'Carriage paid.' The grower folds his slip small enough to fit the match tin."
+    },
+    {
+      "title": "At the Tideway",
+      "steps": [
+        ["greet.921.1", "Gert brings fruit to the cookhouse on the high track. The stoat counts out carriage from her pot money."],
+        ["visit.420.1", "Gert leaves the change and a paid slip with the stoat. Back at Black Mesa she asks Cal to draw his old routes."],
+        ["den|rest", "Cal's wrists shake when he tries a straight line. He puts the pen down and asks for a place to finish the map.", "Sol finds a board just wide enough to rest the map and both of Cal's elbows.", "Cal comes back to the bench with his sleeves rolled and the map tucked flat."],
+        ["brin.420.1", "One of Cal's routes ends at a tideway landing. He has put a square there for a cookhouse with room for freight."],
+        ["crossing", "The map gives the slow route across. Its wet corner has parted along the fold where the return fare was written."],
+        ["visit.420.1", "On the landing side of the fold, Gert makes out an address. Cal fishes in his glove for the old receipt."]
+      ],
+      "end": "The receipt names County 379, Farm 3965. Cal puts it with the map and ties the pair to the wagon rail where the new courier can reach."
+    }
+  ],
+  "side": [
+    {
+      "title": "The Empty Fender",
+      "steps": [
+        ["visit.420.1", "Dora Ebb brings an old fender in a sack. She used to take it off to fit her wagon through the garden gate."],
+        ["sweep", "It holds a whole season's dust. Dora keeps feeling under the lip for an iron pin she hasn't seen since spring."],
+        ["greet.420.1", "The yard keeper finds two initials on the square head of a pin. Dora turns it over to remember whose they are."]
+      ],
+      "end": "She takes the pin and leaves the fender to catch rain under the bench. The pin has her sister's initials."
+    },
+    {
+      "title": "What the Bench Hears",
+      "steps": [
+        ["visit.420.1", "Teal Brack puts his bad ear to the bench. He says this is where he used to hear the boys racing over the boards."],
+        ["jump", "He closes his eyes when the shadow moves. His good ear turns toward the porch and the other stays on the wood."],
+        ["pet", "Teal opens his eyes at the landing. He moves his cane from the near end of the bench to his lap."]
+      ],
+      "end": "Teal leaves a wide space for a visitor beside him. He keeps his eyes shut to feel the next footfall through the wood."
+    },
+    {
+      "title": "The Perfect Crate",
+      "steps": [
+        ["visit.420.1", "River Finch has made a handsome square box. Only her old hen will fit in it and the hen refuses to go."],
+        ["orchard", "She sets the lid sideways on the top so a little sun can get in. The hen settles down in the sun outside."],
+        ["drop.420.1.fruit.2", "Finch tries holding the lid over the hen for shade. Two fruit go in on a bed of straw to give the box another use."],
+        ["greet.420.1", "The yard keeper puts a finger to the lid and shows that it can be stood up on the back as a small sign."]
+      ],
+      "end": "Finch sells fruit from the box. The hen digs a hollow under it, where every buyer has to wait for her to move."
+    },
+    {
+      "title": "Wheel in the Will",
+      "steps": [
+        ["visit.420.1", "Ot Gorse brings his executor a wagon wheel and a sealed envelope. He says he is tired of walking around both."],
+        ["rest", "They take turns sitting beside the wheel. The executor holds the envelope out until Ot takes it back."],
+        ["play", "A child rolls a ball through the spokes. Ot reaches down to roll it back and sees a good place for a hinge."],
+        ["brin.420.1", "Ot takes the envelope inside for scissors. The child pulls the wheel upright beside the gate to try its fit."]
+      ],
+      "end": "Ot makes a gate for the child's play yard. His executor goes home with the envelope, now full of bent nails for the scrap bucket."
+    },
+    {
+      "title": "A Bell Under Sacking",
+      "steps": [
+        ["visit.420.1", "Juna Reed lays a wrapped bell beside the scale. She used it to call road crews in when the wind wouldn't carry a shout."],
+        ["shoals", "The dull bell mouth shows one clean arc. Juna looks for enough light to see if the crack runs through to the top."],
+        ["drop.420.1.oil.1", "Juna sets the bell by the bench lamp. A string still hangs where the old iron tongue came loose."],
+        ["greet.420.1", "The yard keeper ties a nail to the end of the string. Juna turns her head and waits with a paw on the bell."]
+      ],
+      "end": "She hangs the bell by the water shelf. A tap brings someone as far as the yard for a drink and a few minutes off their feet."
+    }
+  ]
+}

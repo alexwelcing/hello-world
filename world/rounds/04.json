@@ -1,0 +1,202 @@
+[
+  [
+    "Millie's drying line",
+    401,
+    [
+      "reeds.3",
+      "Millie is too short to reach the drying line now her mother has moved it uphill from the ditch."
+    ],
+    [
+      "jump",
+      "Her cousin wants to see how high the line bobs with a load. He has an old sheet to try."
+    ],
+    [
+      "greet",
+      "One strip can hang lower without dragging. Millie stakes it out at the height of her shoulder."
+    ],
+    [
+      "give",
+      "Her mother comes out with a basket of wet things. Millie wants her to sit on the step for the first load."
+    ]
+  ],
+  [
+    "Edna's patched elbows",
+    402,
+    [
+      "fiber.2",
+      "Edna turns both sleeves inside out for the patches. One elbow has all but worn through to the skin."
+    ],
+    [
+      "weave",
+      "The good sleeve came off an apron. Edna wants to bind the place where its pocket tore out."
+    ],
+    [
+      "greet",
+      "Her father says the patch will make rubbing harder. She puts a pail on her arm to see where it lands."
+    ],
+    [
+      "rest",
+      "The pail rests on her knee now. Edna leaves the patched sleeve in his reach while she closes her eyes."
+    ]
+  ],
+  [
+    "Solly's bread pennies",
+    403,
+    [
+      "orchard",
+      "Solly washes three pennies each night. His mother says the baker can still read the green one."
+    ],
+    [
+      "fruit.2",
+      "The baker has a short loaf waiting. Solly would like his mother to have fruit with her share."
+    ],
+    [
+      "walk",
+      "He carries the loaf home in his apron. The old field gate makes a good shelf while he opens the latch."
+    ],
+    [
+      "brin",
+      "Both chairs are close to the stove. Solly wants the small crust because it will stay crisp."
+    ]
+  ],
+  [
+    "Idris and the spare heel",
+    404,
+    [
+      "sweep",
+      "Idris finds boot nails near the wet step. His brother's heel has picked up a knock."
+    ],
+    [
+      "reeds.2",
+      "A short strip in the heel can keep the leather level while Idris works the nails out."
+    ],
+    [
+      "greet",
+      "Both boots stand upright again. His brother has been walking on one sock while the work dries."
+    ],
+    [
+      "trail",
+      "They go as far as the spare well and back. Idris listens for a knock all the way up the lane."
+    ]
+  ],
+  [
+    "Merle's cut paper",
+    405,
+    [
+      "shoals",
+      "Merle has to count the pins in the ticket by feel. One has gone straight through the price."
+    ],
+    [
+      "oil.1",
+      "A little clean oil could keep the lamp steady while she picks out the pin that went through the price."
+    ],
+    [
+      "pip",
+      "The price can be read now. Merle has scribbled the money she actually gave beside the printed number."
+    ],
+    [
+      "give",
+      "Merle wants the washer to compare the two while there is food on the bench and time to count it over."
+    ]
+  ],
+  [
+    "Agnes and the cold sheet",
+    406,
+    [
+      "together",
+      "Agnes's sheet is stiff with starch. Opposite corners have to stay flat if the fold is to take."
+    ],
+    [
+      "fiber.1",
+      "The cloth went stiff against a loose fence wire. Agnes wants a soft tie where the folding used to go."
+    ],
+    [
+      "play",
+      "Her youngest boy rolls a ball through the hanging sheet. A seam opens where the ball finds a pocket."
+    ],
+    [
+      "greet",
+      "Agnes leaves the sheet loose across two chairs. Her boy asks his sister to bring the mending under it."
+    ]
+  ],
+  [
+    "Perry's two pounds",
+    407,
+    [
+      "basket",
+      "A laundry parcel and a pail feel alike to Perry. He keeps lifting them by one finger."
+    ],
+    [
+      "reeds.2",
+      "He wants a level crossbar with the parcel on one end and the pail on the other."
+    ],
+    [
+      "sweep",
+      "A dust line under the pail shows where his first scale tipped. Perry moves the bench away from the wind."
+    ],
+    [
+      "brin",
+      "He calls his father to the new scale. One hand towel has the same weight as the two cups he can spare."
+    ]
+  ],
+  [
+    "Bernice's good starch",
+    408,
+    [
+      "walk",
+      "Bernice brings a clean apron home with a crease she can cut bread on. She keeps it high above her boots."
+    ],
+    [
+      "fiber.2",
+      "The tie came back missing. Bernice knows her older apron has enough length left to serve as a pattern."
+    ],
+    [
+      "weave",
+      "A woven tie will be soft where her belt rubs. She tries a scrap against the bare place near the buckle."
+    ],
+    [
+      "greet",
+      "The apron fits her daughter now. Bernice puts the first messy baking job right in front of her."
+    ]
+  ],
+  [
+    "Toby's unsigned bundle",
+    409,
+    [
+      "greet",
+      "Toby's sister wants him to bring her school shirt home clean. His last bundle came without a name."
+    ],
+    [
+      "reeds.1",
+      "The tag keeps slipping into the knot. One straight reed laid across the cloth would keep it visible."
+    ],
+    [
+      "crossing",
+      "The bridge has a plank that jumps under a load. Toby wants a dry way to carry the shirt over."
+    ],
+    [
+      "pip",
+      "His sister has put her slate out on the step. She lets Toby write her name on it himself this time."
+    ]
+  ],
+  [
+    "Mamie's top shelf",
+    410,
+    [
+      "shoals",
+      "Mamie wants to stack her dry towels. She can see a dark spot high on the back wall."
+    ],
+    [
+      "oil.1",
+      "One more warm light will show where the stain begins. Her uncle can bring a chair if she calls."
+    ],
+    [
+      "jump",
+      "A curled corner of paper has lifted from the shelf. Mamie wants to see what lies under the dark patch."
+    ],
+    [
+      "brin",
+      "The stain was a blue ink spill on an old flour sack. Mamie folds the clean side over for the first towel."
+    ]
+  ]
+]

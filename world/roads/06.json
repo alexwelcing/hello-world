@@ -1,0 +1,398 @@
+{
+  "title": "The Line Through the Scale",
+  "county": 7,
+  "main": [
+    {
+      "title": "A Door on the Line",
+      "steps": [
+        [
+          "visit.7.2",
+          "Word from County 7 comes on an envelope folded to hide the map. A boundary runs through a cook door."
+        ],
+        [
+          "greet.7.2",
+          "The survey clerk holds the map flat with his mallet. There is a scale ticket pinned through each corner."
+        ],
+        [
+          "visit.7.1",
+          "At the nearer farm a hare named Verne stands where the new line splits the yard. Sella holds the gate."
+        ],
+        [
+          "orchard|play",
+          "Behind the gate the hired crew waits for both families to finish talking. One child fits in a grain scoop.",
+          "The child sets the scoop flat to keep the fruit from rolling off her knees.",
+          "The child rolls the ball under the gate. Verne bends down and rolls it back."
+        ],
+        [
+          "brin.7.2",
+          "Nobody will let the crew open the cook door while the porch is in dispute. The survey clerk is still at his desk."
+        ]
+      ],
+      "end": "The families leave the survey office by the same door. The crew leaves with permission to sleep by the fence for a night."
+    },
+    {
+      "title": "The Cook's Stake",
+      "steps": [
+        [
+          "visit.7.1",
+          "The crew's cook, a mole named Ione, put down a stone so she could find her blanket in the dark."
+        ],
+        [
+          "shoals",
+          "In the night a new stake split the stone's wooden marker. She needs light to show how close it came."
+        ],
+        [
+          "drop.7.1.oil.1",
+          "Dust has softened the foot marks, but a gray band round the stake shows it has stood deeper before."
+        ],
+        [
+          "jump|sweep",
+          "The cook's narrow mattress still lies open between the stakes. The grain scoop is out in the yard.",
+          "Pip clears the mattress. A child comes out to check the landing by the scoop.",
+          "Brin fans loose straw toward the yard. Ione gathers it up for the mattress."
+        ],
+        [
+          "pip.7.1",
+          "With the light down near the straw, Verne can see the stake would catch a sleeper getting up."
+        ]
+      ],
+      "end": "Verne lifts the first stake out of the crew's sleeping patch and leaves the other two for the surveyor to see."
+    },
+    {
+      "title": "A Weight in Pencil",
+      "steps": [
+        [
+          "visit.7.2",
+          "Verne says his father gave him the ticket with the gate key. He wants the clerk to see the fold."
+        ],
+        [
+          "greet.7.2",
+          "A weighed load is written down twice, once in pencil and once with a carbon smudge under each digit."
+        ],
+        [
+          "shoals|rest",
+          "By the window the pencil is already too faint to copy. The clerk rubs his eyes until one waters.",
+          "A fresh lamp throws each little dent across the sheet, including the double stroke on the seven.",
+          "While the room quiets, the clerk raises the shade and turns the papers to the last strip of sun."
+        ],
+        [
+          "visit.7.3",
+          "Sella's copy has the same seven. The clerk wants to know which of the families carried the load."
+        ],
+        [
+          "brin.7.3",
+          "Sella unlocks her father's tin. The ticket lies across a letter with two signatures on the fold."
+        ]
+      ],
+      "end": "The clerk copies the weights and dates onto one sheet. The holes at the top match all the way through."
+    },
+    {
+      "title": "The Shared Wagon",
+      "steps": [
+        [
+          "greet.7.3",
+          "Sella's father and Verne's father signed the same letter. In 1929 they took one loaded wagon to the scale."
+        ],
+        [
+          "orchard",
+          "Sella keeps stopping to clear her throat. The water she brings out has dust floating at the edges."
+        ],
+        [
+          "give.7.3",
+          "On the back, one father has worked out how much the other owes him for the broken axle."
+        ],
+        [
+          "buy.7.3|pip.7.3",
+          "Sella sets the tin down by her daybook. Her father charged everybody for repairs, even his own brother.",
+          "She lays the new purchase against the old receipt while she counts out the price.",
+          "She rests a dusty paw beside Pip and draws a line under the axle charge with her nail."
+        ],
+        [
+          "visit.7.1",
+          "Verne remembers an axle with an iron sleeve. His father kept papers folded inside the box of spare pins."
+        ]
+      ],
+      "end": "Verne finds his father's copy of the letter. The two signatures are on both copies, beside a charge for a new axle."
+    },
+    {
+      "title": "The Door Measure",
+      "steps": [
+        [
+          "visit.7.2",
+          "The two letters agree on the wagon. The scale number has been entered as a parcel number on the new map."
+        ],
+        [
+          "weave",
+          "The clerk wants to compare his old field marks. The notebook's binding has split through the center stitch."
+        ],
+        [
+          "drop.7.2.fiber.1",
+          "The torn notebook leaves turn in the breeze from the cook door, which the crew is looking at from outside."
+        ],
+        [
+          "sweep|jump",
+          "The clerk has chalked the scale's width on his office floor. The mallet lies where its beam would hang.",
+          "Brin's tail clears the loose chalk. A door measure cut in the boards shows beside the line.",
+          "Pip lands at the far mark. The clerk reaches down and finds the cut of the old door measure."
+        ],
+        [
+          "greet.7.2",
+          "The beam used to sit in this office. There is room enough for a wagon if the desk is moved."
+        ]
+      ],
+      "end": "The clerk writes the address of the old scale under both tickets. He scratches through its number on the boundary sketch."
+    },
+    {
+      "title": "Six Bowls Out",
+      "steps": [
+        [
+          "visit.7.1",
+          "The old map leaves the cook door open, but the families still have to agree on who gets to use it."
+        ],
+        [
+          "orchard",
+          "Ione has set all six bowls where both neighbors can see them. One is a lid turned upside down."
+        ],
+        [
+          "meal|drop.7.1.fruit.3",
+          "The crew has one heel of bread and a skillet among them. Ione sets the heel where the child can reach it.",
+          "Ada takes two fruit through her hatch. Ione borrows a pot with the lid still warm.",
+          "Ione slices the fruit into the bowls. She gives the child the heel to mop up the juice."
+        ],
+        [
+          "together",
+          "The pot will cover supper. Nobody has settled which yard the crew can cross when the wind gets up."
+        ],
+        [
+          "greet.7.3",
+          "Sella watches Pip and Brin from her gate. She moves her barrow enough to make a hand cart's width."
+        ]
+      ],
+      "end": "One family lends its stove and the other sends kindling. Ione moves all six bowls inside before she serves."
+    },
+    {
+      "title": "The Warm Brass Key",
+      "steps": [
+        [
+          "visit.7.2",
+          "A long marten has called at the survey office. The clerk sets out the letters where she can read them."
+        ],
+        [
+          "greet.7.2",
+          "Nell Rusk, the bank's receiver, warms a brass bin key in her palm while she examines the two scale tickets."
+        ],
+        [
+          "haul|brin.7.2",
+          "She wants an endorsed waybill for the next crop. The crew's pay is clipped to the back of the same form.",
+          "A delivered load leaves the clerk an endorsed waybill. He lays it beside the form with the pay marked.",
+          "The clerk draws the crew's wage slip out from the clip and leaves it where Brin can see it."
+        ],
+        [
+          "visit.7.3",
+          "Nell carries the form to Sella. She offers shells today for first call on the loads that come next."
+        ],
+        [
+          "greet.7.3",
+          "Sella sets her yard key on the table. Nell slides it toward Sella's tin and taps the line for loads."
+        ]
+      ],
+      "end": "Nell leaves the office with a claim on the next delivery. The clerk slips the yard key back into Sella's tin."
+    },
+    {
+      "title": "The Other Stack",
+      "steps": [
+        [
+          "visit.7.3",
+          "Sella hangs the yard key inside her apron. She needs wages ready before the crew can work the next strip."
+        ],
+        [
+          "orchard",
+          "Ione has walked over from the other house to ask for her pay. The dust line at her cuffs is now above her wrists."
+        ],
+        [
+          "drop.7.3.fruit.2",
+          "Sella puts two plates on the table. Ione leaves hers untouched while she reads the copy of the offer."
+        ],
+        [
+          "basket|play",
+          "Outside, the little girl has found a dry washbasin. Ione has a finger on the line that names the first load.",
+          "Brin brings the basket over the lip of the basin. The girl puts a flat pebble in it and starts again.",
+          "Pip rolls the ball along the basin's rim. The girl kneels to catch it before the low side."
+        ],
+        [
+          "brin.7.3",
+          "At the table, Ione has put the wage slip on top. Sella scratches the new order into the carbon."
+        ]
+      ],
+      "end": "Sella signs for one future load. On the copy she keeps, Ione finds the crew's wages written above the bank's string."
+    },
+    {
+      "title": "Enough Room to Pass",
+      "steps": [
+        [
+          "visit.7.2",
+          "The clerk's revised sketch follows older markers. He asks both neighbors to look at the actual ditch bank."
+        ],
+        [
+          "visit.7.1",
+          "Verne carries the two loose stakes down to the ditch. One still wears a collar of old, hard clay."
+        ],
+        [
+          "shoals",
+          "The lower bank has gone dark under a rising cloud. Piece by piece, a clay socket comes clear at the foot."
+        ],
+        [
+          "drop.7.1.reeds.2",
+          "The old mark is hard to see from the path. Ione wants something pale she can spot from the cook door."
+        ],
+        [
+          "trail|greet.7.3",
+          "The yard across the ditch has enough room for the whole crew to come through with their gear.",
+          "Pip and Brin come through in single file. Ione shoulders the cook pot and studies the clear tread.",
+          "Sella takes the latch in both paws and lifts it higher so tall loads can clear the gate."
+        ],
+        [
+          "pip.7.2",
+          "At the office the clerk has left space below the new line for a narrow path in words."
+        ]
+      ],
+      "end": "The old markers stand on the ditch bank. The crew gets a signed right of passage to the cook door through harvest."
+    },
+    {
+      "title": "The High Brown Edge",
+      "steps": [
+        [
+          "visit.7.2",
+          "The new map dries under a window weight. The clerk has put the duplicate tickets in the same envelope."
+        ],
+        [
+          "shoals",
+          "A brown edge rises beyond the ditch. The fence nearest County 112 has already vanished at the bottom."
+        ],
+        [
+          "drop.7.2.oil.1",
+          "Ione comes up to the office with the crew's cart. She has dry cloth for the wheels and needs a lamp."
+        ],
+        [
+          "wincrossing|rest",
+          "The crew can reach a covered yard by the signed path. There is time for one clear look at the map.",
+          "Pip and Brin come in wet from the crossing. Ione traces the higher ground while they drip.",
+          "Brin lies across the curled edge of the map. Ione can read the entire shoulder of the road."
+        ],
+        [
+          "brin.7.1",
+          "A warm gust brings grit through the cook door. The crew has loaded the last rolled mattress."
+        ]
+      ],
+      "end": "Ione bars the cook door and waves the last wagon on. The clerk sends the storm warning ahead to County 112."
+    }
+  ],
+  "side": [
+    {
+      "title": "Set One Leg Short",
+      "steps": [
+        [
+          "visit.7.2",
+          "The clerk's desk rocks. Every time his pencil goes out of sight, the child at the window laughs."
+        ],
+        [
+          "sweep",
+          "A sweep of straw shows old ink on the short leg. The desk has been sinking on that side for a long time."
+        ],
+        [
+          "greet.7.2",
+          "The clerk has an obsolete ledger exactly as thick as his thumb. He tests the weight with both paws."
+        ]
+      ],
+      "end": "The clerk slips the old ledger under the desk leg. His pencil stops rolling into the drawer."
+    },
+    {
+      "title": "A Cousin's Portion",
+      "steps": [
+        [
+          "visit.7.1",
+          "The crew's child has matched two smooth stones on the step. She wants one to pass for supper."
+        ],
+        [
+          "orchard",
+          "She says her cousin used to play shop with her when they could both fit under the same upturned tub."
+        ],
+        [
+          "drop.7.1.fruit.2",
+          "Her cousin has gone ahead on the road and left half a sack. The child checks it for a clean place to cut."
+        ],
+        [
+          "pip.7.1",
+          "Only one stone splits when she taps it on the step. It is shiny inside and cold on both cheeks."
+        ]
+      ],
+      "end": "The child keeps the split stone and wraps the fruit for her cousin in a clean square cut from the sack."
+    },
+    {
+      "title": "The Rain Barrel Lid",
+      "steps": [
+        [
+          "visit.7.3",
+          "A mouse has made a bed in Sella's dry barrel. She finds seed husks along the last high water mark."
+        ],
+        [
+          "shoals",
+          "The barrel needs a lid for the next rain. She is looking for a way to hang it clear of the mouse's nest."
+        ],
+        [
+          "drop.7.3.reeds.2",
+          "The old lid has two holes left by the hinges. Sella pokes a straw through to test their width."
+        ],
+        [
+          "greet.7.3",
+          "On the inside she has carved a finger hold. The mouse has already left a white mark at its edge."
+        ]
+      ],
+      "end": "Sella props the new lid with a stone. The mouse can get out without leaving a hole big enough for a scoop of dust."
+    },
+    {
+      "title": "Two Sides to the Glass",
+      "steps": [
+        [
+          "visit.7.6",
+          "A renter west of the survey office wants one whole pane before her sister comes home from wheat work."
+        ],
+        [
+          "jump",
+          "The gap is high up in the east window. When Pip gets to the sill, she holds a square of brown paper to the light."
+        ],
+        [
+          "trail",
+          "The next farmhouse took its pantry window out to make a hatch. The old pane is still in the sash behind the door."
+        ],
+        [
+          "brin.7.6",
+          "Back at the renter's house, a vest hangs open over both arms. She will have to carry the glass home against her chest."
+        ]
+      ],
+      "end": "A lent square of glass goes home across the ditch in a folded vest. The cracked pane will keep the chickens' draft down."
+    },
+    {
+      "title": "The Split Cotton Reel",
+      "steps": [
+        [
+          "visit.7.5",
+          "The ditch watchman's daughter needs thread for her cap. Her last spool split when it fell through the seat slats."
+        ],
+        [
+          "weave",
+          "The watchman sits with the two spool halves in his lap, pressing them together a little too hard."
+        ],
+        [
+          "drop.7.5.fiber.1",
+          "A turn of fresh fiber around the ends will hold the little reel while he puts the thread back on."
+        ],
+        [
+          "greet.7.5",
+          "The watchman sets both thumbs down and asks his daughter to turn the reel. She uses one finger."
+        ]
+      ],
+      "end": "The watchman tucks the repaired reel into his tin. His daughter comes to the window in a cap that fits again."
+    }
+  ]
+}

@@ -3,8 +3,8 @@ comma := ,
 TOOLS ?= $(abspath ../../scratch/toolchain/ftlc/build)
 FTLC ?= $(TOOLS)/stage1
 CROSS ?= $(TOOLS)/cross-wasm32-wasi
-CORE := field.c household.c caravan.c market.c bond.c moves.c practice.c pose.c county.c atlas.c handling.c compound.c physics.c dynamics.c garden.c wire.c progress.c den.c walk.c survey.c trail.c
-HEADERS := field.h household.h caravan.h market.h bond.h moves.h pose.h catalog.h atlas.h handling.h compound.h physics.h dynamics.h api.h internal.h plots.h survey.h trail.h
+CORE := letters.c field.c household.c caravan.c market.c bond.c moves.c practice.c pose.c county.c atlas.c handling.c compound.c physics.c dynamics.c garden.c wire.c progress.c den.c walk.c survey.c trail.c
+HEADERS := letters.h letters.inc field.h household.h caravan.h market.h bond.h moves.h pose.h catalog.h atlas.h handling.h compound.h physics.h dynamics.h api.h internal.h plots.h survey.h trail.h
 FLAGS := -std=c23 -Wall -Wextra
 EXPORTS := garden_stead garden_address garden_card garden_farm garden_init garden_step garden_get garden_morph garden_visit garden_buffer garden_save garden_load garden_record garden_replay
 
@@ -43,7 +43,10 @@ build/move-test: $(CORE) $(HEADERS) move-test.c | build
 	$(FTLC) $(FLAGS) -O3 $(CORE) move-test.c -lm -o $@
 build/practice-parity: $(CORE) $(HEADERS) practice-parity.c | build
 	$(FTLC) $(FLAGS) -O3 $(CORE) practice-parity.c -lm -o $@
-test: all build/household-test build/caravan-test build/market-test build/bond-test build/bond-parity build/bond-wire-test build/move-test build/practice-parity build/crafts-test build/census build/atlas-test build/journey build/check-survey build/trek-test build/dynamics-test build/physics-test build/compound-test
+build/letters-test: $(CORE) $(HEADERS) letters-test.c | build
+	$(FTLC) $(FLAGS) -O3 $(CORE) letters-test.c -lm -o $@
+test: all build/letters-test build/household-test build/caravan-test build/market-test build/bond-test build/bond-parity build/bond-wire-test build/move-test build/practice-parity build/crafts-test build/census build/atlas-test build/journey build/check-survey build/trek-test build/dynamics-test build/physics-test build/compound-test
+	build/letters-test
 	build/household-test
 	node household-parity.mjs
 	build/caravan-test
@@ -68,6 +71,8 @@ test: all build/household-test build/caravan-test build/market-test build/bond-t
 	node crafts-parity.mjs
 GCC_FLAGS := $(FLAGS) -Werror -pedantic-errors -O2 -fsanitize=undefined -fno-sanitize-recover
 gcc: | build
+	gcc $(GCC_FLAGS) $(CORE) letters-test.c -lm -o build/gcc-letters
+	build/gcc-letters
 	gcc $(GCC_FLAGS) $(CORE) household-test.c -lm -o build/gcc-household
 	build/gcc-household
 	gcc $(GCC_FLAGS) $(CORE) caravan-test.c -lm -o build/gcc-caravan

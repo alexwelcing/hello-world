@@ -1,0 +1,167 @@
+{
+  "title": "The Dry Side of the Rope",
+  "county": 379,
+  "main": [
+    {
+      "title": "Rain in the Axles",
+      "steps": [
+        ["visit.379.3965", "After the first long rain, Cal's map puts the landing at a kitchen that has river water below its window."],
+        ["greet.379.3965", "Mara Pell is scraping the flour bin. Across the river, wheels stand three deep on the bank."],
+        ["basket|sweep", "A broken basket floats into the shallows. There is a blue strip of apron caught in the handle.", "The wet basket turns. The apron strip wraps around Pip's wrist as the rim comes free.", "Brin's sweep brings the broken slats ashore. One has a ferry number stamped into the end."],
+        ["visit.379.3966", "The upstream yard keeps the ferry rope. Someone has tied a blue apron to the hitch to be seen through rain."],
+        ["brin.379.3966", "Ida Marsh, a water vole, has the tally board under her coat. Wagon three has waited since before dawn."]
+      ],
+      "end": "Ida turns the board over. The driver has written that there is food aboard and asked for a dry hand to take it."
+    },
+    {
+      "title": "What Three Carries",
+      "steps": [
+        ["visit.420.1", "The carbon copy of Gert Moss's load is still in County 420. It has two signatures at the foot."],
+        ["pip.420.1", "One paw signed for food, the other for stitched seed sacks. Both went under the same canvas before the rain."],
+        ["drop.420.1.reeds.1", "The copy has dried into a roll. Cal Hobb props it open to show the black line that divides the load."],
+        ["weave|rest", "He needs the copy to reach the kitchen legible. The pencil comes off on the cloth each time he rolls it.", "A loose sleeve of fiber keeps the cloth from rubbing the pencilled weights away.", "The maker props the corners by the stove. In the quiet he traces the figures onto a dry scrap."],
+        ["greet.420.1", "Cal brushes seed from his cuffs. Gert can let the food off early if somebody will sign for it by weight."]
+      ],
+      "end": "The copy goes into a pocket with the signatures facing out. A child uses both paws to fasten the flap."
+    },
+    {
+      "title": "A Place in the Line",
+      "steps": [
+        ["visit.379.3966", "Gert has the canvas pulled hard over the load. The new pin chain taps the rail. Two wagons are ahead of hers."],
+        ["greet.379.3966", "The team first in line has a cow with a torn hoof. The second is carrying the ferry planks back from repair."],
+        ["crossing|jump", "The only slope broad enough for the third wagon ends at a white stone that was dry this morning.", "The approach stays sound as far as the stone. Beyond it the brown water takes a loose plank sideways.", "Pip clears the wet rut at the stone. The driver scrapes the far edge with her boot and peels back sod."],
+        ["drop.379.3966.fiber.1", "A trace has worn through where the wagon slipped. The driver frees the team and asks Ida to hold the ends."],
+        ["pip.379.3966", "Mara's stove is close. Gert can open the tailgate to reach the food but the seed will be exposed to spray."]
+      ],
+      "end": "Gert puts a dry duster over the seed and opens the gate a little. Ida asks whose name to write by the food."
+    },
+    {
+      "title": "Ada's Cold Stove",
+      "steps": [
+        ["orchard", "Mara has heard about Ada Pike's hatch. She sends a folded cloth with a spoon pinned in it to Mercy Switch."],
+        ["meal|give.379.3965", "Ada has packed a covered pot for the kitchen. The ladle at her own hatch still has a crust on its handle.", "Ada gets two bowls out before wrapping the pot. Someone waits to see if a third will come.", "Mara cuts a fruit thin over two bowls. She leaves the bottom one empty for Ada's pot."],
+        ["visit.379.3965", "Ada carries the pot with one paw inside the cloth. Her own dinner spoon clicks in her apron pocket."],
+        ["drop.379.3965.fruit.3", "She left Mercy's last fuel for the simmering pot. Her ladle handle is wrapped with a strip cut off her cuff."],
+        ["brin.379.3965", "Mara looks for a spare bowl. Ada shifts the pot so a child can reach around the sides without touching iron."]
+      ],
+      "end": "Ada's spoon stays clean through the first sitting. Mara sets it beside a place for her when the kitchen is quiet."
+    },
+    {
+      "title": "A Dry Signature",
+      "steps": [
+        ["visit.379.3966", "Mara's messenger reaches the bank with a dry page. Ida presses it flat with a stone from the waterline."],
+        ["winbasket|basket", "One more basket will fit beside the oars. The rope end trails where the current turns under the bank.", "The basket takes the dry lane and comes up against the rope with its cover still tied.", "Ida catches a wet handle. She brings the basket up onto a plank to drain."],
+        ["shoals", "The white page can still take a signature. The ink has run in Ida's book and evening is coming early."],
+        ["drop.379.3966.oil.1", "Over a little flame Ida dries the page edge first. The driver puts a finger on the food column."],
+        ["greet.379.3966", "The cow's handler can read weights even in bad light. He is waiting beside the wagon with a dry scarf."]
+      ],
+      "end": "He reads each weight out once for Ida and once for the driver. Both put a mark beside the wet basket's weight."
+    },
+    {
+      "title": "A Linchpin in Sacking",
+      "steps": [
+        ["visit.379.3966", "The carpenter bringing ferry planks has gone to look at the cow. His boy keeps one hand on the loose wheel."],
+        ["weave", "The little pin came free when he backed down. It lies in a piece of sacking, bent bright at the end."],
+        ["drop.379.3966.fiber.2", "A wrap will hold the spare pin against the box until the carpenter's hands come free."],
+        ["together|sweep", "The boy cannot keep the wheel upright and empty the bed. One plank is caught under the back corner.", "Pip and Brin brace the plank together. The boy pulls the sacking free with both paws.", "Brin clears the chaff from the plank's end. The boy sees where to lay his block."],
+        ["brin.379.3966", "The carpenter gets back with blood on his sleeve. The boy has each plank stacked in the order it must go down."]
+      ],
+      "end": "The carpenter sets the first plank across the slippery cut. The cow puts a bad hoof down and takes it up again."
+    },
+    {
+      "title": "Bowls on the Bank",
+      "steps": [
+        ["visit.379.3965", "The driver has sent over the first basket and the signed weight. Ada serves it to the folks waiting inside."],
+        ["orchard", "Mara sets two more bowls on the sill for the teams working the ferry. One still has dried flour in the bottom."],
+        ["drop.379.3965.fruit.2", "A boy comes in for his father's share with wet cuffs and a smaller bowl hidden under his coat."],
+        ["play|give.379.3965", "He has trouble holding both bowls still. Ada puts a folded towel on the doorstep and sits beside him.", "The ball stays with the boy while Ada steadies the bowls on her knees.", "He puts the fruit in the small bowl. Ada lays the spoon crosswise so it will stay put."],
+        ["greet.379.3965", "Ada goes out to carry the bowls. Before she reaches the lane a creature comes down it from Mercy Switch."]
+      ],
+      "end": "A child from Mercy brings Ada her empty fuel scuttle. Her neighbors ate cold apples at the hatch and sent her the last two."
+    },
+    {
+      "title": "A Paw on Each End",
+      "steps": [
+        ["visit.379.3966", "With two wagons across, the driver can nose up to the new planks. Water slaps the underside of the near end."],
+        ["drop.379.3966.reeds.2", "Ida asks for something light to mark where the planks disappear. The cow's handler is staying to help."],
+        ["wincrossing|crossing", "The third wagon has a rope out to each bank. Ida gives up her apron to mark where each pull should stop.", "The wheel follows the mark over the plank. The team pauses on the gravel, with only the spokes wet.", "The wheel drops to its hub at the end of the plank. The pullers stay in place while the driver blocks it."],
+        ["rest", "The driver blocks each wheel before she lets the ropes go slack. Ida keeps a paw on hers until the last puller is out."],
+        ["visit.379.3965", "The driver backs the third wagon to the kitchen. The blanket over the seed has a narrow wet stripe at one edge."]
+      ],
+      "end": "Ada lifts the seed into the loft with the boy from Mercy. Downstairs the driver checks the food weight with Mara."
+    },
+    {
+      "title": "The Return Load",
+      "steps": [
+        ["greet.379.3965", "The driver asks what she can take back. Mara pulls the empty sacks from under the kitchen bench."],
+        ["den|weave", "Ada sits by her cold spoon and pulls at a hole in her cuff. The rest of the cloth went around the pot.", "In the quiet, Ada draws her good sleeve over the open cuff and keeps both hands warm.", "A little new binding goes over the cut edge. Ada bites the thread clean and tries it against the ladle."],
+        ["drop.379.3965.fiber.1", "Mara's return sack has split at a seam. One of the children brings a knot loose with her teeth."],
+        ["visit.379.3966", "The driver has asked Ida to write the dry weight in a second book. She wants both banks to have the same figure."],
+        ["pip.379.3966", "Ida turns up a spare leaf in the battered board. Paper has been tucked around its corners to stiffen it."]
+      ],
+      "end": "A narrow printed strip comes free with the leaf. Gert knows the stamp from the grower's spring seed bill."
+    },
+    {
+      "title": "The Date in the Fold",
+      "steps": [
+        ["visit.379.3965", "The strip needs its other half. Mara remembers something printed inside the sacking that kept the bread dry."],
+        ["greet.379.3965", "She shakes the cloth over the table. Crumbs fall first, then a folded account with an old blue seal."],
+        ["shoals|jump", "The lower figures are rubbed pale in the fold. The driver keeps pointing at a place beside the grain price.", "Lamplight makes the raised pencil show. A date appears where a smear hid the last two figures.", "Pip paws the windowsill. Mara lifts the blind and puts the account in the gray light."],
+        ["drop.379.3965.oil.1", "Ida brings the other half over. Under the fresh light the fold in one goes straight into the fold in the other."],
+        ["brin.379.3965", "The names in the two halves match the marks on the dry seed sacks. Mara brings the rest of the pages down."]
+      ],
+      "end": "Gert pins the joined notice to the wagon board. The claims on the crops come due next week in County 80."
+    }
+  ],
+  "side": [
+    {
+      "title": "A Broom in Two Pieces",
+      "steps": [
+        ["visit.379.3965", "A young striped skunk wants to sweep under the long bench. The broom is big enough for her to sit on."],
+        ["weave", "She pulls at the old string until the broom comes away from its handle. The bristles still point into the dust."],
+        ["drop.379.3965.fiber.1", "She puts the short brush across her knees. Her aunt comes over with the handle balanced on one finger."],
+        ["sweep", "The aunt knots a loop through the brush so the little skunk can fasten it over her wrist."]
+      ],
+      "end": "The aunt uses the long handle to find the pan. The skunk passes under the bench in a cloud nobody else can reach."
+    },
+    {
+      "title": "A Paper Ferry",
+      "steps": [
+        ["visit.379.3966", "A ferret folds his overdue homework into a shallow boat. His sister has a book to lend him in the morning."],
+        ["basket", "His boat has gone behind the rock that keeps the school gate open. The printed side shows through the paper."],
+        ["greet.379.3966", "His sister holds an old slate flat. One corner has chipped away, but there is room for a sum by the edge."]
+      ],
+      "end": "He does the sum on the slate. She pins the boat to the fence where the teacher can see it dry."
+    },
+    {
+      "title": "A Collar for Rain",
+      "steps": [
+        ["visit.379.3966", "A damp dog named Vern is shaving a collar buckle on a stone. There is a sore where the strap has bent."],
+        ["drop.379.3966.reeds.1", "He wants a flat splint to hold the rim of the leather away from his neck."],
+        ["greet.379.3966", "His girl tries the strap over her own sleeve. She can feel the catch where the leather will rub again."],
+        ["rest", "She unthreads the buckle and hangs the strap for a while beside the door."]
+      ],
+      "end": "A neighbor leaves a soft scarf over the buckle. Vern uses it for a collar and folds the leather in a dry rag."
+    },
+    {
+      "title": "Pie With a Lid",
+      "steps": [
+        ["visit.379.3965", "The cook's nephew has a pie dish and a handful of crust. His older cousin says the last cook left it to him."],
+        ["orchard", "He holds the crust over the dish. It will reach the edges if nobody puts in much of anything."],
+        ["drop.379.3965.fruit.2", "He slices the fruit in thin crescents. His cousin gathers the peelings to put by for breakfast."],
+        ["greet.379.3965", "The crust tears at the rim. The nephew lays a loose strip over the tear and pushes his fork into it."]
+      ],
+      "end": "The two cousins share the browned strip at the oven. They set the rest out in the dish with four forks."
+    },
+    {
+      "title": "The Good Shoe",
+      "steps": [
+        ["visit.379.3966", "A fawn hangs one shoe from the ferry rail by its lace. There is a mark inside from her sister's foot."],
+        ["crossing", "The other shoe went downriver. She has stuck a branch in the wrack to keep its place for when the water falls."],
+        ["drop.379.3966.fiber.1", "Her sister puts both feet on the rail. The fawn feels along the good sole to see where her sister's foot ends."],
+        ["pip.379.3966", "A piece of old sole has dried by the gate. The fawn sets it against the cuff of her sister's wet sock."]
+      ],
+      "end": "They go home taking turns in the good shoe. The piece of sole hangs beside the ferry bell ready to cut."
+    }
+  ]
+}

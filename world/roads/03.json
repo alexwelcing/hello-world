@@ -1,0 +1,410 @@
+{
+  "title": "Three Knots on the Night Wire",
+  "county": 35,
+  "main": [
+    {
+      "title": "The Spare Knot",
+      "steps": [
+        [
+          "visit.35.1",
+          "Moth Bell's note asks for witnesses. Someone has ruled three stops out of the County 35 book."
+        ],
+        [
+          "pip.35.1",
+          "A field mouse has set a cup on the porch rail. She turns its handle out when Pip comes near."
+        ],
+        [
+          "orchard|play",
+          "Her little one keeps winding a loose thread round his thumb. The timetable was his reading primer.",
+          "The child holds an orchard leaf flat over the frayed edge of his primer.",
+          "He puts the ball under the curling cover and reads with both paws free."
+        ],
+        [
+          "visit.35.4",
+          "The child can still read the mileages. The middle stop is his uncle's, just beyond the culvert."
+        ],
+        [
+          "greet.35.9",
+          "The uncle has a live pump and a pointed finger. Across the ditch, somebody at the last stop is waving."
+        ]
+      ],
+      "end": "Moth ties a third knot and hangs the twine at eye level. All three households still draw water."
+    },
+    {
+      "title": "Window Bread",
+      "steps": [
+        [
+          "orchard",
+          "Without the local stop, bread comes by wagon. The carter will carry a full crate for two shells."
+        ],
+        [
+          "drop.35.1.fruit.3",
+          "The first porch has three bare plates. The woman there still has the paper from the last bread."
+        ],
+        [
+          "meal|give.35.1",
+          "The loaf wrapper carries a grain price in ink. The fee for carrying it is in pencil, twice as large.",
+          "Two more fruit go through Ada's hatch to paws coated with road dust.",
+          "The woman cuts the fruit on that wrapper and folds the clean corner around a slice."
+        ],
+        [
+          "trail",
+          "A wheel has ground one corner of the wrapper into the dust. The wagon tracks lead past the old stops."
+        ],
+        [
+          "brin.35.1",
+          "On the way back, Brin finds the woman toasting yesterday's heels on the lid of the stove."
+        ]
+      ],
+      "end": "The witness at the first stop sends three crusts down the line, each wrapped in a canceled timetable."
+    },
+    {
+      "title": "Glass for the Lamp",
+      "steps": [
+        [
+          "visit.35.4",
+          "The middle porch kept the station storm glass after the platform boards went for kindling."
+        ],
+        [
+          "greet.35.4",
+          "A rabbit comes out with the glass inside a sock. A crescent of soot fills its cracked flange."
+        ],
+        [
+          "shoals",
+          "Moth's lamp has enough glass now. In her last letter, she asked for something to put in the cup."
+        ],
+        [
+          "lamp|drop.35.4.oil.1",
+          "The rabbit takes down the night signal flag. It comes away stiff with dust.",
+          "The lamp burns with a fine yellow point. Moth wipes a clear patch at an engineer's height.",
+          "The rabbit fills a kitchen lamp and checks the frame by its light. One clip needs bending."
+        ],
+        [
+          "sweep",
+          "Pip noses the discarded sock across the step. A little brass angle shows through the heel."
+        ],
+        [
+          "brin.35.4",
+          "The angle fits the lamp frame. The rabbit sets it in place while Brin watches from below."
+        ]
+      ],
+      "end": "Moth sets the cleaned glass in its frame. A brakeman has left a fresh boot scrape at the mile board."
+    },
+    {
+      "title": "Railroad Time",
+      "steps": [
+        [
+          "visit.35.9",
+          "The scrape at the mile board comes after dark. The last stop still has the old station clock."
+        ],
+        [
+          "greet.35.9",
+          "A porcupine takes the clock off its nail. Its minute hand is a sharpened sliver of tin."
+        ],
+        [
+          "shoals",
+          "The clock stopped on Tuesday in a dust squall. She wants enough light to see into the case."
+        ],
+        [
+          "drop.35.9.oil.1",
+          "Her son held the door open for the train on Tuesday. He kept count while the uncovered keyhole whistled."
+        ],
+        [
+          "crossing|rest",
+          "They will have to wait for the same hour again. Brin has gathered cinders between two toes.",
+          "Pip and Brin come back from the water with the cinder dust washed clear.",
+          "Brin settles on the warm boards until the paw lies flat again."
+        ],
+        [
+          "pip.35.9",
+          "The boy chalks the passing time onto the back of a saucer. A train still uses these rails."
+        ]
+      ],
+      "end": "The last porch sends Moth a rubbed copy of the clock face. She puts it beside the county register."
+    },
+    {
+      "title": "Down the Cut",
+      "steps": [
+        [
+          "visit.35.9",
+          "The boy saw a boxcar with a white square on the door where a destination ought to be."
+        ],
+        [
+          "jump|trail",
+          "The weeds in the cut reach over Pip's head. The boy is waiting where the road comes out.",
+          "Pip's shadow shows above the stems for an instant. The boy takes a shortcut to meet it.",
+          "Brin picks up burrs along the long way. The boy catches up with a comb."
+        ],
+        [
+          "greet.35.9",
+          "The boy only saw half the painted number. His mother says the car rolls past the middle porch first."
+        ],
+        [
+          "visit.35.4",
+          "By the middle porch, someone has set a mirror in the crook of a fence post, facing the rails."
+        ],
+        [
+          "brin.35.4",
+          "The rabbit holds a paper to the mirror. Brin's nose leaves a blot just below the reflected digits."
+        ]
+      ],
+      "end": "A car number joins the three stops on Moth's paper. The boy writes it once more inside his cap."
+    },
+    {
+      "title": "Chalk for Empty",
+      "steps": [
+        [
+          "shoals",
+          "Moth has sent word to come when the signal can be seen. There is a freight car on the siding."
+        ],
+        [
+          "lamp|give.35.4",
+          "Empty is chalked on the car door. Moth knocks twice and holds one wrist against the plank.",
+          "The signal burns. In the spill of light the owl slips a split pin free of the latch.",
+          "The rabbit leaves the fruit beside a guttering lantern and lends Moth a second hand at the latch."
+        ],
+        [
+          "visit.35.4",
+          "Behind the sliding door lie oil tins and wick rolls. Moth rubs the chalk with the end of her scarf."
+        ],
+        [
+          "greet.35.4",
+          "The rabbit has wrapping paper. A tracing may hold enough of the chalk to show how the word was laid on."
+        ],
+        [
+          "den",
+          "The paper curls round a greasy thumbprint. It needs somewhere still to dry before it can travel."
+        ]
+      ],
+      "end": "Moth folds the tracing into a dry envelope. On its back she writes that the oil came packed for lamps."
+    },
+    {
+      "title": "A Stencil in the Hinge",
+      "steps": [
+        [
+          "visit.35.1",
+          "A faint break runs through the chalk tracing. The field mouse knows an old stencil with that split."
+        ],
+        [
+          "orchard",
+          "She reaches for her spectacles and finds the soup spoon instead. She has eaten the bread ends already."
+        ],
+        [
+          "drop.35.1.fruit.2",
+          "The child spots the spectacles under his primer and sets them by her bowl, folded in the usual way."
+        ],
+        [
+          "sweep|jump",
+          "Behind the porch door stands a box of station scraps. A long strip of zinc leans against the boards.",
+          "A line of dust rolls back from one edge of the strip. There is a crack through the middle.",
+          "Pip comes down beside the box. The zinc rattles and the woman catches it at the cracked end."
+        ],
+        [
+          "brin.35.1",
+          "The strip has two screw holes and a chipped letter. She used to mark crates for return on the down train."
+        ]
+      ],
+      "end": "Moth sets the tracing away from the heat. In the rubbed letters, the crack matches the old return stencil."
+    },
+    {
+      "title": "The Back of the Label",
+      "steps": [
+        [
+          "visit.35.4",
+          "Moth sends the tracing to the rabbit. The old chalk mark went on used crates so they could ride home."
+        ],
+        [
+          "shoals",
+          "The rabbit's copy of a receipt is dark with old grease. A light behind it might bring up the pencil."
+        ],
+        [
+          "drop.35.4.reeds.1",
+          "One corner of the receipt has torn through two staple holes. The rabbit lays it on a slat to hold it flat."
+        ],
+        [
+          "haul|greet.35.4",
+          "Collections used to get a second slip at the depot. Moth asks what paper comes through freight now.",
+          "The turned-in load leaves a bright set of staple holes in its waybill.",
+          "The rabbit pins his present freight receipt beside the old one and lines up the corners."
+        ],
+        [
+          "visit.35.9",
+          "The backs of both slips carry a place for a destination. The boy saw a tab still on the car's hinge."
+        ]
+      ],
+      "end": "The rabbit lends Moth an old receipt with the same holes. It will travel once more in a waxed pocket."
+    },
+    {
+      "title": "Wick Ends",
+      "steps": [
+        [
+          "visit.35.9",
+          "The boy hid the tab from the hinge inside a wick sample. It has picked up oil from the cloth."
+        ],
+        [
+          "weave",
+          "The wick will unravel before the old wire comes loose. The porcupine wants a tie that can take oil."
+        ],
+        [
+          "drop.35.9.fiber.1",
+          "There is a spool on the sill with two knots in its thread. A stronger tie will hold the sample together."
+        ],
+        [
+          "basket|play",
+          "Moth has the wire soaking in a saucer. The boy has been sitting on his cap to keep from fidgeting.",
+          "The boy studies the damp basket rim and catches a bead of creek water on the back of his paw.",
+          "The boy hops up for the ball. His cap clings flat to the back of his coat."
+        ],
+        [
+          "pip.35.9",
+          "The wire comes free. The square inside has been folded print side in since before the car was loaded."
+        ]
+      ],
+      "end": "The last porch has enough wick for supper and the clock. Moth takes away the wire bound tag to unfold."
+    },
+    {
+      "title": "Something to Carry",
+      "steps": [
+        [
+          "visit.35.4",
+          "The rabbit has offered his bench to open the folded tag. Moth brings the three knots in her coat."
+        ],
+        [
+          "orchard",
+          "One knot belongs to a child who has been awake for two train nights. His aunt is coming to fetch him."
+        ],
+        [
+          "drop.35.4.fruit.3",
+          "The aunt puts the child's bowl under the bench to keep the dust out. Moth works beside his stocking feet."
+        ],
+        [
+          "greet.35.4|brin.35.9",
+          "Moth needs a clear place for the wet scraps. The boy's mother has a stack of dry plates.",
+          "The rabbit brings out his bread plate and clears the crumbs with the heel of his paw.",
+          "The mother loans Brin a plate from the mantel and sets a clean cloth over it for the road."
+        ],
+        [
+          "visit.35.4",
+          "A blue line shows along the wet fold. Moth waits until the plate is steady before teasing it open."
+        ]
+      ],
+      "end": "Moth slips the County 2 washhouse ticket into dry paper. She leaves the three knots hanging at County 35."
+    }
+  ],
+  "side": [
+    {
+      "title": "The Smaller Hole",
+      "steps": [
+        [
+          "visit.35.1",
+          "A child's wash pan keeps running dry. He blames the pump, which is too tall to argue back."
+        ],
+        [
+          "greet.35.1",
+          "His mother tips the pan up. The leak is a dark spot no wider than the point of a nail."
+        ],
+        [
+          "pump|drop.35.1.reeds.1",
+          "She needs a clean fill to test the sound pan upstairs. The ladder has a splintered bottom rung.",
+          "The repaired pump gives a clear dipperful for the upstairs pan.",
+          "A reed ties the split rung tight while she fetches the good pan."
+        ],
+        [
+          "pip.35.1",
+          "The boy is setting both pans on the floor in the same patch of sun, waiting for a fair test."
+        ]
+      ],
+      "end": "The mouse hangs the sound pan low enough for the child. The old one goes under a drip at the door."
+    },
+    {
+      "title": "Rabbit's False Teeth",
+      "steps": [
+        [
+          "visit.35.4",
+          "The rabbit's niece has cut teeth out of a turnip so her uncle can smile for a photograph."
+        ],
+        [
+          "play",
+          "The teeth fit the niece's thumb best. She wants a game while her uncle makes one more sketch."
+        ],
+        [
+          "brin.35.4",
+          "All that laughing has shaken the teeth off the sill. The rabbit has caught them in his cap."
+        ]
+      ],
+      "end": "The rabbit puts the false teeth on the darning egg. His niece starts calling the egg Uncle."
+    },
+    {
+      "title": "The Pocket Hem",
+      "steps": [
+        [
+          "visit.35.9",
+          "A boy has lost his mother's shell in the seam of a coat made for someone twice his height."
+        ],
+        [
+          "weave",
+          "His mother can cut the seam, but the cloth will fray. She looks around her basket for stout thread."
+        ],
+        [
+          "drop.35.9.fiber.1",
+          "The boy pinches the shell through the lining and keeps it from sliding while his mother threads the needle."
+        ],
+        [
+          "greet.35.9",
+          "A little of the seam is open now. The boy steadies the coat with his chin while his mother works."
+        ]
+      ],
+      "end": "The porcupine sews the coin into the cuff. Her son can find it by touch even with the lamp out."
+    },
+    {
+      "title": "A Nickel in Straw",
+      "steps": [
+        [
+          "visit.35.7",
+          "A ground squirrel will sell his rattle for a shell. His father made it from a tin spool and a nickel."
+        ],
+        [
+          "greet.35.7",
+          "His father has been lying down through meals. Under the step there is a crack just wide enough for the spool."
+        ],
+        [
+          "sweep|orchard",
+          "The boy can't decide whether to hide the rattle again. He sits down on the step to think.",
+          "Pip stirs the straw. The boy cups the rattle in his paws to keep it from rolling away.",
+          "Fruit comes back from the orchard. The boy carries one warm piece up to his father."
+        ],
+        [
+          "give.35.7",
+          "At the window his father puts out a paw. The boy draws the rattle out from inside his sock."
+        ]
+      ],
+      "end": "The father returns to the shed with his rattle. The child puts a loose slat over the hiding place."
+    },
+    {
+      "title": "A Suit for Sunday",
+      "steps": [
+        [
+          "visit.35.12",
+          "A renter in County 35 has been asked back to supper. His good coat has slept under a grain sack."
+        ],
+        [
+          "sweep",
+          "When he shakes it, the coat lets fall enough grain dust to draw a line across the boards."
+        ],
+        [
+          "shoals",
+          "There is only a finger of light left in the lamp. He has a needle out for the cuff."
+        ],
+        [
+          "drop.35.12.oil.1",
+          "The renter recognizes the old cuff repair by touch. His husband always left the knot turned inward."
+        ],
+        [
+          "greet.35.12",
+          "The new stitches need their ends bitten off. He sets the coat across his knees and calls to the house."
+        ]
+      ],
+      "end": "The renter leaves in a brushed coat. A neighbor who remembers his trade sets a loose hinge by his door."
+    }
+  ]
+}

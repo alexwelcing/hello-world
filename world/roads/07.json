@@ -1,0 +1,165 @@
+{
+  "title": "A Rope Between Houses",
+  "county": 112,
+  "main": [
+    {
+      "title": "The Last Light in the West",
+      "steps": [
+        ["visit.112.1", "The warning from the survey office comes folded around a map. Eda Linn looks west and takes down her clothesline."],
+        ["together", "Eda, a hare, can reach from the porch to the gate. The line has to go farther, where she cannot see the ground."],
+        ["jump|sweep", "An old anchor post stands where the next yard used to start. Its iron ring has fallen behind a lip of loose dirt.", "Pip lands with both paws on the lip. The dirt drops away from the ring.", "Brin sweeps the lip flat. Eda threads the line through the exposed ring."],
+        ["visit.112.2", "At the far end of the line a slatted crate sits under the window. The windowsill is already dark with dust."],
+        ["drop.112.2.fiber.2", "Washhouse keeper Len Ash needs lashings for both ends of the line. He saves the good rope for the open ground."]
+      ],
+      "end": "The sun goes out while Len ties the last hitch. Eda tests the line with both paws and feels him pull back."
+    },
+    {
+      "title": "The Low Room",
+      "steps": [
+        ["greet.112.2", "Len has put a mattress low in the washhouse. Two sick neighbors have come on the rope with grit under their eyelids."],
+        ["shoals", "The washroom lamp is dry. Len holds its burner to the seam of the door, hoping to see if the wick has split."],
+        ["drop.112.2.oil.1", "He finds a whole wick in the apron pocket where he used to keep the penny for his midday tea."],
+        ["weave|den", "The lower room needs a second place to lie down. Len studies how Pip and Brin make a quiet corner.", "Len bends a spare reed the same way and hooks a sheet over the frame.", "Len sees how the pair fit behind the low bench. He turns the wash bench on its side."],
+        ["brin.112.2", "An old mole on the mattress has kept her boots on. She thinks Len will need the room for paying customers."]
+      ],
+      "end": "Len puts her boots to dry by the lamp with his own. By the time he sits down, she has stopped scraping her heel against the boards."
+    },
+    {
+      "title": "Three Empty Bowls",
+      "steps": [
+        ["visit.112.1", "Eda's pantry door bangs open. She catches it and finds three bowls with slips of paper tucked beneath the rims."],
+        ["orchard", "Two slips name the sick neighbors. The third has only a fiddle drawn on it. Eda gets out her largest covered jar."],
+        ["meal|give.112.1", "The kitchen at the switch still feeds whoever comes through. Eda is keeping watch beside the nearer stove.", "Ada fills two bowls at the hatch. Eda stands by to take any late arrivals in from the line.", "Eda cuts the fruit across its middle and slides the larger half under a folded cloth."],
+        ["drop.112.2.fruit.3", "The washhouse stove warms the window ledge. Len props the jar there where nobody has to cross the room for it."],
+        ["greet.112.1", "Eda watches the house rope jerk in the wind. The third bowl has gone cold and there is no weight on the far end."]
+      ],
+      "end": "She leaves the third bowl under its cloth. The missing fiddler has a name, May Rill, and was last seen by the ditch."
+    },
+    {
+      "title": "May's Rosin",
+      "steps": [
+        ["visit.112.3", "May Rill's niece keeps a paw on the door latch. Her aunt never leaves the good cake of rosin out where it can get damp."],
+        ["play", "The niece rolls a rag ball under a stool to show how far the rosin went when May knocked it off the sill."],
+        ["jump|sweep", "The ball catches halfway under the stool. There is a pale speck in the dirt just past it.", "A paw lands on the edge of the stool and tips it. The ball rolls clear with rosin dust on its seam.", "The ball comes out with a sweep of straw and a broken corner of rosin."],
+        ["pip.112.3", "The rosin is still there. The niece says May had only been going as far as the ditch to fetch her fiddle case."],
+        ["trail", "A strip torn from May's sleeve is snapped tight on the ditch fence. The field beyond it is black to the ground."]
+      ],
+      "end": "On the ditch side of the fence the pawprints stop at a slick slide. The wind has driven dust into every print but the deepest."
+    },
+    {
+      "title": "The Line Goes Slack",
+      "steps": [
+        ["visit.112.4", "Abel Soot takes the end of a spare line from his porch nail. He can see the ditch lip from just one upstairs pane."],
+        ["together", "At the bend, Pip and Brin brace shoulder to shoulder. Abel tries the stance and feels how much the sill has loosened."],
+        ["wincrossing|crossing", "A tug from down low might be May or the wind whipping the end. The pair try a hard run together before Abel risks his weight.", "Pip holds a straight course while Brin sets both baffles. Abel signals for that same steady pull.", "The pair finish the course. Abel follows the line of their approach and shifts his rope to the post."],
+        ["drop.112.4.fiber.2", "The spare line has worn to a single twist against the porch nail. Abel needs a sleeve over the fray."],
+        ["brin.112.4", "Abel knows what a gust feels like in his elbow. Now something on the far end is tugging twice and waiting."]
+      ],
+      "end": "Abel draws in a wet bit of line with a knot on it that he never tied. He calls May's niece down to hold the porch end."
+    },
+    {
+      "title": "Under the Culvert",
+      "steps": [
+        ["visit.112.4", "Abel has the line stretched across his coat to keep it from sawing at his neck. May is down below the culvert mouth."],
+        ["shoals", "May can grip with one paw. The other is pinned by the fiddle case, beyond the reach of daylight."],
+        ["drop.112.4.oil.1", "Abel's lamp hangs from a low peg by the porch. With oil in it he can show May where the bank will hold a foot."],
+        ["basket|rest", "The loose case can float away in the ditch. The line can cut through Abel's coat. The pair wait for his signal.", "At the run, the pair practice catching on the move. Abel takes the case in both paws as it comes loose.", "Brin rests against Abel's heel. Abel hands off the line long enough to fold a coat across the rail."],
+        ["greet.112.4", "May has one foot up against the bank. The niece sees her aunt's sleeve shake and takes another turn of rope."]
+      ],
+      "end": "May comes over the lip on both elbows. The niece leaves the broken case at the post and puts both paws around her aunt's good hand."
+    },
+    {
+      "title": "A Tune Tapped Out",
+      "steps": [
+        ["visit.112.2", "Len tucks May's hurt wrist into a folded apron. Her niece keeps looking at the silent case through the dirty window."],
+        ["play", "Pip and Brin have a ball with a loose seam. Each time it hits the boards, the niece hears a different note."],
+        ["pet|give.112.2", "May tries to lift her head when the niece taps the first bar of an old dance on the wash bench.", "A paw under Pip's chin stills the ball. May hears where the child misses a beat.", "May wets her lips with a piece of fruit. She counts the missed beat aloud."],
+        ["rest", "The niece gets the bar clean once through. She sits where her aunt can see her and cups both ears against the wind."],
+        ["pip.112.2", "Len lifts the shade. He can see a pale rectangle on the washhouse floor for the first time since the storm."]
+      ],
+      "end": "May turns over and sleeps. The niece eases her paw off the bench. Outside, the rope is slack and beginning to show its color."
+    },
+    {
+      "title": "What the Wind Left",
+      "steps": [
+        ["visit.112.1", "The sky has cleared over Eda's yard. A fence post she once needed a stool to reach now comes up to her boot top."],
+        ["sweep|jump", "Eda would like to find a row end under the drift. The only marker she can see is a strip of painted tin.", "Brin brushes a low track along the strip. Its red edge is a roof shingle carried from the next yard.", "Pip hits a hollow spot on landing. The tin buckles down into it and the marker is gone."],
+        ["trail", "At the next yard the opposite has happened. Root ends are out in the sun and a plow tooth lies in the bare clay."],
+        ["drop.112.1.reeds.3", "Eda puts a handful of the clay in her apron. She would like a way to mark the bare stretches before they look alike."],
+        ["greet.112.1", "In the kitchen she pours the clay into a saucer. There is no dark crumb in the whole handful."]
+      ],
+      "end": "At supper Eda snaps a reed for every strip she can still plant. The three reeds are more than she needs."
+    },
+    {
+      "title": "A Sack That Breathes",
+      "steps": [
+        ["greet.112.2", "Len has a note from the hay barn in County 15. Its keeper asks for dry sacks that will let little seeds breathe."],
+        ["weave", "The washhouse has saved its empty meal sacks. Len puts a needle through a split seam and hears the cloth tear wider."],
+        ["drop.112.2.fiber.1", "He doubles the cloth at the shoulder and threads fresh fiber through both thicknesses."],
+        ["haul|basket", "The patched sacks are bulky. Len wants to see how a load sits before trusting the seams to the road.", "The load comes off the freight boards square. Len folds the sacks to fit the same footprint.", "A drifting parcel tips the basket. Len reties the bale low so it cannot lever the straps loose."],
+        ["visit.15.2", "A bale sits in the hay barn with the stems still on. When its keeper brushes them, seed ticks against the washtub."]
+      ],
+      "end": "The barn keeper shakes a cuff out into Len's sack. Then she has every child in the loft come down to shake out theirs."
+    },
+    {
+      "title": "Seed Against the Door",
+      "steps": [
+        ["visit.15.2", "The barn keeper draws a wagon toward the road. The bags sag against their ties and hiss whenever a wheel turns."],
+        ["crossing", "There is a low place where loads tend to swing wide. Pip and Brin take a run together while the wagon is being roped."],
+        ["greet.112.1", "Back in County 112, Eda finds last year's grass holding a narrow strip beside the ditch. Clay shows on either side."],
+        ["together|play", "Children wait at the road with their pails. They have stood so far apart that one could vanish between the others in a gust.", "Pip stands at Brin's shoulder. The children crowd together until one pail bumps the next.", "The pair send the ball back and forth. The children close the gaps to keep it out of the ditch."],
+        ["brin.112.4", "Abel lifts the rope off its post to let the wagon pass. May's niece has an empty fiddle case lined with clean cloth."]
+      ],
+      "end": "The wagon from County 15 jolts at the sill. Grass seed comes out in a hail against the door and the children catch it in their pails."
+    }
+  ],
+  "side": [
+    {
+      "title": "The Apron Pocket",
+      "steps": [
+        ["visit.112.2", "A button keeps turning up at the bottom of Len's washtub. Nobody who comes in has a coat with that sort of button."],
+        ["sweep", "Under the tub rim the dirt has a bright track. The same hard little edge has been dragged back and forth many times."],
+        ["greet.112.2", "A shrew brings in an apron that sags to one side. There is a buttonhole stitched shut inside its good pocket."]
+      ],
+      "end": "Len puts the button back in the good pocket and sews the tear above it. The shrew carries her whole week's change home."
+    },
+    {
+      "title": "His Half of the Apple",
+      "steps": [
+        ["visit.112.5", "A buck named Cale keeps the thin end of an apple wedge on the sill. His younger brother never comes by in daylight."],
+        ["orchard", "Cale has been taking bites from his own half in the dark so he can pretend both halves are still there."],
+        ["drop.112.5.fruit.2", "He wants the next cut down the very middle, stone and all. His brother always checks the weights with both paws."],
+        ["brin.112.5", "Below the sill are two short stools one of their parents made. Dust has collected in the handhold of just one."]
+      ],
+      "end": "Cale slides both stools close to the window. He leaves a whole fruit on each seat and takes his supper outside."
+    },
+    {
+      "title": "The Tall Boot",
+      "steps": [
+        ["visit.112.6", "A young goat has inherited one tall boot. The mate is under a cupboard, just where two floorboards have opened."],
+        ["jump", "The goat is tall enough to see inside when the cupboard rocks. She needs a second set of eyes closer to the floor."],
+        ["pip.112.6", "The boot has a dried bean lodged in its heel. The goat tips it and listens for a second rattle from the open sole."]
+      ],
+      "end": "She finds a baby spoon in the toe and gives it to her father. He swore he had left it in the good boot twenty years ago."
+    },
+    {
+      "title": "A Ninth Mark",
+      "steps": [
+        ["greet.112.7", "A vole named Ness has run out of room for height marks on one door frame. The landlord wants the pencil rubbed off."],
+        ["weave", "Ness props a strip of paper against the jamb. It curls so tight the old marks vanish inside as soon as she lets go."],
+        ["drop.112.7.reeds.1", "There is room to hang the whole strip down a reed if it stays stiff and straight. Ness gets a damp cloth for the jamb."],
+        ["visit.112.7", "Her youngest grandson wants a turn before she puts the pencil away. He presses his ears flat as if they might count."]
+      ],
+      "end": "Ness takes the marked reed with her when she moves. The newest line comes almost to the end of the paper."
+    },
+    {
+      "title": "Glove With Six Fingers",
+      "steps": [
+        ["visit.112.8", "A cow has knitted the same work glove twice. The second one comes out with a finger as small as a thimble."],
+        ["play", "Pip and Brin's ball has a patch about that size. The cow compares the turn of stitches under the window."],
+        ["greet.112.8", "She holds the tiny finger up to the light. Her daughter has a doll with a chipped wooden ear."]
+      ],
+      "end": "The cow cuts the extra finger loose and sews it across the doll's head. Her daughter asks for a second ear warmer."
+    }
+  ]
+}

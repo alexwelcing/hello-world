@@ -1,0 +1,386 @@
+{
+  "title": "A Ticket for the Wash",
+  "county": 2,
+  "main": [
+    {
+      "title": "The Fourth Number",
+      "end": "Una threads the ticket onto a nail above the wash boiler. It tells her which three bundles to keep out of the rain.",
+      "steps": [
+        [
+          "visit.2.2",
+          "Three rail addresses have been struck through. Moth brings a wash ticket she opened from a tag on the oil car."
+        ],
+        [
+          "greet.2.2",
+          "Una Bellis, a muskrat, knows the ticket by its blue string. It came from her washhouse with a lodger's shirt."
+        ],
+        [
+          "shoals|give.2.2",
+          "Una has left the boiler room lamp out. Her lodgers are asleep behind a sheet hung across the door.",
+          "A little light turns the ticket translucent. Three bundle numbers show through the paper.",
+          "Una takes the apple outside with the ticket. Sun on the wet paper brings up three bundle numbers."
+        ],
+        [
+          "sweep",
+          "The scrape of a tub on bare boards wakes the lightest sleeper. Loose straw would take some of the noise out."
+        ],
+        [
+          "brin.2.2",
+          "A lodger sits up and starts reaching for her boots. Una shows her the ticket before she can put them on."
+        ]
+      ]
+    },
+    {
+      "title": "Fisher's Sleeves",
+      "end": "The ditch cutter pins her pay to the bridge rail. The neighbor who brought her supper is the first to read it.",
+      "steps": [
+        [
+          "trail",
+          "Fisher's bundle is the first on the ticket. A band of black silt on both sleeves places her at the ditch."
+        ],
+        [
+          "visit.2.3",
+          "The ditch crew is off the rail list. Fisher comes out to show both sides of what the foreman pays her with."
+        ],
+        [
+          "buy.2.3|greet.2.3",
+          "She has a stiff leaf cut like a coin. The farm's chalk price is written in shells.",
+          "She sees a shell cross the counter and lays her paper coin beside the till instead.",
+          "She tries the paper against the coin slot. A wet corner folds back over her claw."
+        ],
+        [
+          "drop.2.3.reeds.1",
+          "The ditch runs too close to her back step. She has been crossing on slats tied with string. One end is loose."
+        ],
+        [
+          "greet.2.3",
+          "Fisher pulls the string out of the water. Her paper pays for a wash here if Una agrees to take it."
+        ]
+      ]
+    },
+    {
+      "title": "Flour Apron",
+      "end": "The yard crew closes its empty lunch tins. Its cook leaves one full at Una's, with a shell beneath the lid.",
+      "steps": [
+        [
+          "orchard",
+          "The next bundle has flour worked into its seams. Una knows the yard cook has been making porridge with water."
+        ],
+        [
+          "visit.2.5",
+          "The cook keeps a lid on the porridge so the men can smell it all at once when they sit down."
+        ],
+        [
+          "drop.2.5.fruit.2|give.2.5",
+          "He has a real shell from Saturday, and a row of chits he has folded to stop the table rocking.",
+          "Fruit comes up in the big spoon. He sends two of the cups round to the paws scraping the empty pot.",
+          "He makes thin quarters and float tests them. Each cup leaves with a piece showing on top."
+        ],
+        [
+          "rest",
+          "The cook puts a folded apron on the bench for Pip. Old ink on the bib reads yard crew."
+        ],
+        [
+          "pip.2.5",
+          "The shell came from mending a neighbor's pan. The cook opens a seam to show what he got for a week at the yard."
+        ]
+      ]
+    },
+    {
+      "title": "The Wrong Boots",
+      "end": "The driver keeps the plain old boots. She leaves a pair of narrow new soles on the bench for her sister.",
+      "steps": [
+        [
+          "visit.2.6",
+          "The third bundle contains a driver's shirt and two left boots. The driver has tied a rag around her right foot."
+        ],
+        [
+          "greet.2.6",
+          "The road crew's chits buy boots at the foreman's wagon. The driver has been wearing whatever he hands over."
+        ],
+        [
+          "weave|shoals",
+          "The stitching has let go inside one boot. The resident cobbler feels along the leather for the old holes.",
+          "A tightly worked strand lies alongside the leather. The cobbler matches it to her heaviest thread.",
+          "With a light inside the boot, the cobbler can see exactly where the last row tore out."
+        ],
+        [
+          "drop.2.6.fiber.2",
+          "The cobbler can mend the driver's old pair if the thread holds. She pulls both soles off the bench."
+        ],
+        [
+          "brin.2.6",
+          "The driver lays down a boot chit for the work. A smaller print says the foreman's own wagon redeems it."
+        ]
+      ]
+    },
+    {
+      "title": "The Back of the Till",
+      "end": "Una pins all three kinds of chit to one board. Beside them she sets out the cut card the carrier called change.",
+      "steps": [
+        [
+          "visit.2.8",
+          "Fisher's paper buys wash. The cook's buys dinner. The driver's buys boots. All three name the same carrier."
+        ],
+        [
+          "greet.2.8",
+          "The carrier's last clerk keeps one of his old drawers for buttons. A flat strip inside is punched along its edge."
+        ],
+        [
+          "jump|sweep",
+          "Pip finds the strip under the bench when the drawer tips. It is just thicker than the paper beside it.",
+          "Pip lands by the bench. The clerk's button tin jumps, and a tiny square slides loose from its lid.",
+          "Brin sweeps the strip out with the dust. Its punched edge catches on a card that came from the same tin."
+        ],
+        [
+          "drop.2.8.oil.1",
+          "The clerk needs light to fit the little pieces back together. Even in the yard the small print runs into the grain."
+        ],
+        [
+          "visit.2.2",
+          "The clerk shows how they used to cut a chit into change. Each part still names the carrier who issued it."
+        ]
+      ]
+    },
+    {
+      "title": "A Fourth Rate",
+      "end": "Una drops the wet bundle back in the carrier's arms. His new wash price will have to go up without her name.",
+      "steps": [
+        [
+          "visit.2.2",
+          "The carrier brings his own wash wrapped in a sheet and puts a roll of paper money on the chopping block."
+        ],
+        [
+          "pip.2.2|brin.2.2",
+          "Una has settled six lodgers' washes with the paper. The coal wagon was the first to send it back.",
+          "Pip noses the paper aside. Under it the carrier has written a new wash price in small pencil.",
+          "Brin leans on the block. The sheet slips and the carrier's new wash price drops out beside it."
+        ],
+        [
+          "orchard",
+          "Someone at the boiler has put a burnt crust outside to cool. The smell stops the talk at the block."
+        ],
+        [
+          "drop.2.2.fruit.3",
+          "Una sends a lodger round for bowls. There are creases deep enough in her hands to hold soap after she rinses."
+        ],
+        [
+          "greet.2.2",
+          "She counts out the carrier's roll and sets it beside his sheet. With coal due, she needs spendable money."
+        ]
+      ]
+    },
+    {
+      "title": "The Pound Weight",
+      "end": "Fisher earns two shells on the neighbor's cart. She pays one straight into Una's coal mug.",
+      "steps": [
+        [
+          "visit.2.3",
+          "Fisher has finished the carrier's ditch. She asks if somebody who can pay needs a shorter ditch cut first."
+        ],
+        [
+          "greet.2.3",
+          "A grower beside the rail has a weigh cart mired in sand. She still has the shells she saved to hire help."
+        ],
+        [
+          "crossing|trail",
+          "The low road could carry the cart again. Fisher wants another look at the dry crossing before she takes a spade.",
+          "One claw finds purchase on the narrow side. Fisher measures its firm edge with her boot.",
+          "The pair follow the higher track and find where the owner can bring the empty cart round."
+        ],
+        [
+          "visit.2.9",
+          "At the cart the grower puts a pound weight in the tray. She needs to see it travel without spilling."
+        ],
+        [
+          "greet.2.9",
+          "Fisher clears the last drift with the grower's spade. They lean in together when a wheel reaches the lip."
+        ]
+      ]
+    },
+    {
+      "title": "Clean Work",
+      "end": "Two yard workers eat at the grower's. She pays the cook in shells and lets him carry the leftovers to the washhouse.",
+      "steps": [
+        [
+          "visit.2.5",
+          "The grower with the weigh cart wants dinner for the crew. The cook at the rail has loose rivets in his pot."
+        ],
+        [
+          "greet.2.5",
+          "His smallest ladle will fit around the rivets. What he needs is a hot place where the spilled broth won't hiss out."
+        ],
+        [
+          "weave",
+          "Una can fit the pot on the boiler if there's a mat thick enough to carry it full from the yard."
+        ],
+        [
+          "haul|drop.2.2.reeds.2",
+          "One end of the laundry bench is already clear. The cooks will need the door free before the pot comes through.",
+          "After the load comes off, its board props the washhouse door. The cooks can use both hands on the pot.",
+          "Una levels the bench with the reeds. The cooks set down the pot while she opens the door."
+        ],
+        [
+          "visit.2.9",
+          "The grower spreads her best sheet over a box for a table. The cook brings the little ladle wrapped in his apron."
+        ]
+      ]
+    },
+    {
+      "title": "A Blank Address",
+      "end": "The driver sets out for the three yards with Una's first paid bundle. The new freight list dries on a sill.",
+      "steps": [
+        [
+          "shoals",
+          "The washhouse table holds the list the rail clerk sent. Under the ruled lines there are blanks enough for three stops."
+        ],
+        [
+          "visit.2.6",
+          "The driver is up in her patched boots. She can take the road beyond the rail if there's enough work to make a round."
+        ],
+        [
+          "give.2.6|greet.2.6",
+          "She gets out her old route card. The carrier had made her cross out houses when he stopped honoring their chits.",
+          "The apple keeps the used card flat. She writes the first house back in with her knee against the bench.",
+          "She lets Brin sniff the card. Then she folds back the carrier's column and starts writing in the margin."
+        ],
+        [
+          "visit.2.2",
+          "Una wants the paid washes sent past the three addresses. Each can add something to a cart that comes back here."
+        ],
+        [
+          "drop.2.2.oil.1",
+          "Her lamp guttered while she was filling in the last yard. The driver holds the list clear of the smoke."
+        ]
+      ]
+    },
+    {
+      "title": "The Fruit Crate",
+      "end": "The fruit crate bears two County 6 delivery stamps, Orchard Road and East Siding. Each has its own price written under it.",
+      "steps": [
+        [
+          "visit.2.9",
+          "The driver comes in with a report from the weigh cart. A box of fruit arrived there on the old carrier's route."
+        ],
+        [
+          "greet.2.9",
+          "Two separate deliveries are printed on the lid. The grower says she only heard one pair of wheels come in."
+        ],
+        [
+          "brin.2.9|pip.2.9",
+          "The lid came off in the night. The driver found it behind the cart with both lines of ink still clear.",
+          "Brin holds the lid edgewise. A splinter catches on the driver's cuff where she grips the clean corner.",
+          "Pip noses the lid over. Sticky blue ink on the underside has picked up a tuft of packing straw."
+        ],
+        [
+          "visit.2.2",
+          "The driver takes crate and lid to Una's. She has to tell the weigh cart what the two marks are claiming."
+        ],
+        [
+          "greet.2.2",
+          "Una wrings a cloth out over the yard and wipes the dust away between the two lines of print."
+        ]
+      ]
+    }
+  ],
+  "side": [
+    {
+      "title": "One Brown Sock",
+      "end": "The pup goes to sleep in the brown sock. The wet red one steams beside it on the bed rail.",
+      "steps": [
+        [
+          "visit.2.10",
+          "Someone has left one brown sock on the gate. A little pup is standing in the grass on one red foot."
+        ],
+        [
+          "play",
+          "The pup can stand on one foot for as long as she can keep a rag ball rolling."
+        ],
+        [
+          "greet.2.10",
+          "Her brother has been watching from the window. He knows which foot she gets cold first."
+        ]
+      ]
+    },
+    {
+      "title": "Beans on End",
+      "end": "The three beans go into the pot. A younger creature sets three more on the bench for another try.",
+      "steps": [
+        [
+          "visit.2.11",
+          "An old farmhand is showing two children how to stand a dry bean on end. The short one wants a wager."
+        ],
+        [
+          "basket",
+          "The old creature says they'll each get a turn and keeps his eyes on the bowl with the biggest rim."
+        ],
+        [
+          "give.2.11",
+          "Three beans have rolled into the dirt. The short child suggests putting something on the bench that won't roll so far."
+        ]
+      ]
+    },
+    {
+      "title": "The Spit Cure",
+      "end": "The grandmother sets the cane by her bed. The grandson leaves the butter lid where she can reach it with the hook.",
+      "steps": [
+        [
+          "visit.2.12",
+          "A grandmother puts a bent cane in her grandson's lap. He licks a palm and tries to pull the curve out."
+        ],
+        [
+          "greet.2.12",
+          "She says she shaped it round a pan handle herself. She only needs the rough place covered over."
+        ],
+        [
+          "drop.2.12.fiber.1",
+          "He spits again and pretends he meant to. Now he holds the crook while she winds the rough spot."
+        ]
+      ]
+    },
+    {
+      "title": "A Roof for a Pie",
+      "end": "The pie makes it home whole. The boy offers the patch of crust where the chicken trod to the cook.",
+      "steps": [
+        [
+          "walk",
+          "A boy is waiting for a pie to cool. The yard hen slings straw over its brown rim every time she turns."
+        ],
+        [
+          "visit.2.13",
+          "The boy has got a pan to cover it. The hen can reach under one side if the pan is set down flat."
+        ],
+        [
+          "jump",
+          "The hen hops for the high edge where the crust cracked. The child studies the gap between her toes and the pan."
+        ],
+        [
+          "drop.2.13.reeds.1",
+          "He thinks a reed across the middle would hold a cloth above the crust. The clean cloth is in his apron pocket."
+        ]
+      ]
+    },
+    {
+      "title": "The Poor Accordion",
+      "end": "The aunt keeps the bellows open on her knees. Her nephew leaves the lamp up so she can finish patching.",
+      "steps": [
+        [
+          "visit.2.14",
+          "A young farmhand has taken his aunt's accordion apart. He sits with the bellows stretched across both knees."
+        ],
+        [
+          "shoals",
+          "The aunt says it leaks somewhere between the patches. She needs to hold it against a light to see where."
+        ],
+        [
+          "drop.2.14.oil.1",
+          "He has his nose almost against the leather. Her lamp burns down to a blue bead while he turns it round."
+        ],
+        [
+          "greet.2.14",
+          "She finds the hole and shows him the mark her thumb wore into the place next to it."
+        ]
+      ]
+    }
+  ]
+}

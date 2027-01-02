@@ -1,0 +1,382 @@
+{
+  "title": "Both Ways Up",
+  "county": 6,
+  "main": [
+    {
+      "title": "Both ways up",
+      "steps": [
+        [
+          "visit.6.2",
+          "Una’s crate comes back to the packing house. The porter turns it to read Orchard Road and East Siding."
+        ],
+        [
+          "pip.6.2",
+          "June Tern has scraped sawdust out of the newer mark. The first is burned in deep enough to read through ink."
+        ],
+        [
+          "jump|sweep",
+          "One mark faces the high loading bench. The other faces the powdery footprints left by the handcart.",
+          "Pip lands on the bench. From there the first mark is level with the room where June pays the pickers.",
+          "The dust slides away below the crate. A handcart track leads back inside the packing house."
+        ],
+        [
+          "greet.6.2",
+          "June brings a piece of clean paper. A rubbing might tell her who had the crate before the porter."
+        ],
+        [
+          "drop.6.2.oil.1",
+          "The bench lamp has gone pale. June needs to see through the rubbing where the letters cross."
+        ]
+      ],
+      "end": "June sets the crate on two sticks, high enough to read both marks without turning the fruit over."
+    },
+    {
+      "title": "Under the second mark",
+      "steps": [
+        [
+          "visit.6.1",
+          "The rubbing shows Teal beneath the packing house mark. Mrs. Teal's porch has a rack for drying crate boards."
+        ],
+        [
+          "brin.6.1",
+          "A plank stamped with her name props the back step. She remembers when every picker brought their own crate."
+        ],
+        [
+          "give.6.1|rest",
+          "Mrs. Teal sits down to unlace a tight boot. The porch is narrow enough that Brin has to turn sideways.",
+          "She sets the fruit in the empty boot to keep it from rolling down the porch.",
+          "Brin settles beside the step. Mrs. Teal rests her bare foot against his warm side."
+        ],
+        [
+          "visit.6.2",
+          "Her spare boards went to the packing house with the old scale. June pulls a drawer open far enough to glimpse it."
+        ],
+        [
+          "drop.6.2.reeds.1",
+          "June braces the drawer with a reed. If the drawer has to come right out, they'll need the Teals' drying rack."
+        ]
+      ],
+      "end": "Mrs. Teal fetches the rack. The big drawer holds a freight carbon with a receipt torn off."
+    },
+    {
+      "title": "A quarter for the cook",
+      "steps": [
+        [
+          "visit.6.3",
+          "The torn receipt paid for mixed fruit. The packing house usually ships firm fruit and cooks the rest."
+        ],
+        [
+          "greet.6.3",
+          "Len Ayre's kitchen smells of burnt peel. He has pared a bruise away from the end of each of six pears."
+        ],
+        [
+          "buy.6.3|give.6.3",
+          "Len has set a shell beside the pie tin. Some pickers think the culls came out of the weight on their tickets.",
+          "Len drops the payment beside his shell. It will cover the flour he has already tipped out.",
+          "He cuts the fruit into a seventh pile. The baked pieces can go a little farther."
+        ],
+        [
+          "orchard",
+          "Len wants one sound fruit for comparison. The culls go soft first where two pears have touched in the crate."
+        ],
+        [
+          "drop.6.3.fruit.2",
+          "Len has three pans out now. One is for sound fruit, one for bruised, and the last for what sticks to the knife."
+        ]
+      ],
+      "end": "The cook puts a price on the culls and slips a handful of the firmest into the pie tin for the pickers."
+    },
+    {
+      "title": "The round that counts",
+      "steps": [
+        [
+          "visit.6.4",
+          "The pickers' children know whether a full crate can reach the scale without a bruise. They run the same route."
+        ],
+        [
+          "play",
+          "Wren Fox has made a finish line from two bootlaces. A rag ball rolls out whenever their tray hits the lip."
+        ],
+        [
+          "basket|crossing",
+          "The older children have a game with a catch and one with a crossing. The youngest wants a round that counts.",
+          "After the catching round, Wren shows how a pear bounces off the very edge of the tray.",
+          "After the crossing, Wren lays a bootlace over the lip where a caught foot can pitch the tray forward."
+        ],
+        [
+          "visit.6.2",
+          "The children ask to try the run with a shallow tray and fruit June would have put in a crate."
+        ],
+        [
+          "drop.6.2.fruit.2",
+          "June has slotted sides for a tray and a cloth for the bottom. Two pears will be enough to see if it works."
+        ]
+      ],
+      "end": "The children carry a tray over the lip without losing a pear. June puts the tray on the scale just as it is."
+    },
+    {
+      "title": "Paid by the slip",
+      "steps": [
+        [
+          "visit.6.5",
+          "Two hired pickers sleep with their tickets in their socks. A missing slip cost them half a row last season."
+        ],
+        [
+          "brin.6.5",
+          "Alba Marsh spreads her tickets over a flat suitcase. There is a tare weight on only one of the two slips."
+        ],
+        [
+          "give.6.5|rest",
+          "Alba sets a lid over the pie she brought back from Len's. Her sister hasn't got in from the rows yet.",
+          "Alba puts the fruit beside the pie and takes the tickets out from under the plate.",
+          "Brin folds down beside the suitcase. Alba smooths the slips against the warm lid."
+        ],
+        [
+          "visit.6.2",
+          "June has one price for fruit and a different empty weight for each kind of crate. Alba asks to see them together."
+        ],
+        [
+          "drop.6.2.fiber.1",
+          "June cuts the first slips in pairs. A short length of fiber will hold the crate halves clear of the fruit."
+        ]
+      ],
+      "end": "June clips the bottom half of each new slip to the crate. The hired pickers put the other halves in their pockets."
+    },
+    {
+      "title": "The wind in the tops",
+      "steps": [
+        [
+          "visit.6.1",
+          "Mrs. Teal hears the leaves turning over. She asks June to call in the hired pickers before the wind takes the crop."
+        ],
+        [
+          "orchard",
+          "The stem ends are starting to give. It's quicker to take the low fruit, but only the high branches are thrashing."
+        ],
+        [
+          "jump|sweep",
+          "Fruit is coming down beside the ladder. The strip at its foot is already spongy with peel.",
+          "Pip hops the soft strip and lands on the dry row. A picker sees where she can bring the next full tray.",
+          "Brin clears the peel aside. A picker plants the ladder's short foot on the bare dirt."
+        ],
+        [
+          "visit.6.2",
+          "Alba can keep the pickers going if someone clears the full trays. The loading door has been wedged open."
+        ],
+        [
+          "drop.6.2.reeds.2",
+          "The trays are stacking high enough to rub the stems above them. June needs two spacers for the stack."
+        ]
+      ],
+      "end": "June hangs an empty tray inside the shutter. The hired pickers carry the first full ones in below it."
+    },
+    {
+      "title": "The empty weight",
+      "steps": [
+        [
+          "visit.6.2",
+          "The old Teal crate weighs more empty than the one on its ticket. Its bottom has been doubled with a repair board."
+        ],
+        [
+          "greet.6.2",
+          "June sets a newer crate on the scale. The beam drops for the Teal crate even with both of them emptied."
+        ],
+        [
+          "give.6.2|sweep",
+          "The porter remembers the repair. He has been feeling for the heads of two old nails in the bottom groove.",
+          "He sets the fruit in the groove and follows it with a finger until it stops at a proud nail.",
+          "A sweep clears the groove. Two rusty nail heads catch the light."
+        ],
+        [
+          "visit.6.1",
+          "Mrs. Teal kept a bundle of sawed-off nail ends on the rail. She can put a date to the job."
+        ],
+        [
+          "greet.6.1",
+          "Her old repair book has 'oak bottom' beside the week June bought the scale. The crate went with it."
+        ]
+      ],
+      "end": "June scrapes the tare weight off the old crate and writes the new one where a picker can read it from the floor."
+    },
+    {
+      "title": "A roof for the tray",
+      "steps": [
+        [
+          "visit.6.4",
+          "Wren says there is still a tray beyond the loading door. It went sideways where the ground falls away."
+        ],
+        [
+          "trail",
+          "A loose board runs toward the packing house by another yard. The cart can come round that way."
+        ],
+        [
+          "crossing|together",
+          "Wren can see the tray from the low side. One end has sunk into stubble and both handles are clear.",
+          "After the crossing, Wren braces the low handle with a stone on the dry side.",
+          "Pip and Brin meet on the low side. Wren puts the empty end of the board beneath the sunken corner."
+        ],
+        [
+          "visit.6.2",
+          "The porter brings the tray through the loading door. Alba sets the scale pan down before sorting the fruit."
+        ],
+        [
+          "drop.6.2.fruit.1",
+          "A sound pear will give June something to set beside the damaged ones when the next picker brings a tray."
+        ]
+      ],
+      "end": "The last tray goes under cover. Alba weighs the bruised fruit in a separate pan and keeps her half of the slip."
+    },
+    {
+      "title": "A hollow stamp",
+      "steps": [
+        [
+          "visit.6.3",
+          "Orchard Road is the Teals’ old box mark and fee. East Siding is the packing house mark and weighing fee."
+        ],
+        [
+          "greet.6.3",
+          "Len taps the thin part of the receipt. He paid the fruit weight on the torn ticket, including the repair board."
+        ],
+        [
+          "buy.6.3|give.6.3",
+          "His pay jar has gone into flour and the kitchen is down to the last of its pie.",
+          "A sale leaves a new shell for the jar. Len finds the old stamp tucked underneath it.",
+          "Len slides the last crust next to the fruit. He brings the old stamp from under the empty pie tin."
+        ],
+        [
+          "visit.6.2",
+          "June takes the kitchen account. She's worked out how many shells she owes Len from her own packing charge."
+        ],
+        [
+          "greet.6.2",
+          "The old stamp only makes one edge of its mark. June sets it beside the worn end of the Teal brand."
+        ]
+      ],
+      "end": "June strikes PAID on Len's kitchen copy. She hangs the old crate beside the sign with both marks in view."
+    },
+    {
+      "title": "The second copy",
+      "steps": [
+        [
+          "visit.6.2",
+          "A good crate takes a day to mend. June wants its new empty weight to travel ahead of whoever hauls it next."
+        ],
+        [
+          "pip.6.2",
+          "She makes a duplicate scale ticket. Even where the carbon is faint you can still read it by the indents."
+        ],
+        [
+          "weave|shoals",
+          "The paper has to stay dry until it reaches the survey office. The envelope has a split along the bottom edge.",
+          "A short braid slips round the folded ticket and keeps its loose corner tucked in.",
+          "A stiff reed backs the folded ticket. The porter slides it well above the split."
+        ],
+        [
+          "visit.7.2",
+          "The survey office keeps the old scale book. It has a slot big enough for June's ticket as well as the rubbing."
+        ],
+        [
+          "brin.7.2",
+          "Brin's claw holds the fold down while the surveyor reads the empty weight on the second copy."
+        ]
+      ],
+      "end": "The surveyor files the duplicate at County 7. The next traveller can look up a crate's tare before paying for its fruit."
+    }
+  ],
+  "side": [
+    {
+      "title": "The half label",
+      "steps": [
+        [
+          "visit.6.4",
+          "Wren traded a song for a fruit label. Half stuck to the packing house wall when the porter peeled it off."
+        ],
+        [
+          "play",
+          "A ball rolled along the slats shows which crack catches the label on its way down."
+        ],
+        [
+          "greet.6.2",
+          "June brings a table knife for the corner. The children stand well back from her elbow."
+        ]
+      ],
+      "end": "Wren tapes the missing half on crooked. The drawing of a berry now has two stems."
+    },
+    {
+      "title": "Sunday apron",
+      "steps": [
+        [
+          "visit.6.5",
+          "Alba keeps two aprons on a nail, both with the same grease stain where she set down a lamp."
+        ],
+        [
+          "weave",
+          "The Sunday apron has one good tie. A tighter braid would pass through the hole on the other side."
+        ],
+        [
+          "drop.6.5.fiber.1",
+          "Alba's sister holds the apron against the suitcase while Alba feels for the loose threads."
+        ]
+      ],
+      "end": "Alba ties the apron with its patched side out. Her sister takes the other one for work."
+    },
+    {
+      "title": "Three good spoonfuls",
+      "steps": [
+        [
+          "visit.6.3",
+          "Mrs. Teal lent Len the deep spoon. She wants him to try three measures in her much shallower cups."
+        ],
+        [
+          "orchard",
+          "The bruised windfalls have made a thick stew. One sharp pear would stretch the little left in the pan."
+        ],
+        [
+          "drop.6.3.fruit.1",
+          "Mrs. Teal lights the stove once more and waits to hear the peel hiss in the pot."
+        ]
+      ],
+      "end": "Len fills the shallowest cup last. Mrs. Teal scrapes it clean with the same spoon she brought."
+    },
+    {
+      "title": "A heel on the rail",
+      "steps": [
+        [
+          "visit.6.1",
+          "The porch rail tilts toward the steps. Mrs. Teal's cup has left three long rings where it slid before she caught it."
+        ],
+        [
+          "jump",
+          "Below the rail is an old heel cut off a boot. A pair of narrow paw marks shows who got up there last."
+        ],
+        [
+          "greet.6.1",
+          "She puts the heel below the loose end, toe first. Only one corner needs to come off."
+        ]
+      ],
+      "end": "The wedge fits. Mrs. Teal puts her cup on the rail and the tea runs right back to the center."
+    },
+    {
+      "title": "A smaller delivery",
+      "steps": [
+        [
+          "visit.6.2",
+          "The porter has a crate the hired pickers can't use. Its boards are too low to keep fruit from rolling out."
+        ],
+        [
+          "sweep",
+          "Bent bottle caps rattle in one corner. Their teeth leave shallow tracks in the floor dust."
+        ],
+        [
+          "visit.6.4",
+          "Wren keeps a low cap track where the children can roll a race without getting barked at by grown creatures."
+        ],
+        [
+          "greet.6.4",
+          "The racers have been carrying their caps in shirt hems. The porter has two handles to offer them."
+        ]
+      ],
+      "end": "The porter brings the crate of caps to the children. They run it the full length of the row without spilling one."
+    }
+  ]
+}

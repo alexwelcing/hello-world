@@ -41,6 +41,7 @@ enum {
     ROAD_DATA=MARKET_SNAPSHOT+ROAD_HEADER,
     COUNTY_START=ROAD_DATA+4*(CARAVAN_WORDS+ROAD_TRADERS*TRADER_WORDS),
     COUNTY_END=COUNTY_START+ROAD_COUNTIES*COUNTY_BYTES,
+    POST_MAGIC=0x31545350, POST_WORDS=0 POST_FIELDS(WORD),
     HOME_MAGIC=0x454d4f48, HOME_VERSION=1, HOME_HEADER=20,
     HOME_WORDS=0 HOME_FIELDS(WORD), FARM_WORDS=0 HOME_RECORD_FIELDS(WORD),
     HOME_DATA=CARAVAN_SNAPSHOT+HOME_HEADER
@@ -51,6 +52,7 @@ static_assert(PHYS_WORDS>0 && PHYS_DATA+4*PHYS_WORDS<=PHYSICAL_SNAPSHOT);
 static_assert(HAND_COUNT>0 && HAND_DATA+4*HAND_COUNT<=HANDLING_SNAPSHOT);
 static_assert(ATLAS_DATA+4*ATLAS_WORDS<=ATLAS_SNAPSHOT);
 static_assert(12+4*MARKET_WORDS<=512);
+static_assert(COUNTY_END+4+POST_WORDS*4+LETTER_COUNT+MAIN_COUNT<=CARAVAN_SNAPSHOT);
 static_assert(COUNTY_BYTES==8 && (int)COUNTY_END<=CARAVAN_SNAPSHOT);
 static_assert(sizeof(g.caravan.county)/sizeof(g.caravan.county[0])==ROAD_COUNTIES);
 static_assert(sizeof(g.caravan.trader)/sizeof(g.caravan.trader[0])==ROAD_TRADERS);
@@ -291,6 +293,16 @@ int garden_save(void) {
 #undef SAVE_ROAD
 #undef SAVE_TRADER
 #undef SAVE_COUNTY
+            // Optional PST1 correspondence in the ROAD reserve. Inactive
+            // gardens keep their canonical legacy payload and digest.
+            if(g.post.track){
+                put32(bytes+k,POST_MAGIC);k+=4;
+#define SAVE_POST(field) WRITE(post.field)
+                POST_FIELDS(SAVE_POST)
+#undef SAVE_POST
+                copy(bytes+k,g.post.choices,LETTER_COUNT);k+=LETTER_COUNT;
+                copy(bytes+k,g.post.rounds,MAIN_COUNT);k+=MAIN_COUNT;
+            }
             while(k<CARAVAN_SNAPSHOT)bytes[k++]=0;
         }
         // Keep the physical patches contiguous. The corresponding farm
@@ -360,7 +372,11 @@ static int consistent(const Garden *s) {
         const Resident *r=&s->residents[i];
         if (r->since>s->tick || r->last_touch>s->tick || r->history!=((s->successes>>i)&1)) return 0;
         if (r->x!=r->target_x || r->z!=r->target_z) {
-            if (r->action!=FORAGE && r->action!=CARRY && r->action!=WANDER) return 0;
+            // A bonded watcher walks to its own bank opposite a peer.
+            // The peer may have moved, or trust changed, since that decision.
+            int approaching=r->action==WATCH && r->reason==SOCIAL &&
+                r->target_x==(i?1110:-1110);
+            if (!approaching && r->action!=FORAGE && r->action!=CARRY && r->action!=WANDER) return 0;
         }
     }
     return 1;
@@ -389,6 +405,7 @@ int garden_load(int length) {
     memset(&staging.homes,0,sizeof staging.homes);
     memset(&staging.caravan,0,sizeof staging.caravan);
     staging.market=(Market){0};
+    memset(&staging.post,0,sizeof staging.post);
     staging.practice=0;
     memset(staging.move,0,sizeof staging.move);
     staging.physics=(Physics){0};
@@ -447,6 +464,16 @@ int garden_load(int length) {
 #undef LOAD_ROAD
 #undef LOAD_TRADER
 #undef LOAD_COUNTY
+            if(get32(bytes+k)==POST_MAGIC){
+                k+=4;
+#define READ_POST(field) READ(post.field)
+                POST_FIELDS(READ_POST)
+#undef READ_POST
+                copy(staging.post.choices,bytes+k,LETTER_COUNT);k+=LETTER_COUNT;
+                copy(staging.post.rounds,bytes+k,MAIN_COUNT);k+=MAIN_COUNT;
+                if(staging.flags||!staging.post.track||!mail_valid(&staging.post)||
+                   staging.post.start>staging.market.day||staging.post.aid>=staging.market.day)return 0;
+            }
             if(staging.caravan.ready!=1 || !zeroes(bytes+k,CARAVAN_SNAPSHOT-k))return 0;
             k=CARAVAN_SNAPSHOT;
         }
@@ -531,7 +558,7 @@ const char *wire_field(int offset) {
             return i<CARAVAN_WORDS ? road[i] : trader[(i-CARAVAN_WORDS)%TRADER_WORDS];
         }
         if(offset<COUNTY_END)return county[(offset-COUNTY_START)%COUNTY_BYTES];
-        return "caravan padding";
+        return offset<COUNTY_END+4+POST_WORDS*4+LETTER_COUNT+MAIN_COUNT?"correspondence":"caravan padding";
     }
     if (offset>=HANDLING_SNAPSHOT) {
         if (offset<ATLAS_DATA) return "atlas header";

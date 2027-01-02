@@ -262,7 +262,21 @@ try {
     const revisit=(await family.send({type:'input',intent:yard},m=>m.s?.[849]===yard)).s
     check(revisit[851]===2&&revisit[953]!==again[953],
       'Home • the same family records the second visit and refreshes its offers')
+    await family.send({type:'input',intent:55},m=>m.s?.[120]===0)
+    const post=(intent,serial,site=0)=>family.send({type:'post',intent,serial,site},m=>m.type==='postResult')
+    check((await post(152,0)).accepted&&(await read()).kind==='post',
+      'Mail • breaking the seal commits before acknowledgement')
+    check(!(await post(157,0)).accepted&&!(await post(157,1,yard)).accepted&&
+      (await post(157,1)).accepted&&!(await post(157,1)).accepted,
+      'Mail • stale envelope, old yard and duplicate touches are ignored')
+    await family.paused(true)
+    check(!(await post(157,2)).accepted,'Mail • hidden letters cannot be switched')
     family.stop()
+    const postman=client()
+    const letter=(await postman.send({type:'init',hidden:true})).s
+    check(letter.length===976&&letter[960]===3&&letter[965]===2&&letter[972]===1&&letter[967]>0,
+      'Mail • the active local request and address survive an IndexedDB restart')
+    postman.stop()
     db.close()
     return passed
   }, den)

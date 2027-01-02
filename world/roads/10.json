@@ -1,0 +1,168 @@
+{
+  "title": "The Empty Pail",
+  "county": 921,
+  "main": [
+    {
+      "title": "Five Squares",
+      "steps": [
+        ["visit.921.1", "Five paid baskets come off the wagon into the cookhouse. The stoat's boy chalks a check in every square."],
+        ["greet.921.1", "Nell Rusk has the driver unload the bank's fruit into the bin. She signs a separate slip for those baskets."],
+        ["dawn", "The cookhouse serves until every slice is gone. Nell leaves the bin barred and promises to come by in the morning."],
+        ["jump|sweep", "The boy's board slips between the step and the wagon. He leaves his pail by Nell's boots while he reaches for it.", "The board bounces off a low tread. The boy catches it against his shins.", "Dust goes out under the wagon. The boy draws his board through the gap with two claws."],
+        ["brin.921.1", "The stoat lays down the exact price for another basket. The boy holds his empty pail up and Nell looks into it."],
+        ["rest", "The stoat waits for the key Nell has warmed in her palm. Nell asks how much an acre will yield if the weather breaks."]
+      ],
+      "end": "Nell writes an offer for first call on the stoat's next crop. She puts the key back in her pocket and sends the pail home empty."
+    },
+    {
+      "title": "The Copy Underneath",
+      "steps": [
+        ["visit.921.2", "The clerk at the next house keeps the bin slips under a stone doorstop. He carries the lower copy out to the light."],
+        ["shoals", "Ink has faded along a fold in the signature line. The clerk takes the chimney off his lamp to clean it."],
+        ["drop.921.2.oil.1", "A fresh flame will show the thin letters from the back. The clerk props the glass against his sleeve."],
+        ["buy.921.2|greet.921.2", "The clerk puts his own price on the bench. Beside it is yesterday's printed price for bank fruit.", "He takes the agreed price from an open paw. The bank bin receipt stays under its stone.", "He folds the price tag down to show the date. Yesterday's price was the one the stoat offered."],
+        ["pip.921.2", "The clerk reads the lower copy aloud. Any part of the load may be released at Nell's signature and the posted price."]
+      ],
+      "end": "He inks the faint letters on a fresh scrap and hands it to the boy to tuck behind the chalkboard."
+    },
+    {
+      "title": "Soup for Six",
+      "steps": [
+        ["orchard", "At the cookhouse the stoat holds a knife across the mouths of six bowls. She has enough on the board for two."],
+        ["visit.921.1", "The boy carries the empty pail across the yard. He sets it upright each time the wind rolls it over."],
+        ["meal|give.921.1", "Ada has a warm pot at the switch. The stoat's knife lies flat while she waits to see if another hand comes through.", "Ada sends two bowlfuls out through the hatch. The stoat moves her smaller bowls into a row.", "The stoat splits a fruit down its seam. She scrapes both halves into the shallowest bowl."],
+        ["drop.921.1.fruit.3", "The boy has pulled a bench out far enough for all six to reach. One seat still has yesterday's spoon on it."],
+        ["brin.921.1", "Nell sends over another copy of the crop offer. One corner says it will be taken up at the next evening bell."]
+      ],
+      "end": "The stoat closes the offer in the bread tin and sets the lid on crooked. There is enough fruit for one evening's meal."
+    },
+    {
+      "title": "The Near Wheel",
+      "steps": [
+        ["visit.921.3", "Walt has the north wagon over his pit for a loose pin. He points above the chalk to a stamp sunk into the iron hub."],
+        ["jump|sweep", "Fresh chalk has flaked into the groove. The boy needs to see where the bank's long letter ends and the iron begins.", "Pip's landing jars the board over the pit. Chalk falls away and two letters appear.", "Brin sweeps the cuttings aside. The boy wipes the last chalk out with his cuff."],
+        ["weave", "The boy has a piece of thin rag around a few crumbs of stove soot. The rag keeps rolling up at the corners."],
+        ["drop.921.3.reeds.2", "Walt offers the straight edge of a board. The boy wants two lighter stays he can leave tied into the rag."],
+        ["brin.921.3", "He puts his pail upside down for a seat. The cloth lies against the iron with its clean side out."]
+      ],
+      "end": "He draws soot over both hubs and gets the same long letter twice. The chalk goes home on his cuff, the iron mark on his cloth."
+    },
+    {
+      "title": "Room for One More",
+      "steps": [
+        ["visit.961.2", "A second route is painted on a wagon board at the basket yard. The stoat asks its driver how much he can carry."],
+        ["basket|play", "A shallow basket can spill through the slats when a wagon hits a dip. The driver wants to see how much room it needs.", "The pair finish with the basket upright. The driver turns his shallow carrier to stand across the slats.", "The ball rolls between the slats. The driver measures the gap with his little finger and adds a board."],
+        ["drop.961.2.fiber.2", "He needs two turns of a strong lashing to keep the board from shifting under a full basket."],
+        ["greet.961.2", "The boy sees a stamp in this wagon's iron too. He opens his sooty rag on the driver's knee to compare."],
+        ["visit.961.1", "The price tag at Eda's store is a penny lower. On its back the driver has penciled a token he needs before he can load."]
+      ],
+      "end": "The token fits Nell's square punch. Eda can sell fruit over the bench, but the second wagon waits behind the first."
+    },
+    {
+      "title": "In Front of the Clerk",
+      "steps": [
+        ["visit.921.2", "The boy smooths his rubbing beside the bin copy. Walt can see the marks from his seat by the door."],
+        ["together", "Pip and Brin crowd under one bench. Walt moves over and makes a place beside him for the driver from County 961."],
+        ["lamp|shoals", "Moth is working by lamplight at the switch. The driver left a copy of his waybill on her counter.", "The siding lamp comes up. Moth finds the copy under a stack of freight bills and passes it over.", "The gathered light catches the edge of the slip under the till. Moth smooths the creased corner."],
+        ["greet.921.2", "Back at the clerk's door, Nell lays down the signed release for the wagon. He asks for one for the stoat's basket."],
+        ["pip.921.2", "The boy turns his pail upright next to the release. Nell wipes her chalk off the table with the white patch in her sleeve."]
+      ],
+      "end": "Nell slides the crop offer beneath the unsigned release and pushes both toward the stoat. The clerk leaves the lamp burning."
+    },
+    {
+      "title": "A Load in Loose Hands",
+      "steps": [
+        ["visit.961.1", "Eda sets a basket on the public side of her counter. At that price the stoat can take it herself in small loads."],
+        ["winbasket|basket", "The road has two deep wheel cuts. Pip and Brin try the weight where there is room to learn how it will tip.", "The pair keep a full basket upright. Eda ties its handles at that height for two carriers.", "A piece falls clear of the rim. Eda puts less in each basket and saves a sack for the rest."],
+        ["trail", "Neighbors file up from one yard to the next. Walt has put a plank across the first wheel cut."],
+        ["drop.921.4.fruit.2", "At the first stop a fox offers the back of her chair for a rest. Her own children watch the fruit go by."],
+        ["pip.921.1", "The last carriers come in with the strap marks still white across their paws. The stoat puts out wet cloths."]
+      ],
+      "end": "The cookhouse serves a second supper on fruit brought in by hand. Walt walks home sideways because one shoulder has seized."
+    },
+    {
+      "title": "The Next Crop",
+      "steps": [
+        ["visit.921.1", "The stoat peers into the pantry after the last bowl goes out. It still echoes when she knocks her spoon on the shelf."],
+        ["orchard", "The boy has saved the seeds from his supper in the crease of the chalkboard. His mother sets the crop offer beside them."],
+        ["drop.921.1.fruit.2", "A little more fruit buys time to read the paper again. The offer now gives the bank first call on the whole crop."],
+        ["rest|pet", "Nell watches the stoat run one paw over the boy's head. Two lines on the offer wait for a name.", "Brin lies down at the boy's heel. The stoat waits for his foot to stop shaking, then takes the pencil.", "Pip pushes a warm cheek into the boy's paw. He turns his chalkboard face down to give his mother room."],
+        ["greet.921.1", "The stoat folds the paper back so the clerk can write a limit. One basket now against the first two baskets from her harvest."]
+      ],
+      "end": "Nell signs the release and keeps the claim for two baskets. The boy holds his pail under the scoop, with both paws this time."
+    },
+    {
+      "title": "The Way Past the Pit",
+      "steps": [
+        ["visit.921.3", "Walt spreads the map on a pit board. There is a track along the higher ground that the two wagons never take."],
+        ["crossing", "The track meets a low wash after the rise. Walt wants to see how the pair share a pull when a load drifts off its line."],
+        ["haul|sweep", "A wagon on the higher track would need a place to turn. The pit yard has room once the worn iron is clear.", "A freight return comes through. Walt chalks the outside reach of its wheels on the ground.", "A sweep exposes the old rut beside the iron. Walt measures it against the edge of the pit."],
+        ["drop.921.3.fiber.1", "Walt rolls the upper route around the boy's soot copy. He needs a tie that can keep them under the same dry flap."],
+        ["greet.921.3", "Someone at Black Mesa once hauled a broken axle on a spare wagon. Walt has that driver's old letter in his apron."]
+      ],
+      "end": "Under the address Walt writes the width of the pit and the new turning circle. He draws the shallow bank of the wash across the fold."
+    },
+    {
+      "title": "A Third Set of Tracks",
+      "steps": [
+        ["visit.921.1", "Nell's wagon brings the released basket. The boy sits far enough back from the wheel to see the whole black letter."],
+        ["greet.921.1", "His mother reads Walt's letter beside the stove. She sets aside the coins she had been saving for a second pot."],
+        ["weave|den", "The letter has to travel under cover. Walt's drawing sticks out at both corners where the wash bends.", "A stiff sheath goes around the fold. The boy turns it over and the corners stay flat.", "The den bench holds the map flat. The boy scores a wider fold along the edge of a plank."],
+        ["drop.921.2.fiber.1", "The clerk wants to send a duplicate under the same string. A driver can leave it at the fork if the wash is running."],
+        ["brin.921.1", "The stoat hands over her coins and the dry packet. The boy lays one last scrap of soot cloth on top."]
+      ],
+      "end": "The stoat points to County 420 in Black Mesa. Bring back a third wagon, she says. Before the first cut of the harvest."
+    }
+  ],
+  "side": [
+    {
+      "title": "Tin Cough",
+      "steps": [
+        ["visit.921.5", "A weasel's letter box flaps every time the wind shifts. Her sister has started answering it from three rooms away."],
+        ["sweep", "A sweep under the post exposes a spring and the small cotter pin that once held the flap shut."],
+        ["drop.921.5.reeds.1", "The pin has worn too thin to seat. The weasel wants a reed for a wedge until her sister can find another pin."],
+        ["greet.921.5", "The weasel folds her sister's last letter down to a stiff square and slides it inside to test the flap."]
+      ],
+      "end": "The new wedge holds fast. Her sister calls from the kitchen anyway, just to hear her answer."
+    },
+    {
+      "title": "A Cup on the Fence",
+      "steps": [
+        ["visit.921.6", "A fox has painted a cup handle green for her uncle. He stopped coming when his eyesight went and the gate looked too far."],
+        ["trail", "The fence has a split rail that can guide a paw the whole length of the yard. One end has sagged into the weeds."],
+        ["drop.921.6.fiber.1", "The fox has a low branch to brace the rail. A loop at the end would hold the two together."],
+        ["brin.921.6", "She waits beside the gate. An old fox has reached the green cup and hooked two fingers through its handle."]
+      ],
+      "end": "He feels the rail under his free paw and comes inside. His niece pours while he keeps hold of the handle."
+    },
+    {
+      "title": "Four Grains of Sand",
+      "steps": [
+        ["visit.921.7", "A field mouse sets an old kitchen timer upright. Four grains cling to the glass while he is trying to boil an egg."],
+        ["play", "The mouse hears the ball tap the floor. He sets the timer low on the bottom tread so he can reach it in time."],
+        ["greet.921.7", "He taps the frame with his spoon and the grains come loose. The water has boiled away in the interval."]
+      ],
+      "end": "He sets the good egg in a fresh pan of water. This time he brings out a clock his grandmother always said ran fast."
+    },
+    {
+      "title": "A Hem for Sunday",
+      "steps": [
+        ["visit.921.8", "A badger watches his younger sister step across the yard in a coat whose hem trails half a paw behind her."],
+        ["weave", "He wants a steady edge to fold the coat over. His dusty cuff shows where he has already had to pick out his stitch."],
+        ["drop.921.8.reeds.1", "His sister has the Sunday coat off. She holds her arms out in the same stiff pose while he checks the new fold."],
+        ["pip.921.8", "Only one sleeve still covers her claws. The badger tucks it under once and leaves enough cloth to let down later."]
+      ],
+      "end": "She crosses the yard with both paws out of her sleeves. The hem clears the dust by the width of her brother's thumb."
+    },
+    {
+      "title": "The Flat Pockets",
+      "steps": [
+        ["visit.921.9", "Two small hares have sewn pockets from a potato sack. Both pockets are flat except where a corner is trying to come through."],
+        ["orchard", "Their grandmother wants to fill the little sacks for a trip down the creek. One hare keeps turning hers inside out."],
+        ["drop.921.9.fruit.2", "The grandmother puts one fruit on each knee. The hares are trying to decide which pocket had the hole to begin with."],
+        ["greet.921.9", "They turn both pockets out at once. A single brown bean taps on the floor and rolls straight toward the door."]
+      ],
+      "end": "Their grandmother takes the bean for the garden and splits the fruit between them. Both pockets make it as far as the gate."
+    }
+  ]
+}

@@ -14,6 +14,15 @@ Turn the painted trail sign by swiping it or tapping either arrow. Tap the wood 
 
 Tap the speaker to toggle sound, or hold it for captions. Tap pause to freeze the clock, or hold it to reduce motion. Hold the windmill in the upper left to save a copy. Swipe up on it to select a file and hold the replacement notice to confirm. A tap cancels. Keyboard alternatives include Shift+S to save, Shift+I to restore, P for pause, R for rest, N for names and Shift+Enter for a focused hold control. The browser's file picker is the only external interface for restoring a file.
 
+### The Third Wagon
+
+**Tap the envelope marked Mail on the left at Reed Bend.** Choose **Break the seal**. Ada has two bowls and a locked kitchen. Take the Honey Orchard postmark, pick fruit at the mill, return to the Bend and open the envelope again. You can work at Ada’s hatch or share an apple directly with the household at Farm 1. Whichever you actually do first becomes part of this garden’s history.
+
+* Fold the letter with **×**. Follow its instructions in the world. A mark on the envelope means the post has changed. From the Bend, a farm address takes you to the yard. There, touch a worker’s name and greet, share or trade. For a parcel, open Mail in that yard and touch **Deliver**. Return to the Bend before setting off for a different address.
+* The name below the letter leads to a household’s four rural requests. **Main road** takes you back. Only the open thread earns credit, even when the paper is folded. Families that finish their round can lend spare fruit to the kitchen when other households are hungry.
+* Another side letter arrives for each pair of main letters you seal. Unfinished requests wait for you. Follow the post at one rural call per day and one main letter every four days, or collect early. You can keep visiting the farms after the last reply.
+* [Writing, rebuilding and testing the campaign](world/roads/README.md) includes the chapter directory and pacing assumptions.
+
 ### Mercy Switch · western Kansas, 1935
 
 The bank closed the elevator. Its badger clerk still buys cord and feeds whoever puts a paw through the hatch. The well is losing its seal. A night train still slows here if it sees an owl’s lamp through the dust.

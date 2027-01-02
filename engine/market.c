@@ -80,6 +80,7 @@ static void dawn(void){
     // from her own bins when the public shelf would otherwise fall short.
     int draw=low(m->stock[ADA][FRUIT_LOT],bound(demand-m->pantry,2));
     m->stock[ADA][FRUIT_LOT]-=draw; m->pantry+=draw;
+    mail_relief(demand-m->pantry);
     int ate=low(demand,m->pantry);
     m->pantry-=ate; m->served+=ate; m->shortage=demand-ate; m->missed+=m->shortage;
     // The freight crew and mill each consume their input. Stalls get

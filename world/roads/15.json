@@ -1,0 +1,166 @@
+{
+  "title": "Below the Kitchen Window",
+  "county": 501,
+  "main": [
+    {
+      "title": "A Wheel Home",
+      "steps": [
+        ["visit.501.1", "The third wagon comes into Mercy Switch from the Tan yard. Water still drips from a bend in the gate chain."],
+        ["greet.501.1", "Gert Moss stays in the seat while the team drinks. Her boots are hooked under the board as if it might tip."],
+        ["haul|basket", "Ada sets a block behind the wheel. There is a little loose food left in the corner of the wagon bed.", "A freight cart pulls up square to the wagon. Ada slides the sound crate straight from bed to bed.", "The basket catches what falls between wagon and board. Ada sets the bruised fruit beside her knife."],
+        ["drop.501.1.fruit.2", "Ada keeps two pieces back for the drivers still on the road. Gert picks a bent twig out of the load."],
+        ["pip.501.1", "The fox takes a packet from under her coat. The corrected receipts lie over the wheel rubbing from County 975."]
+      ],
+      "end": "Gert eats one quarter of an apple and puts the rest beside her gloves. Ada carries the packet inside in both paws."
+    },
+    {
+      "title": "Both Sides of the Paper",
+      "steps": [
+        ["visit.501.4", "The old sorter tests a corner of the rubbing with a damp nail. The faint chalk has come through the paper."],
+        ["shoals", "By daylight the paper looks blank from the back. The sorter asks the child to draw the blind down."],
+        ["drop.501.4.oil.1", "The lamp shows the same wheel mark twice. The sorter lets her glove touch the far edges of the two tickets."],
+        ["pip.501.4|brin.501.4", "One ticket sent a wagon from the near bin, the other from the second. The child traces the rims with a finger.", "Pip holds the loose rubbing while the sorter lays the tickets against its edges.", "Brin shields the loose corner from the lamp. The child turns the second ticket to match the marks."],
+        ["greet.501.4", "The sorter can read the bin numbers. She asks Ada to bring the witness who saw what was in the pail."]
+      ],
+      "end": "The two tickets go side by side on Ada's board. Below them the sorter leaves a space as wide as a hand."
+    },
+    {
+      "title": "The Hour on the Slip",
+      "steps": [
+        ["visit.501.1", "Tern Vale puts two fingers on the board. The magpie remembers where the child's pail stood at County 975."],
+        ["greet.501.1", "He saw the child offer the posted price. Nell looked inside the empty pail with the key already in her paw."],
+        ["rest|shoals", "Tern starts on the part about the open road, then stops to feel for the fold in a small ticket.", "Ada gives him the bench. He feels along the fold without the others leaning over him.", "Moth brings the light down close. The fold has left a bright broken line in the pencil."],
+        ["visit.501.2", "Both wagons could have left before supper. The line that released the bin came after the farm claim was signed."],
+        ["greet.501.2", "Nell keeps her palm flat on the table while the scale witness reads the two times. Her key shows between two claws."]
+      ],
+      "end": "Nell asks for a copy of the weights and the times. Ada sets the claim beside the tickets and leaves the dates showing."
+    },
+    {
+      "title": "The Yard Behind",
+      "steps": [
+        ["visit.501.5", "Gert walks the way from the old stair to the ditch. A wagon can turn here if the gate swings against the wall."],
+        ["weave", "The washer has a gate post and a broken strap. She keeps a bucket under the hinge to lift it when she passes."],
+        ["drop.501.5.fiber.2", "The new hinge binding needs to hold under a low pull. Inside, Ada has cleared a space by the kitchen steps."],
+        ["pip.501.5|brin.501.5", "Ada can keep a scale on this side. The washer asks for a paw while she tries the gate all the way back.", "Pip props the gate on his shoulder. The washer bores the hole with the hinge slack.", "Brin bears down at the free end. The washer draws the new pin through both eyes."],
+        ["visit.501.1", "Gert hands Ada a blank waybill for the yard behind the kitchen. At the top there is a space for a delivery charge."]
+      ],
+      "end": "Ada writes the charge at the top. Gert takes her copy and leaves the first blank waybill beside the open gate."
+    },
+    {
+      "title": "Weights in Two Books",
+      "steps": [
+        ["visit.501.2", "The scale witness wants a copy before the first load rolls in. She brings the board with the old name column washed off."],
+        ["jump|sweep", "Ada needs one copy by the wheel block and one up high where a boot full of mud cannot brush it.", "Pip reaches the dry ledge. The Tan child measures how far down the board must hang for her to read it.", "Brin clears straw from the wheel block. The witness finds a dry slot for the second copy under its lip."],
+        ["drop.501.2.reeds.1", "The witness threads the loose sheets between two strips so a gust will have to lift the whole thing."],
+        ["visit.501.5", "The old bank wagon stands at the front door. Gert's next load comes light from the other direction."],
+        ["greet.501.5", "The washer checks the figure by the gate. One of Nell's teamsters brings the empty crate round to ask for work."]
+      ],
+      "end": "The teamster weighs out the load and takes the posted pay. His team waits in harness while he helps carry the last crate."
+    },
+    {
+      "title": "The Stitch She Kept",
+      "steps": [
+        ["visit.501.7", "At the Tan place the seed is already under the soil. The telegram about planting is folded into a brick crack."],
+        ["greet.501.7", "The child holds up the red stitch she saved when they opened the sack. She shows where the needle went in twice."],
+        ["orchard|rest", "The child wants to mark the row before a delivery wagon cuts the corner. Her dinner is still on the sill.", "The host puts slices on the rim of the cup so everyone can take one when they pass.", "The child eats from the cup on the step, with Pip stretched out beside her."],
+        ["drop.501.7.reeds.2", "The long row begins by the kitchen wall. The child takes two straight reeds and stands one at either end."],
+        ["brin.501.7", "Her father remembers the twice-stitched end. He holds the thread while she tries out the knot he used on the sack."]
+      ],
+      "end": "The red thread hangs from the end reed. The child makes the second knot loose enough to untie without disturbing the row."
+    },
+    {
+      "title": "A Cup at a Time",
+      "steps": [
+        ["visit.501.7", "The little mark in the tin cup is almost worn off. The child has been walking water from the house to the end reed."],
+        ["shoals", "There is a leak in the trough by the downpipe. From the step the child can hear it running under the wall."],
+        ["drop.501.7.oil.1", "The host puts the lamp beside the leak. The old clay has pulled away in a clean line where a root runs through."],
+        ["pump|weave", "The furrow wants a narrow stream. Orris looks at the clay from the wet side and holds his sleeve out of it.", "Orris brings a reed cuff from the pump bench. It holds long enough to fill the trough.", "The child lays a twist of fiber across the split. Orris packs wet clay over it with both thumbs."],
+        ["greet.501.7", "The child waits to see where the new water goes. It reaches the red thread and stops short of the next bed."]
+      ],
+      "end": "There is water left in the tin cup. The child tips it back into the kitchen pitcher and rubs the line inside with her thumb."
+    },
+    {
+      "title": "The Clean Nail",
+      "steps": [
+        ["visit.501.1", "The Tan child brings her tin cup to Ada. There is an apple soaking in it from the spare half of breakfast."],
+        ["meal|give.501.1", "Ada has the first pot on. The spare bowl hangs by its handle on the old sack nail above the sill.", "Two bowls steam on the sill. Ada clears a space between them for the one on the nail.", "The neighbor cuts the fruit for the pot. Ada scrapes a dry place on the board with her big spoon."],
+        ["greet.501.1", "The child reaches up and turns the spare bowl in her paws. She fits a fingertip in each scratched letter."],
+        ["drop.501.1.fruit.1", "There is a creature at the hatch whose paws are too small for the pot handle. The child brings the scratched bowl down."],
+        ["visit.501.7", "Lantern light reaches the row after dinner. The child takes the empty bowl home wrapped in her outgrown coat."]
+      ],
+      "end": "The scratched bowl sits at the host's place beside the tin cup. The child goes back out to see if the row has changed."
+    },
+    {
+      "title": "A Mark Without a Name",
+      "steps": [
+        ["dawn", "The child asks the host to wake her when the thin light reaches the end of the eave."],
+        ["visit.501.7", "At the end of the row the red thread has gone dark with dew. Even on her knees the child has to look twice."],
+        ["greet.501.7", "She takes the bowl off the step and fills it with the loose stones she had kept out of the seed row."],
+        ["play|sweep", "There is a small rut between the row and the yard. A wagon coming to the host's gate would put a wheel in it.", "The ball stops in the rut. The child marks the deep end with a stone from her bowl.", "A ribbon of dirt runs downhill. The child sees where a turning wheel would cut into the row."],
+        ["drop.501.7.fiber.1", "The host sets a line between the end reeds to show where to turn. The child's red thread is too short to reach."],
+        ["greet.501.1", "Ada needs a little mark for seeds put in. The old slate still has a row of bowls drawn across the top."]
+      ],
+      "end": "The child draws a green stroke beneath the bowl at the far end. The first shoot in the wet row is narrower than the chalk."
+    },
+    {
+      "title": "Reed Bend in Spring",
+      "steps": [
+        ["visit.501.7", "Another green tip shows below the kitchen window. The child brings out the bowl with one clean stone left in it."],
+        ["pip.501.7|brin.501.7", "One end reed has come loose. The child unties the red thread and puts the stone down to hold the row.", "Pip bows his head against the loose reed. The child slips it out without pulling at the roots.", "Brin braces the reed at the root. The child works it loose without shaking dirt over the new growth."],
+        ["trail", "The road through the open yard is dry at the top. Gert's wheel marks pass between the stone and the kitchen wall."],
+        ["together", "At Reed Bend a loose reed rides the edge of the slow water. Pip holds it until Brin comes within reach."],
+        ["pet", "The reed floats across the distance they used to leave between them. One end touches Brin's forepaw."]
+      ],
+      "end": "Brin nudges the reed clear of the grass. Below the kitchen window the first green shoots hold their drops of water."
+    }
+  ],
+  "side": [
+    {
+      "title": "An Uneven Button",
+      "steps": [
+        ["visit.501.6", "A stoat has one white button for two gray cuffs. The knot on her son's sleeve has been catching on the breadboard."],
+        ["greet.501.6", "She tries the button in both holes. The smaller one is the size of the tip of the boy's thumb."],
+        ["drop.501.6.fiber.1", "He wants the white button where he can see it. She puts a loop through the other cuff and fits his thumb through."]
+      ],
+      "end": "The boy folds bread with both cuffs free. He turns his wrists over to see how each one works."
+    },
+    {
+      "title": "A Jar of Wheel Grease",
+      "steps": [
+        ["visit.501.8", "A mole keeps his wheel grease in a jam jar. His grandchild has washed a second jar and wants a label for it."],
+        ["play", "The ball stops against the clean jar. The child picks it up with both paws and tries to see the world through it."],
+        ["greet.501.8", "The mole shows her the black ring round the greasy lid. She borrows his pencil and draws one on her paper."]
+      ],
+      "end": "The child puts her jar down by the rain pipe to catch the first drip. She turns the label in so it faces the water."
+    },
+    {
+      "title": "A Split Porch Board",
+      "steps": [
+        ["visit.501.9", "A hare in his stocking feet has stepped through a porch board. His brothers are looking for his shoe below it."],
+        ["sweep", "All they find is grit and one loose lace. The hare remembers pulling his shoe off on the stair."],
+        ["drop.501.9.reeds.2", "The brothers lay stiff reeds across the hole. Their little cousin thinks the ends would make a fine ladder."],
+        ["greet.501.9", "The hare sits at the bottom to keep her off the gap. The shape of his shoe shows through a folded stair cloth."]
+      ],
+      "end": "He puts on the shoe and sits another minute. The cousin uses both hands to tell him how far he nearly fell."
+    },
+    {
+      "title": "A Ladle's Shadow",
+      "steps": [
+        ["visit.501.10", "A child draws a bird on the wall wherever the nails have lost their coats. His grandmother says he missed a wing."],
+        ["shoals", "The ladle on the next nail has a crooked handle. When the evening light drops it throws a shape as long as her arm."],
+        ["drop.501.10.oil.1", "His grandmother puts the lamp on a lower peg. The child opens his fist to check what his chalk has left of itself."]
+      ],
+      "end": "He draws round the ladle's shadow with the last chalk. His grandmother moves the peg so the bird can keep both wings."
+    },
+    {
+      "title": "The Other End of String",
+      "steps": [
+        ["visit.501.11", "A weasel clips a note to the clothesline when her father is out. When he comes home he always takes the far path."],
+        ["trail", "The note has curled round the line. From the path a creature can just see the clothespin against the hedge."],
+        ["drop.501.11.fiber.1", "She wants to run a second line down where the path ends. The long strip in her apron is meant for mending a sheet."],
+        ["brin.501.11", "She saves the strip and knots the new line within reach. Her father's cap shows over the hedge."]
+      ],
+      "end": "He reads the note and pins it back with his own message on the other side. She brings both ends of the line in to supper."
+    }
+  ]
+}
