@@ -14,6 +14,8 @@ const after=load(process.env.UPGRADE_DIST||'dist')
 assert.ok(after.has('/explore.html')&&after.has('/arrival.js'),'Rebuild the launcher first')
 function emulate(){
   const files=new Map(after)
+  files.delete('/shipment.js')
+  files.delete('/shipment.html')
   files.delete('/arrival.js')
   files.delete('/explore.html')
   files.set('/release.json',Buffer.from('{"revision":"previous"}'))
@@ -34,7 +36,8 @@ const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg
   '.woff2':'font/woff2','.wasm':'application/wasm','.webmanifest':'application/manifest+json','.json':'application/json'}
 let serving=before,corrupt=false
 const server=createServer((req,res)=>{
-  const path=req.url==='/'?'/index.html':req.url
+  const resource=req.url.split('?')[0]
+  const path=resource==='/'?'/index.html':resource
   let data=serving.get(path)
   if(!data){res.writeHead(404);res.end();return}
   if(corrupt&&path==='/garden.wasm')data=data.subarray(0,33) // partial file with HTTP 200
@@ -110,8 +113,20 @@ try{
     assert.deepEqual(await release(old),firstRelease)
     console.log('PASS complete update waited without replacing a running visit')
   }
-  const updated=await open(context,'explore.html')
   const latest=JSON.parse(after.get('/release.json'))
+  if(process.env.SHIPMENT_UPGRADE){
+    const trial=await context.newPage()
+    trial.on('pageerror',e=>failures.push(e.message))
+    await trial.goto(root+'shipment.html?shipment=unseen')
+    await trial.waitForURL(root+'?shipment=unseen')
+    await trial.waitForFunction(()=>window.gardenProbe?.().ready&&gardenProbe().s[978]===1)
+    assert.equal(await trial.evaluate(()=>gardenProbe().s[1360]),1)
+    assert.deepEqual(await release(trial),latest)
+    assert.deepEqual(await save(trial),previous)
+    console.log('PASS first upgrade preserved the requested trial and left the home save unchanged')
+    await trial.close()
+  }
+  const updated=await open(context,'explore.html')
   assert.deepEqual(await release(updated),latest)
   const loaded=await updated.evaluate(()=>gardenProbe())
   assert.ok(loaded.s.length===144&&loaded.s[40]>500&&loaded.session.revision>=previous.revision)

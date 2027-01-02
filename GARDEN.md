@@ -10,11 +10,11 @@ For local play, the packaged build only needs Node 24. From its extracted folder
 
 ### One shipment, two visits
 
-[Take the road](https://ftlc-garden-dev.web.app/explore.html?shipment=seen) in a separate, persistent garden. At the ruts, tap **Cut chain**. Wait for the striker to fall, tap **Lift crate**, then **Go around**. Watch their paws as they turn. Wait until the fruit reaches the trail and **To farm** appears.
+[Take the road](https://ftlc-garden-dev.web.app/shipment.html?shipment=seen) in a separate, persistent garden. At the ruts, tap **Cut chain**. Wait for the striker to fall, tap **Lift crate**, then **Go around**. Watch their paws as they turn. Wait until the fruit reaches the trail and **To farm** appears.
 
 Close the tab. Reopen the same link in the same browser, then tap **To farm** while the pair are on the road. Look for the fruit at the packing house. Give Pip and Brin a little room. When Pip takes up a different load, Brin may come alongside. A helper needs a free paw, a clear path and time to reach the other monster. A physical return to the farm counts as a new visit even if you kept the tab open.
 
-[Block the witness](https://ftlc-garden-dev.web.app/explore.html?shipment=unseen) or [keep the memory but disable recall](https://ftlc-garden-dev.web.app/explore.html?shipment=forget) to compare the same trip. Each link has its own save and resumes on reload. For a fresh trial use a fresh browser profile. For local play add `?shipment=seen`, `?shipment=unseen` or `?shipment=forget` to the root address.
+[Block the witness](https://ftlc-garden-dev.web.app/shipment.html?shipment=unseen) or [keep the memory but disable recall](https://ftlc-garden-dev.web.app/shipment.html?shipment=forget) to compare the same trip. Each link has its own save and resumes on reload. For a fresh trial use a fresh browser profile. For local play add `?shipment=seen`, `?shipment=unseen` or `?shipment=forget` to the root address.
 
 The ordinary garden uses the same rules. A heavy shove in the den can matter on a distant farm. Try taking loads for two different couriers at Mercy Switch. The work comes out of a real surplus, and helping divides the effort. Watch for the farm workers who remember who brought a meal. They may have eaten, put it away or traded it on before you return. A lost load can make traders wary of that county.
 

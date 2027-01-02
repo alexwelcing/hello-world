@@ -26,7 +26,7 @@ const capture=async file=>{
   if(out)await page.screenshot({path:out+'/'+file+'.png'})
 }
 try{
-  await page.goto(origin+'/explore.html?shipment=seen')
+  await page.goto(origin+'/shipment.html?shipment=seen')
   await page.waitForURL('**/?shipment=seen')
   await wait(978,1)
   await tap('yardIron');await wait(983,0)
@@ -42,7 +42,8 @@ try{
   await context.setOffline(true)
   await page.close()
   page=await open()
-  await page.goto(origin+'/?shipment=seen')
+  await page.goto(origin+'/shipment.html?shipment=seen')
+  await page.waitForURL('**/?shipment=seen')
   await wait(978,4)
   const label=page.locator('#previousFarm')
   assert.equal(await label.innerText(),'To farm')

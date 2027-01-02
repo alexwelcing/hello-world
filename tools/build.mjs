@@ -16,6 +16,12 @@ function add(name,src) {
 }
 const styles=['trails.css','gesture.css','bank.css','street.css','households.css','letters.css']
 for(const name of readdirSync('public'))if(!styles.includes(name))add(name,'public/'+name)
+// A prior cache-first launcher would silently discard a new trial's query
+// on the very first upgrade. Give both resources a path absent in that cache.
+add('shipment.js','public/arrival.js')
+writeFileSync('dist/shipment.html',readFileSync('public/explore.html','utf8')
+  .replace('/arrival.js','/shipment.js').replace('<title>FTLC Garden</title>','<title>One shipment, two visits · FTLC Garden</title>'))
+files.push('shipment.html')
 writeFileSync('dist/garden.css',['garden.css',...styles].map(f=>readFileSync('public/'+f,'utf8')).join('\n'))
 for(const [name,weight] of [['fraunces',600],['nunito',700]]){
   const base='node_modules/@fontsource/'+name+'/'
