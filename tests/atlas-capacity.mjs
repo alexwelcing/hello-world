@@ -67,3 +67,33 @@ assert.ok(save().equals(world))
 assert.equal(core.garden_get(718),1)
 assert.equal(core.memory.buffer.byteLength,initial)
 console.log('PASS the full 4,096-site atlas with merchants and 1,000 counties retained in',world.length,'bytes')
+
+// Activate all addresses after a full legacy import. This catches a
+// household slot keyed by visit order rather than the atlas patch index.
+for(let slot=limit-1;slot>=0;slot--){
+  const location=core.garden_address(slot)
+  assert.ok(core.garden_step(location)&4)
+  assert.equal(core.garden_get(849),location)
+  assert.equal(core.garden_get(851),1)
+  leave()
+}
+assert.ok(core.garden_step(91)&4)
+assert.ok(core.garden_step(first)&4)
+assert.equal(core.garden_get(851),2)
+const families=Buffer.from(save())
+assert.equal(families.readUInt32LE(4),7)
+const startFamilies=header+512+9216+512+stride*limit
+assert.equal(families.length,startFamilies+108*limit)
+for(let n=0;n<limit;n++){
+  const offset=startFamilies+108*n
+  assert.equal(families.readUInt32LE(offset),n?1:2)
+  assert.equal(families.readUInt32LE(offset+4),2)
+}
+core.garden_init(777,1)
+assert.equal(core.garden_load(families.length),1)
+assert.ok(save().equals(families))
+assert.equal(core.garden_get(849),first)
+assert.equal(core.memory.buffer.byteLength,initial)
+assert.ok(initial<=16384000)
+console.log('PASS 4,096 active household records, 8,192 farm residents, dawn and homecoming,',
+  families.length,'bytes, unchanged Wasm memory',initial)

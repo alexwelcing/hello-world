@@ -69,7 +69,7 @@ function countyRoad(world,farm,id,age,returning){
 }
 
 // Rotated lots can put the wagon or mill across one approach. Sweep
-// the last stretch in the house frame, allowing for both pack and box.
+// the last stretch in the house frame, allowing for pack, box and seller.
 function arrangeYard(world,farm,id){
   const plots=parcels(world,farm.i,farm.j)
   const house=plots.find(p=>p[0]==='house')
@@ -90,7 +90,8 @@ function arrangeYard(world,farm,id){
     const run=end+(id===2||alternate?1.42:0)
     const blocked=occupied.some(({a,b,r})=>{
       const dx=a-offset*scale,dz=b-run*scale
-      return Math.hypot(dx,dz-clamp(dz,0,4.35))<r||Math.hypot(dx-side*.82,dz-.46)<r
+      return Math.hypot(dx,dz-clamp(dz,0,4.35))<r||Math.hypot(dx-side*.82,dz-.46)<r||
+        Math.hypot(dx-side*1.52,dz+.14)<r
     })
     if(blocked&&!alternate)continue
     const [x,,z]=localToWorld(frame,offset+side*.82/scale,0,run+.46/scale)
@@ -140,6 +141,17 @@ export function journeys(){
       if(remaining<=yardTime&&farm.frame){
         const speed=walking?4.35/yardTime:0
         pose=approach(world,farm,remaining*speed,returning,speed,s[base+11])
+        const h=928+8*id,index=s[h+6]
+        // FTLC resolves the seller for this exact address. Only the
+        // exchange staging (opposite the same box) belongs to the lens.
+        if(!walking&&s[h+index]){
+          const {rotation:r,side}=pose
+          const dx=side*1.52,dz=-.14
+          const x=pose.x+dx*cos(r)+dz*sin(r),z=pose.z+dz*cos(r)-dx*sin(r)
+          pose.vendor={seed:s[h+index],role:s[h+2+index],index,x,z,
+            y:world.surface(x,z),yaw:r-side*1.27,action:s[h+7]}
+          pose.yaw=r+side*1.18
+        }
       }else{
         // Also keep a damaged/unknown address off the sales floor.
         pose=countyRoad(world,farm,id,outward-(total+streetTime-yardTime)*.5,returning)
@@ -161,6 +173,14 @@ export function journeys(){
 export function followShot(world,p){
   const {x,y,z,place,walking}=p
   const yard=place==='farm',road=place==='road'
+  if(p.vendor){
+    const q=p.vendor
+    const aim=[(x+q.x)*.5,(y+q.y)*.5+1.08,(z+q.z)*.5]
+    const a=aim[0]+4.57*sin(p.rotation),b=aim[2]+4.57*cos(p.rotation)
+    const eye=[a,max(aim[1]+.73,world.surface(a,b)+1.06),b]
+    return {shot:compose('trader',eye,aim,3.51,3.84),
+      site:{x,z,i:p.i,j:p.j,outdoors:true,forecast:p.forecast}}
+  }
   const angle=yard?p.rotation-p.side*.36:road?p.yaw+.51:.097
   const distance=yard?4.48:road?4.92:4.35
   const a=x+distance*sin(angle),b=z+distance*cos(angle)

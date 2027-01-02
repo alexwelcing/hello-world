@@ -3,8 +3,8 @@ comma := ,
 TOOLS ?= $(abspath ../../scratch/toolchain/ftlc/build)
 FTLC ?= $(TOOLS)/stage1
 CROSS ?= $(TOOLS)/cross-wasm32-wasi
-CORE := caravan.c market.c bond.c moves.c practice.c pose.c county.c atlas.c handling.c compound.c physics.c dynamics.c garden.c wire.c progress.c den.c walk.c survey.c trail.c
-HEADERS := caravan.h market.h bond.h moves.h pose.h catalog.h atlas.h handling.h compound.h physics.h dynamics.h api.h internal.h plots.h survey.h trail.h
+CORE := household.c caravan.c market.c bond.c moves.c practice.c pose.c county.c atlas.c handling.c compound.c physics.c dynamics.c garden.c wire.c progress.c den.c walk.c survey.c trail.c
+HEADERS := household.h caravan.h market.h bond.h moves.h pose.h catalog.h atlas.h handling.h compound.h physics.h dynamics.h api.h internal.h plots.h survey.h trail.h
 FLAGS := -std=c23 -Wall -Wextra
 EXPORTS := garden_stead garden_address garden_card garden_farm garden_init garden_step garden_get garden_morph garden_visit garden_buffer garden_save garden_load garden_record garden_replay
 
@@ -16,7 +16,7 @@ bootstrap:
 build:
 	mkdir -p build
 build/garden.wasm: $(CORE) $(HEADERS) | build
-	$(CROSS) $(FLAGS) -Os -mexec-model=reactor -Wl,--max-memory=16777216,-z,stack-size=8388608 $(addprefix -Wl$(comma)--export=,$(EXPORTS)) $(CORE) -o $@
+	$(CROSS) $(FLAGS) -Os -mexec-model=reactor -Wl,--max-memory=16384000,-z,stack-size=8388608 $(addprefix -Wl$(comma)--export=,$(EXPORTS)) $(CORE) -o $@
 build/garden: $(CORE) $(HEADERS) cli.c | build
 	$(FTLC) $(FLAGS) -O3 $(CORE) cli.c -lm -o $@
 versions:
@@ -43,7 +43,9 @@ build/move-test: $(CORE) $(HEADERS) move-test.c | build
 	$(FTLC) $(FLAGS) -O3 $(CORE) move-test.c -lm -o $@
 build/practice-parity: $(CORE) $(HEADERS) practice-parity.c | build
 	$(FTLC) $(FLAGS) -O3 $(CORE) practice-parity.c -lm -o $@
-test: all build/caravan-test build/market-test build/bond-test build/bond-parity build/bond-wire-test build/move-test build/practice-parity build/crafts-test build/census build/atlas-test build/journey build/check-survey build/trek-test build/dynamics-test build/physics-test build/compound-test
+test: all build/household-test build/caravan-test build/market-test build/bond-test build/bond-parity build/bond-wire-test build/move-test build/practice-parity build/crafts-test build/census build/atlas-test build/journey build/check-survey build/trek-test build/dynamics-test build/physics-test build/compound-test
+	build/household-test
+	node household-parity.mjs
 	build/caravan-test
 	node caravan-parity.mjs
 	build/market-test
@@ -66,6 +68,8 @@ test: all build/caravan-test build/market-test build/bond-test build/bond-parity
 	node crafts-parity.mjs
 GCC_FLAGS := $(FLAGS) -Werror -pedantic-errors -O2 -fsanitize=undefined -fno-sanitize-recover
 gcc: | build
+	gcc $(GCC_FLAGS) $(CORE) household-test.c -lm -o build/gcc-household
+	build/gcc-household
 	gcc $(GCC_FLAGS) $(CORE) caravan-test.c -lm -o build/gcc-caravan
 	build/gcc-caravan
 	gcc $(GCC_FLAGS) $(CORE) bond-test.c -lm -o build/gcc-bonds
@@ -108,6 +112,8 @@ build/bond-test: $(CORE) $(HEADERS) bond-test.c | build
 	$(FTLC) $(FLAGS) -O3 $(CORE) bond-test.c -lm -o $@
 build/bond-parity: $(CORE) $(HEADERS) bond-parity.c | build
 	$(FTLC) $(FLAGS) -O3 $(CORE) bond-parity.c -lm -o $@
+build/household-test: $(CORE) $(HEADERS) household-test.c | build
+	$(FTLC) $(FLAGS) -O3 $(CORE) household-test.c -lm -o $@
 build/caravan-test: $(CORE) $(HEADERS) caravan-test.c | build
 	$(FTLC) $(FLAGS) -O3 $(CORE) caravan-test.c -lm -o $@
 build/market-test: $(CORE) $(HEADERS) market-test.c | build

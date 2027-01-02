@@ -460,10 +460,10 @@ static int advance(int intent) {
     // The old idle and reed policy consumes the low bits of input. Mix
     // the same pre-step route signature out before replay, and back in
     // after the policy emits its decisions.
-    uint32_t road=caravan_record();
+    uint32_t road=caravan_record()^household_record();
     if(replay)input^=road;
     practice_invalidate();
-    if (!market_intent(intent) && !bond_intent(intent) && (intent & 0x60000000)!=0x20000000 && !practice_intent(intent)) interact(intent);
+    if (!household_intent(intent) && !market_intent(intent) && !bond_intent(intent) && (intent & 0x60000000)!=0x20000000 && !practice_intent(intent)) interact(intent);
     if (!bond_active() && !g.walk.site && !g.progress.den_phase) motor();
     if (++g.substep == 3) {
         g.substep = 0;
@@ -490,6 +490,7 @@ static int advance(int intent) {
     }
     if(g.market.day && !g.substep)market_tick();
     physics_step(intent);
+    household_step();
     practice_finish();
     // The tool chooser is dormant in the house. Its score bits instead
     // encode the den phase, with the two deterministic poses in bits 0–9.
@@ -520,6 +521,7 @@ int garden_replay(int intent, uint32_t record) {
 }
 
 int garden_get(int field) {
+    if (field>=HOUSEHOLD_ACTIVE)return field<HOUSEHOLD_END?household_get(field):0;
     if (field>=CARAVAN_READY)return field<CARAVAN_END?caravan_get(field):0;
     if (field>=MARKET_DAY)return market_get(field);
     if (field>=TOGETHER_ACTIVE) return bond_get(field);

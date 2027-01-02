@@ -7,6 +7,7 @@
 #include "bond.h"
 #include "market.h"
 #include "caravan.h"
+#include "household.h"
 
 // One list is shared by the codec and checkpoint mismatch reporter. Wire fields
 // have fixed widths. Their order must stay frozen for save version 1.
@@ -87,6 +88,7 @@ typedef struct {
     Move move[2];
     Market market;
     Caravan caravan;
+    Households homes;
     Atlas atlas;
 } Garden;
 #undef DECLARE
@@ -96,15 +98,20 @@ enum {
     PHYSICAL_SNAPSHOT=SNAPSHOT+512, HANDLING_SNAPSHOT=PHYSICAL_SNAPSHOT+512,
     ATLAS_SNAPSHOT=HANDLING_SNAPSHOT+512, PATCH_BYTES=4*PATCH_WORDS,
     MARKET_SNAPSHOT=ATLAS_SNAPSHOT+512, CARAVAN_SNAPSHOT=MARKET_SNAPSHOT+9216,
-    MAX_SNAPSHOT=CARAVAN_SNAPSHOT+PATCH_LIMIT*PATCH_BYTES,
+    HOME_SNAPSHOT=CARAVAN_SNAPSHOT+512, HOME_BYTES=108, HOME_STRIDE=PATCH_BYTES+HOME_BYTES,
+    MAX_SNAPSHOT=HOME_SNAPSHOT+PATCH_LIMIT*HOME_STRIDE,
     STATE=16, RELATIONS=528, MOTOR=1552, MIND=5648, SKILLS=54800, TRACE=58896,
     SCHEMA=1, MODEL=1, POLICY=1, BASIS=1, MATERIAL=1, BEND=1,
     MAX_TICK=0x3fffffff
 };
 
-// Each revision has a unique residue modulo the patch length. Retain a
-// separate upper bound per revision: a larger ROAD envelope must never
-// raise an older reader's 4,096-patch limit.
+// Old patch-only schemas have distinct residues modulo PATCH_BYTES.
+// The new household and patch stride has a common divisor of 12 with the
+// old stride. Its unique starting residue keeps all lengths unambiguous.
+static_assert(PATCH_BYTES%12==0 && HOME_STRIDE%12==0);
+static_assert((HOME_SNAPSHOT-ATLAS_SNAPSHOT)%12!=0);
+static_assert((HOME_SNAPSHOT-MARKET_SNAPSHOT)%12!=0);
+static_assert((HOME_SNAPSHOT-CARAVAN_SNAPSHOT)%12!=0);
 static_assert((CARAVAN_SNAPSHOT-ATLAS_SNAPSHOT)%PATCH_BYTES!=0);
 static_assert((CARAVAN_SNAPSHOT-MARKET_SNAPSHOT)%PATCH_BYTES!=0);
 static_assert((MARKET_SNAPSHOT-ATLAS_SNAPSHOT)%PATCH_BYTES!=0);
@@ -115,6 +122,7 @@ static inline int fits_atlas(int length,int start) {
 static inline int snapshot_schema(int length) {
     return length==SNAPSHOT ? SCHEMA : length==PHYSICAL_SNAPSHOT ? 2 :
         length==HANDLING_SNAPSHOT ? 3 :
+        length>=HOME_SNAPSHOT && length<=MAX_SNAPSHOT && (length-HOME_SNAPSHOT)%HOME_STRIDE==0 ? 7 :
         fits_atlas(length,CARAVAN_SNAPSHOT) ? 6 :
         fits_atlas(length,MARKET_SNAPSHOT) ? 5 :
         fits_atlas(length,ATLAS_SNAPSHOT) ? 4 : 0;
@@ -149,6 +157,7 @@ int walk_record(void);
 int physics_valid(const Garden *s);
 int handling_valid(const Garden *s);
 int atlas_valid(const Garden *s);
+int household_valid(const Garden *s);
 int moves_valid(const Garden *s);
 void moves_idle(void);
 int move_get(int i,int k);

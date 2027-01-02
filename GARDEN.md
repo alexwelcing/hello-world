@@ -25,6 +25,18 @@ The bank closed the elevator. Its badger clerk still buys cord and feeds whoever
 * Each day lasts five active minutes, including time spent trading. Tap the sun for tomorrow’s forecast or hold it to advance to dawn. Watch the weather, the pantry, the pump and the rail signal. Tap your supplies to review county totals and recent receipts. These townsfolk trade what they have on hand. They can run out of goods and money.
 * The entire trading network is saved on this device. The clock stops when the game is hidden. The [optional county bulletin service](deploy/SERVER.md) is a separate prototype. There is no shared economy or server requirement.
 
+### The people at the farmhouse
+
+Take **Farm walk** and give the yard a minute. Two creatures live here. Look for a worker carrying a harvest away from a bench, a housemate walking across to help, or someone slipping through the front door to rest. The names at the edge of the yard will take you to whoever is out of sight.
+
+Tap a face or name to follow that resident. The eye leaves the view quiet. Touch the screen to bring the controls back. Tap **Yard** to go back to the pair.
+
+* Touch **Pip ⇄** or **Brin ⇄** to choose the visitor. **Greet** may bother a worker who has just fallen asleep.
+* **Share** gives up one of your fruit. An empty pantry makes this especially welcome. A worker who knows you may offer a lower price, come over with a gift or welcome your help with a chore.
+* **Buy** pays that worker for one unit of their specialty. The family keeps its last supplies. The price tags in the yard trade with the county store, which has its own reserves.
+
+Try sharing as Pip, then switch to Brin and check how the same worker treats them. For a return trip, try the farm kitchen at County 379, Farm 3965. Visit another farm in the same county, let a few mornings pass, and come back using the milepost. The family keeps its pantry, shells and relationships. A neighbor who trades with them repeatedly can even spare fruit when they are broke.
+
 ### Out on the road
 
 Touch **Mercy Switch**, then tap a face or **Follow Ada**. Watch her pack up, cross the loading platform and turn down the telephone road. The camera catches up at the farm she chose. Tap **Counter** to return to her stall, or **Visit farm** to take Pip and Brin to the same address. Swipe between counters to follow Orris or Moth. When someone is taking a meal or out on the road, use the payment tin.

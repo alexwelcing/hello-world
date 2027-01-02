@@ -1,3 +1,4 @@
+import {households} from './households/interface.js'
 import {exchange} from './switch.js'
 import {companions} from './bonds.js'
 import {denInterface} from './den/interface.js'
@@ -36,6 +37,7 @@ const world=createWorld({...shared,canvas,session,practice:i=>den.practice(i)})
 const den=denInterface({...shared,pet})
 const pair=companions(shared)
 const market=exchange({...shared,canvas})
+const family=households({...shared,canvas})
 function pet(i){
   if(!ready||paused||lost||s?.[449]||s?.[64]||s?.[78])return
   view?.framing.pick(i)
@@ -237,6 +239,7 @@ function update(){
   world.update(s,paused)
   den.update(s,paused||lost)
   pair.update(s,ready&&!paused&&!lost&&!session.rehearsal)
+  family.update(s,ready&&!paused&&!lost&&!session.rehearsal)
   market.update(s,ready&&!paused&&!lost&&!session.rehearsal)
   if(s[449]||s[64])return
   const phase=s[4],who=names[s[2]-1]
@@ -310,6 +313,7 @@ function frame(now){
   den.draw(canvas.clientWidth,canvas.clientHeight)
   pair.draw(canvas.clientWidth,canvas.clientHeight)
   market.draw()
+  family.draw()
   shoreDraw()
   for(const k of keys){
     const label=$('#'+k)
@@ -326,9 +330,10 @@ function frame(now){
   submitted=true
 }
 worker.onmessage=({data})=>{
+  if(data.type==='householdResult')return family.done(data)
   if(data.type==='marketResult')return market.done(data.accepted,data.stale)
   if(data.type==='survey')return world.survey(data)
-  if(data.type==='error'){market.reset();return error(data.message,data.retryable,data.stale)}
+  if(data.type==='error'){family.reset();market.reset();return error(data.message,data.retryable,data.stale)}
   if(data.type==='lag'){samples.stalls.push(data.ms);return}
   if(data.type==='export'){
     const link=document.createElement('a')

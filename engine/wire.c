@@ -40,7 +40,10 @@ enum {
     COUNTY_BYTES=0 COUNTY_FIELDS(WORD), ROAD_TRADERS=3, ROAD_COUNTIES=1000,
     ROAD_DATA=MARKET_SNAPSHOT+ROAD_HEADER,
     COUNTY_START=ROAD_DATA+4*(CARAVAN_WORDS+ROAD_TRADERS*TRADER_WORDS),
-    COUNTY_END=COUNTY_START+ROAD_COUNTIES*COUNTY_BYTES
+    COUNTY_END=COUNTY_START+ROAD_COUNTIES*COUNTY_BYTES,
+    HOME_MAGIC=0x454d4f48, HOME_VERSION=1, HOME_HEADER=20,
+    HOME_WORDS=0 HOME_FIELDS(WORD), FARM_WORDS=0 HOME_RECORD_FIELDS(WORD),
+    HOME_DATA=CARAVAN_SNAPSHOT+HOME_HEADER
 };
 static_assert(136+4*(0 RESIDENT_FIELDS(WORD))==BOND_START);
 static_assert(BOND_WORDS>0 && BOND_DATA+4*BOND_WORDS<=RELATIONS);
@@ -52,6 +55,8 @@ static_assert(COUNTY_BYTES==8 && (int)COUNTY_END<=CARAVAN_SNAPSHOT);
 static_assert(sizeof(g.caravan.county)/sizeof(g.caravan.county[0])==ROAD_COUNTIES);
 static_assert(sizeof(g.caravan.trader)/sizeof(g.caravan.trader[0])==ROAD_TRADERS);
 static_assert(PATCH_WORDS==0 PATCH_FIELDS(WORD,p));
+static_assert(HOME_HEADER+4*HOME_WORDS<=512 && HOME_BYTES==4*FARM_WORDS);
+static_assert(sizeof(g.homes.records)/sizeof(g.homes.records[0])==PATCH_LIMIT);
 #undef WORD
 static uint8_t bytes[MAX_SNAPSHOT];
 static const uint8_t shape[9] = {4,68,72,200,160,98,20,18,16};
@@ -220,11 +225,12 @@ static int has_physics(const Garden *s) {
 }
 
 static int patch_start(void) {
+    if(g.homes.ready)return HOME_SNAPSHOT;
     return g.caravan.ready?CARAVAN_SNAPSHOT:g.market.day?MARKET_SNAPSHOT:ATLAS_SNAPSHOT;
 }
 
 int garden_save(void) {
-    int length=g.atlas.ready ? patch_start()+PATCH_BYTES*g.atlas.count :
+    int length=g.atlas.ready ? patch_start()+(g.homes.ready?HOME_STRIDE:PATCH_BYTES)*g.atlas.count :
         g.handling.ready ? HANDLING_SNAPSHOT :
         has_physics(&g) ? PHYSICAL_SNAPSHOT : SNAPSHOT;
     put32(bytes,0x4e445247); // GRDN
@@ -287,8 +293,25 @@ int garden_save(void) {
 #undef SAVE_COUNTY
             while(k<CARAVAN_SNAPSHOT)bytes[k++]=0;
         }
+        // Keep the physical patches contiguous. The corresponding farm
+        // records have the same indices, including empty slots on roads.
+        if(g.homes.ready){
+            put32(bytes+k,HOME_MAGIC); put32(bytes+k+4,HOME_VERSION);
+            put32(bytes+k+8,HOME_WORDS); put32(bytes+k+12,FARM_WORDS);
+            put32(bytes+k+16,g.atlas.count);
+            k+=HOME_HEADER;
+#define SAVE_HOME(field) WRITE(homes.field)
+            HOME_FIELDS(SAVE_HOME)
+#undef SAVE_HOME
+            while(k<HOME_SNAPSHOT)bytes[k++]=0;
+        }
         for (int i=0;i<g.atlas.count;i++) {
             PATCH_FIELDS(WRITE,atlas.records[i])
+        }
+        if(g.homes.ready){
+#define SAVE_FARM(field) WRITE(homes.records[i].field)
+            for(int i=0;i<g.atlas.count;i++){HOME_RECORD_FIELDS(SAVE_FARM)}
+#undef SAVE_FARM
         }
     }
 #undef WRITE
@@ -344,8 +367,8 @@ static int consistent(const Garden *s) {
 }
 
 int garden_load(int length) {
-    // FTLC reserves an 8 MiB Wasm stack even at startup. Use it during
-    // imports instead of reserving a third atlas in linear memory.
+    // Use the fixed Wasm stack for imports to avoid reserving a third
+    // atlas and another 4,096 farms in linear memory.
 #ifdef __wasm32__
     static_assert(sizeof(Garden)<3*1024*1024);
     Garden staging;
@@ -363,6 +386,7 @@ int garden_load(int length) {
     if (!zeroes(bytes+k,ENVELOPE-k)) return 0;
     // Older snapshots can be read after an extended save or a failed
     // import. Never retain a body from the previous staging attempt.
+    memset(&staging.homes,0,sizeof staging.homes);
     memset(&staging.caravan,0,sizeof staging.caravan);
     staging.market=(Market){0};
     staging.practice=0;
@@ -386,8 +410,9 @@ int garden_load(int length) {
         if ((schema==3 && staging.handling.ready!=1) || !zeroes(bytes+k,HANDLING_SNAPSHOT-k)) return 0;
     }
     if (schema>=4) {
-        int start=schema==6?CARAVAN_SNAPSHOT:schema==5?MARKET_SNAPSHOT:ATLAS_SNAPSHOT;
-        int count=(length-start)/PATCH_BYTES;
+        int start=schema==7?HOME_SNAPSHOT:schema==6?CARAVAN_SNAPSHOT:
+            schema==5?MARKET_SNAPSHOT:ATLAS_SNAPSHOT;
+        int count=(length-start)/(schema==7?HOME_STRIDE:PATCH_BYTES);
         if (get32(bytes+HANDLING_SNAPSHOT)!=ATLAS_MAGIC ||
             get32(bytes+HANDLING_SNAPSHOT+4)!=ATLAS_VERSION ||
             get32(bytes+HANDLING_SNAPSHOT+8)!=PATCH_WORDS ||
@@ -408,7 +433,7 @@ int garden_load(int length) {
             if(!zeroes(bytes+k,MARKET_SNAPSHOT-k))return 0;
             k=MARKET_SNAPSHOT;
         }
-        if(schema==6){
+        if(schema>=6){
             if(get32(bytes+k)!=ROAD_MAGIC || get32(bytes+k+4)!=ROAD_VERSION ||
                get32(bytes+k+8)!=CARAVAN_WORDS || get32(bytes+k+12)!=TRADER_WORDS ||
                get32(bytes+k+16)!=COUNTY_BYTES || get32(bytes+k+20)!=ROAD_COUNTIES)return 0;
@@ -425,9 +450,26 @@ int garden_load(int length) {
             if(staging.caravan.ready!=1 || !zeroes(bytes+k,CARAVAN_SNAPSHOT-k))return 0;
             k=CARAVAN_SNAPSHOT;
         }
+        if(schema==7){
+            if(get32(bytes+k)!=HOME_MAGIC || get32(bytes+k+4)!=HOME_VERSION ||
+               get32(bytes+k+8)!=HOME_WORDS || get32(bytes+k+12)!=FARM_WORDS ||
+               get32(bytes+k+16)!=(uint32_t)count)return 0;
+            k+=HOME_HEADER;
+#define READ_HOME(field) READ(homes.field)
+            HOME_FIELDS(READ_HOME)
+#undef READ_HOME
+            if(staging.homes.ready!=1 || !zeroes(bytes+k,HOME_SNAPSHOT-k))return 0;
+            k=HOME_SNAPSHOT;
+        }
         for (int i=0;i<count;i++) {
             PATCH_FIELDS(READ,atlas.records[i])
         }
+        if(schema==7){
+#define READ_FARM(field) READ(homes.records[i].field)
+            for(int i=0;i<count;i++){HOME_RECORD_FIELDS(READ_FARM)}
+#undef READ_FARM
+        }
+        if(k!=length)return 0;
     }
 #undef READ
     for (int i=0;i<2;++i)
@@ -438,7 +480,8 @@ int garden_load(int length) {
         (length>=PHYSICAL_SNAPSHOT && !physics_valid(&staging)) ||
         (staging.handling.ready ? !handling_valid(&staging) : memcmp(&staging.handling,&empty,sizeof empty)) ||
         (schema>=4 && !atlas_valid(&staging)) || (schema>=5 && !market_valid(&staging)) ||
-        (schema==6 && !caravan_valid(&staging))) return 0;
+        (schema>=6 && !caravan_valid(&staging)) ||
+        (schema==7 && !household_valid(&staging))) return 0;
     // Copy only initialized state. Records above count are never read.
     practice_invalidate();
     memcpy(&g,&staging,offsetof(Garden,atlas.records)+staging.atlas.count*sizeof(Patch));
@@ -457,6 +500,8 @@ const char *wire_field(int offset) {
     static const char *road[] = { CARAVAN_FIELDS(NAME) };
     static const char *trader[] = { TRADER_FIELDS(NAME) };
     static const char *county[] = { COUNTY_FIELDS(NAME) };
+    static const char *home[] = { HOME_FIELDS(NAME) };
+    static const char *farm[] = { HOME_RECORD_FIELDS(NAME) };
 #undef NAME
 #define BOND_NAME(field) "bond." #field,
     static const char *bond[] = { BOND_FIELDS(BOND_NAME) };
@@ -468,6 +513,16 @@ const char *wire_field(int offset) {
     }
     if(offset>=ATLAS_SNAPSHOT){
         int start=patch_start();
+        if(g.homes.ready){
+            int records=start+PATCH_BYTES*g.atlas.count;
+            if(offset>=records)return farm[(offset-records)%HOME_BYTES/4];
+            if(offset>=start)return patch[(offset-start)%PATCH_BYTES/4];
+            if(offset>=HOME_DATA){
+                int i=(offset-HOME_DATA)/4;
+                return i<HOME_WORDS ? home[i] : "household padding";
+            }
+            if(offset>=CARAVAN_SNAPSHOT)return "household header";
+        }
         if(offset>=start)return patch[(offset-start)%PATCH_BYTES/4];
         if(offset<MARKET_SNAPSHOT)return "Mercy Switch ledger";
         if(offset<ROAD_DATA)return "caravan header";

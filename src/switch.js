@@ -387,7 +387,7 @@ export function exchange({canvas,view,send,message}){
     const prev=s
     s=next
     farm(enabled)
-    if(enabled&&!s[592]&&!pending&&((s[120]&&s[136]===4)||(s[118]&&s[0]>=500&&!s[64]&&!s[449])))transact(90)
+    if(enabled&&!s[592]&&!pending&&((s[120]&&[0,1,4].includes(s[136]))||(s[118]&&s[0]>=500&&!s[64]&&!s[449])))transact(90)
     door.hidden=!enabled||!s[118]||!!s[449]
     const label=s[608]?'Deliver':s[604]?'Waybill':'Mercy Switch'
     if(door.dataset.label!==label){door.dataset.label=label;door.innerHTML='<span>'+mast+label+'</span>'}

@@ -143,6 +143,7 @@ export function makeScene(canvas,recipe,notify){
     point.x=(1+p.x)*width*.5
     point.y=(1-p.y)*height*.5
     point.r=max(24,width/span*r)
+    return abs(p.x)<=1&&abs(p.y)<=1&&p.z>=-1&&p.z<=1
   }
   function floatSeed(obj,z,slow){
     obj.visible=z<4.9
@@ -178,7 +179,7 @@ export function makeScene(canvas,recipe,notify){
       time.value=active
       const story=den.stageActors(s,residents,active,dt,reduced)
       span=plains.draw(s,residents,dt,reduced,story)
-      den.project(place,points,residents)
+      den.project(place,points,residents,active,dt,reduced)
       den.play.project(camera,width,height)
       place(doorPoint,sill.x,sill.y+1.03,sill.z,.79)
       submit()

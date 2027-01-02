@@ -80,3 +80,59 @@ for (let seed=0;seed<16;seed++) {
 }
 assert.ok(farms && purchases && sales);
 console.log('ROAD 16 interrupted replays matched', {roadRestores,farms,purchases,sales});
+
+// Revisit the same two households in alternating order. Include both
+// visitors' attempts during work, mid-approach saves, rejection cooldowns,
+// departures and days when neither family is in the camera's view.
+// Only the same-county pairs can remember each other as suppliers.
+let homeRestores=0, interactions=0, refusals=0, meetings=0, remoteDays=0, partners=0;
+for(let seed=1;seed<=8;seed++){
+  const neighbours=seed%2===0;
+  const residents=[];
+  const lots=[reference.garden_farm(seed,1),reference.garden_farm(neighbours?seed:1001-seed,4096)];
+  reference.garden_init(seed,0);
+  interrupted.garden_init(seed,0);
+  let steps=0;
+  function take(intent,snapshot=false){
+    const events=reference.garden_step(intent), record=reference.garden_record();
+    assert.equal(interrupted.garden_replay(intent,record),events,'household replay at '+steps);
+    assert.equal(interrupted.garden_record(),record);
+    if(intent>=140&&intent<=151){
+      if(events&4)interactions++;
+      else refusals++;
+    }else if(intent)assert.ok(events&4,'expected acceptance for '+intent);
+    steps++;
+    if(snapshot||steps%179===0){
+      const bytes=save(interrupted);
+      assert.deepEqual(bytes,save(reference));
+      interrupted.garden_init(234,1);
+      assert.equal(interrupted.garden_load(bytes.length),1,'household restore at '+steps);
+      assert.deepEqual(save(interrupted),save(reference));
+      homeRestores++;
+    }
+  }
+  take(90);
+  for(let pass=0;pass<6;pass++){
+    const slot=pass%2;
+    take(lots[slot],true);
+    assert.equal(reference.garden_get(849),lots[slot]);
+    assert.equal(reference.garden_get(851),1+Math.floor(pass/2));
+    const id=reference.garden_get(864), partner=reference.garden_get(958);
+    if(pass<2)residents.push(id);
+    assert.equal(id,residents[slot]);
+    if(partner){
+      assert.ok(neighbours);
+      assert.equal(partner,residents[1-slot]);
+      partners++;
+    }else assert.equal(reference.garden_get(959),0);
+    meetings++;
+    for(let k=0;k<1200;k++){
+      const action=140+(seed+pass+Math.floor(k/107))%12;
+      take(k%107<2?action:0);
+    }
+    take(55,true);
+    for(let day=0;day<pass+1;day++){take(91,day===pass);remoteDays++;}
+  }
+}
+assert.ok(interactions&&refusals&&partners);
+console.log('HOME 8 interrupted replays matched', {homeRestores,meetings,remoteDays,interactions,refusals,partners});

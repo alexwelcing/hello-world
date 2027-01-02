@@ -126,11 +126,24 @@ static uint8_t solid[CELLS];
 static uint16_t from[CELLS],queue[CELLS];
 static int cell_x(int a) { return a%COLS*STEP-4200; }
 static int cell_z(int a) { return a/COLS*STEP-6000; }
+// Check the other pair in addition to the one companion the original
+// pathfinder already knows. Do not cache moving bodies in the wall grid.
+static int occupied(const Walker *self,int x,int z){
+    if(!g.homes.active)return 0;
+    if(mag(x)>2860&&z>7230&&z<8970)return 1;
+    int guest=self==g.walk.agent||self==g.walk.agent+1;
+    for(int j=0;j<2;j++){
+        int u=guest?g.homes.live[j].x:g.walk.agent[j].x;
+        int v=guest?g.homes.live[j].z:g.walk.agent[j].z;
+        if(near(x,z,u,v,755))return 1;
+    }
+    return 0;
+}
 static int line(int site,const Walker *p,const Walker *peer,int x,int z) {
     int dx=x-p->x,dz=z-p->z,n=1+(mag(dx)+mag(dz))/70;
     for (int j=1;j<=n;j++) {
         int a=p->x+j*dx/n,b=p->z+j*dz/n;
-        if (!clear(site,a,b) || near(a,b,peer->x,peer->z,GAP)) return 0;
+        if (!clear(site,a,b) || occupied(p,a,b) || near(a,b,peer->x,peer->z,GAP)) return 0;
     }
     return 1;
 }
@@ -139,6 +152,7 @@ static int line(int site,const Walker *p,const Walker *peer,int x,int z) {
 // and static geometry, then steer to its farthest visible waypoint.
 static int route(int site,const Walker *p,const Walker *peer,int *tx,int *tz) {
     if (line(site,p,peer,*tx,*tz)) return 1;
+    if (occupied(p,*tx,*tz))return 0;
     if (cached!=site) {
         for (int a=0;a<CELLS;a++) solid[a]=!clear(site,cell_x(a),cell_z(a));
         cached=site;
@@ -175,7 +189,8 @@ static int route(int site,const Walker *p,const Walker *peer,int *tx,int *tz) {
         for (int k=0;k<4;k++) {
             int b=a+offsets[k];
             if (b<=0 || b>=CELLS || from[b] || solid[b]) continue;
-            if (near(cell_x(b),cell_z(b),peer->x,peer->z,GAP+45)) continue;
+            if (near(cell_x(b),cell_z(b),peer->x,peer->z,GAP+45)||
+                occupied(p,cell_x(b),cell_z(b))) continue;
             from[b]=a;
             queue[tail++]=b;
         }
@@ -183,6 +198,17 @@ static int route(int site,const Walker *p,const Walker *peer,int *tx,int *tz) {
     return 0;
 }
 
+// Hosts share the residents' configuration space and door corridor.
+// A narrower spacing at the work bench would invalidate the swept path.
+int farm_clear(int x,int z){
+    prepare(&g.walk);
+    return clear(g.walk.site,x,z);
+}
+int farm_route(const Host *self,const Host *other,int *x,int *z){
+    prepare(&g.walk);
+    Walker body={.x=self->x,.z=self->z},peer={.x=other->x,.z=other->z};
+    return route(g.walk.site,&body,&peer,x,z);
+}
 static int passage(int x,int z) {
     return mag(x)<1410 && z> -2100 && z<560;
 }
@@ -236,6 +262,20 @@ static void steer(FarmWalk *w,int i) {
         else { x=b[0]+(v>0 ? 620 : -620); z=b[1]; }
         break;
     }
+    if(g.homes.active)for(int j=0;j<2;j++){
+        const Host *h=g.homes.live+j;
+        // Stand clear of the exit while a host is on the stairs.
+        if(h->z> -2110&&h->z<4250&&p->z>4250&&p->goal==INBOUND&&h->tz>4400){
+            x=i?1660:-1660;z=5680;
+        }
+        if(h->z> -2110&&h->z<4250&&p->z< -2110&&p->goal==OUTBOUND&&h->tz<0){
+            x=i?1210:-1210;z=-3540;
+        }
+        // An occupied entrance goal has space on its far side.
+        if(p->goal==INBOUND&&z==-2430&&near(x,z,h->x,h->z,930)){
+            x=h->x<0?540:-540;z=-3120;
+        }
+    }
     int dx=0,dz=0;
     int found=!p->pause && route(w->site,p,other,&x,&z);
     // Stagger a simultaneous exchange through the centre room. If
@@ -261,7 +301,7 @@ static void steer(FarmWalk *w,int i) {
     // Resolve axes separately to slide along a blocked face.
     for (int axis=0;axis<2;axis++) {
         int a=p->x+(axis ? 0 : vx),b=p->z+(axis ? vz : 0);
-        if (clear(w->site,a,b) && !near(a,b,other->x,other->z,GAP) &&
+        if (clear(w->site,a,b) && !occupied(p,a,b) && !near(a,b,other->x,other->z,GAP) &&
             (w->open==1000 || !passage(a,b))) {
             p->x=a;
             p->z=b;
@@ -285,7 +325,10 @@ static void update(FarmWalk *w,int i) {
         if (p->goal==INBOUND || gathering(w->path.phase)) choose(w,i);
         else if (p->goal==OUTBOUND) {
             int side=i ? -1 : 1;
-            seek(p,YARD,side*(1470+w->age%1550),7240+w->age%2960);
+            int x=side*(1470+w->age%1550),z=7240+w->age%2960;
+            if(g.homes.active)x=limit(x,2800);
+            household_yard(i,&x,&z);
+            seek(p,YARD,x,z);
         } else {
             int nap=p->goal!=MAIN_ROOM && (w->age+i)%3==0;
             seek(p,nap ? DOZE : LOOK_AROUND,p->x,p->z);
@@ -324,7 +367,7 @@ void walk_tick(void) {
        w->agent[1].seen==mask(w->site) && (w->agent[0].goal==OUTBOUND ||
        w->agent[1].goal==OUTBOUND || w->agent[0].goal==YARD || w->agent[1].goal==YARD))
         gather(w,0);
-    int open=0;
+    int open=household_door();
     for (int i=0;i<2;i++) {
         const Walker *p=&w->agent[i];
         open|=passage(p->x,p->z) || (p->goal==INBOUND && p->z<=2670) ||

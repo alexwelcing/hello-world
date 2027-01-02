@@ -169,7 +169,7 @@ test('dropped den frames snap body poses without discarding the cached camera',t
 })
 
 test('a courier can interpolate limbs on a farm after bonding or trading',()=>{
-  for(const length of [448,592,718,848]){
+  for(const length of [448,592,718,848,960]){
     const state=new Int32Array(length),out=new Float32Array(448)
     state[0]=35
     state[336]=state[392]=1

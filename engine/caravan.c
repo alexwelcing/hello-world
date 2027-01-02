@@ -1,6 +1,6 @@
 // A clearing house per county, shared by every yard in the survey.
 // No camera, wall clock, JS randomness, or off-screen per-frame agents.
-#include "internal.h"
+#include "trail.h"
 
 enum { FOOD, STALKS, FUEL, FIBER_LOT, MONEY };
 enum { CLERK, FITTER, RUNNER };
@@ -21,7 +21,7 @@ static int sky(int n){
     unsigned w=garden_draw(1010+band,g.market.day)%12;
     return w<5?0:w<8?1:w<10?2:3;
 }
-static int price(const County *c,int good){
+int county_price(const County *c,int good){
     int q=c->stock[good];
     return 1+(q<11)+(q<6)+(q<3)+(good==FOOD && (c->dry>=5 || c->hardship>=4));
 }
@@ -38,7 +38,9 @@ static int plenty(const County *c){
 }
 int caravan_local(void){
     if(!g.walk.site || g.walk.path.phase==3 || g.walk.path.phase==5)return 0;
-    int x=g.walk.path.i+20*768,z=g.walk.path.j+12*768;
+    FarmWalk local=g.walk;
+    trail_origin(&local);
+    int x=local.path.i+20*768,z=local.path.j+12*768;
     return (unsigned)x<40*768u && (unsigned)z<25*768u ? 1+x/768+40*(z/768) : 0;
 }
 int caravan_price_pressure(int good){
@@ -83,7 +85,7 @@ static void relay(County *a,County *b){
     if(a->stock[best]<b->stock[best]){County *swap=b;b=a;a=swap;}
     int margin=a->stock[best]-b->stock[best];
     if(margin<2||a->stock[best]<=RESERVE)return;
-    int cost=price(a,best),qty=smaller(3,margin/2);
+    int cost=county_price(a,best),qty=smaller(3,margin/2);
     qty=smaller(qty,smaller(b->cash/cost,(MAX_CASH-a->cash)/cost));
     if(!qty)return;
     a->stock[best]-=qty;b->stock[best]+=qty;
@@ -115,6 +117,7 @@ void caravan_dawn(void){
         }
         if(c->cash<MAX_CASH && (c->cash<5 || weather==3))++c->cash;
     }
+    if(g.homes.ready)household_dawn();
     // Four alternating sets of disjoint neighbours. Every horizontal
     // and vertical link opens once in four days. No row wraps at a border.
     int stride=day&1?1:40,start=(day>>1)&1;
@@ -140,13 +143,13 @@ static void consider(Route *best,const Trader *t,int id,int number){
     int sell=id,buy=inputs[id],profit=-100,need=-100,reason=SEEK_STOCK;
     for(int j=0;j<4;j++){
         int surplus=limit(s[j]-(j==id?4:1),6);
-        int premium=surplus?price(c,j)*8+surplus+(j==id?6:0):-60;
+        int premium=surplus?county_price(c,j)*8+surplus+(j==id?6:0):-60;
         if(!c->cash)premium-=16;
         if(j==FOOD && c->hardship>=3 && s[j]>3)premium+=id==CLERK?36:12;
         if(premium>profit){sell=j;profit=premium;}
         int shortage=limit((j==id?10:j==inputs[id]?6:2)-s[j],10);
         int hunger=j==FOOD?limit((t->hunger-400)/16,38):0;
-        int motivation=shortage*5+hunger+smaller(c->stock[j],14)-price(c,j)*6;
+        int motivation=shortage*5+hunger+smaller(c->stock[j],14)-county_price(c,j)*6;
         if(j==FOOD && id==CLERK)motivation+=g.market.shortage*12;
         if(c->stock[j]<=RESERVE)motivation-=90;
         if(j==inputs[id])motivation+=8;
@@ -203,7 +206,7 @@ static void dispatch(Trader *t,int id){
     s[t->good]-=t->load;m->till[id]-=t->purse;
     g.caravan.sent+=t->load;
     t->cost=t->gain=t->merchant=t->relief=0;
-    t->observed=price(g.caravan.county+t->county-1,t->target);
+    t->observed=county_price(g.caravan.county+t->county-1,t->target);
     ++t->trips;
     phase(t,ROAD_OUT,283+10*t->distance+t->fatigue/9+32*sky(t->county-1));
 }
@@ -228,7 +231,7 @@ static void barter(Trader *t,int id){
         t->load-=t->relief;c->stock[n]+=t->relief;
         c->hardship=limit(c->hardship-t->relief,12);t->aid+=t->relief;
     }
-    int unit=price(c,n);
+    int unit=county_price(c,n);
     if(unit>1){
         int sold=smaller(t->load,smaller(c->cash/unit,MAX_STORE-c->stock[n]));
         t->merchant=sold;t->gain=sold*unit;t->purse+=t->gain;
@@ -237,9 +240,9 @@ static void barter(Trader *t,int id){
     // The return contract is optional. A lost crop can make a different
     // return load more useful than one at twice the price they heard.
     n=t->target;
-    if(c->stock[n]<=RESERVE || price(c,n)>t->observed+1)n=plenty(c);
+    if(c->stock[n]<=RESERVE || county_price(c,n)>t->observed+1)n=plenty(c);
     if(t->hunger>620 && c->stock[FOOD]>RESERVE)n=FOOD;
-    unit=price(c,n);
+    unit=county_price(c,n);
     int bought=0;
     if(!t->load&&(!t->merchant||n!=t->good)){
         bought=smaller(limit(c->stock[n]-RESERVE,6),smaller(t->purse/unit,(MAX_CASH-c->cash)/unit));
@@ -291,6 +294,7 @@ static void transition(Trader *t,int id){
         break;
     case LAYOVER:t->fatigue/=2;++t->rests;phase(t,BARGAIN,138);break;
     case BARGAIN:
+        if(g.homes.ready)household_delivery(id);
         barter(t,id);
         phase(t,ROAD_IN,296+10*t->distance+t->load*12+32*sky(t->county-1));
         break;
@@ -347,7 +351,7 @@ static int order_quote(int order){
     int number=caravan_local();
     if(!number||!g.caravan.ready||g.flags||g.walk.path.phase!=4)return 11*256;
     County *c=g.caravan.county+number-1;
-    int sell=order>=4,j=order%4,unit=price(c,j);
+    int sell=order>=4,j=order%4,unit=county_price(c,j);
     const int32_t *bag=g.progress.bag;
     int reason=0;
     if(sell){

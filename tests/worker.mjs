@@ -185,6 +185,7 @@ try {
     check(old.s.length === 144 && await same(bytes) && (await read()).id === head.id,
       'Physics • returning to a v1 snapshot clears the rehearsal bodies')
     const order=(c,intent,serial,site)=>c.send({type:'market',intent,serial,site},m=>m.type==='marketResult')
+    const call=(c,intent,serial,site)=>c.send({type:'household',intent,serial,site},m=>m.type==='householdResult')
     check(!(await order(reader,90,0)).accepted,'Mercy • rehearsal cannot start the county clock')
     reader.stop()
     const clerk=client()
@@ -202,7 +203,8 @@ try {
     const page=await clerk.send({type:'survey',ticket:1,county:11,number:2},m=>m.type==='survey'&&m.ticket===1)
     const farmFrame=await clerk.send({type:'input',intent:page.addresses[1]},m=>m.s?.[816]===11)
     const state=farmFrame.s
-    check(state.length===848&&state[718]===1,'Road • compact active-county frame on a real farm')
+    check(state.length===960&&state[718]===1&&state[952]===1&&state[849]===page.addresses[1],
+      'Home • the native household and address arrive with the county')
     const good=state.slice(821,825).findIndex(q=>(q>>8)===0)
     check(good>=0,'Road • a reachable local shelf has stock')
     const price=state[821+good]&255
@@ -218,8 +220,10 @@ try {
     clerk.stop()
     const reopened=client()
     const stock=(await reopened.send({type:'init',hidden:true})).s
-    check(stock.length===848&&stock.slice(592).every((n,i)=>n===finalShelf[i+592]),
+    check(stock.length===960&&stock.slice(592).every((n,i)=>n===finalShelf[i+592]),
       'Road • market, travelers and local stores survive a worker restart')
+    check(!(await call(reopened,141,stock[953],stock[849])).accepted,
+      'Home • a hidden farm cannot spend visitor supplies')
     await reopened.paused(false)
     const bid=stock[825+good]&255
     const resale=await order(reopened,134+good,stock[612],11)
@@ -227,7 +231,38 @@ try {
     check(resale.accepted&&settled[70+good]===state[70+good]&&settled[817+good]===state[817+good]&&
       settled[74]===stock[74]+bid&&settled[829]===stock[829]-bid,
       'Road • selling back the same lot transfers exactly the bid from the county')
+    const yard=settled[849],serial=settled[953]
+    check(!(await call(reopened,141,serial,page.addresses[0])).accepted&&
+          !(await call(reopened,141,serial)).accepted&&
+          !(await call(reopened,130,serial,yard)).accepted&&
+          !(await order(reopened,141,settled[612],yard)).accepted,
+      'Home • another yard in this county and crossed market commands are rejected')
+    const gift=await call(reopened,141,serial,yard)
+    const echo=await call(reopened,141,serial,yard)
+    const shared=reopened.messages.findLast(m=>m.type==='state').s
+    check(gift.accepted&&!echo.accepted&&echo.stale&&shared[70]===settled[70]-1&&shared[953]!==serial,
+      'Home • a fruit offered to a farm resident is debited only once')
+    const hello=await call(reopened,149,shared[953],yard)
+    const kin=(await reopened.paused(true)).s
+    check(hello.accepted&&kin[859]===1&&kin[860]===3,
+      'Home • Brin can greet the other worker independently')
+    const homeBytes=await reopened.snapshot()
+    const packet=new DataView(homeBytes)
+    check(packet.getUint32(4,true)===7&&packet.getUint32(142848,true)===0x454d4f48,
+      'Home • the worker exports schema 7 with a HOME envelope')
     reopened.stop()
+    const family=client()
+    const again=(await family.send({type:'init',hidden:true})).s
+    check(again.slice(848).every((n,i)=>n===kin[i+848])&&again[70]===kin[70],
+      'Home • actions, pantry and relationships survive an IndexedDB restart')
+    await family.paused(false)
+    await family.send({type:'input',intent:55},m=>m.s?.[120]===0)
+    check(!(await call(family,141,again[953],yard)).accepted,
+      'Home • no off-site gift after leaving the yard')
+    const revisit=(await family.send({type:'input',intent:yard},m=>m.s?.[849]===yard)).s
+    check(revisit[851]===2&&revisit[953]!==again[953],
+      'Home • the same family records the second visit and refreshes its offers')
+    family.stop()
     db.close()
     return passed
   }, den)

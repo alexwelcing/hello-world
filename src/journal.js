@@ -7,13 +7,14 @@ let db
 // schema 3 adds HAND, schema 4 adds ATLS and one 135-word patch per site.
 // Schema 5 inserts a 512-byte market ledger ahead of all atlas patches.
 // Schema 6 inserts ROAD after the ledger, including eight bytes per county.
+// Schema 7 inserts HOME after ROAD and appends a 27-word record per patch.
 // Bound the copy into Wasm first. The reactor checks the count and contents.
 export function validSnapshotSize(size) {
   const base=512+2*65536
   const atlas=base+3*512, market=atlas+512, road=market+9216, stride=4*135
-  const valid=start=>size>=start && size<=start+4096*stride && (size-start)%stride===0
+  const valid=(start,bytes=stride)=>size>=start && size<=start+4096*bytes && (size-start)%bytes===0
   return size===base || size===base+512 || size===base+1024 ||
-    (Number.isInteger(size) && (valid(atlas)||valid(market)||valid(road)))
+    (Number.isInteger(size) && (valid(atlas)||valid(market)||valid(road)||valid(road+512,stride+4*27)))
 }
 
 async function open() {

@@ -39,8 +39,8 @@ static struct {
     int i,j,ni,nj,valid,count,sum;
     Point node[MAX_POINTS];
 } route;
-static int width,height,x0,z0,tx,tz,heap[N+1],used;
-static struct Node { int dist,score,slot,parent,altitude; } cells[N];
+static int width,height,x0,z0,tx,tz,*heap,used;
+static struct Node { int dist,score,slot,parent,altitude; } *cells;
 static double ox,oz;
 static int low(int a,int b){return a<b?a:b;}
 static int high(int a,int b){return a>b?a:b;}
@@ -147,7 +147,7 @@ static int landing(Point p){
     }
     return best;
 }
-static int search(Point a,Point b){
+static int pathfind(Point a,Point b){
     int sx=whole(a.x),sz=whole(a.z);
     tx=whole(b.x);tz=whole(b.z);
     x0=low(sx,tx)-24;z0=low(sz,tz)-22;
@@ -202,6 +202,23 @@ static int search(Point a,Point b){
         if(k && !append((Point){east(chain[k])*1000,south(chain[k])*1000,0}))return 0;
     }
     return append(b);
+}
+// Only the final route outlives a search. The survey callback block()
+// uses this workspace synchronously. Reuse FTLC's fixed 8 MiB Wasm
+// stack for the lattice, leaving room for the complete household atlas.
+// On native targets keep using static storage for smaller thread stacks.
+static int search(Point a,Point b){
+    typedef struct { struct Node nodes[N]; int queue[N+1]; } Workspace;
+#ifdef __wasm32__
+    static_assert(sizeof(Workspace)+sizeof(Garden)<6*1024*1024);
+    Workspace work;
+#else
+    static Workspace work;
+#endif
+    cells=work.nodes;heap=work.queue;
+    int found=pathfind(a,b);
+    cells=NULL;heap=NULL;
+    return found;
 }
 static Point yard(Lot site,int offset){
     double v=site.size*(2.23+offset*.001);

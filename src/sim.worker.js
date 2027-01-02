@@ -41,7 +41,7 @@ function restore(core, bytes, flags) {
 
 function publish(events = 0, recipe = false) {
   const { core, flags, rehearsal, revision } = current
-  const s = new Int32Array(core.garden_get(718) ? 848 : core.garden_get(592) ? 718 : core.garden_get(456) ? 592 : core.garden_get(448) ? 448 : core.garden_get(HANDLING) > 0 ? 336 : core.garden_get(OBJECTS) > 0 ? 208 : 144)
+  const s = new Int32Array(core.garden_get(718) ? 960 : core.garden_get(592) ? 718 : core.garden_get(456) ? 592 : core.garden_get(448) ? 448 : core.garden_get(HANDLING) > 0 ? 336 : core.garden_get(OBJECTS) > 0 ? 208 : 144)
   for (let i = 0; i < s.length; i++) s[i] = core.garden_get(i)
   s[EVENTS] = events // never reissue a prior award on restore or resume
   const state = { type: 'state', s, events, flags, rehearsal, revision, paused: hidden }
@@ -170,24 +170,29 @@ async function command(msg) {
   // One order occupies the next live motor slot. The same serialized
   // queue advances time and commits a purchase, so an old quote cannot
   // be debited twice. Acknowledge only after the durable write.
-  if (msg.type === 'market') {
+  if (msg.type === 'market' || msg.type === 'household') {
     const {intent, serial} = msg
     const {core, trace} = current
     // A shelf price also belongs to its county. A delayed touch from a
     // previous stop cannot buy from the same shelf in another county.
-    const valid = Number.isInteger(intent) && ((intent>=90 && intent<=95) || (intent>=100 && intent<=129) ||
-      (intent>=130 && intent<=137 && msg.site>0 && msg.site===core.garden_get(816)))
+    // A household exchange belongs to one exact yard, even when another
+    // farm shares the same county. Family and county quotes expire separately.
+    const household = msg.type === 'household'
+    const valid = Number.isInteger(intent) && (household
+      ? intent>=140 && intent<=151 && msg.site>0 && msg.site===core.garden_get(849)
+      : (intent>=90 && intent<=95) || (intent>=100 && intent<=129) ||
+        (intent>=130 && intent<=137 && msg.site>0 && msg.site===core.garden_get(816)))
     let accepted = false
     const live = !hidden && valid && !current.rehearsal
-    const stale = live && serial!==core.garden_get(612)
+    const stale = live && serial!==core.garden_get(household?953:612)
     if (live && !stale) {
       due += motorMs
       const events = core.garden_step(intent)
       trace.push(intent,core.garden_record())
       accepted = Boolean(events & ACCEPT)
-      await persist(current,'market',events)
+      await persist(current,msg.type,events)
     }
-    self.postMessage({type:'marketResult',accepted,stale})
+    self.postMessage({type:msg.type+'Result',accepted,stale})
     return
   }
   if (msg.type === 'survey') {

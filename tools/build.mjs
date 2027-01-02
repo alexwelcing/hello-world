@@ -11,7 +11,7 @@ function add(name,src) {
   if(src)copyFileSync(src,'dist/'+name)
   files.push(name)
 }
-const styles=['trails.css','gesture.css','bank.css','street.css']
+const styles=['trails.css','gesture.css','bank.css','street.css','households.css']
 for(const name of readdirSync('public'))if(!styles.includes(name))add(name,'public/'+name)
 writeFileSync('dist/garden.css',['garden.css',...styles].map(f=>readFileSync('public/'+f,'utf8')).join('\n'))
 for(const [name,weight] of [['fraunces',600],['nunito',700]]){
@@ -32,7 +32,7 @@ const manifest={
   revision:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),
   dirty:!!execFileSync('git',['status','--porcelain']).length,
   compiler:'FTLC 0.5.10 / 7233e2ee3a1d51f7301efe9fee13c26480c48b9e',
-  target:'wasm32-wasi',policy:'deterministic utility v1',renderer:'WebGL 2',schema:1,snapshotSchemas:[1,2,3,4,5,6],fixture:42,
+  target:'wasm32-wasi',policy:'deterministic utility v1',renderer:'WebGL 2',schema:1,snapshotSchemas:[1,2,3,4,5,6,7],fixture:42,
   assets:Object.fromEntries(entries.map(([k,b])=>[k,digest(b)]))
 }
 const meta=JSON.stringify(manifest,null,2)

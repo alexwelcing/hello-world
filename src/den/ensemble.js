@@ -1,3 +1,4 @@
+import {household} from '../households/scene.js'
 import {scuffs} from './scuff.js'
 import {roomPlay} from './playfield.js'
 import * as T from 'three'
@@ -40,6 +41,7 @@ export function ensemble(stage,scene,plains){
   const company=new T.Group(),p=new T.Vector3()
   stage.add(company)
   const follow=tracker(),play=roomPlay(company,plains.backplate),dust=scuffs(company)
+  const family=household(company,plains)
   const level=()=>0
   const ground=(x,z)=>footing(plains.world,x,z)
   let lastPlan,fixtures,deckLens
@@ -55,6 +57,7 @@ export function ensemble(stage,scene,plains){
     story=null;lastPhase=0;follow.clear()
     deckLens=null
     play.relight(null,0,null)
+    family.hide()
     dust.hide()
     play.hide()
     scene.visible=true
@@ -77,6 +80,7 @@ export function ensemble(stage,scene,plains){
     company.rotation.y=frame.rotation
     company.scale.setScalar(frame.scale)
     play.pose(s,story,dt,reduced,fixtures,frame)
+    family.prepare(s,story,dt,reduced)
     const live=s[115]===6&&s[208]===1
     const active=live||s[208]===2,pose=active?(story.pose||s):null
     if(!live)deckLens=null
@@ -154,7 +158,7 @@ export function ensemble(stage,scene,plains){
     footfalls(story,residents)
     return story
   }
-  function project(place,points,residents){
+  function project(place,points,residents,clock,dt,reduced){
     // The stream may have moved its origin during this very draw.
     company.position.x-=plains.ox
     company.position.z-=plains.oz
@@ -177,6 +181,11 @@ export function ensemble(stage,scene,plains){
       company.localToWorld(p)
       place(points[i?'brin':'pip'],p.x,p.y,p.z,.59)
     }
+    family.project(story,place,clock,dt,reduced,(u,pos,inside,ray)=>{
+      incident(pos,frame,fixtures||home,story.open,story.site.plan.rooms[0],day,{x:ray[0],z:ray[2]})
+      for(const key of keys)u[key].value.lerp(light[key],inside)
+      u.sunDir.value.normalize()
+    })
     play.pads(residents)
   }
   function stats(){
@@ -184,7 +193,10 @@ export function ensemble(stage,scene,plains){
     const journey=story?.site
     return {...h,site:journey?.id,cell:journey?[journey.i,journey.j]:null,focus:story?.focus,room:story?.room||h.room,shot:h.tour?'walk':story?.shot.name||'bend',
       open:story?.open||0,phase:lastPhase,age:lastAge,
-      eye:story?.shot.eye,aim:story?.shot.aim,objects:play.hits,cast:story?.cast.map(a=>a.pos)}
+      eye:story?.shot.eye,aim:story?.shot.aim,objects:play.hits,cast:story?.cast.map(a=>a.pos),
+      hostFocus:family.focus,hosts:family.positions(),hostPoints:family.points}
   }
-  return {play,stageActors,project,stats,release,follow:follow.follow,get active(){return !!story}}
+  return {play,stageActors,project,stats,release,
+    follow(i){family.watch(-1);follow.follow(i)},get active(){return !!story},
+    watchHost:family.watch,hosts:family.points,get hostFocus(){return family.focus}}
 }

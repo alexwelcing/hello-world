@@ -1,0 +1,33 @@
+#farmFamily{position:absolute;inset:0;pointer-events:none;--farmInk:#231b11e3;--farmType:Garden,Georgia,serif}
+#farmFamily button{pointer-events:auto;font:600 16px var(--farmType);text-shadow:0 1px 3px #251608;filter:drop-shadow(0 1px 3px #180e079e)}
+#farmFamily .farmName{position:absolute;left:0;top:0;transform:translate(-50%,-50%);width:96px}
+.farmName span{padding:3px 8px;color:#ffecbb;background:var(--farmInk);border-block:1px solid #daba7aab}
+.farmName span:after{content:'';position:absolute;top:calc(50% + 13px);left:calc(50% - 1px);height:9px;border-left:1px solid #dfca8c}
+.farmName.distant span:after{display:none}
+#host0.distant span:before{content:'‹ '}
+#host1.distant span:after{display:inline;content:' ›';position:static;border:none}
+#denControls.withHost :is(#walkPanel,#trailControls,#farmTrade){display:none}
+#hostLeave,#hostEye{position:absolute;top:calc(var(--gap) + env(safe-area-inset-top) + 59px);display:flex;align-items:center;justify-content:center;gap:5px;background:var(--farmInk);color:#fee3ad;border:1px solid #d8ab6680}
+#hostLeave{left:max(var(--gap),env(safe-area-inset-left));padding:0 11px}
+#hostLeave svg{width:20px}
+#hostEye{right:max(var(--gap),env(safe-area-inset-right))}
+#hostNotes,#gestures{position:absolute;left:50%;transform:translateX(-50%);text-align:center}
+#hostNotes{width:min(97vw,510px);text-wrap:balance;bottom:calc(87px + env(safe-area-inset-bottom));text-shadow:0 2px 4px #180d04;filter:drop-shadow(0 1px 2px #150c05);font:600 clamp(15px,4.5vw,20px)/1.37 var(--farmType);background:linear-gradient(90deg,transparent,#190f06a6 30% 70%,transparent);padding:7px 2px}
+#hostWho{color:#ffdf9d}
+#gestures{bottom:calc(15px + env(safe-area-inset-bottom));display:flex;align-items:center;width:min(94vw,440px);justify-content:space-between;background:linear-gradient(100deg,#271a0dce,#24190ef2 22% 82%,#271a0dce);border-block:1px solid #d7b06b96}
+#farmFamily #gestures button{display:flex;flex:1;align-items:center;justify-content:center;gap:5px;min-height:56px;font-size:15px}
+#gestures svg{width:21px;height:21px;color:#e2bf82}
+#gestures #hostGuest{flex-direction:column;gap:1px}
+#gestures small{font:700 11px Nunito,system-ui,sans-serif;color:#f1cb88;display:block}
+#gestures #hostBuy{flex:1.35;border-left:1px solid #cfaa6e61}
+#gestures .short small{color:#eab59d}
+@media(max-width:365px){
+ #farmFamily #gestures button{font-size:14px;gap:3px}
+ #gestures svg{width:17px}
+}
+@media(max-height:480px){
+ #hostLeave,#hostEye{top:calc(68px + env(safe-area-inset-top))}
+ #gestures{left:auto;right:max(12px,env(safe-area-inset-right));transform:none;bottom:8px;width:54vw}
+ #hostNotes{left:max(10px,env(safe-area-inset-left));width:40vw;bottom:6px;transform:none;font-size:14px;text-align:left}
+ #farmFamily #gestures button{font-size:14px}
+}

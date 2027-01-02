@@ -294,7 +294,7 @@ export function landscape(renderer,parent,view,time){
     shadowStep=undefined
     dirtyLight=true
   }
-  return {street,backplate:cache.receiver,draw,resize,tune,receiver,water,houses,get light(){return light},get world(){return world},get ox(){return grid.x},get oz(){return grid.z},
+  return {street,propMaterial:mat,backplate:cache.receiver,draw,resize,tune,receiver,water,houses,get light(){return light},get world(){return world},get ox(){return grid.x},get oz(){return grid.z},
     ground:(x,z)=>world.surface(x,z),edge:z=>world.channel(z),
     position(obj){obj.position.set(-grid.x,0,-grid.z);obj.visible=Math.hypot(view.x,view.z)<48},
     ripple(x,z){water.pod.value.set(x-grid.x,z-grid.z)},

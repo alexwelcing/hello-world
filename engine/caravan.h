@@ -30,3 +30,4 @@ void caravan_dawn(void);
 int caravan_action(int intent);
 int caravan_local(void);
 int caravan_price_pressure(int good);
+int county_price(const County *c,int good);
