@@ -61,7 +61,7 @@ test('Committed household positions, door visibility and mobile framing survive 
   const states=[read()]
   for(let n=0;n<7200;n++){
     c.garden_step(0)
-    if(!(n%72))states.push(read())
+    if(!(n%12))states.push(read())
   }
   const {family,draw}=rig()
   const opening=draw(states[0])

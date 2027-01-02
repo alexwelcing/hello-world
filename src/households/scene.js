@@ -80,11 +80,16 @@ export function workerLens(story,workers,i){
     view.eye[0]=max(view.eye[0],lerp(-.34,-1.4,ramp(-1.69,-1.93,view.eye[2])))
     view.aim=mix(view.aim,[cx,y+.91,two?(w+z)/2:z],inside)
     view.width=lerp(view.width,two?3.28:2.52,inside)
-    view.height=lerp(view.height,3.04,inside)
+    // The room lens was designed for the shorter visitors. Give a
+    // worker ear room even at a side partition in landscape.
+    view.height=lerp(view.height,3.19,ramp(-.24,-1.94,z))
   }
   const yard=ramp(2.9,5.12,z)
   if(!yard)return view
-  const shift=paired?ramp(2.6,1.86,distance)*ramp(3.65,4.45,w):0
+  // A conversation continues for a few steps when the other worker
+  // walks away. Widen the two-shot until the speaker finishes.
+  const talking=p.action===9&&other
+  const shift=talking?ramp(.85,2.1,w):paired?ramp(2.6,1.86,distance)*ramp(3.65,4.45,w):0
   const working=p.action===2
   const x0=x+(u-x)*shift*.5+(working?.27*side:0),z0=z+(w-z)*shift*.5
   const cross=distance>.1?(Math.sign(u-x)||side)*(w-z)/distance:0
